@@ -31,3 +31,19 @@ router configuration.
 Host planning checks cover manual mismatch, unknown association and
 both opposite-band pairs. Classic, RC integration, forwarding and
 physical acceptance are still NOT RUN.
+
+## Ethernet in repeater mode
+
+Keep every physical LAN port usable. Automatically move the physical WAN
+jack into the LAN bridge in repeater mode, including with a wireless uplink.
+Restore the stock WAN/LAN split when returning to router mode.
+
+Support a wired uplink to the primary router through the repurposed WAN
+jack or an ordinary LAN port. In wired uplink mode Mi Mini acts as an AP
+and Ethernet bridge. The primary router supplies DHCP and routing. Disable
+the wireless uplink in this mode to avoid parallel paths and a bridge loop.
+Retain local Ethernet administration through mode changes.
+
+Verify LAN traffic on each jack, wired uplink through the former WAN jack,
+wireless uplink in both bands with wired clients, and WAN restoration after
+returning to router mode. Port mapping and hardware results are NOT RUN.
