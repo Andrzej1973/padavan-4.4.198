@@ -39,7 +39,7 @@ if grep -qx 'CONFIG_SOC_MT7621=y' .config; then
     exit 1
 fi
 make ARCH=mips CROSS_COMPILE="$cross" prepare
-make ARCH=mips CROSS_COMPILE="$cross" -j2 \
+make ARCH=mips CROSS_COMPILE="$cross" V=1 -j2 \
     drivers/net/wireless/mediatek/mi-mini/ drivers/net/wireless/mediatek/mt76x2_ap/ \
     drivers/net/wireless/wifi_utility/mt_wifi_mtd.o
 echo 'Radio and MTD objects compiled; starting isolated full vmlinux link.'
