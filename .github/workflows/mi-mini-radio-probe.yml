@@ -24,6 +24,10 @@ jobs:
         run: |
           gcc -std=c99 -Wall -Wextra -Werror overlay/padavan-4.4/candidates/mi-mini/check-mimini-apcli-observe.c -o /tmp/check-mimini-apcli
           /tmp/check-mimini-apcli
+      - name: Check Mi Mini Ethernet port planning
+        run: |
+          gcc -std=c99 -Wall -Wextra -Werror overlay/padavan-4.4/candidates/mi-mini/check-mimini-ethernet-plan.c -o /tmp/check-mimini-ethernet
+          /tmp/check-mimini-ethernet
       - name: Install compiler prerequisites
         run: |
           sudo apt-get update
