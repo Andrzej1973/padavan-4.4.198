@@ -2073,7 +2073,7 @@ jobs:
             cake-image-checks.json
 
       - name: Load distribution notices from workflow revision
-        if: ${{ !inputs.evidence_only && steps.source.outputs.sha != github.sha }}
+        if: ${{ steps.source.outputs.sha != github.sha }}
         uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
@@ -2086,7 +2086,6 @@ jobs:
             /sources/licenses/wr1200js-component-notices.txt
 
       - name: Verify WR1200JS distribution license notices
-        if: ${{ !inputs.evidence_only }}
         run: |
           grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*dropbear-2024\.85[[:blank:]]*$' padavan-4.4/trunk/user/dropbear/Makefile
           grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*tcpdump-4\.99\.4[[:blank:]]*$' padavan-4.4/trunk/user/tcpdump/Makefile
@@ -2106,6 +2105,14 @@ jobs:
           cmp distribution-notices/dropbear-2024.85-LICENSE padavan-4.4/trunk/user/dropbear/dropbear-2024.85/LICENSE
           cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/user/tcpdump/tcpdump-4.99.4/LICENSE
           cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/libs/libpcap/libpcap-1.10.4/LICENSE
+
+      - name: Preserve verified distribution notices
+        if: ${{ inputs.evidence_only }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: wr1200js-distribution-notices${{ inputs.artifact_suffix }}
+          path: distribution-notices/
+          if-no-files-found: error
 
       - name: Upload WR1200JS images and toolchain checksum
         if: ${{ !inputs.evidence_only }}
