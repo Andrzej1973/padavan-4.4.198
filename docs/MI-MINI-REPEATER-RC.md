@@ -76,3 +76,16 @@ Verify neighbor reports (k), BSS transition management (v), and fast
 transition (r) with compatible clients on both bands. Test with both
 repeater uplink directions and verify ordinary client association with
 the controls off. Physical acceptance is NOT RUN.
+
+## Band Steering
+
+Add Band Steering for Mi Mini, using WR1200JS as the behavior and Classic
+UI reference. Verify the driver interfaces and client observations on
+MT7620A (2.4 GHz) and MT7612E (5 GHz) before enabling the service. Keep
+factory default OFF and validate enable, disable and settings persistence.
+
+Steer clients only between active AP bands. If repeater mode exposes
+just one AP band, suspend steering and preserve the saved preference.
+Keep steering decisions independent of APCLI uplink selection. Verify
+ordinary associations with steering off, steering with both AP bands
+active, and recovery after changing modes. Physical checks are NOT RUN.
