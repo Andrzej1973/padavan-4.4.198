@@ -47,3 +47,18 @@ Retain local Ethernet administration through mode changes.
 Verify LAN traffic on each jack, wired uplink through the former WAN jack,
 wireless uplink in both bands with wired clients, and WAN restoration after
 returning to router mode. Port mapping and hardware results are NOT RUN.
+
+## Router mode: swap WAN and LAN jacks
+
+Allow the user to select a physical LAN jack as WAN in Classic. The
+original WAN jack then becomes a regular LAN jack. Keep the other LAN
+jack in LAN, and offer a return to the factory mapping. Preserve WAN
+connection settings across the swap. Store the router mapping separately
+from the all-LAN repeater topology and restore it on return to router mode.
+
+Use WR1200JS WAN reassignment as the UI and lifecycle reference. Its
+MT7621 port IDs, VLAN masks and CPU ports are not the Mi Mini mapping.
+Derive Mi Mini masks from the MT7620A switch and board configuration.
+Change VLAN membership and link monitoring together. Verify management
+access, DHCP, WAN routing, isolation and rollback on every supported
+swap. Implementation and physical checks are NOT RUN.
