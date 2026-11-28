@@ -76,6 +76,7 @@ def check(image, romfs, zapret2=True, classic_only=False, without_sqm=False, wit
                 raise ValueError('Expected one staged SQM module: ' + module)
             paths.append(candidates[0].relative_to(romfs).as_posix())
     if vpn_protocols:
+        paths.append('usr/sbin/dnsmasq')
         ip = romfs / 'bin/ip'
         if not ip.is_file() or not ip.stat().st_mode & 0o111:
             raise ValueError('Missing executable /bin/ip for VPN profiles')

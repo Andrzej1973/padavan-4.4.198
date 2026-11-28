@@ -109,6 +109,7 @@ on:
       - 'tools/check-target-busybox.py'
       - 'tools/check-target-busybox-map.py'
       - 'tools/check-qos-packaging.py'
+      - 'tools/check-wr1200js-release-policy.py'
       - 'tools/check-encrypted-dnsmasq-combination.py'
       - 'tools/check-sqm-config-policy.py'
       - 'tools/check-cake-default.py'
@@ -275,6 +276,9 @@ on:
       - 'tools/verify-rssi-image.py'
       - 'tools/prepare-zerotier-source.py'
       - 'tools/stage-firmware-download.py'
+      - 'sources/licenses/dropbear-2024.85-LICENSE'
+      - 'sources/licenses/tcpdump-4.99.4-LICENSE'
+      - 'sources/licenses/wr1200js-component-notices.txt'
       - 'boards.json'
       - 'tools/board-catalog.py'
       - 'tools/repository/**'
@@ -412,7 +416,7 @@ jobs:
         with:
           name: padavan-linux-4.4.198-${{ matrix.board }}
           path: firmware-input
-      - name: Prepare firmware and configuration only
+      - name: Prepare firmware, configuration, guide and license notices
         id: package
         env:
           BOARD_ID: ${{ matrix.board }}

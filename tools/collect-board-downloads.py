@@ -87,8 +87,21 @@ for board in selected:
                         or any(value is not True for value in checks.values())):
                     raise SystemExit('CAKE inclusion or default-OFF verification failed')
             record['sqm_profile'] = 'without-cake' if sqm_profile == 'excluded' else 'with-cake'
+        checksums = [digest + '  ' + relative.as_posix()]
+        notices = artifact / 'distribution-notices'
+        if board_id == 'wr1200js' and notices.exists():
+            expected = {
+                'dropbear-2024.85-LICENSE': 'a99ce657d790b761c132ee7e0de18edb437ae6361e536d991c6a12f36e770445',
+                'tcpdump-4.99.4-LICENSE': '8a54594d257e14a5260ac770f1633516cb51e3fc28c40136ce2697014eda7afd',
+                'wr1200js-component-notices.txt': '546c17a865d9a0c309b7f0bc2b09d533e6943cd6f7b1d48ce9dc556e8b3233bf',
+            }
+            for name, notice_digest in expected.items():
+                notice = notices / name
+                if not notice.is_file() or hashlib.sha256(notice.read_bytes()).hexdigest() != notice_digest:
+                    raise SystemExit('Missing or changed WR1200JS license notice: ' + name)
+                checksums.append(notice_digest + '  ' + notice.relative_to(artifact).as_posix())
         shutil.copytree(str(artifact), str(target))
-        (target / 'SHA256SUMS').write_text(digest + '  ' + relative.as_posix() + '\n')
+        (target / 'SHA256SUMS').write_text('\n'.join(checksums) + '\n')
         record['images'].append({'file': (Path(board_id) / relative).as_posix(),
                                  'sha256': digest, 'bytes': source.stat().st_size})
         lines.append('- {}: {} — [{}]({})'.format(board['name'], status,

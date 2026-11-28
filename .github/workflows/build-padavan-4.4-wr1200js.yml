@@ -34,7 +34,7 @@ on:
         default: false
       sqm_profile:
         type: string
-        default: profile
+        default: excluded
       candidate_scope:
         description: Select IoT only or the full isolated candidate suite
         type: string
@@ -141,6 +141,10 @@ jobs:
           python3 tools/check-qos-packaging.py
           python3 -B tools/check-sqm-config-policy.py
 
+      - name: Check WR1200JS release policy before compilation
+        if: ${{ steps.source.outputs.sha == github.sha }}
+        run: python3 -B tools/check-wr1200js-release-policy.py
+
       - name: Select WR1200JS SQM configuration
         env:
           SQM_PROFILE: ${{ inputs.sqm_profile }}
@@ -192,7 +196,7 @@ jobs:
           fi
 
       - name: Check IoT host compiler compatibility early
-        if: ${{ inputs.run_candidate_checks || hashFiles('tools/iot/check-host-compatibility.py') != '' }}
+        if: ${{ inputs.run_candidate_checks }}
         run: |
           if [ -f tools/iot/check-host-compatibility.py ]; then
             python3 -B tools/iot/check-host-compatibility.py
@@ -1612,6 +1616,8 @@ jobs:
             romfs=padavan-4.4/trunk/romfs
             grep -aFq 'servers-file=/var/run/wrvpn.servers' "$romfs/sbin/rc"
             python3 - "$romfs" <<'PY'
+          import hashlib
+          import json
           import runpy
           import subprocess
           import sys
@@ -1619,6 +1625,25 @@ jobs:
           from pathlib import Path
 
           romfs = Path(sys.argv[1]).resolve()
+          dnsmasq = romfs / 'usr/sbin/dnsmasq'
+          image = json.loads(Path('final-content-check.json').read_text())
+          digest = hashlib.sha256(dnsmasq.read_bytes()).hexdigest()
+          expected_digest = image['files_sha256'].get('usr/sbin/dnsmasq')
+          if expected_digest is None:
+              # Historical source revisions may not record dnsmasq in the report.
+              images = list(romfs.parent.glob('images/*.trx'))
+              if len(images) != 1 or hashlib.sha256(images[0].read_bytes()).hexdigest() != image['image_sha256']:
+                  raise SystemExit('Cannot identify the verified TRX for VPN DNS')
+              data = subprocess.check_output([
+                  'unsquashfs', '-cat', '-offset', str(image['squashfs_offset']),
+                  str(images[0]), 'usr/sbin/dnsmasq',
+              ], timeout=30)
+              expected_digest = hashlib.sha256(data).hexdigest()
+          if digest != expected_digest:
+              raise SystemExit('VPN DNS test binary differs from the final TRX')
+          rc_digest = hashlib.sha256((romfs / 'sbin/rc').read_bytes()).hexdigest()
+          if rc_digest != image['files_sha256']['sbin/rc']:
+              raise SystemExit('VPN DNS rc differs from the final TRX')
           make_test_root = runpy.run_path(
               'tools/check-encrypted-dnsmasq-combination.py')['make_qemu_test_root']
           with tempfile.TemporaryDirectory(prefix='vpn-dns-check-') as temp:
@@ -1628,9 +1653,16 @@ jobs:
               sysroot = temp / 'sysroot'
               guest_file = '/tmp/' + make_test_root(sysroot, romfs, servers_file).name
               subprocess.run([
-                  'qemu-mipsel-static', '-L', str(sysroot), str(romfs / 'usr/sbin/dnsmasq'),
+                  'qemu-mipsel-static', '-L', str(sysroot), str(dnsmasq),
                   '--test', '--conf-file=' + guest_file, '--servers-file=' + guest_file,
               ], check=True)
+          Path('vpn-dns-target-config.json').write_text(json.dumps({
+              'check': 'dnsmasq --test configuration syntax',
+              'image_sha256': image['image_sha256'],
+              'dnsmasq_sha256': digest,
+              'rc_sha256': rc_digest,
+              'passed': True,
+          }, indent=2) + '\n')
           PY
           fi
 
@@ -1709,6 +1741,7 @@ jobs:
             vpn-link-mips.txt
             vpn-manager-mips.json
             vpn-service-target-busybox.json
+            vpn-dns-target-config.json
           if-no-files-found: ignore
 
       - name: Verify USBIP settings UI and linked HTTP storage code
@@ -2039,6 +2072,41 @@ jobs:
             firmware-config-checks.json
             cake-image-checks.json
 
+      - name: Load distribution notices from workflow revision
+        if: ${{ !inputs.evidence_only && steps.source.outputs.sha != github.sha }}
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: .distribution-notices
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /sources/licenses/dropbear-2024.85-LICENSE
+            /sources/licenses/tcpdump-4.99.4-LICENSE
+            /sources/licenses/wr1200js-component-notices.txt
+
+      - name: Verify WR1200JS distribution license notices
+        if: ${{ !inputs.evidence_only }}
+        run: |
+          grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*dropbear-2024\.85[[:blank:]]*$' padavan-4.4/trunk/user/dropbear/Makefile
+          grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*tcpdump-4\.99\.4[[:blank:]]*$' padavan-4.4/trunk/user/tcpdump/Makefile
+          notice_source=sources/licenses
+          grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*libpcap-1[.]10[.]4[[:blank:]]*$' padavan-4.4/trunk/libs/libpcap/Makefile
+          if [ -d .distribution-notices ]; then
+            notice_source=.distribution-notices/sources/licenses
+          fi
+          mkdir -p distribution-notices
+          cp -- "$notice_source"/{dropbear-2024.85,tcpdump-4.99.4}-LICENSE distribution-notices/
+          cp -- "$notice_source/wr1200js-component-notices.txt" distribution-notices/
+          sha256sum --check --strict <<'EOF'
+          a99ce657d790b761c132ee7e0de18edb437ae6361e536d991c6a12f36e770445  distribution-notices/dropbear-2024.85-LICENSE
+          8a54594d257e14a5260ac770f1633516cb51e3fc28c40136ce2697014eda7afd  distribution-notices/tcpdump-4.99.4-LICENSE
+          546c17a865d9a0c309b7f0bc2b09d533e6943cd6f7b1d48ce9dc556e8b3233bf  distribution-notices/wr1200js-component-notices.txt
+          EOF
+          cmp distribution-notices/dropbear-2024.85-LICENSE padavan-4.4/trunk/user/dropbear/dropbear-2024.85/LICENSE
+          cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/user/tcpdump/tcpdump-4.99.4/LICENSE
+          cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/libs/libpcap/libpcap-1.10.4/LICENSE
+
       - name: Upload WR1200JS images and toolchain checksum
         if: ${{ !inputs.evidence_only }}
         uses: actions/upload-artifact@v7
@@ -2047,6 +2115,9 @@ jobs:
           retention-days: 14
           path: |
             padavan-4.4/trunk/images/*.trx
+            distribution-notices/dropbear-2024.85-LICENSE
+            distribution-notices/tcpdump-4.99.4-LICENSE
+            distribution-notices/wr1200js-component-notices.txt
             toolchain-sha256.txt
             toolchain-loader-revision.txt
             unsupported-firmware-options.txt

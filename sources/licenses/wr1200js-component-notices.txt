@@ -1,0 +1,6 @@
+WR1200JS component notices
+
+Dropbear 2024.85: dropbear-2024.85-LICENSE
+tcpdump 4.99.4 and libpcap 1.10.4: tcpdump-4.99.4-LICENSE
+
+The upstream tcpdump and libpcap archives contain identical LICENSE files.

@@ -176,7 +176,7 @@ with tempfile.TemporaryDirectory(prefix='wr-trx-gate-test-') as scratch:
         assert Path(error.filename).as_posix().endswith('usr/lib/sqm/run.sh')
     else:
         raise AssertionError('Image without packaged SQM files accepted')
-    vpn_paths = ['bin/ip', 'usr/sbin/wr-vpn-profile', 'usr/sbin/wr-vpn-profiles-service',
+    vpn_paths = ['usr/sbin/dnsmasq', 'bin/ip', 'usr/sbin/wr-vpn-profile', 'usr/sbin/wr-vpn-profiles-service',
                  *('usr/libexec/wrvpn/' + name for name in
                    ('action-worker', 'wg', 'validate-wg', 'readback-wg',
                     'awg', 'validate-awg', 'readback-awg'))]
@@ -192,6 +192,16 @@ with tempfile.TemporaryDirectory(prefix='wr-trx-gate-test-') as scratch:
     image.write_bytes(b'fixture header' + vpn.read_bytes())
     report = check(image, romfs, classic_only=True, with_sqm=True, vpn_protocols=('wg', 'awg'))
     assert set(vpn_paths) <= report['files_sha256'].keys()
+    dnsmasq = romfs / 'usr/sbin/dnsmasq'
+    original_dnsmasq = dnsmasq.read_bytes()
+    dnsmasq.write_bytes(b'different dnsmasq')
+    try:
+        check(image, romfs, classic_only=True, with_sqm=True, vpn_protocols=('wg', 'awg'))
+    except ValueError as error:
+        assert 'TRX differs from verified ROMFS: usr/sbin/dnsmasq' in str(error)
+    else:
+        raise AssertionError('Different dnsmasq accepted in VPN image')
+    dnsmasq.write_bytes(original_dnsmasq)
     ip = romfs / 'bin/ip'
     ip.chmod(0o644)
     try:
