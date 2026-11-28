@@ -1,6 +1,11 @@
 name: 'Diagnostic: Mi Mini kernel candidate (no firmware image)'
 on:
   workflow_dispatch:
+    inputs:
+      probe_5g_kr:
+        description: Compile diagnostic 5 GHz 802.11k/r paths
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -102,7 +107,7 @@ jobs:
           test -n "$compiler"
           cross="${compiler%gcc}"
           bash overlay/padavan-4.4/candidates/mi-mini/configure-mi-mini-radio-probe.sh \
-            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" 2>&1 | tee mi-mini-radio-compile.log
+            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "${{ inputs.probe_5g_kr }}" 2>&1 | tee mi-mini-radio-compile.log
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mi-mini/rt2860v2_ap.o > mi-mini-radio-elf.txt
           grep -q 'Machine:.*MIPS' mi-mini-radio-elf.txt
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/vmlinux > mi-mini-vmlinux-elf.txt

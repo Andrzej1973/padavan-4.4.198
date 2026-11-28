@@ -17,7 +17,14 @@ bash scripts/config --disable SOC_RT305X --disable SOC_RT288X \
     --enable RT_SECOND_IF_MT7612E --enable MODULES --module MT76X2_AP --enable MT76X2_AP_APCLI \
     --enable RT2860V2_AP_APCLI --enable RT2860V2_AP_GREENAP \
     --disable RT_ATE --disable RT_VIDEO_TURBINE --disable RA_HW_NAT_WIFI
+if [ "${3:-false}" = true ]; then
+    bash scripts/config --enable RT_DOT11K_RRM --enable RT_DOT11R_FT
+fi
 make ARCH=mips CROSS_COMPILE="$cross" olddefconfig
+if [ "${3:-false}" = true ]; then
+    grep -qx CONFIG_RT_DOT11K_RRM=y .config
+    grep -qx CONFIG_RT_DOT11R_FT=y .config
+fi
 for key in SOC_MT7620 PCI GPIO_SYSFS USB USB_PRINTER MI_MINI_RADIO RT2860V2_AP RT2860V2_AP_WDS \
            RT2860V2_AP_MBSS RT2860V2_AP_APCLI \
            RT_SECOND_IF_MT7612E MODULES IPV6 MT76X2_AP_APCLI; do
