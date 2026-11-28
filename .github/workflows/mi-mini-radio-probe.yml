@@ -33,7 +33,7 @@ jobs:
           git init kernel-source
           git -C kernel-source remote add origin https://github.com/vipshmily/padavan-4.4.git
           git -C kernel-source sparse-checkout init --cone
-          git -C kernel-source sparse-checkout set trunk/linux-4.4.x
+          git -C kernel-source sparse-checkout set trunk/linux-4.4.x trunk/user/rc
           git -C kernel-source fetch --filter=blob:none --depth=1 origin c25283e915a2a00a763774dd255b14aff997285e
           git -C kernel-source checkout --detach FETCH_HEAD
           test "$(git -C kernel-source rev-parse HEAD)" = c25283e915a2a00a763774dd255b14aff997285e
@@ -44,6 +44,10 @@ jobs:
           git -C radio-source fetch --filter=blob:none --depth=1 origin d2c5846299949c57a4e867284069900b561dd2a4
           git -C radio-source checkout --detach FETCH_HEAD
           test "$(git -C radio-source rev-parse HEAD)" = d2c5846299949c57a4e867284069900b561dd2a4
+      - name: Check manual Mi Mini APCLI integration against pinned RC
+        run: |
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/prepare-mimini-apcli-policy.py kernel-source/trunk/user/rc/net_wifi.c /tmp/mi-mini-net-wifi.c
+          test -s /tmp/mi-mini-net-wifi.c
       - name: Reconstruct checked candidate
         run: |
           port="$PWD/overlay/padavan-4.4/candidates/mi-mini"
