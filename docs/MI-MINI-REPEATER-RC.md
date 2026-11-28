@@ -62,3 +62,17 @@ Derive Mi Mini masks from the MT7620A switch and board configuration.
 Change VLAN membership and link monitoring together. Verify management
 access, DHCP, WAN routing, isolation and rollback on every supported
 swap. Implementation and physical checks are NOT RUN.
+
+## 802.11k/v/r on both radio bands
+
+Preserve separate Classic controls and saved settings for 802.11k, v
+and r on 2.4 GHz and 5 GHz. For each band and feature verify effective
+compiler flags, driver support, RC/NVRAM apply and readback, and the
+final image. Expose a working control only when the corresponding
+driver and backend support it. Keep the saved per-band choices across
+reboot and transitions between router and repeater modes.
+
+Verify neighbor reports (k), BSS transition management (v), and fast
+transition (r) with compatible clients on both bands. Test with both
+repeater uplink directions and verify ordinary client association with
+the controls off. Physical acceptance is NOT RUN.
