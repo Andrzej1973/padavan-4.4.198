@@ -64,7 +64,9 @@ toolchain and effective configuration. Inspect the final TRX size and SHA-256,
 ROMFS feature inventory and the release gates. CI success and image inspection
 do not establish physical router operation.
 
-Physical WR1200JS acceptance remains NOT RUN for any image that has not been
-installed and tested on the device. Do not mark an image READY FOR RELEASE
+Physical acceptance applies to the selected Standard TRX without CAKE/SQM.
+Record ACCEPTED only after the agreed tests pass on that exact image. SQM with
+factory default OFF retains its CI evidence and a physical status of NOT RUN.
+Do not mark the Standard image READY FOR RELEASE
 while required IPv6 routing/cleanup, current-HEAD CI, image composition or
 critical security findings remain unresolved.
