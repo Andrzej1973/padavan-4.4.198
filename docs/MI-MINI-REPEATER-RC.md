@@ -89,3 +89,13 @@ just one AP band, suspend steering and preserve the saved preference.
 Keep steering decisions independent of APCLI uplink selection. Verify
 ordinary associations with steering off, steering with both AP bands
 active, and recovery after changing modes. Physical checks are NOT RUN.
+
+### Diagnostic compile evidence
+
+[Radio CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46178035190)
+passed at `9889483a` with the optional 5 GHz k/r probe. In the verbose
+commands for each driver's `ap_cfg.c`, the MT7612E command defines
+`DOT11K_RRM_SUPPORT` and `DOT11R_FT_SUPPORT`. The MT7620A command
+defines neither. Neither command defines `DOT11V_WNM_SUPPORT`.
+This is compile evidence only. Per-band Classic apply, client behavior,
+and Band Steering remain unverified.
