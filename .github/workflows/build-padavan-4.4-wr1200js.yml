@@ -856,7 +856,18 @@ jobs:
           test ! -e trunk/user/rc/wr-iot-profile.c
           test ! -d trunk/user/rc/wr-iot
           python3 ../tools/prepare-autostart-log.py trunk/user/scripts/autostart.sh
-          SOURCE_DATE_EPOCH="$WR_FIRMWARE_EPOCH" make WR1200JS TOOLCHAIN=mipsel-linux-uclibc CONFIG_CCACHE=y
+          if [[ "${{ inputs.evidence_only }}" == true ]]; then
+            for package in trunk/user/ndisc6 trunk/user/privoxy trunk/libs/libyaml trunk/user/stubby; do
+              make -C "$package" download_test
+            done
+            # Create only a network namespace and drop back to the runner UID before make.
+            sudo --preserve-env unshare --net -- setpriv \
+              --reuid="$(id -u)" --regid="$(id -g)" --init-groups --no-new-privs \
+              env "PATH=$PATH" "SOURCE_DATE_EPOCH=$WR_FIRMWARE_EPOCH" \
+              make WR1200JS TOOLCHAIN=mipsel-linux-uclibc CONFIG_CCACHE=y
+          else
+            SOURCE_DATE_EPOCH="$WR_FIRMWARE_EPOCH" make WR1200JS TOOLCHAIN=mipsel-linux-uclibc CONFIG_CCACHE=y
+          fi
           python3 ../tools/prepare-autostart-log.py --check trunk/romfs/usr/bin/autostart.sh
           grep -qx 'CONFIG_CCACHE=y' trunk/.config
           test "$(readlink toolchain/toolchain-mipsel/lib/ccache/mipsel-linux-uclibc-gcc)" = /usr/bin/ccache
