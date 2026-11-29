@@ -81,6 +81,10 @@ def prepare(root: Path, manifest_path: Path) -> None:
     )
     if mumimo_blocks_removed != 1:
         raise SystemExit("Expected exactly one MU-MIMO WebUI visibility block.")
+    # Preserve the saved control while only advertising 802.11k on mt76x2.
+    page = require_once(
+        page, "<#WLANConfig11n_80211kv#>", "802.11k", "5 GHz roaming label"
+    )
     page_path.write_text(page, encoding="utf-8", newline="")
 
     variables_path = root / "trunk/user/httpd/variables.c"
@@ -117,6 +121,8 @@ def verify_image(root: Path, manifest_path: Path, report_path: Path) -> None:
     if config.count(f"# {feature['kernel_option']} is not set") != 1:
         raise SystemExit(f"Effective kernel config does not prove {feature['kernel_option']} disabled.")
     page = romfs_page.read_text(encoding="utf-8")
+    if '<th>802.11k</th>' not in page or '<#WLANConfig11n_80211kv#>' in page:
+        raise SystemExit("Final WR1200JS 5 GHz page must advertise 802.11k for this control.")
     if "row_txbf" in page or 'name="wl_txbf"' in page:
         raise SystemExit("Final ROMFS still exposes the unsupported TXBF control.")
     if "row_mumimo" in page or 'name="wl_mumimo"' in page:
