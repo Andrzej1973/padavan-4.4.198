@@ -25,6 +25,7 @@ calls={calls}
 counter={counter}
 failure={failure}
 mode={mode}
+missing={missing}
 case "$*" in
     *' -N rule show pref '*)
         if test -f "$mode.empty"; then exit 0; fi
@@ -53,6 +54,13 @@ if test "$fail_at" -eq "$number"; then
     printf 'RTNETLINK answers: Operation not permitted\\n' >&2
     exit 2
 fi
+if test -f "$missing"; then
+    case "$*" in
+        'route del '*|'-6 route del '*|'address del '*|'-6 address del '*)
+            printf 'RTNETLINK answers: Cannot find device\\n' >&2
+            exit 2;;
+    esac
+fi
 if test -f "$mode"; then
     case "$*" in
         'rule del '*|'-6 rule del '*) printf 'RTNETLINK answers: No such file or directory\\n' >&2; exit 2;;
@@ -67,7 +75,8 @@ with tempfile.TemporaryDirectory(prefix='wrvpn-down-') as temporary:
     root=Path(temporary);store=root/'store';runtime=root/'runtime';store.mkdir(mode=0o700)
     (runtime).mkdir(mode=0o700)
     calls=root/'ip-calls';counter=root/'ip-counter';failure=root/'fail-at';mode=root/'absent-errors'
-    ip=root/'ip';ip.write_text(IP_SCRIPT.format(calls=calls,counter=counter,failure=failure,mode=mode));ip.chmod(0o700)
+    missing=mode.with_suffix('.missing-device')
+    ip=root/'ip';ip.write_text(IP_SCRIPT.format(calls=calls,counter=counter,failure=failure,mode=mode,missing=missing));ip.chmod(0o700)
     exe=root/'profilectl';seed=root/'seed-session'
     sources=[here/'profilectl.c',here/'validate-process.c',here/'store.c',here/'link-observation.c',
       here/'runtime-state.c',here/'config-transaction.c',here/'config-apply.c',here/'config-plan.c',
@@ -98,7 +107,7 @@ with tempfile.TemporaryDirectory(prefix='wrvpn-down-') as temporary:
         assert result.returncode==expected,(id,result.returncode,result.stdout,result.stderr)
         return result.stdout.decode()
     def clear_ip():
-        calls.write_text('');counter.write_text('0');failure.unlink(missing_ok=True);mode.unlink(missing_ok=True)
+        calls.write_text('');counter.write_text('0');failure.unlink(missing_ok=True);mode.unlink(missing_ok=True);missing.unlink(missing_ok=True)
 
     create();seed_session();mode.touch()
     output=down();assert 'down\t5\tok' in output
@@ -107,6 +116,13 @@ with tempfile.TemporaryDirectory(prefix='wrvpn-down-') as temporary:
       'route del 0.0.0.0/0 dev wrvpn5 table 20005','-6 route del ::/0 dev wrvpn5 table 20005',
       'address del 10.8.0.2/32 dev wrvpn5','-6 address del fd00::2/128 dev wrvpn5')
     assert tuple(calls.read_text().splitlines())==expected,calls.read_text()
+    assert not (runtime/'5'/'5').exists()
+
+    # A vanished netdev removes its routes/addresses with it. iproute2 reports
+    # "Cannot find device"; cleanup must still clear the stale runtime session.
+    seed_session();clear_ip();missing.touch()
+    assert 'down\t5\tok' in down()
+    assert tuple(calls.read_text().splitlines())==expected
     assert not (runtime/'5'/'5').exists()
     assert down()==''  # repeated down is idempotent
 

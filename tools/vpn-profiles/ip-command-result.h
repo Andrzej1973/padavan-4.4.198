@@ -24,8 +24,10 @@ static inline enum wr_vpn_rule_match wr_vpn_rule_match_listing(
 }
 
 /* iproute2 reports an absent object using different errno text for routes,
- * rules and addresses. Accept only those deletion-specific cases as an
- * idempotent cleanup success; missing devices and all add failures remain. */
+ * rules and addresses. A route or address bound to a deleted netdev cannot
+ * remain in the kernel, so "Cannot find device" is also idempotent cleanup
+ * for those object families. Rules are device-independent and still require
+ * their own absence result; all add failures remain failures. */
 static inline int wr_vpn_ip_delete_absent(const char *const argv[],const char *error)
 {
     int i=1;
@@ -35,11 +37,13 @@ static inline int wr_vpn_ip_delete_absent(const char *const argv[],const char *e
     object=argv[i];
     if (!object || !argv[i+1] || strcmp(argv[i+1],"del")) return 0;
     if (!strcmp(object,"route"))
-        return strstr(error,"No such process") || strstr(error,"No such file or directory");
+        return strstr(error,"No such process") || strstr(error,"No such file or directory") ||
+               strstr(error,"Cannot find device");
     if (!strcmp(object,"rule"))
         return strstr(error,"No such file or directory") || strstr(error,"No such process");
     if (!strcmp(object,"address") || !strcmp(object,"addr"))
-        return strstr(error,"Cannot assign requested address") || strstr(error,"No such process");
+        return strstr(error,"Cannot assign requested address") || strstr(error,"No such process") ||
+               strstr(error,"Cannot find device");
     return 0;
 }
 #endif

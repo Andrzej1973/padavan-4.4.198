@@ -10,6 +10,12 @@ enum wr_vpn_dns_result {
     WR_VPN_DNS_IO        /* the file could not be written */
 };
 
+/* Validate the DNS list without reading or writing the filesystem. The manager
+ * uses this before protocol/address/route mutation so unsupported entries (for
+ * example an imported search domain) cannot leave a partially configured link.
+ */
+enum wr_vpn_dns_result wr_vpn_dns_validate(const struct wr_vpn_config_plan *plan);
+
 /* Writes the profile's DNS servers to `<directory>/<resources.dns>`, one
  * address per line, atomically (temp file + rename, mode 0600). The controller
  * hands that file to dnsmasq only when the profile's DNS preference is enabled;

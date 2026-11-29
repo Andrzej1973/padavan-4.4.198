@@ -33,6 +33,11 @@ int wr_vpn_profile_apply(const char *runtime_root,const struct wr_vpn_record *re
         outcome->addresses=WR_VPN_ADDR_INVALID;
         goto done;
     }
+    if (plan->dns[0] && wr_vpn_dns_validate(plan)!=WR_VPN_DNS_DONE) {
+        outcome->dns_attempted=1;
+        outcome->dns=WR_VPN_DNS_INVALID;
+        goto done;
+    }
 
     outcome->protocol=wr_vpn_config_transaction(runtime_root,record,expected,NULL);
     if (outcome->protocol!=WR_VPN_TRANSACTION_DONE &&

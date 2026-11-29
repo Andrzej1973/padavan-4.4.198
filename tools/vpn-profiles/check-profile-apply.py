@@ -183,6 +183,21 @@ with tempfile.TemporaryDirectory(prefix='wrvpn-controller-') as directory:
             assert not (root / f'control-{protocol}-{verify}.calls').exists(), \
                 'protocol transport ran without a protected prefix'
 
+        # The pinned parser accepts search domains, but dnsmasq's servers-file
+        # path supports numeric upstreams only. Refuse before protocol/network
+        # mutation rather than installing routes and failing at the last step.
+        for other in controls:
+            for verify in (0, 1):
+                (root / f'control-{other}-{verify}.calls').unlink(missing_ok=True)
+        unsupported_dns = data.replace('DNS = 1.1.1.1\n',
+                                       'DNS = 1.1.1.1, search.example\n')
+        outcome, commands = run(protocol, '192.168.20.0/24', unsupported_dns)
+        assert outcome == '4,1,1,0,0,2,1', (outcome, commands)
+        assert commands == [], commands
+        for verify in (0, 1):
+            assert not (root / f'control-{protocol}-{verify}.calls').exists(), \
+                'protocol transport ran with an unsupported DNS entry'
+
         outcome, commands = run(protocol, '192.168.20.0/24', data, fail_at=2)
         assert outcome == '0,0,3,1,1,1,0', (outcome, commands)
         assert commands == ['ip address replace 10.8.0.2/32 dev wrvpn2'], commands

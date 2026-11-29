@@ -25,6 +25,7 @@ int main(void)
     setenv("WRTMP",root,1);
 
     prepare("1.1.1.1, 8.8.8.8");
+    assert(wr_vpn_dns_validate(&plan)==WR_VPN_DNS_DONE);
     assert(wr_vpn_dns_write(&plan,root)==WR_VPN_DNS_DONE);
     assert(!stat(path,&st) && (st.st_mode&0777)==0600 && st.st_nlink==1);
     file=fopen(path,"r");assert(file);
@@ -32,21 +33,36 @@ int main(void)
     assert(!strcmp(contents,"1.1.1.1\n8.8.8.8\n"));
 
     prepare("2001:4860:4860::8888");
+    assert(wr_vpn_dns_validate(&plan)==WR_VPN_DNS_DONE);
     assert(wr_vpn_dns_write(&plan,root)==WR_VPN_DNS_DONE);
     file=fopen(path,"r");assert(file);
     n=fread(contents,1,sizeof(contents)-1,file);contents[n]=0;fclose(file);
     assert(!strcmp(contents,"2001:4860:4860::8888\n"));
 
     prepare("");
+    assert(wr_vpn_dns_validate(&plan)==WR_VPN_DNS_EMPTY);
     assert(wr_vpn_dns_write(&plan,root)==WR_VPN_DNS_EMPTY);
 
     prepare("1.1.1.1, not-an-address");
+    assert(wr_vpn_dns_validate(&plan)==WR_VPN_DNS_INVALID);
+    assert(wr_vpn_dns_write(&plan,root)==WR_VPN_DNS_INVALID);
+    file=fopen(path,"r");assert(file);
+    n=fread(contents,1,sizeof(contents)-1,file);contents[n]=0;fclose(file);
+    assert(!strcmp(contents,"2001:4860:4860::8888\n"));
+
+    prepare("1.1.1.1, search.example");
+    assert(wr_vpn_dns_validate(&plan)==WR_VPN_DNS_INVALID);
     assert(wr_vpn_dns_write(&plan,root)==WR_VPN_DNS_INVALID);
     file=fopen(path,"r");assert(file);
     n=fread(contents,1,sizeof(contents)-1,file);contents[n]=0;fclose(file);
     assert(!strcmp(contents,"2001:4860:4860::8888\n"));
 
     prepare("1.1.1.1");
+    char long_directory[513];
+    memset(long_directory,'a',sizeof(long_directory)-1);
+    long_directory[sizeof(long_directory)-1]='\0';
+    assert(wr_vpn_dns_write(&plan,long_directory)==WR_VPN_DNS_INVALID);
+    assert(wr_vpn_dns_remove(&plan,long_directory)==WR_VPN_DNS_INVALID);
     assert(wr_vpn_dns_write(&plan,"/nonexistent-wrvpn-dir")==WR_VPN_DNS_IO);
 
     assert(wr_vpn_dns_remove(&plan,root)==WR_VPN_DNS_DONE);
