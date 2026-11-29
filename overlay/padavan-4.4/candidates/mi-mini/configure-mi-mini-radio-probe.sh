@@ -20,7 +20,16 @@ bash scripts/config --disable SOC_RT305X --disable SOC_RT288X \
 if [ "${3:-false}" = true ]; then
     bash scripts/config --enable RT_DOT11K_RRM --enable RT_DOT11R_FT
 fi
+if [ "${4:-false}" = true ]; then
+    bash scripts/config --module USBIP_CORE --module USBIP_HOST \
+        --disable USBIP_VHCI_HCD --disable USBIP_DEBUG
+fi
 make ARCH=mips CROSS_COMPILE="$cross" olddefconfig
+if [ "${4:-false}" = true ]; then
+    grep -qx CONFIG_USBIP_CORE=m .config
+    grep -qx CONFIG_USBIP_HOST=m .config
+    grep -qx '# CONFIG_USBIP_VHCI_HCD is not set' .config
+fi
 if [ "${3:-false}" = true ]; then
     grep -qx CONFIG_RT_DOT11K_RRM=y .config
     grep -qx CONFIG_RT_DOT11R_FT=y .config
@@ -54,6 +63,10 @@ make ARCH=mips CROSS_COMPILE="$cross" -j2 vmlinux
 make ARCH=mips CROSS_COMPILE="$cross" -j2 modules
 test -s drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko
 test -s drivers/usb/class/usblp.o
+if [ "${4:-false}" = true ]; then
+    test -s drivers/usb/usbip/usbip-core.ko
+    test -s drivers/usb/usbip/usbip-host.ko
+fi
 test -s drivers/net/wireless/mediatek/mt76x2/ap/ap_apcli.o
 "${cross}nm" vmlinux > mi-mini-vmlinux-symbols.txt
 for symbol in mi_mini_factory_read mi_mini_factory_write mi_mini_radio_attach mi_mini_probe; do
