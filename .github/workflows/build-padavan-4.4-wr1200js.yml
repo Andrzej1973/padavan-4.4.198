@@ -856,6 +856,17 @@ jobs:
           test ! -e trunk/user/rc/wr-iot-profile.c
           test ! -d trunk/user/rc/wr-iot
           python3 ../tools/prepare-autostart-log.py trunk/user/scripts/autostart.sh
+          # Compile ipt2socks for ROMFS without invoking the SDK's host install recipe.
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("trunk/user/ipt2socks/Makefile")
+          text = path.read_text()
+          target = '\t$(MAKE) -j$(HOST_NCPU) -C $(SRC_NAME) CC="$(CC)"\n'
+          if text.count(target) != 1:
+              raise SystemExit("Unexpected ipt2socks build recipe")
+          path.write_text(text.replace(target, target.rstrip("\n") + " ipt2socks\n"))
+          PY
           if [[ "${{ inputs.evidence_only }}" == true ]]; then
             eudev_revision=9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3
             eudev_archive="trunk/libs/libudev/eudev-$eudev_revision.tar.gz"
