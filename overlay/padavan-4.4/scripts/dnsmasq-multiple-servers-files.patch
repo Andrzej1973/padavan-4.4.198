@@ -1,0 +1,75 @@
+--- a/src/dnsmasq.h
++++ b/src/dnsmasq.h
+@@ -1215,7 +1215,10 @@
+   unsigned int options[OPTION_SIZE];
+   struct resolvc default_resolv, *resolv_files;
+   time_t last_resolv;
+-  char *servers_file;
++  struct servers_file {
++    struct servers_file *next;
++    char *path;
++  } *servers_file;
+   struct mx_srv_record *mxnames;
+   struct naptr *naptr;
+   struct txt_record *txt, *rr;
+--- a/src/option.c
++++ b/src/option.c
+@@ -476,1 +476,1 @@
+-  { LOPT_SERVERS_FILE, ARG_ONE, "<path>", gettext_noop("Specify path to file with server= options"), NULL },
++  { LOPT_SERVERS_FILE, ARG_DUP, "<path>", gettext_noop("Specify path to file with server= options"), NULL },
+@@ -2334,8 +2334,13 @@
+       }
+ 
+     case LOPT_SERVERS_FILE:
+-      daemon->servers_file = opt_string_alloc(arg);
+-      break;
++      {
++        struct servers_file *file = opt_malloc(sizeof(*file));
++        file->path = opt_string_alloc(arg);
++        file->next = daemon->servers_file;
++        daemon->servers_file = file;
++        break;
++      }
+       
+     case 'm':  /* --mx-host */
+       {
+@@ -5864,19 +5869,28 @@
+ 
+ int read_servers_file(void)
+ {
+-  FILE *f;
+-
+-  if (!(f = fopen(daemon->servers_file, "r")))
++  struct servers_file *file;
++  int loaded = 0;
++
++  for (file = daemon->servers_file; file; file = file->next)
+     {
+-       my_syslog(LOG_ERR, _("cannot read %s: %s"), daemon->servers_file, strerror(errno));
+-       return 0;
++      FILE *f = fopen(file->path, "r");
++      if (!f)
++        {
++          if (errno != ENOENT || !daemon->servers_file->next)
++            my_syslog(LOG_ERR, _("cannot read %s: %s"), file->path, strerror(errno));
++          continue;
++        }
++
++      if (!loaded)
++        mark_servers(SERV_FROM_FILE);
++      read_file(file->path, f, LOPT_REV_SERV, 0);
++      fclose(f);
++      loaded = 1;
+     }
+-  
+-  mark_servers(SERV_FROM_FILE);
+-  read_file(daemon->servers_file, f, LOPT_REV_SERV, 0);
+-  fclose(f);
+-  cleanup_servers();
+-  return 1;
++  if (loaded)
++    cleanup_servers();
++  return loaded;
+ }
+  
+ 

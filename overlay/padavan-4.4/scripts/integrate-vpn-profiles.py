@@ -49,16 +49,10 @@ def main() -> int:
 
     services.write_text(text, encoding="utf-8", newline="\n")
 
-    dns_anchor = (
-        "\t/* fill from user dnsmasq.servers */\n"
-        '\tload_user_config(fp, storage_dir, "dnsmasq.servers", NULL);\n'
-    )
-    dns_addition = (
-        "\t/* Read the current VPN upstream list again on SIGHUP. */\n"
-        '\tfputs("servers-file=/var/run/wrvpn.servers\\n", fp);\n'
-    )
+    dns_anchor = '\t\tfprintf(fp, "servers-file=%s\\n", DNS_SERVERS_FILE);\n'
+    dns_addition = '\t\tfputs("servers-file=/var/run/wrvpn.servers\\n", fp);\n'
     if dns_text.count(dns_anchor) != 1:
-        raise RuntimeError("fill_dnsmasq_servers anchor changed")
+        raise RuntimeError("dnsmasq main configuration anchor changed")
     dns_text = dns_text.replace(dns_anchor, dns_anchor + dns_addition, 1)
     dns_source.write_text(dns_text, encoding="utf-8", newline="\n")
 

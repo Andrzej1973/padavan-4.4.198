@@ -16,6 +16,8 @@ for path in (package / "patches").glob("*.patch"):
 for path in sorted((donor / "patches").glob("*.patch")):
     shutil.copyfile(path, package / "patches" / path.name)
 shutil.copyfile(donor / "dnsmasq-2.93.tar.xz", package / "dnsmasq-2.93.tar.xz")
+shutil.copyfile(Path(__file__).with_name("dnsmasq-multiple-servers-files.patch"),
+                package / "patches/zz-multiple-servers-files.patch")
 text = (donor / "Makefile").read_text()
 text = text.replace("$(if $(CONFIG_FIRMWARE_ENABLE_DNSMASQ_REGEX),", "$(if $(filter y,$(CONFIG_FIRMWARE_ENABLE_DNSMASQ_REGEX)),")
 text = text.replace("$(if $(CONFIG_FIRMWARE_INCLUDE_IPSET),", "$(if $(filter y,$(CONFIG_FIRMWARE_INCLUDE_IPSET)),")
