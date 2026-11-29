@@ -64,6 +64,8 @@ while pending:
     if interpreter:
         pending.append(interpreter.group(1))
     dynamic = readelf("-d", path)
+    if name in ("/sbin/usbip", "/sbin/usbipd") and re.search(r"\((?:RPATH|RUNPATH)\)", dynamic):
+        raise RuntimeError("Unexpected ELF library search path: " + name)
     needed = re.findall(r"\(NEEDED\).*\[([^\]]+)\]", dynamic)
     for library in needed:
         if "/" in library:
