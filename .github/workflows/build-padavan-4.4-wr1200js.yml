@@ -849,7 +849,7 @@ jobs:
           PY
 
       - name: Build WR1200JS firmware
-        id: firmware_build
+        id: firmware_compile
         run: |
           trap 'printf "Firmware build verification failed: %s\n" "$BASH_COMMAND" >&2' ERR
           cd padavan-4.4
@@ -868,6 +868,10 @@ jobs:
           else
             SOURCE_DATE_EPOCH="$WR_FIRMWARE_EPOCH" make WR1200JS TOOLCHAIN=mipsel-linux-uclibc CONFIG_CCACHE=y
           fi
+      - name: Verify compiled WR1200JS firmware
+        id: firmware_build
+        run: |
+          cd padavan-4.4
           python3 ../tools/prepare-autostart-log.py --check trunk/romfs/usr/bin/autostart.sh
           grep -qx 'CONFIG_CCACHE=y' trunk/.config
           test "$(readlink toolchain/toolchain-mipsel/lib/ccache/mipsel-linux-uclibc-gcc)" = /usr/bin/ccache
@@ -1965,7 +1969,7 @@ jobs:
             zerotier-persistence-target.json
 
       - name: Preserve failed firmware build evidence
-        if: ${{ !inputs.evidence_only && !cancelled() && steps.firmware_build.conclusion == 'failure' }}
+        if: ${{ !inputs.evidence_only && !cancelled() && (steps.firmware_build.conclusion == 'failure' || steps.firmware_compile.conclusion == 'failure') }}
         uses: actions/upload-artifact@v7
         with:
           name: failed-firmware-build-evidence-wr1200js${{ inputs.artifact_suffix }}
