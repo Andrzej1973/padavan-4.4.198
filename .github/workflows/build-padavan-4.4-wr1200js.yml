@@ -857,6 +857,20 @@ jobs:
           test ! -d trunk/user/rc/wr-iot
           python3 ../tools/prepare-autostart-log.py trunk/user/scripts/autostart.sh
           if [[ "${{ inputs.evidence_only }}" == true ]]; then
+            eudev_revision=9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3
+            eudev_archive="trunk/libs/libudev/eudev-$eudev_revision.tar.gz"
+            eudev_digest=00942d590301c1f18a744991f12e13f4dc146cfed737fa3409435ae155742580
+            if [ ! -f "$eudev_archive" ]; then
+              eudev_temp=$(mktemp "$eudev_archive.XXXXXX")
+              trap 'rm -f -- "$eudev_temp"' EXIT
+              curl --fail --location --retry 3 --max-time 60 \
+                "https://codeload.github.com/eudev-project/eudev/tar.gz/$eudev_revision" \
+                --output "$eudev_temp"
+              printf '%s  %s\n' "$eudev_digest" "$eudev_temp" | sha256sum -c -
+              mv -- "$eudev_temp" "$eudev_archive"
+              trap - EXIT
+            fi
+            printf '%s  %s\n' "$eudev_digest" "$eudev_archive" | sha256sum -c -
             for package in trunk/user/ndisc6 trunk/user/privoxy trunk/libs/libyaml trunk/user/stubby; do
               make -C "$package" download_test
             done
@@ -1408,7 +1422,7 @@ jobs:
           fi
 
       - name: Preserve EoIP image checks
-        if: always()
+        if: ${{ !cancelled() && steps.firmware_build.conclusion == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: eoip-image-checks${{ inputs.artifact_suffix }}
