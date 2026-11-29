@@ -10,7 +10,25 @@ if init.count(reaped) != 1 or init.count('#include "wr-band-child-owner.h"\n') !
     raise ValueError('Owned child reaper anchor changed; no files written')
 init = init.replace('#include "wr-band-child-owner.h"\n',
     '#include "wr-band-child-owner.h"\n#include "wr-band-wifi-lifecycle.h"\n').replace(reaped,
-    reaped + '\t\twr_band_wifi_child_exit(pid, status);\n')
+    reaped + '\t\tif (wr_band_wifi_child_exit(pid, status)) sig_usr1_received = 1;\n')
+wait = '\t\tsigemptyset(&ss);'
+suspend = '\t\t\t\tsigsuspend(&ss);'
+if init.count(wait) != 1 or init.count(suspend) != 1:
+    raise ValueError('Init signal wait anchors changed')
+init = init.replace(wait, wait + """
+#ifdef USE_WR_BAND_STEERING_PROFILE
+        sigset_t blocked;
+        sigemptyset(&blocked);
+        sigaddset(&blocked, SIGUSR1);
+        sigaddset(&blocked, SIGALRM);
+        sigaddset(&blocked, SIGCHLD);
+        sigprocmask(SIG_BLOCK, &blocked, &ss);
+#endif
+""").replace(suspend, suspend + """
+#ifdef USE_WR_BAND_STEERING_PROFILE
+        sigprocmask(SIG_SETMASK, &ss, NULL);
+#endif
+""")
 dispatch_path = rc / 'rc.c'; dispatch = dispatch_path.read_text()
 anchor = '\t\telse if (!strcmp(entry->d_name, RCN_RESTART_WIFI5))\n'
 if dispatch.count(anchor) != 1 or dispatch.count('#include "rc.h"\n') != 1:
@@ -75,11 +93,14 @@ helper = r'''
 #include "wr-band-profile-policy.h"
 #include <sys/wait.h>
 #include <signal.h>
+#include <time.h>
 static struct wr_band_service_owner wr_wifi_owner;
 /* Last daemon pid we spawned, kept after ownership is cleared so a lost
  * owner no longer hides the child's exit. */
 static pid_t wr_wifi_last_owner_pid;
 static int wr_wifi_applying;
+static int wr_wifi_shutting_down;
+static time_t wr_wifi_retry_after;
 static int wr_wifi_last_status;
 static volatile sig_atomic_t wr_wifi_exit_pending;
 static volatile sig_atomic_t wr_wifi_exit_code, wr_wifi_exit_signal;
@@ -178,6 +199,7 @@ int wr_band_handle_wifi_restart(int band, int radio_on)
 int wr_band_wifi_shutdown(void)
 {
     int status;
+    wr_wifi_shutting_down = 1;
     /* No work when steering has never been requested or owned. This is not
      * a driver OFF observation and does not publish OFF confirmation. */
     if (!wr_wifi_owner.pid && !nvram_match("wr_bs_enable", "1")) return 0;
@@ -188,13 +210,14 @@ int wr_band_wifi_shutdown(void)
         logmessage("Band Steering", "Shutdown OFF acknowledgement unverified");
     return status;
 }
-void wr_band_wifi_child_exit(pid_t pid, int status)
+int wr_band_wifi_child_exit(pid_t pid, int status)
 {
-    if (pid <= 1 || (pid != wr_wifi_owner.pid && pid != wr_wifi_last_owner_pid)) return;
+    if (pid <= 1 || (pid != wr_wifi_owner.pid && pid != wr_wifi_last_owner_pid)) return 0;
     /* SIGCHLD path: no NVRAM, allocation or logging from the handler. */
     wr_wifi_exit_code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
     wr_wifi_exit_signal = WIFSIGNALED(status) ? WTERMSIG(status) : 0;
     wr_wifi_exit_pending = WIFEXITED(status) && WEXITSTATUS(status) == 0 ? 1 : 2;
+    return 1;
 }
 void wr_band_wifi_refresh_exit_status(void)
 {
@@ -213,6 +236,28 @@ void wr_band_wifi_refresh_exit_status(void)
                confirmed, confirmed, exit_code, exit_signal);
     wr_wifi_last_owner_pid = 0;
     /* Keep ownership until child-owner consumes the cached wait status. */
+    if (!confirmed && !wr_wifi_shutting_down && nvram_match("wr_bs_enable", "1") &&
+        nvram_match("wr_bs_boot_profiles_ready", "1") &&
+        get_enabled_radio_rt() && get_enabled_radio_wl() &&
+        is_radio_allowed_rt() && is_radio_allowed_wl() &&
+        is_interface_up(IFNAME_2G_MAIN) && is_interface_up(IFNAME_5G_MAIN)) {
+        struct timespec now;
+        if (clock_gettime(CLOCK_MONOTONIC, &now) || now.tv_sec < wr_wifi_retry_after)
+            return;
+        if (wr_band_profile_from_settings(1, wr_wifi_setting, NULL) != WR_PROFILE_COMPATIBLE)
+            return;
+        /* Throttle repeated crashes. Recovery leaves both Wi-Fi radios up. */
+        wr_wifi_retry_after = now.tv_sec + 60;
+        if (wr_band_service_quiesce(&wr_wifi_owner, IFNAME_2G_MAIN, IFNAME_5G_MAIN)) {
+            logmessage("Band Steering", "Recovery skipped: driver OFF unverified");
+            return;
+        }
+        confirmed = !wr_band_service_start(&wr_wifi_owner, IFNAME_2G_MAIN, IFNAME_5G_MAIN);
+        if (wr_wifi_owner.pid > 1) wr_wifi_last_owner_pid = wr_wifi_owner.pid;
+        nvram_set_int_temp("wr_bs_apply_state", confirmed ? WR_APPLY_RUNNING : WR_APPLY_START_ERROR);
+        nvram_set_int_temp("wr_bs_off_confirmed", 0);
+        logmessage("Band Steering", "Crash recovery: %s", confirmed ? "running" : "start failed");
+    }
 }
 int wr_band_wifi_startup(void)
 {
@@ -250,7 +295,7 @@ int wr_band_apply_wifi_settings(int enabled, int radio2g, int radio5g,
 int wr_band_handle_wifi_restart(int band, int radio_on);
 int wr_band_wifi_shutdown(void);
 int wr_band_wifi_startup(void);
-void wr_band_wifi_child_exit(pid_t pid, int status);
+int wr_band_wifi_child_exit(pid_t pid, int status);
 /* Call from normal rc/WebUI status handling, never from a signal handler. */
 void wr_band_wifi_refresh_exit_status(void);
 #endif

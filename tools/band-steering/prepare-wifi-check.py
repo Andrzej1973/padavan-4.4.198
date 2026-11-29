@@ -14,6 +14,7 @@ test=r'''
 #include <sys/wait.h>
 #include <signal.h>
 #include <stdarg.h>
+#include <time.h>
 #include "wr-band-service-owner.h"
 #include "wr-band-profile-policy.h"
 #define IFNAME_2G_MAIN "ra0"
@@ -28,6 +29,9 @@ static char diagnostic[256];
 static void mark(int v);
 int wr_band_service_quiesce(struct wr_band_service_owner *owner,const char *a,const char *b)
 { assert(owner && !strcmp(a,IFNAME_2G_MAIN) && !strcmp(b,IFNAME_5G_MAIN)); mark(9); if(!stop_failed)owner->pid=0;return stop_failed; }
+static int recovery_starts;
+int wr_band_service_start(struct wr_band_service_owner *owner,const char *a,const char *b)
+{ assert(!owner->pid && a && b); owner->pid=43; ++recovery_starts; return 0; }
 static int nvram_match(const char *key,const char *value)
 { assert(!strcmp(value,"1")); if(!strcmp(key,"wr_bs_boot_profiles_ready"))return boot_ready;assert(!strcmp(key,"wr_bs_enable"));return requested; }
 static int get_enabled_radio_rt(void) { return 1; }
@@ -150,6 +154,13 @@ int main(void)
  wr_band_wifi_refresh_exit_status();
  assert(strstr(diagnostic,"exit=-1 signal=15"));
  assert(last_state==WR_APPLY_OFF_UNVERIFIED && !last_off);
+ wr_wifi_shutting_down=0;
+ wr_band_wifi_child_exit(42,1<<8);
+ wr_band_wifi_refresh_exit_status();
+ assert(recovery_starts==1 && last_state==WR_APPLY_RUNNING && wr_wifi_owner.pid==43);
+ wr_band_wifi_child_exit(43,1<<8);
+ wr_band_wifi_refresh_exit_status();
+ assert(recovery_starts==1 && last_state==WR_APPLY_OFF_UNVERIFIED);
  wr_wifi_owner.pid=0;
  count=0;write_failed=-1;
  assert(wr_band_wifi_startup()==-1 && calls[count-1]==3);
