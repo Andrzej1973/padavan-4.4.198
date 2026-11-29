@@ -874,6 +874,9 @@ jobs:
             for package in trunk/user/ndisc6 trunk/user/privoxy trunk/libs/libyaml trunk/user/stubby; do
               make -C "$package" download_test
             done
+            if grep -qx 'CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y' ../configs.build/wr1200js.config; then
+              make -C trunk/user/zerotier source_test
+            fi
             # Create only a network namespace and drop back to the runner UID before make.
             sudo --preserve-env unshare --net -- setpriv \
               --reuid="$(id -u)" --regid="$(id -g)" --init-groups --no-new-privs \
