@@ -49,7 +49,7 @@ for page,role,kind in [('vpncli.asp','client','vpnc'),('vpnsrv.asp','server','vp
         raise SystemExit('VPN page anchors changed: '+page)
     js='\n var vs = <% wr_vpn_interface_state("'+role+'"); %>;\n var vl = ['+','.join('"<#WRVPN'+k+'#>"' for k in keys[:6])+'];\n $j("#wr_vpn_interface_status").text(vl[vs] || vl[3]);\n $j("#wr_vpn_observation").toggle(document.form.'+kind+'_type.value == "3");\n'
     html=re.sub(r'(function initial\(\)\s*\{)',lambda m:m[1]+js,html,count=1)
-    html=html.replace(table,'<div id="wr_vpn_observation"><div id="wr_vpn_interface_status" role="status"><#WRVPNUnknown#></div><p class="help-block"><#WRVPNNote#></p></div>\n'+table)
+    html=html.replace(table,'<div id="wr_vpn_observation" style="padding-left: 10px;"><div id="wr_vpn_interface_status" role="status"><#WRVPNUnknown#></div><p class="help-block"><#WRVPNNote#></p></div>\n'+table)
     if role=='client':
         old='$("col_vpnc_wg_state").innerHTML = \'<#Connected#>\';'
         oldclass="$('col_vpnc_wg_state').setAttribute('class', 'label label-success');"
