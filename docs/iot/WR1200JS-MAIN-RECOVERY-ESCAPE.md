@@ -91,7 +91,20 @@ Host-модель на коді #1526 відтворює той самий ст�
   обидві зупинки закриття). `check-main-recovery-escape.py` звіряє цей список
   зі скомпонованим C-джерелом ще до збирання під MIPS: на дереві #1526 —
   FAIL (рядків немає), на виправленому — ok.
-- Повний optional-запуск з обома виправленнями ще потрібен.
+- Optional [#1571 / 46468761618](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46468761618)
+  для `77d0d877`: **success**, усі jobs зелені. Перевірено в журналі та
+  артефакті `iot-merged-driver-probe` (15403347754):
+  1. MIPS: `LD [M] .../mt76x3_ap/mt76x3_ap.ko` після шару
+     «Staged main recovery…»; модуль `ELF32`, `Machine: MIPS R3000`,
+     SHA-256 `56ab459b5a475219c357940ad190ad389035aea8b597bf3d14cfe53adf7646d2`,
+     містить нові діагностики; пакування їх вимагає й прийняло.
+  2. `main-recovery-escape.txt`: 24 рядки `ok`, 0 `FAIL`, фінальний `PASS`
+     (обидві перевірки передумов і сценарії S1–S5).
+  3. Бар'єр: `WITHHELD isolated candidate TRX`; `isolated-image-gate.json`
+     — `trx_allowed: false`, блокують 19 із 19 маніфестів; в артефакті немає
+     `*.trx` і теки `isolated-image/`. Артефакт `..._TEST` — стандартний
+     образ без IoT, як у кожному запуску Standard lane.
+- Фізичне приймання на роутері не виконувалось.
 
 ## Межі доказів
 
