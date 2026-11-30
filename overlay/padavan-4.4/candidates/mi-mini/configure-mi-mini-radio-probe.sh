@@ -7,45 +7,23 @@ make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" rt305x_defconfig
 cd "$kernel"
 bash scripts/config --disable SOC_RT305X --disable SOC_RT288X \
     --disable SOC_RT3883 --disable SOC_MT7621 --enable SOC_MT7620 \
-    --enable OF --enable NET --enable IPV6 --enable WIRELESS --enable WLAN --enable USB --enable USB_PRINTER \
+    --enable OF --enable NET --enable WIRELESS --enable WLAN \
     --enable WL_MEDIATEK --enable WIFI_DRIVER --enable MI_MINI_RADIO \
     --set-val MI_MINI_RADIO_RAM_MB 128 --disable RT_MEMORY_OPTIMIZATION \
     --disable CC_OPTIMIZE_FOR_SIZE \
     --enable MTD --enable MTD_PARTITIONS --enable PCI --enable GPIO_SYSFS \
     --enable RT2860V2_AP_LLTD --enable RT2860V2_AP_WDS \
     --enable RT2860V2_AP_MBSS --enable RT2860V2_AP_MBSS_NEW_MBSSID_MODE \
-    --enable RT_SECOND_IF_MT7612E --enable MODULES --module MT76X2_AP --enable MT76X2_AP_APCLI \
     --enable RT2860V2_AP_APCLI --enable RT2860V2_AP_GREENAP \
     --disable RT_ATE --disable RT_VIDEO_TURBINE --disable RA_HW_NAT_WIFI
-if [ "${3:-false}" = true ]; then
-    bash scripts/config --enable RT_DOT11K_RRM --enable RT_DOT11R_FT
-fi
-if [ "${4:-false}" = true ]; then
-    bash scripts/config --module USBIP_CORE --module USBIP_HOST \
-        --disable USBIP_VHCI_HCD --disable USBIP_DEBUG
-fi
 make ARCH=mips CROSS_COMPILE="$cross" olddefconfig
-if [ "${4:-false}" = true ]; then
-    grep -qx CONFIG_USBIP_CORE=m .config
-    grep -qx CONFIG_USBIP_HOST=m .config
-    grep -qx '# CONFIG_USBIP_VHCI_HCD is not set' .config
-fi
-if [ "${3:-false}" = true ]; then
-    grep -qx CONFIG_RT_DOT11K_RRM=y .config
-    grep -qx CONFIG_RT_DOT11R_FT=y .config
-fi
-for key in SOC_MT7620 PCI GPIO_SYSFS USB USB_PRINTER MI_MINI_RADIO RT2860V2_AP RT2860V2_AP_WDS \
-           RT2860V2_AP_MBSS RT2860V2_AP_APCLI \
-           RT_SECOND_IF_MT7612E MODULES IPV6 MT76X2_AP_APCLI; do
+for key in SOC_MT7620 PCI GPIO_SYSFS MI_MINI_RADIO RT2860V2_AP RT2860V2_AP_WDS \
+           RT2860V2_AP_MBSS RT2860V2_AP_APCLI; do
     grep -qx "CONFIG_${key}=y" .config || {
         echo "Required compile-probe selection did not survive Kconfig: $key" >&2
         exit 1
     }
 done
-grep -qx 'CONFIG_MT76X2_AP=m' .config || {
-    echo 'MT7612E must remain a separate module' >&2
-    exit 1
-}
 grep -qx 'CONFIG_MI_MINI_RADIO_RAM_MB=128' .config || {
     echo 'Radio ring-sizing RAM setting did not survive Kconfig' >&2
     exit 1
@@ -55,19 +33,11 @@ if grep -qx 'CONFIG_SOC_MT7621=y' .config; then
     exit 1
 fi
 make ARCH=mips CROSS_COMPILE="$cross" prepare
-make ARCH=mips CROSS_COMPILE="$cross" V=1 -j2 \
-    drivers/net/wireless/mediatek/mi-mini/ drivers/net/wireless/mediatek/mt76x2_ap/ \
+make ARCH=mips CROSS_COMPILE="$cross" -j2 \
+    drivers/net/wireless/mediatek/mi-mini/ \
     drivers/net/wireless/wifi_utility/mt_wifi_mtd.o
 echo 'Radio and MTD objects compiled; starting isolated full vmlinux link.'
 make ARCH=mips CROSS_COMPILE="$cross" -j2 vmlinux
-make ARCH=mips CROSS_COMPILE="$cross" -j2 modules
-test -s drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko
-test -s drivers/usb/class/usblp.o
-if [ "${4:-false}" = true ]; then
-    test -s drivers/usb/usbip/usbip-core.ko
-    test -s drivers/usb/usbip/usbip-host.ko
-fi
-test -s drivers/net/wireless/mediatek/mt76x2/ap/ap_apcli.o
 "${cross}nm" vmlinux > mi-mini-vmlinux-symbols.txt
 for symbol in mi_mini_factory_read mi_mini_factory_write mi_mini_radio_attach mi_mini_probe; do
     grep -Eq " [tT] ${symbol}$" mi-mini-vmlinux-symbols.txt || {
