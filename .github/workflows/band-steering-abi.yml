@@ -162,6 +162,17 @@ jobs:
             --native-classic source/trunk/user/www/n56u_ribbon_fixed/state.js
       - name: Verify reviewed recovery predecessor normalization
         run: python3 tools/iot/check-reviewed-recovery-predecessor.py
+      - name: Verify main recovery RTNL budget, open takeover and owner contracts
+        run: |
+          for check in check-main-recovery-rtnl-budget check-main-recovery-reaper \
+            check-main-open-recovery-owner check-main-close-recovery-queue \
+            check-main-verify-recovery check-pci-recovery-drain; do
+            gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+              -fno-pie -no-pie -Itools/iot "tools/iot/$check.c" -o "$RUNNER_TEMP/$check"
+            "$RUNNER_TEMP/$check"
+          done
+      - name: Verify isolated IoT TRX production-manifest gate
+        run: python3 -B tools/iot/check-production-manifest-gate.py
       - name: Verify steering package dependency checker logic
         run: python3 tools/band-steering/check-package-closure.py
       - name: Verify WR board steering selectors and factory OFF

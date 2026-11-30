@@ -61,7 +61,9 @@ int main(void){
  assert(wr_iot_main_recovery_schedule_result(&owner,1));
  assert(!wr_iot_main_recovery_schedule_result(&owner,1));
  assert(wr_iot_main_recovery_rtnl_unavailable(&owner));
- assert(owner.phase==WR_MAIN_OWNER_RETAINED&&owner.attempts==1&&
+ /* An RTNL miss is charged to the RTNL budget, not to execution attempts. */
+ assert(owner.phase==WR_MAIN_OWNER_RETAINED&&owner.attempts==0&&
+        owner.rtnl_misses==1&&
         owner.deferred_owners==1&&!owner.module_pin_released);
  assert(!wr_iot_main_recovery_begin(&owner));
  assert(!wr_iot_main_recovery_requeue(&owner,2,0));

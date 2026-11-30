@@ -1,6 +1,7 @@
 #include "main-open-recovery-owner.h"
 #include "virtual-open-claim.h"
 #include <assert.h>
+#include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
@@ -37,11 +38,15 @@ static int module_refs,close_begin_failure,preclose_failure;
 #define VIRTUAL_IF_NUM(ad) ((ad)->VirtualIfCnt)
 static char recovery_log[256];
 #define printk capture_recovery_log
-static void capture_recovery_log(const char *format, unsigned int phase, unsigned int source,
- unsigned int attempts, unsigned int failed_submissions)
+__attribute__((format(printf,1,2)))
+static void capture_recovery_log(const char *format, ...)
 {
- snprintf(recovery_log,sizeof(recovery_log),format,phase,source,attempts,failed_submissions);
+ va_list args;
+ va_start(args,format);
+ vsnprintf(recovery_log,sizeof(recovery_log),format,args);
+ va_end(args);
 }
+#define msecs_to_jiffies(ms) ((unsigned long)(ms)*HZ/1000UL)
 #define CONFIG_AP_SUPPORT 1
 #define RT_MOD_INC_USE_COUNT() (++module_refs)
 #define RT_MOD_DEC_USE_COUNT() (--module_refs)
@@ -76,8 +81,9 @@ static int schedule_work(struct work_struct *work){
  if(!allow_schedule)return 0;
  work->pending=1;return 1;
 }
+static unsigned long last_reap_delay;
 static int schedule_delayed_work(struct delayed_work *work,unsigned long delay){
- assert(locked&&work&&delay);reaper_scheduled++;
+ assert(locked&&work&&delay);reaper_scheduled++;last_reap_delay=delay;
  if(!allow_reaper)return 0;
  work->pending=1;return 1;
 }
@@ -95,7 +101,12 @@ static int flush_work(struct work_struct *work){
  return 1;
 }
 
+/* The reviewed reaper stays byte-identical for predecessor pins; the
+ * escape layer replaces it in the final candidate, so test that one. */
+#define wr_iot_main_recovery_reap_work_fn wr_iot_main_recovery_reap_work_fn_reviewed
 #include "main-recovery-reaper.inc"
+#undef wr_iot_main_recovery_reap_work_fn
+#include "main-recovery-reaper-budget.inc"
 
 #ifdef WR_IOT_EXTRACT_MAIN_OPEN
 static int mock_virtual_up(PRTMP_ADAPTER ad,struct net_device *dev,
@@ -227,9 +238,11 @@ int main(void){
  assert(wr_iot_main_verify_recovery_submit(&ad,&dev,generation,NULL));
  /* Reaper fires before main callback: pending work must execute. */
  wr_iot_main_recovery_reap_work_fn(&ad.wr_iot_main_recovery_reap_work.work);
+ /* An RTNL miss spends the RTNL budget, not an execution attempt. */
  assert(joined==1&&scheduled==2&&
         ad.wr_iot_main_recovery.phase==WR_MAIN_OWNER_QUEUED&&
-        callbacks_run==1&&ad.wr_iot_main_recovery.attempts==1&&dev.held==1);
+        callbacks_run==1&&ad.wr_iot_main_recovery.attempts==0&&
+        ad.wr_iot_main_recovery.rtnl_misses==1&&dev.held==1);
 
  generation=setup(&ad,&dev);allow_schedule=0;
  assert(wr_iot_main_verify_recovery_submit(&ad,&dev,generation,NULL));
@@ -244,16 +257,30 @@ int main(void){
  recovery_log[0]=0;
  wr_iot_main_recovery_reap_work_fn(&ad.wr_iot_main_recovery_reap_work.work);
  assert(strstr(recovery_log,"retained owner: phase="));
- assert(strstr(recovery_log,"attempts=1 failed_submissions=0"));
+ assert(strstr(recovery_log,"attempts=0 failed_submissions=0 rtnl_misses=1"));
+ /* Permanent RTNL contention: the reaper outlives the former 3 x 100 ms,
+  * backs off, and stops only when the separate RTNL budget is spent. */
  generation=setup(&ad,&dev);
  assert(wr_iot_main_verify_recovery_submit(&ad,&dev,generation,NULL));
  recovery_log[0]=0;
- for (unsigned int i=0;i<WR_IOT_MAIN_RECOVERY_MAX_ATTEMPTS;i++)
-  wr_iot_main_recovery_reap_work_fn(&ad.wr_iot_main_recovery_reap_work.work);
- assert(ad.wr_iot_main_recovery.attempts==WR_IOT_MAIN_RECOVERY_MAX_ATTEMPTS);
+ {
+  unsigned int reaps=0;
+  unsigned long first_delay=0;
+  while(ad.wr_iot_main_recovery_reap_work.pending&&reaps<100){
+   ad.wr_iot_main_recovery_reap_work.pending=0;
+   wr_iot_main_recovery_reap_work_fn(&ad.wr_iot_main_recovery_reap_work.work);
+   if(!reaps)first_delay=last_reap_delay;
+   reaps++;
+  }
+  assert(reaps==WR_IOT_MAIN_RECOVERY_MAX_RTNL_MISSES);
+  assert(first_delay==msecs_to_jiffies(200)+1&&last_reap_delay==msecs_to_jiffies(2000)+1);
+ }
+ assert(ad.wr_iot_main_recovery.attempts==0);
+ assert(ad.wr_iot_main_recovery.rtnl_misses==WR_IOT_MAIN_RECOVERY_MAX_RTNL_MISSES);
  assert(ad.wr_iot_main_recovery.phase==WR_MAIN_OWNER_RETAINED && dev.held==1);
- assert(scheduled==WR_IOT_MAIN_RECOVERY_MAX_ATTEMPTS);
- assert(strstr(recovery_log,"attempts=3 failed_submissions=0"));
+ assert(scheduled==WR_IOT_MAIN_RECOVERY_MAX_RTNL_MISSES);
+ assert(strstr(recovery_log,"attempts=0 failed_submissions=0 rtnl_misses=20"));
+ assert(strstr(recovery_log,"next ra0 open retries inline"));
  generation=setup(&ad,&dev);ad.wr_iot_transition.retiring=1;
  assert(!wr_iot_main_verify_recovery_submit(&ad,&dev,generation,NULL));
  assert(dev.held==0&&held_count==1&&put_count==1&&scheduled==0);
