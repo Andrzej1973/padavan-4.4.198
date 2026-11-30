@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 WITHHELD = 3
+REQUIRED = {"merged-source-manifest.json", "ra2-no-host-module/target-result.json"}
 
 
 def flags(value, path=()):
@@ -31,7 +32,8 @@ def evaluate(root):
         rel = manifest.relative_to(root).as_posix()
         try:
             data = json.loads(manifest.read_text(encoding='utf-8'))
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            blocking.append(rel)
             continue
         found = list(flags(data))
         if not found:
@@ -39,11 +41,12 @@ def evaluate(root):
         seen.append(rel)
         if any(value is not True for _, value in found):
             blocking.append(rel)
-    allowed = bool(seen) and not blocking
+    blocking = sorted(set(blocking) | (REQUIRED - set(seen)))
+    allowed = not blocking
     return {'trx_allowed': allowed, 'manifests_with_flag': seen, 'blocking': blocking,
             'reason': 'all composition manifests production_installed=true' if allowed else
                       ('no composition manifest found' if not seen else
-                       'composition manifest(s) not production installed')}
+                       'missing or unreadable manifest, or production flag not confirmed')}
 
 
 def main():

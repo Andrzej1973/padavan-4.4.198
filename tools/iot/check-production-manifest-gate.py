@@ -54,6 +54,22 @@ if gate.is_file():
         r = run_gate(root)
         check(r.returncode == 0 and json.loads((root / 'gate.json').read_text())['trx_allowed'],
               'all manifests true allows the TRX')
+        broken = root / 'broken.json'
+        broken.write_text('{"production_installed":', encoding='utf-8')
+        r = run_gate(root)
+        check(r.returncode == 3 and 'broken.json' in json.loads((root / 'gate.json').read_text())['blocking'],
+              'malformed manifest withholds even alongside true flags')
+        broken.unlink()
+        required = root / 'ra2-no-host-module/target-result.json'
+        required.unlink()
+        r = run_gate(root)
+        check(r.returncode == 3 and 'ra2-no-host-module/target-result.json' in
+              json.loads((root / 'gate.json').read_text())['blocking'],
+              'missing required manifest withholds alongside true flags')
+        write(root, 'ra2-no-host-module/target-result.json', {})
+        check(run_gate(root).returncode == 3, 'required manifest without flag withholds')
+        write(root, 'ra2-no-host-module/target-result.json', {'production_installed': True})
+
         write(root, 'merged-source-manifest.json', {'production_installed': 'yes'})
         check(run_gate(root).returncode == 3, 'non-boolean flag withholds')
     with tempfile.TemporaryDirectory(prefix='wr-gate-') as tmp:
