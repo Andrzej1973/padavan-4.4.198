@@ -65,6 +65,19 @@ stage['main_recovery_admission_diagnostic_verified']=True
 (root/'isolated-romfs-stage.json').write_text(json.dumps(stage,indent=2)+'\n')
 PY
 printf '%s\n' 'PASS isolated real ROMFS staging and actual-path dependencies; no TRX or device acceptance'
+# Never produce a flashable TRX from layers that are not production installed
+# (router #1526 was flashed from such an isolated candidate). ROMFS staging
+# and every check above still run; only the image is withheld.
+set +e
+python3 -B tools/iot/production-manifest-gate.py "$results" \
+  --report "$results/isolated-image-gate.json"
+gate=$?
+set -e
+if [ "$gate" = 3 ]; then
+  printf '%s\n' 'WITHHELD isolated candidate TRX: composition is not production installed; ROMFS checks passed'
+  exit 0
+fi
+test "$gate" = 0
 # Use the pinned vendor image rules with isolated output directories. Do not run
 # top-level romfs (which would reinstall/strip into the normal baseline tree).
 mkdir "$probe/images"

@@ -297,6 +297,11 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
   python3 tools/iot/check-close-bundle-assets.py
   python3 tools/iot/check-close-probe-codegen.py > "$results/close-probe-codegen.txt"
   python3 tools/iot/prepare-driver-api.py "$merged" --install-isolated
+  # Last rt_main_dev.c layer: RTNL-miss budget, ndo_open takeover of a
+  # deferred last-user close and per-attempt diagnostics (router #1526 latch).
+  python3 tools/iot/prepare-main-recovery-escape.py "$merged"
+  python3 -B tools/iot/check-main-recovery-escape.py "$merged" \
+    > "$results/main-recovery-escape.txt"
   python3 -B tools/iot/check-ra2-arbitration-source.py "$pristine" --prepared-driver "$merged" \
     --output "$results/ra2-arbitration-source.json"
   python3 -B tools/iot/check-assoc-stale-retirement.py > "$results/assoc-stale-retirement.txt"
