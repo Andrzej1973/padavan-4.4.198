@@ -13,6 +13,49 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](docs/runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
+## Передача від Claude Code до Sol — MT7603 main recovery escape, 2026-11-30
+
+Виконавець: Claude Code (тимчасова роль за дорученням власника, див.
+`docs/EXECUTION-ROLE.md`). Редагування припинено; роль повертається Sol.
+
+- **Гілка:** `fix/iot-main-recovery-escape` (від
+  `codex/wr1200js-release-audit` `ceef423a`). Робоча копія — Windows
+  `D:\My projects\padavan-4.4.198`; у WSL-checkout зміни потрапляють лише
+  через `git fetch`. Незакомічених змін немає.
+- **Коміти:** `04c94161` (шар і тести), `270acaa8` (зберегти ім'я
+  виконавця для ra2-binding), `77d0d877` (діагностики пакування),
+  `58c8777c` (докази #1571) та коміт цієї передачі. Усі опубліковані.
+- **PR:** [#3](https://github.com/Andrzej1973/padavan-4.4.198/pull/3) у
+  `codex/wr1200js-release-audit`, не злитий.
+- **Що зроблено:** промах RTNL не витрачає спробу (окремий бюджет ≈ 35 с);
+  `ndo_open` дозакриває відкладений `CLOSE_INCOMPLETE` під RTNL; журнал
+  стадій закриття і кожної спроби; бар'єр
+  `production-manifest-gate.py` не випускає IoT TRX, поки
+  `production_installed` не `true`. Деталі й межі —
+  `docs/iot/WR1200JS-MAIN-RECOVERY-ESCAPE.md`.
+- **Перевірки:**
+  - Локально, `gcc:13`, на артефакті #1526 і `c25283e` (блоби перевірено):
+    незмінений ланцюг відтворює `prepared-source` #1526 байт у байт. Нові
+    тести FAIL на коді #1526 і PASS із виправленням; наявні тести,
+    physical-stop suite (254) і повний ланцюг peer82 PASS.
+  - ABI [46446624733](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46446624733)
+    (`04c94161`): success; нові кроки виконані.
+  - Optional #1569 (`04c94161`) і #1570 (`270acaa8`): failure, причини
+    знайдено й виправлено (ra2 binding; рядок діагностики пакування).
+  - Optional [#1571 / 46468761618](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46468761618)
+    (`77d0d877`): success. MIPS `mt76x3_ap.ko` зібрано з шаром
+    (SHA-256 `56ab459b…46d2`); `main-recovery-escape.txt` 24 ok / 0 FAIL /
+    PASS; `WITHHELD isolated candidate TRX`, `trx_allowed: false`,
+    `*.trx` в артефакті немає.
+- **Не перевірено:** поведінку на роутері; транзитивну безпеку
+  inline-продовження під RTNL для command worker; першопричину відмови
+  підтвердження вимкнення радіо на #1526 (нова діагностика має її показати).
+- **Не змінювалось:** роутер, credentials, `main`, інші гілки.
+
+**Наступний крок (Sol):** переглянути PR #3 і, якщо прийнятно, злити його в
+`codex/wr1200js-release-audit`; IoT лишається призупиненим (рішення
+2026-11-24), фізичне приймання — лише з окремого дозволу власника.
+
 ## WR1200JS Classic-only WebUI — owner decision 2026-11-22
 
 Classic is the sole firmware WebUI. This supersedes the Hybrid Modern and

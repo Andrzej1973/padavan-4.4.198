@@ -13,6 +13,19 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](docs/runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
+## MT7603 main recovery escape (варіант B) — 2026-11-30
+
+Причину відмови ra0/ra2 на IoT-кандидаті #1526 виправлено на гілці
+`fix/iot-main-recovery-escape`, PR
+[#3](https://github.com/Andrzej1973/padavan-4.4.198/pull/3) у
+`codex/wr1200js-release-audit` (не злитий). Optional
+[#1571](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46468761618)
+для `77d0d877` — success: MIPS-модуль зібрано, перевірка скомпонованого
+коду PASS, IoT TRX утримано бар'єром. Поведінку на пристрої не перевірено;
+IoT залишається призупиненим. Деталі:
+`docs/iot/WR1200JS-MAIN-RECOVERY-ESCAPE.md`; передача — `CODEX_HANDOFF.md`.
+Роль виконавця повернуто Sol.
+
 ## WR1200JS Classic-only WebUI — owner decision 2026-11-22
 
 Classic is the sole firmware WebUI. This supersedes the Hybrid Modern and
