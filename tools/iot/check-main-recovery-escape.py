@@ -51,14 +51,29 @@ def main():
     args = parser.parse_args()
     here = Path(__file__).resolve().parent
     source = (args.candidate / 'os/linux/rt_main_dev.c').read_text(encoding='utf-8')
+    failures = 0
     # Later ra2 experiment layers bind inside the executor (optional run
     # 46451954619 failed when this layer renamed it). Keep them composable.
     binding = runpy.run_path(str(here / 'physical-stop-main-binding.py'))
     try:
         binding['compose'](source)
+        print('ok    downstream physical-stop Main binding accepts the composed executor')
     except ValueError as error:
-        raise SystemExit('FAIL downstream physical-stop Main binding refused: ' + str(error))
-    print('ok    downstream physical-stop Main binding accepts the composed executor')
+        print('FAIL  downstream physical-stop Main binding refused: ' + str(error))
+        failures += 1
+    # package-candidate-pair.py requires these exact strings in the built module
+    # (optional run 46459545287 failed on a stale reaper string). Check the
+    # composed C source before any target build.
+    pair = runpy.run_path(str(here / 'package-candidate-pair.py'))
+    plain = source.replace('KERN_WARNING "', '"').replace('KERN_INFO "', '"')
+    missing = [m.decode() for m in pair['RESTART_DIAGNOSTICS']['driver:mt76x3_ap']
+               if '"' + m.decode().replace('\n', '\\n') + '"' not in plain]
+    if missing:
+        print('FAIL  module diagnostics required by packaging are absent: ' +
+              '; '.join(s.rstrip('\n') for s in missing))
+        failures += 1
+    else:
+        print('ok    every packaging-required module diagnostic is in the composed source')
     pieces = [function(source, sig) for sig in REQUIRED]
     pieces += [function(source, sig) for sig in OPTIONAL if sig in source]
     attempts = [l for l in source.splitlines()
@@ -83,7 +98,9 @@ def main():
                         '-I' + str(args.candidate / 'include'), '-I' + str(here),
                         str(c), '-o', str(Path(tmp) / 'check')], check=True)
         result = subprocess.run([str(Path(tmp) / 'check')])
-    raise SystemExit(result.returncode)
+    if failures and not result.returncode:
+        print(f'FAIL composed source preconditions: {failures} failure(s)')
+    raise SystemExit(1 if failures else result.returncode)
 
 
 if __name__ == '__main__':
