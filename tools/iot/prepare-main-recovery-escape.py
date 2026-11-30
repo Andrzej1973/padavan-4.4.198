@@ -48,20 +48,20 @@ def patch(text, reaper, takeover):
     text = (text[:start] + reaper.rstrip('\n') + '\n\n' + takeover.rstrip('\n') +
             text[end:])
 
-    # Inline mode never releases the caller's RTNL.
+    # Inline mode never releases the caller's RTNL. Keep the executor's name
+    # and single body: later bindings (physical-stop-main-binding.py,
+    # prepare-physical-initial-storage.py) anchor inside this exact function.
     text = one(text,
         'static int wr_iot_main_recovery_execute(PRTMP_ADAPTER adapter, int *rtnl_released)\n{',
-        'static int wr_iot_main_recovery_execute_mode(PRTMP_ADAPTER adapter,\n'
+        'static int wr_iot_main_recovery_execute(PRTMP_ADAPTER adapter,\n'
         ' int *rtnl_released, int keep_rtnl)\n{', 'executor signature')
-    start, end = function_span(text, 'static int wr_iot_main_recovery_execute_mode(')
+    start, end = function_span(text, 'static int wr_iot_main_recovery_execute(')
     body = one(text[start:end], ' if (!bound) goto retain;\n rtnl_unlock();\n *rtnl_released=1;\n',
         ' if (!bound) goto retain;\n'
         ' if (!keep_rtnl) {\n'
         '  rtnl_unlock();\n'
         '  *rtnl_released=1;\n'
         ' }\n', 'executor RTNL release')
-    body += ('\n\nstatic int wr_iot_main_recovery_execute(PRTMP_ADAPTER adapter, int *rtnl_released)\n'
-             '{\n return wr_iot_main_recovery_execute_mode(adapter, rtnl_released, 0);\n}')
     text = text[:start] + body + text[end:]
 
     # ndo_open: take over before the reopen admission check.
@@ -149,7 +149,7 @@ def patch(text, reaper, takeover):
         '  ULONG flags;\n'
         '  int rtnl_released=0, result;\n'
         '  unsigned int attempts, phase;\n'
-        '  result = wr_iot_main_recovery_execute(adapter, &rtnl_released);\n'
+        '  result = wr_iot_main_recovery_execute(adapter, &rtnl_released, 0);\n'
         '  if (!rtnl_released) rtnl_unlock();\n'
         '  RTMP_IRQ_LOCK(&adapter->wr_iot_transition_lock, flags);\n'
         '  attempts = adapter->wr_iot_main_recovery.attempts;\n'

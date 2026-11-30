@@ -61,6 +61,29 @@ Host-модель на коді #1526 відтворює той самий ст�
 Нові окремі тести додано до `.github/workflows/band-steering-abi.yml`;
 `check-main-recovery-escape.py` виконується в ланцюгу peer82.
 
+## CI
+
+- ABI [46446624733](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46446624733)
+  для `04c94161`: success. Нові кроки виконано, усі тести відновлення та
+  бар'єра PASS.
+- Optional WR1200JS iot/peer82 [#1569 / 46451954619](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46451954619)
+  для `04c94161`: failure у кроці `Compile isolated merged IoT MT7603 candidate`.
+  До помилки `make vmlinux modules` для MIPS з цим шаром пройшов, як і
+  `check-capacity` та перевірки ELF/символів модуля. Помилка виникла пізніше,
+  в ra2-експерименті: `physical-stop-main-binding.py` шукає
+  `static int wr_iot_main_recovery_execute(` і продовження всередині нього,
+  а шар перейменував тіло на `_execute_mode` і лишив обгортку
+  (`changed/already-bound Main continuation`).
+- Виправлення: тіло виконавця зберігає ім'я й отримує третій параметр
+  `keep_rtnl`; обгортки немає. Регресійна перевірка в
+  `check-main-recovery-escape.py` запускає `physical-stop-main-binding.compose()`
+  на скомпонованому джерелі: на дереві `04c94161` вона дає FAIL з тією самою
+  помилкою, на виправленому — ok. Локальний ланцюг розширено Python-етапами
+  ra2-експерименту після збирання ядра: на `04c94161` він відтворює помилку CI
+  (`exit=2`), з виправленням проходить повністю.
+- MIPS-компіляцію виправленої сигнатури ще треба підтвердити повторним
+  optional-запуском.
+
 ## Межі доказів
 
 - Лише host/source: однопотокова модель RTNL і workqueue, без RF, DMA, IRQ

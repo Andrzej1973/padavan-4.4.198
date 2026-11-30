@@ -8,6 +8,7 @@ and the workqueue, and runs the router #1526 down/up scenarios.
 Host evidence only: no RF, DMA, IRQ or firmware behaviour is modeled.
 """
 import argparse
+import runpy
 import subprocess
 import tempfile
 from pathlib import Path
@@ -25,7 +26,6 @@ REQUIRED = (
     'VOID wr_iot_main_recovery_work_fn(struct work_struct *work)',
 )
 OPTIONAL = (
-    'static int wr_iot_main_recovery_execute_mode(',
     'static void wr_iot_main_recovery_open_takeover(',
 )
 
@@ -51,6 +51,14 @@ def main():
     args = parser.parse_args()
     here = Path(__file__).resolve().parent
     source = (args.candidate / 'os/linux/rt_main_dev.c').read_text(encoding='utf-8')
+    # Later ra2 experiment layers bind inside the executor (optional run
+    # 46451954619 failed when this layer renamed it). Keep them composable.
+    binding = runpy.run_path(str(here / 'physical-stop-main-binding.py'))
+    try:
+        binding['compose'](source)
+    except ValueError as error:
+        raise SystemExit('FAIL downstream physical-stop Main binding refused: ' + str(error))
+    print('ok    downstream physical-stop Main binding accepts the composed executor')
     pieces = [function(source, sig) for sig in REQUIRED]
     pieces += [function(source, sig) for sig in OPTIONAL if sig in source]
     attempts = [l for l in source.splitlines()

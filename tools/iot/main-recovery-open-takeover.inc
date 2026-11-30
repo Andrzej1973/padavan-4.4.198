@@ -27,7 +27,7 @@ static void wr_iot_main_recovery_open_takeover(PRTMP_ADAPTER adapter)
  claimed = wr_iot_main_recovery_claim_inline(owner, 1);
  RTMP_IRQ_UNLOCK(&adapter->wr_iot_transition_lock, flags);
  if (claimed)
-  result = wr_iot_main_recovery_execute_mode(adapter, &rtnl_released, 1);
+  result = wr_iot_main_recovery_execute(adapter, &rtnl_released, 1);
  completed = wr_iot_main_recovery_join_complete(adapter);
  RTMP_IRQ_LOCK(&adapter->wr_iot_transition_lock, flags);
  phase = owner->phase;
