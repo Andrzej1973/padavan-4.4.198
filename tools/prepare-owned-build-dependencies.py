@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Seed exact verified archives before legacy make downloads; no source patching."""
-import hashlib,json,shutil,subprocess,sys
+import argparse,hashlib,json,shutil,subprocess
 from pathlib import Path
 
 def valid(path,digest):
@@ -35,5 +35,15 @@ def seed(root,cache,entries,fetch,bundle=None):
 def download(url,path):
  subprocess.run(['curl','--silent','--show-error','--fail','--location','--retry','3','--retry-all-errors','--connect-timeout','20','--max-time','180','-H','Accept: application/octet-stream','--output',str(path),url],check=True)
 if __name__=='__main__':
- entries=json.loads(Path(__file__).resolve().parent.parent.joinpath('configs/owned-build-dependencies.json').read_text())
- seed(Path(sys.argv[1]),Path(sys.argv[2]),entries,download,Path(__file__).resolve().parent.parent/'sources/archives')
+ parser=argparse.ArgumentParser(description=__doc__)
+ parser.add_argument('sdk',type=Path,help='assembled SDK root')
+ parser.add_argument('cache',type=Path,help='verified archive cache directory')
+ parser.add_argument('--wr1200js-nested-bundle',type=Path,
+                     help='local directory with the archives pinned in configs/wr1200js-nested-source-archives.json')
+ args=parser.parse_args()
+ repository=Path(__file__).resolve().parent.parent
+ entries=json.loads((repository/'configs/owned-build-dependencies.json').read_text())
+ seed(args.sdk,args.cache,entries,download,repository/'sources/archives')
+ if args.wr1200js_nested_bundle is not None:
+  entries=json.loads((repository/'configs/wr1200js-nested-source-archives.json').read_text())
+  seed(args.sdk,args.cache,entries,download,args.wr1200js_nested_bundle)
