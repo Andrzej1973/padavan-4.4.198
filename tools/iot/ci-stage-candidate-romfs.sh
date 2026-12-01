@@ -192,7 +192,7 @@ classic['image_sha256']=content['image_sha256']
 PY
 if [ "${IOT_WG2_EXPERIMENT:-false}" = true ]; then
   python3 -B tools/webui-preview/check_trx_contents.py "${images[0]}" "$probe/romfs" \
-    --classic-only --without-sqm --with-wg2 --vpn-protocol wg --vpn-protocol awg \
+    --without-sqm --with-wg2 --vpn-protocol wg --vpn-protocol awg \
     --report "$results/isolated-wg2-content.json"
 fi
 sha256sum -c "$results/isolated-image-baseline.sha256"
