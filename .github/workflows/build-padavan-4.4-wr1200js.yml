@@ -1770,6 +1770,12 @@ jobs:
           set -o pipefail
           python3 tools/check-wg-server-export.py --target-root padavan-4.4/trunk/romfs | tee target-wg-export-check.txt
 
+      - name: Check shipped wg2 lifecycle with exact target BusyBox
+        run: |
+          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y' padavan-4.4/trunk/.config; then
+            python3 -B tools/check-wg2-server.py --target-root padavan-4.4/trunk/romfs
+          fi
+
       - name: Check USBIP restore orchestration with exact target BusyBox
         run: |
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_USBIP=y$' configs.build/wr1200js.config; then
@@ -2116,22 +2122,31 @@ jobs:
               'image_sha256': contents['image_sha256'],
               'squashfs_created_epoch': contents['squashfs_created_epoch'],
           }
-          binary = Path('padavan-4.4/trunk/romfs/usr/sbin/nfqws2')
-          if binary.is_file():
-              import re
+          import re
 
+          pattern = r'^\s*\[\s*\d+\]\s+(\S+)\s+(\S+)\s+[0-9a-fA-F]+\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)'
+          report['reproducibility_elf_sections_sha256'] = {}
+          for name in ('usr/sbin/nfqws2', 'sbin/rc', 'lib/libcurl.so.4.8.0',
+                       'lib/libmbedtls.so.2.28.8'):
+              image_hash = contents['squashfs_regular_files_sha256'].get(name)
+              if image_hash is None:
+                  continue
+              binary = Path('padavan-4.4/trunk/romfs') / name
               data = binary.read_bytes()
-              if hashlib.sha256(data).hexdigest() != contents['files_sha256']['usr/sbin/nfqws2']:
-                  raise SystemExit('nfqws2 diagnostic refers to a different binary')
+              if hashlib.sha256(data).hexdigest() != image_hash:
+                  raise SystemExit('ELF diagnostic refers to a different binary: ' + name)
               sections = subprocess.check_output([readelf, '-SW', binary], text=True)
-              pattern = r'^\s*\[\s*\d+\]\s+(\S+)\s+(\S+)\s+[0-9a-fA-F]+\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)'
-              report['nfqws2_elf_sections_sha256'] = {
-                  name: hashlib.sha256(data[int(offset, 16):int(offset, 16) + int(size, 16)]).hexdigest()
-                  for name, kind, offset, size in re.findall(pattern, sections, re.M)
+              section_hashes = {
+                  section: hashlib.sha256(data[int(offset, 16):int(offset, 16) + int(size, 16)]).hexdigest()
+                  for section, kind, offset, size in re.findall(pattern, sections, re.M)
                   if kind not in ('NULL', 'NOBITS')
               }
-              if '.text' not in report['nfqws2_elf_sections_sha256']:
-                  raise SystemExit('Missing nfqws2 ELF text section')
+              if '.text' not in section_hashes:
+                  raise SystemExit('Missing ELF text section: ' + name)
+              if name == 'usr/sbin/nfqws2':
+                  report['nfqws2_elf_sections_sha256'] = section_hashes
+              else:
+                  report['reproducibility_elf_sections_sha256'][name] = section_hashes
           Path('wr1200js-build-inputs.json').write_text(json.dumps(report, indent=2) + '\n')
           PY
 
@@ -2181,6 +2196,18 @@ jobs:
           cmp distribution-notices/dropbear-2024.85-LICENSE padavan-4.4/trunk/user/dropbear/dropbear-2024.85/LICENSE
           cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/user/tcpdump/tcpdump-4.99.4/LICENSE
           cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/libs/libpcap/libpcap-1.10.4/LICENSE
+
+      - name: Verify VPN tool license texts for audit
+        if: ${{ inputs.evidence_only }}
+        run: |
+          trunk=padavan-4.4/trunk
+          for spec in             'usr/bin/wg-standard|user/wireguard-tools/wireguard-tools-1.0.20210914|wireguard-tools-1.0.20210914-COPYING'             'usr/bin/awg|user/amneziawg/amneziawg-tools-ee0f0a9aa34ff0a0da4b3433b9512781cfe02843|amneziawg-tools-ee0f0a9a-COPYING'; do
+            IFS='|' read -r executable source notice <<< "$spec"
+            if [ -x "$trunk/romfs/$executable" ]; then
+              printf '%s  %s\n' 8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643                 "$trunk/$source/COPYING" | sha256sum --check --strict
+              cp -- "$trunk/$source/COPYING" "distribution-notices/$notice"
+            fi
+          done
 
       - name: Preserve verified distribution notices
         if: ${{ inputs.evidence_only }}

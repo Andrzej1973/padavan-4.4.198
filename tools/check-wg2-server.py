@@ -1,13 +1,33 @@
 #!/usr/bin/env python3
 """Exercise wg2 shell lifecycle with isolated command and sysfs fixtures."""
+import argparse
 import fcntl
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 
 repository = Path(__file__).resolve().parent.parent
 source = repository / "overlay/padavan-4.4/trunk/user/amneziawg/wg2-server.sh"
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--target-root", type=Path,
+                    help="Run the packaged script using BusyBox ash from this WR1200JS ROMFS")
+args = parser.parse_args()
+shell = ["sh"]
+if args.target_root:
+    romfs = args.target_root.resolve()
+    busybox = romfs / "bin/busybox"
+    qemu = shutil.which("qemu-mipsel-static") or shutil.which("qemu-mipsel")
+    if not qemu or not busybox.is_file():
+        parser.error("--target-root requires MIPS BusyBox and qemu-mipsel")
+    shell = [qemu, "-L", str(romfs), str(busybox), "sh"]
+    source = romfs / "usr/bin/wg2-server.sh"
+    if not source.is_file() or source.is_symlink() or not os.access(source, os.X_OK):
+        parser.error("--target-root requires an executable packaged wg2-server.sh")
+
+
 
 with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)
@@ -59,7 +79,7 @@ esac
                ROOT=directory, PORT="51821", SOCKETS="", ROUTES="")
 
     def run(*args, expected=0, **overrides):
-        result = subprocess.run(["sh", script, *args], env=dict(env, **overrides),
+        result = subprocess.run([*shell, script, *args], env=dict(env, **overrides),
                                 capture_output=True, text=True, timeout=5)
         assert result.returncode == expected, (args, result)
         return result
@@ -240,4 +260,5 @@ esac
     assert interface.is_dir()
     assert all("wg1" not in line for line in (root / "log").read_text().splitlines())
 
-print("PASS wg2 lifecycle: preflight, verified startup, rollback and ownership")
+print(("MIPS BusyBox ash: " if args.target_root else "Host shell: ") +
+      "PASS wg2 lifecycle: preflight, verified startup, rollback and ownership (mocked network)")

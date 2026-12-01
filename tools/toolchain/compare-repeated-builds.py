@@ -58,6 +58,16 @@ if digests[0] != digests[1]:
             message += "; nfqws2 ELF sections differ: " + ", ".join(changed)
         else:
             message += "; recorded nfqws2 ELF sections match"
+    inventories = [report.get("reproducibility_elf_sections_sha256", {})
+                   for report in (first, second)]
+    if all(isinstance(inventory, dict) for inventory in inventories):
+        for binary in sorted(inventories[0].keys() & inventories[1].keys()):
+            left, right = (inventory[binary] for inventory in inventories)
+            if not all(isinstance(sections, dict) and sections for sections in (left, right)):
+                continue
+            changed = sorted(name for name in left.keys() | right.keys()
+                             if left.get(name) != right.get(name))
+            message += f"; {binary} ELF sections: " + (", ".join(changed) if changed else "match")
     if filesystems:
         regions = [fs.get("image_regions_sha256") for fs in filesystems]
         if all(isinstance(region, dict) and region for region in regions):
