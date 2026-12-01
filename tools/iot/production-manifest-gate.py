@@ -12,7 +12,11 @@ import sys
 from pathlib import Path
 
 WITHHELD = 3
-REQUIRED = {"merged-source-manifest.json", "ra2-no-host-module/target-result.json"}
+REQUIRED = {
+    "merged-source-manifest.json",
+    "ra2-no-host-module/target-result.json",
+    "isolated-installation.json",
+}
 
 
 def flags(value, path=()):
@@ -27,23 +31,31 @@ def flags(value, path=()):
 
 
 def evaluate(root):
-    seen, blocking = [], []
+    seen, inspected, details = [], set(), {}
     for manifest in sorted(root.rglob('*.json')):
         rel = manifest.relative_to(root).as_posix()
+        inspected.add(rel)
         try:
             data = json.loads(manifest.read_text(encoding='utf-8'))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-            blocking.append(rel)
+            details[rel] = [{'issue': 'unreadable_manifest'}]
             continue
         found = list(flags(data))
         if not found:
+            if rel in REQUIRED:
+                details[rel] = [{'issue': 'missing_production_flag'}]
             continue
         seen.append(rel)
-        if any(value is not True for _, value in found):
-            blocking.append(rel)
-    blocking = sorted(set(blocking) | (REQUIRED - set(seen)))
+        invalid = [{'path': path, 'issue': 'experimental' if value is False else 'non_boolean_flag'}
+                   for path, value in found if value is not True]
+        if invalid:
+            details[rel] = invalid
+    for rel in REQUIRED - inspected:
+        details[rel] = [{'issue': 'missing_manifest'}]
+    blocking = sorted(details)
     allowed = not blocking
     return {'trx_allowed': allowed, 'manifests_with_flag': seen, 'blocking': blocking,
+            'blocking_details': {rel: details[rel] for rel in blocking},
             'reason': 'all composition manifests production_installed=true' if allowed else
                       ('no composition manifest found' if not seen else
                        'missing or unreadable manifest, or production flag not confirmed')}

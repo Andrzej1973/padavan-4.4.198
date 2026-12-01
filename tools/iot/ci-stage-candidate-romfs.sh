@@ -64,6 +64,26 @@ stage['module_vermagic_checked']=True
 stage['main_recovery_admission_diagnostic_verified']=True
 (root/'isolated-romfs-stage.json').write_text(json.dumps(stage,indent=2)+'\n')
 PY
+python3 - "$results" "$probe/romfs" "$revision" <<'PY'
+import json
+import runpy
+import sys
+from pathlib import Path
+
+results, romfs = map(Path, sys.argv[1:3])
+revision = sys.argv[3]
+helpers = runpy.run_path('tools/iot/stage-candidate-romfs.py')
+pair = json.loads((results / 'paired-image-inputs.json').read_text())
+stage = json.loads((results / 'isolated-romfs-stage.json').read_text())
+if pair['source_revision'] != revision or stage['source_revision'] != revision:
+    raise SystemExit('IoT installation report inputs refer to different revisions')
+report = helpers['installation_manifest'](romfs, pair)
+(results / 'isolated-installation.json').write_text(json.dumps(report, indent=2) + '\n')
+expected = {name: stage['replacement_sha256'][name]
+            for name in (stage['module_destination'], 'sbin/rc', 'usr/sbin/httpd')}
+if report['installed_sha256'] != expected:
+    raise SystemExit('IoT installation differs from verified staging; see isolated-installation.json')
+PY
 printf '%s\n' 'PASS isolated real ROMFS staging and actual-path dependencies; no TRX or device acceptance'
 # Never produce a flashable TRX from layers that are not production installed
 # (router #1526 was flashed from such an isolated candidate). ROMFS staging
