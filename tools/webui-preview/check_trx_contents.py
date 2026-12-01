@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 
-def check(image, romfs, zapret2=True, classic_only=False, without_sqm=False, with_sqm=False, vpn_protocols=(), without_eoip=False, with_doh=False):
+def check(image, romfs, zapret2=True, classic_only=False, without_sqm=False, with_sqm=False, vpn_protocols=(), without_eoip=False, with_doh=False, with_wg2=False):
     data = image.read_bytes()
     # Padavan appends SquashFS to its kernel image; validate candidates with unsquashfs.
     offsets = []
@@ -86,6 +86,21 @@ def check(image, romfs, zapret2=True, classic_only=False, without_sqm=False, wit
         for protocol in vpn_protocols:
             paths += ['usr/libexec/wrvpn/' + name for name in
                       (protocol, 'validate-' + protocol, 'readback-' + protocol)]
+    required_links = {}
+    if with_wg2:
+        required_links = {
+            'usr/bin/flock': '../../bin/busybox',
+            'usr/bin/awk': '../../bin/busybox',
+            'bin/iptables-restore': 'xtables-multi',
+            **{'bin/' + applet: 'busybox' for applet in ('netstat', 'stat', 'mktemp')},
+        }
+        for name in ('usr/bin/wg2-server.sh', 'usr/bin/wg-standard', 'bin/ip', 'bin/xtables-multi'):
+            path = romfs / name
+            if path.is_symlink() or not path.is_file() or not path.stat().st_mode & 0o111:
+                raise ValueError('Missing executable /' + name)
+            if name not in paths:
+                paths.append(name)
+        paths += ['www/vpnsrv.asp', 'www/wifi-qrcode-renderer.js']
     if with_doh:
         paths += ['usr/sbin/https_dns_proxy', 'usr/share/doh-proxy/LICENSE']
     hashes = {}
@@ -95,6 +110,11 @@ def check(image, romfs, zapret2=True, classic_only=False, without_sqm=False, wit
         extracted = Path(scratch) / 'root'
         subprocess.run(['unsquashfs', '-no-progress', '-processors', '1', '-offset', str(offsets[0]),
                         '-dest', str(extracted), str(image)], check=True, stdout=subprocess.DEVNULL)
+        for name, target in required_links.items():
+            for tree in (romfs, extracted):
+                link = tree / name
+                if not link.is_symlink() or os.readlink(link) != target:
+                    raise ValueError('Missing or changed wg2 utility link: ' + name)
         all_file_hashes = {
             path.relative_to(extracted).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(extracted.rglob('*'))
@@ -147,6 +167,7 @@ def check(image, romfs, zapret2=True, classic_only=False, without_sqm=False, wit
             'squashfs_regular_files_sha256': all_file_hashes,
             'squashfs_metadata_listing_sha256': hashlib.sha256(metadata_listing).hexdigest(),
             'iot_excluded_verified': classic_only,
+            'wg2_content_verified': with_wg2,
             'sqm_excluded_verified': without_sqm, 'sqm_included_verified': with_sqm,
             'modern_asp_reference_literals': modern_asp_references,
             'eoip_excluded_verified': without_eoip, 'scratch_removed': True}
@@ -156,6 +177,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('image', type=Path)
     parser.add_argument('romfs', type=Path)
+    parser.add_argument('--with-wg2', action='store_true')
     parser.add_argument('--with-doh', action='store_true')
     parser.add_argument('--without-eoip', action='store_true')
     parser.add_argument('--without-zapret2', action='store_true')
@@ -167,6 +189,6 @@ if __name__ == '__main__':
     parser.add_argument('--report', type=Path, required=True)
     args = parser.parse_args()
     result = check(args.image, args.romfs, not args.without_zapret2,
-                   args.classic_only, args.without_sqm, args.with_sqm, args.vpn_protocol, args.without_eoip, args.with_doh)
+                   args.classic_only, args.without_sqm, args.with_sqm, args.vpn_protocol, args.without_eoip, args.with_doh, args.with_wg2)
     args.report.write_text(json.dumps(result, indent=2) + '\n')
     print('PASS final TRX selected content/modes equal verified ROMFS; scratch removed; runtime unverified')

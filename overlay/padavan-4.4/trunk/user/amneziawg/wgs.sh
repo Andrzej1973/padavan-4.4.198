@@ -233,9 +233,19 @@ wg_start_abort()
     die "$1"
 }
 
+wg_check_wg2_port()
+{
+    [ -x /usr/bin/wg2-server.sh ] || return 0
+    wg2_port=$(/usr/bin/wg2-server.sh listen-port 2>/dev/null) || return 0
+    if [ "$PORT" -eq "$wg2_port" ] 2>/dev/null; then
+        die "server port already used by wg2"
+    fi
+}
+
 wg_start()
 {
     is_started && die "already started"
+    wg_check_wg2_port
     if [ "$MODULE" = "amneziawg" ]; then
         wg_awg_options >/dev/null || error "invalid AmneziaWG server parameters"
     fi
@@ -424,6 +434,7 @@ case "$1" in
     ;;
 
     restart)
+        wg_check_wg2_port
         wg_stop
         wg_start
     ;;

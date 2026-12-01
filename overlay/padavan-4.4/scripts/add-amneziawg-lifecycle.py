@@ -55,6 +55,48 @@ edit("user/rc/rc.c",
      '\telse if (!strcmp(base, "update_resolvconf")) {\n'
      '\t\tupdate_resolvconf(0, 0);\n\t}\n'
      '\telse if (!strcmp(base, "restart_vpn_client")) {')
+edit("user/rc/rc.c",
+     '\tstart_services_once(is_ap_mode);',
+     '\tstart_services_once(is_ap_mode);\n'
+     '#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
+     '\tif (!is_ap_mode && nvram_get_int("wg2_enable") == 1) {\n'
+     '\t\tif (eval("/usr/bin/wg2-server.sh", "start", nvram_safe_get("wg2_address")) != 0)\n'
+     '\t\t\tlogmessage("WireGuard wg2", "Boot start failed");\n'
+     '\t\telse if (eval("/usr/bin/wg2-server.sh", "refresh-firewall") != 0)\n'
+     '\t\t\tlogmessage("WireGuard wg2", "Boot firewall refresh failed");\n'
+     '\t}\n'
+     '#endif')
+edit("user/rc/rc.c",
+     '\tif (level < 2)\n\t\tstop_services(use_halt);',
+     '#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
+     '\tif (level < 2 && eval("/usr/bin/wg2-server.sh", "stop") != 0)\n'
+     '\t\tlogmessage("WireGuard wg2", "Shutdown stop failed");\n'
+     '#endif\n'
+     '\tif (level < 2)\n\t\tstop_services(use_halt);')
+wg2_event_anchor = '\t\telse if (strcmp(entry->d_name, RCN_RESTART_VPNSVR) == 0)'
+wg2_events = (
+    '#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
+    '\t\telse if (strcmp(entry->d_name, "start_wg2_server") == 0)\n'
+    '\t\t{\n'
+    '\t\t\tif (get_ap_mode() || nvram_get_int("wg2_enable") != 1)\n'
+    '\t\t\t\tlogmessage("WireGuard wg2", "Start refused while disabled or in AP mode");\n'
+    '\t\t\telse if (eval("/usr/bin/wg2-server.sh", "start-managed", nvram_safe_get("wg2_address")) != 0)\n'
+    '\t\t\t\tlogmessage("WireGuard wg2", "Start failed");\n'
+    '\t\t}\n'
+    '\t\telse if (strcmp(entry->d_name, "apply_wg2_server") == 0)\n'
+    '\t\t{\n'
+    '\t\t\tint enabled = !get_ap_mode() && nvram_get_int("wg2_enable") == 1;\n'
+    '\t\t\tif (eval("/usr/bin/wg2-server.sh", "apply", enabled ? "1" : "0", nvram_safe_get("wg2_address")) != 0)\n'
+    '\t\t\t\tlogmessage("WireGuard wg2", "Apply failed");\n'
+    '\t\t}\n'
+    '\t\telse if (strcmp(entry->d_name, "stop_wg2_server") == 0)\n'
+    '\t\t{\n'
+    '\t\t\tif (eval("/usr/bin/wg2-server.sh", "apply", "0", "") != 0)\n'
+    '\t\t\t\tlogmessage("WireGuard wg2", "Stop or firewall cleanup failed");\n'
+    '\t\t}\n'
+    '#endif\n'
+)
+edit("user/rc/rc.c", wg2_event_anchor, wg2_events + wg2_event_anchor)
 path = trunk / "user/rc/rc.h"
 path.write_text(path.read_text() + '\n#if defined(APP_AMNEZIAWG)\n'
     'int start_wireguard_client(void);\nvoid stop_wireguard_client(void);\n'
@@ -70,7 +112,7 @@ edit("user/rc/firewall_ex.c", '\t/* enable IPv4 forward */',
      '\t/* enable IPv4 forward */')
 shutil.copyfile(overlay / "trunk/user/rc/vpn_wireguard.c",
                 trunk / "user/rc/vpn_wireguard.c")
-for name in ("wgc.sh", "wgs.sh", "amneziawg.json"):
+for name in ("wgc.sh", "wgs.sh", "wg2-server.sh", "amneziawg.json"):
     shutil.copyfile(overlay / "trunk/user/amneziawg" / name,
                     trunk / "user/amneziawg" / name)
 print("AmneziaWG VPN type 3 client/server lifecycle connected")

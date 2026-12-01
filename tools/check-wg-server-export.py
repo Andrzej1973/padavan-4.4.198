@@ -196,4 +196,19 @@ ip(){
  events.write_text('')
  result=subprocess.run([*shell,str(script)],env=dict(env,EVENTS=str(events),FAIL='setconf',CLEANUP_FAIL='1'),capture_output=True,text=True,timeout=30)
  assert result.returncode!=0 and 'log synthetic startup cleanup failed' in events.read_text()
+ # An active wg2 on the requested port must prevent stopping wg1.
+ probe=root/'wg2-server'
+ probe.write_text('#!/bin/sh\nprintf "%s\\n" "$WG2_PORT"\n')
+ probe.chmod(0o700)
+ guard=startup[startup.index('wg_check_wg2_port()'):startup.index('wg_start()')]
+ guard=guard.replace('/usr/bin/wg2-server.sh',str(probe))
+ restart=source.split('    restart)\n',1)[1].split('    ;;',1)[0]
+ script.write_text(startup_prelude+guard+
+                   '\nwg_stop(){ log stop; }\nwg_start(){ log start; }\n'+restart)
+ for port, expected in [('51820', []), ('51821', ['log stop', 'log start'])]:
+  events.write_text('')
+  result=subprocess.run([*shell,str(script)],env=dict(env,EVENTS=str(events),WG2_PORT=port),
+                        capture_output=True,text=True,timeout=30)
+  assert (result.returncode==0)==bool(expected),result.stderr
+  assert events.read_text().splitlines()==expected
 print(('TARGET BusyBox/QEMU: ' if romfs else 'HOST shell: ')+'PASS synthetic server/export functions: AWG validation, WG exclusion and failed-start cleanup; real network lifecycle unverified')

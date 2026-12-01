@@ -1,4 +1,220 @@
 #if defined(APP_AMNEZIAWG)
+#if defined(BOARD_WR1200JS)
+	else if (!strcmp(value, " InitWG2Server "))
+	{
+		char *port = websGetVar(wp, "wg2_port", "");
+		if (!get_login_safe() || get_ap_mode())
+			return 0;
+		if (strlen(port) > 5 || eval("/usr/bin/wg2-server.sh", "init", port) != 0)
+			websWrite(wp, "init_failed");
+		else if (eval("/sbin/mtd_storage.sh", "save") != 0)
+			websWrite(wp, "save_failed");
+		else
+			websWrite(wp, "created");
+		return 0;
+	}
+	else if (!strcmp(value, " ApplyWG2Server "))
+	{
+		const char *enabled = websGetVar(wp, "wg2_enable", "");
+		char *address = websGetVar(wp, "wg2_address", "");
+		char old_address[19];
+		int address_changed = 0;
+		int old_enabled;
+
+		if (!get_login_safe() || get_ap_mode())
+			return 0;
+		if (strcmp(enabled, "0") && strcmp(enabled, "1")) {
+			websWrite(wp, "invalid");
+			return 0;
+		}
+		if (*enabled == '1') {
+			if (strlen(address) >= sizeof(old_address) ||
+			    eval("/usr/bin/wg2-server.sh", "validate", address) != 0) {
+				websWrite(wp, "invalid");
+				return 0;
+			}
+			if (snprintf(old_address, sizeof(old_address), "%s",
+			             nvram_safe_get("wg2_address")) >= (int)sizeof(old_address)) {
+				websWrite(wp, "save_failed");
+				return 0;
+			}
+			address_changed = strcmp(old_address, address) != 0;
+			if (address_changed && nvram_set("wg2_address", address) != 0) {
+				websWrite(wp, "save_failed");
+				return 0;
+			}
+		}
+		old_enabled = nvram_get_int("wg2_enable") == 1;
+		if (nvram_set("wg2_enable", enabled) != 0) {
+			if (address_changed && nvram_set("wg2_address", old_address) != 0)
+				logmessage("WireGuard wg2", "Failed to restore prior address");
+			websWrite(wp, "save_failed");
+			return 0;
+		}
+		if (nvram_get_int("nvram_manual") != 1 && nvram_commit() != 0) {
+			int restored = nvram_set("wg2_enable", old_enabled ? "1" : "0");
+			if (address_changed && nvram_set("wg2_address", old_address) != 0)
+				restored = -1;
+			logmessage("WireGuard wg2", restored == 0 ?
+			           "Commit failed; restored previous RAM settings" :
+			           "Commit failed; RAM settings could not be fully restored");
+			websWrite(wp, "save_failed");
+			return 0;
+		}
+		notify_rc("apply_wg2_server");
+		websWrite(wp, "queued");
+		return 0;
+	}
+	else if (!strcmp(value, " AddWG2Peer "))
+	{
+		char *peer = websGetVar(wp, "wg2_peer_address", "");
+		char *key = websGetVar(wp, "wg2_peer_public_key", "");
+
+		if (!get_login_safe() || get_ap_mode())
+			return 0;
+		if (strlen(peer) > 15 || strlen(key) != 44 ||
+		    eval("/usr/bin/wg2-server.sh", "add-peer",
+		         nvram_safe_get("wg2_address"), peer, key) != 0)
+			websWrite(wp, "peer_rejected");
+		else if (eval("/sbin/mtd_storage.sh", "save") != 0)
+			websWrite(wp, "save_failed");
+		else
+			websWrite(wp, "saved");
+		return 0;
+	}
+	else if (!strcmp(value, " RemoveWG2Peer "))
+	{
+		char *key = websGetVar(wp, "wg2_peer_public_key", "");
+
+		if (!get_login_safe() || get_ap_mode())
+			return 0;
+		if (strlen(key) != 44 ||
+		    eval("/usr/bin/wg2-server.sh", "remove-peer", key) != 0)
+			websWrite(wp, "peer_rejected");
+		else if (eval("/sbin/mtd_storage.sh", "save") != 0)
+			websWrite(wp, "save_failed");
+		else
+			websWrite(wp, "saved");
+		return 0;
+	}
+	else if (!strcmp(value, " WG2PeerExportInfo "))
+	{
+		const char *key = websGetVar(wp, "wg2_peer_public_key", "");
+		const char *address;
+		char command[128], reply[96];
+		FILE *fp;
+		size_t length;
+		int valid;
+
+		if (!get_login_safe() || get_ap_mode())
+			return 0;
+		address = nvram_safe_get("wg2_address");
+		/* Restrict both shell arguments to literal address/key characters. */
+		if (!*address || strlen(address) > 18 ||
+		    strspn(address, "0123456789./") != strlen(address) ||
+		    strlen(key) != 44 || key[43] != '=' ||
+		    strspn(key, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/") != 43)
+			return 0;
+		snprintf(command, sizeof(command), "/usr/bin/wg2-server.sh peer-export-info '%s' '%s'", address, key);
+		fp = popen(command, "r");
+		if (!fp)
+			return 0;
+		length = fread(reply, 1, sizeof(reply), fp);
+		valid = !ferror(fp) && length > 0 && length < sizeof(reply);
+		if (pclose(fp) == 0 && valid)
+			websWrite(wp, "%.*s", (int)length, reply);
+		return 0;
+	}
+	else if (!strcmp(value, " ListWG2Peers "))
+	{
+		FILE *fp;
+		char peers[4096];
+		size_t length;
+		int status;
+
+		if (!get_login_safe() || get_ap_mode())
+			return 0;
+		fp = popen("/usr/bin/wg2-server.sh list-peers", "r");
+		if (!fp)
+			return 0;
+		length = fread(peers, 1, sizeof(peers), fp);
+		if (length == sizeof(peers)) {
+			/* Drain the pipe before waiting for a producer with more output. */
+			while (fgetc(fp) != EOF)
+				;
+		}
+		if (ferror(fp))
+			length = sizeof(peers);
+		status = pclose(fp);
+		if (status == 0 && length < sizeof(peers))
+			websWrite(wp, "ok\n%.*s", (int)length, peers);
+		return 0;
+	}
+	else if (!strcmp(value, " WG2ServerPublicKey "))
+	{
+		FILE *fp;
+		char key[47];
+		size_t length;
+		int status;
+
+		if (!get_login_safe() || get_ap_mode())
+			return 0;
+		fp = popen("/usr/bin/wg2-server.sh public-key", "r");
+		if (!fp)
+			return 0;
+		length = fread(key, 1, sizeof(key), fp);
+		status = pclose(fp);
+		if (status == 0 && length == 45 && key[44] == '\n' && key[43] == '=') {
+			key[43] = '\0';
+			if (strspn(key, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/") == 43)
+				websWrite(wp, "%s=", key);
+		}
+		return 0;
+	}
+	else if (!strcmp(value, " WG2ServerStatus "))
+	{
+		if (get_login_safe() && !get_ap_mode()) {
+			int status = eval("/usr/bin/wg2-server.sh", "status");
+			const char *state = "unverified";
+			if (status == 0)
+				state = "active";
+			else if (status == 4)
+				state = "stopped";
+			else if (status == 3)
+				state = "busy";
+			const char *address = nvram_safe_get("wg2_address");
+			if (strlen(address) > 18 || strspn(address, "0123456789./") != strlen(address))
+				address = "";
+			unsigned int port = 0;
+			FILE *profile = popen("/usr/bin/wg2-server.sh configured-port", "r");
+			if (profile) {
+				char line[16], end;
+				int valid = fgets(line, sizeof(line), profile) &&
+				            sscanf(line, "%5u%c", &port, &end) == 2 &&
+				            end == '\n' && port > 0 && port <= 65535;
+				if (pclose(profile) != 0 || !valid)
+					port = 0;
+			}
+			long long handshake = -1;
+			if (status == 0) {
+				FILE *report = popen("/usr/bin/wg2-server.sh handshakes", "r");
+				if (report) {
+					char line[48], end;
+					unsigned long long stamp;
+					int valid = fgets(line, sizeof(line), report) &&
+					            fgets(line, sizeof(line), report) &&
+					            sscanf(line, "latest_handshake=%12llu%c", &stamp, &end) == 2 &&
+					            end == '\n' && stamp <= 253402300799ULL;
+					if (pclose(report) == 0 && valid)
+						handshake = (long long)stamp;
+				}
+			}
+			websWrite(wp, "{\"state\":\"%s\",\"enabled\":%d,\"address\":\"%s\",\"port\":%u,\"handshake\":%lld}",
+			          state, nvram_get_int("wg2_enable") == 1, address, port, handshake);
+		}
+		return 0;
+	}
+#endif
 	else if (!strcmp(value, " wg_action "))
 	{
 		FILE *fp;

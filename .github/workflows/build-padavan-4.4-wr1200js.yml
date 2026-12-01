@@ -1138,6 +1138,16 @@ jobs:
             ! cmp -s trunk/romfs/usr/bin/wg-standard trunk/romfs/usr/bin/awg
             test -x trunk/romfs/usr/bin/wgc.sh
             test -x trunk/romfs/usr/bin/wgs.sh
+            test -x trunk/romfs/usr/bin/wg2-server.sh
+            cmp ../overlay/padavan-4.4/trunk/user/amneziawg/wg2-server.sh trunk/romfs/usr/bin/wg2-server.sh
+            grep -q 'id="wg2_server_panel"' trunk/romfs/www/vpnsrv.asp
+            grep -q 'new WRWifiQRCode(qr,' trunk/romfs/www/vpnsrv.asp
+            for action in ApplyWG2Server WG2ServerStatus WG2PeerExportInfo; do
+              grep -aq "$action" trunk/romfs/usr/sbin/httpd
+            done
+            for marker in apply_wg2_server WR_WG2_FORWARD WR_WG2_SNAT; do
+              grep -aq "$marker" trunk/romfs/sbin/rc
+            done
             test -L trunk/romfs/sbin/update_resolvconf
             ! grep -q '/lib/modules/3.4.113/' trunk/romfs/usr/bin/wgc.sh
             ! grep -q '/lib/modules/3.4.113/' trunk/romfs/usr/bin/wgs.sh
@@ -1531,6 +1541,9 @@ jobs:
               content_options+=(--vpn-protocol awg)
             fi
           fi
+          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y' padavan-4.4/trunk/.config; then
+            content_options+=(--with-wg2)
+          fi
           python3 tools/webui-preview/check_trx_contents.py "$image" padavan-4.4/trunk/romfs \
             "${content_options[@]}" --report final-content-check.json
           python3 - <<'PY'
@@ -1544,6 +1557,12 @@ jobs:
               raise SystemExit('TRX and ROMFS checks refer to different images')
           if contents['squashfs_created_epoch'] != int(os.environ['WR_FIRMWARE_EPOCH']):
               raise SystemExit('SquashFS creation time differs from firmware source epoch')
+          if contents.get('wg2_content_verified'):
+              with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as summary:
+                  summary.write('### WR1200JS wg2 image verification\n\n')
+                  summary.write("- PASS: packaged wg2 files and modes match ROMFS.\n")
+                  summary.write(f"- TRX SHA-256: `{contents['image_sha256']}`\n")
+                  summary.write('- Router runtime: NOT RUN.\n\n')
           if contents['sqm_included_verified']:
               cake_path = Path('cake-image-checks.json')
               cake = json.loads(cake_path.read_text())
