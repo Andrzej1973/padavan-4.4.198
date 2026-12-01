@@ -33,6 +33,10 @@ on:
         description: Bypass ccache for a reproducibility check
         type: boolean
         default: false
+      comparison_build_number:
+        description: Fixed firmware number for reports-only reproducibility
+        type: string
+        default: ''
       evidence_only:
         description: Verify firmware in CI without uploading TRX images
         type: boolean
@@ -357,6 +361,7 @@ jobs:
       toolchain_variant: ${{ inputs.toolchain_variant || 'source' }}
       run_candidate_checks: ${{ inputs.run_candidate_checks || false }}
       disable_compiler_cache: ${{ inputs.disable_compiler_cache || false }}
+      comparison_build_number: ${{ inputs.comparison_build_number || '' }}
       evidence_only: ${{ inputs.evidence_only || false }}
       sqm_profile: ${{ inputs.sqm_profile || 'excluded' }}
       candidate_scope: ${{ inputs.candidate_scope || 'iot' }}

@@ -28,6 +28,10 @@ on:
         description: Bypass ccache for a reproducibility check
         type: boolean
         default: false
+      comparison_build_number:
+        description: Fixed firmware number for reports-only reproducibility
+        type: string
+        default: ''
       evidence_only:
         description: Keep TRX images on the runner and upload verification reports
         type: boolean
@@ -77,6 +81,20 @@ jobs:
             pinned:|pinned:-control|source:|source:-source) ;;
             *) echo 'Unsupported toolchain comparison lane' >&2; exit 1;;
           esac
+      - name: Select firmware build number
+        env:
+          COMPARISON_BUILD_NUMBER: ${{ inputs.comparison_build_number }}
+          EVIDENCE_ONLY: ${{ inputs.evidence_only }}
+        run: |
+          number="$GITHUB_RUN_NUMBER"
+          if [[ -n "$COMPARISON_BUILD_NUMBER" ]]; then
+            if [[ "$EVIDENCE_ONLY" != true || ! "$COMPARISON_BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}$ ]]; then
+              echo 'Fixed firmware number requires reports-only mode and one to four digits' >&2
+              exit 1
+            fi
+            number="$COMPARISON_BUILD_NUMBER"
+          fi
+          printf 'FIRMWARE_BUILD_NUMBER=%s\n' "$number" >> "$GITHUB_ENV"
       - name: Record exact checked-out source revision
         id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -271,7 +289,7 @@ jobs:
           python3 tools/prepare-mt76x2-file-read.py padavan-4.4
           python3 tools/prepare-mwan-shell.py padavan-4.4
           python3 tools/prepare-build-identity.py padavan-4.4 \
-            --number "$GITHUB_RUN_NUMBER" --commit "$SOURCE_SHA"
+            --number "$FIRMWARE_BUILD_NUMBER" --commit "$SOURCE_SHA"
           patch --batch --forward -p1 -d padavan-4.4 \
             < overlay/padavan-4.4/patches/zram-service.diff
           # Runtime WAN role override: lets rc move the WAN role to another
@@ -1437,7 +1455,7 @@ jobs:
         run: |
           python3 tools/generate-router-guide.py firmware-effective.config \
             --model WR1200JS \
-            --build-number "$GITHUB_RUN_NUMBER" --commit "$SOURCE_SHA" \
+            --build-number "$FIRMWARE_BUILD_NUMBER" --commit "$SOURCE_SHA" \
             --markdown SETUP_WR1200JS.md \
             --text SETUP_WR1200JS.txt \
             --report router-guide-report.json
@@ -2101,7 +2119,7 @@ jobs:
           report = {
               'source_sha': os.environ['SOURCE_SHA'],
               'compiler_cache_mode': 'disabled' if os.environ.get('CCACHE_DISABLE') == '1' else 'enabled',
-              'firmware_build_number': os.environ['GITHUB_RUN_NUMBER'],
+              'firmware_build_number': os.environ['FIRMWARE_BUILD_NUMBER'],
               'build_host': {
                   'requested': os.environ['BUILD_HOST'],
                   'image_version': os.environ.get('ImageVersion', ''),

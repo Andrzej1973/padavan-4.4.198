@@ -11,6 +11,8 @@ parser.add_argument("second", type=Path)
 parser.add_argument("--squashfs-reports", nargs=2, type=Path,
                     metavar=("FIRST", "SECOND"),
                     help="optional final-content reports for filesystem diagnostics")
+parser.add_argument("--compare-cache-modes", action="store_true",
+                    help="compare enabled and disabled ccache with other inputs held equal")
 args = parser.parse_args()
 first = json.loads(args.first.read_text())
 second = json.loads(args.second.read_text())
@@ -32,7 +34,10 @@ if run_identity(first) == run_identity(second):
 inputs = ("source_sha", "firmware_build_number", "sqm_profile", "toolchain_variant", "compiler_sha256",
           "readelf_sha256", "build_host", "kernel_build_metadata", "input_sha256")
 differences = [key for key in inputs if not first.get(key) or first[key] != second.get(key)]
-if first.get("compiler_cache_mode") != second.get("compiler_cache_mode"):
+cache_modes = (first.get("compiler_cache_mode"), second.get("compiler_cache_mode"))
+if args.compare_cache_modes and sorted(str(mode) for mode in cache_modes) != ["disabled", "enabled"]:
+    raise SystemExit("Cache comparison requires one enabled and one disabled build")
+if not args.compare_cache_modes and cache_modes[0] != cache_modes[1]:
     differences.append("compiler_cache_mode")
 if differences:
     raise SystemExit("Build inputs differ or are missing: " + ", ".join(differences))
@@ -44,9 +49,10 @@ if args.squashfs_reports:
     filesystems = [json.loads(path.read_text()) for path in args.squashfs_reports]
     if [fs.get("image_sha256") for fs in filesystems] != digests:
         raise SystemExit("SquashFS reports do not match the compared TRX digests")
+comparison = "opposite ccache modes with matching other recorded inputs" if args.compare_cache_modes else "matching recorded inputs"
 if digests[0] != digests[1]:
     timestamps = [report.get("squashfs_created_epoch") for report in (first, second)]
-    message = "Matching recorded inputs produced different TRX digests: " + " / ".join(digests)
+    message = f"Builds with {comparison} produced different TRX digests: " + " / ".join(digests)
     if all(type(value) is int and value >= 0 for value in timestamps) and timestamps[0] != timestamps[1]:
         message += f"; SquashFS creation times differ: {timestamps[0]} / {timestamps[1]}"
     section_maps = [report.get("nfqws2_elf_sections_sha256") for report in (first, second)]
@@ -86,4 +92,4 @@ if digests[0] != digests[1]:
         if all(metadata):
             message += "; metadata listings " + ("match" if metadata[0] == metadata[1] else "differ")
     raise SystemExit(message)
-print("PASS identical TRX digest for matching recorded inputs: " + digests[0])
+print(f"PASS identical TRX digest for {comparison}: " + digests[0])
