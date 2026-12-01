@@ -78,5 +78,15 @@
     "old": "\t\t/* masquerade WAN connection for LAN clients */",
     "new": "#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n\t\tif (wan_ip && *wan_if) {\n\t\t\tFILE *profile = nvram_get_int(\"wg2_enable\") == 1 ?\n\t\t\t                popen(\"/usr/bin/wg2-server.sh active-ipv4\", \"r\") : NULL;\n\t\t\tfprintf(fp, \"-A POSTROUTING -o %s -j WR_WG2_SNAT\\n\", wan_if);\n\t\t\tif (profile) {\n\t\t\t\tchar cidr[21], *newline;\n\t\t\t\tint valid = fgets(cidr, sizeof(cidr), profile) &&\n\t\t\t\t            (newline = strchr(cidr, '\\n')) != NULL;\n\t\t\t\tif (valid) {\n\t\t\t\t\t*newline = '\\0';\n\t\t\t\t\tvalid = *cidr && strspn(cidr, \"0123456789./\") == strlen(cidr);\n\t\t\t\t}\n\t\t\t\tif (pclose(profile) == 0 && valid)\n\t\t\t\t\tfprintf(fp, \"-A WR_WG2_SNAT -s %s -j MASQUERADE\\n\", cidr);\n\t\t\t}\n\t\t}\n#endif\n\t\t/* masquerade WAN connection for LAN clients */",
     "count": 1
+  },
+  {
+    "old": "\tfprintf(fp, \":%s - [0:0]\\n\", IPT_CHAIN_NAME_VPN_LIST);\n\n\t/* INPUT chain */",
+    "new": "\tfprintf(fp, \":%s - [0:0]\\n\", IPT_CHAIN_NAME_VPN_LIST);\n#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n\tfprintf(fp, \":WR_WG2_INPUT - [0:0]\\n\");\n\tfprintf(fp, \":WR_WG2_FORWARD - [0:0]\\n\");\n#endif\n\n\t/* INPUT chain */",
+    "count": 1
+  },
+  {
+    "old": "\tfprintf(fp, \":%s - [0:0]\\n\", MINIUPNPD_CHAIN_IP4_NAT_POST);\n\n\tif (is_nat_enabled) {",
+    "new": "\tfprintf(fp, \":%s - [0:0]\\n\", MINIUPNPD_CHAIN_IP4_NAT_POST);\n#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n\tfprintf(fp, \":WR_WG2_DMZ - [0:0]\\n\");\n\tfprintf(fp, \":WR_WG2_SNAT - [0:0]\\n\");\n#endif\n\n\tif (is_nat_enabled) {",
+    "count": 1
   }
 ]

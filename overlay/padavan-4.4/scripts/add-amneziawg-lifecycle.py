@@ -59,12 +59,9 @@ edit("user/rc/rc.c",
      '\tstart_services_once(is_ap_mode);',
      '\tstart_services_once(is_ap_mode);\n'
      '#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
-     '\tif (!is_ap_mode && nvram_get_int("wg2_enable") == 1) {\n'
-     '\t\tif (eval("/usr/bin/wg2-server.sh", "start", nvram_safe_get("wg2_address")) != 0)\n'
-     '\t\t\tlogmessage("WireGuard wg2", "Boot start failed");\n'
-     '\t\telse if (eval("/usr/bin/wg2-server.sh", "refresh-firewall") != 0)\n'
-     '\t\t\tlogmessage("WireGuard wg2", "Boot firewall refresh failed");\n'
-     '\t}\n'
+     '\tif (!is_ap_mode && nvram_get_int("wg2_enable") == 1 &&\n'
+     '\t    eval("/usr/bin/wg2-server.sh", "start-managed", nvram_safe_get("wg2_address")) != 0)\n'
+     '\t\tlogmessage("WireGuard wg2", "Boot start or firewall setup failed");\n'
      '#endif')
 edit("user/rc/rc.c",
      '\tif (level < 2)\n\t\tstop_services(use_halt);',
