@@ -28,6 +28,10 @@ on:
         description: Bypass ccache for a reproducibility check
         type: boolean
         default: false
+      cold_compiler_cache:
+        description: Run ccache without restoring or saving cache data in reports-only builds
+        type: boolean
+        default: false
       comparison_build_number:
         description: Fixed firmware number for reports-only reproducibility
         type: string
@@ -83,9 +87,15 @@ jobs:
           esac
       - name: Select firmware build number
         env:
+          COLD_CACHE: ${{ inputs.cold_compiler_cache }}
+          DISABLE_CACHE: ${{ inputs.disable_compiler_cache }}
           COMPARISON_BUILD_NUMBER: ${{ inputs.comparison_build_number }}
           EVIDENCE_ONLY: ${{ inputs.evidence_only }}
         run: |
+          if [[ "$COLD_CACHE" == true && ( "$EVIDENCE_ONLY" != true || "$DISABLE_CACHE" == true ) ]]; then
+            echo 'Cold ccache requires reports-only mode with ccache enabled' >&2
+            exit 1
+          fi
           number="$GITHUB_RUN_NUMBER"
           if [[ -n "$COMPARISON_BUILD_NUMBER" ]]; then
             if [[ "$EVIDENCE_ONLY" != true || ! "$COMPARISON_BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}$ ]]; then
@@ -192,7 +202,7 @@ jobs:
         run: echo "CCACHE_DISABLE=1" >> "$GITHUB_ENV"
 
       - name: Restore compiler cache
-        if: ${{ !inputs.disable_compiler_cache }}
+        if: ${{ !inputs.disable_compiler_cache && !inputs.cold_compiler_cache }}
         id: compiler_cache
         uses: actions/cache/restore@v6
         with:
@@ -2780,7 +2790,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Save compiler cache
-        if: ${{ !cancelled() && steps.compiler_cache_setup.outcome == 'success' && steps.compiler_cache.outcome == 'success' && (steps.firmware_build.outcome == 'success' || steps.firmware_build.outcome == 'failure') && steps.compiler_cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && !inputs.cold_compiler_cache && steps.compiler_cache_setup.outcome == 'success' && steps.compiler_cache.outcome == 'success' && (steps.firmware_build.outcome == 'success' || steps.firmware_build.outcome == 'failure') && steps.compiler_cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
