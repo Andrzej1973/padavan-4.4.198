@@ -192,6 +192,66 @@ with tempfile.TemporaryDirectory(prefix='wr-trx-gate-test-') as scratch:
     image.write_bytes(b'fixture header' + vpn.read_bytes())
     report = check(image, romfs, classic_only=True, with_sqm=True, vpn_protocols=('wg', 'awg'))
     assert set(vpn_paths) <= report['files_sha256'].keys()
+    wg2_paths = ['usr/bin/wg2-server.sh', 'usr/bin/wg-standard', 'www/vpnsrv.asp', 'www/wifi-qrcode-renderer.js']
+    for name in wg2_paths:
+        path = romfs / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(name)
+    xtables = romfs / 'bin/xtables-multi'
+    xtables.write_bytes(b'iptables fixture')
+    xtables.chmod(0o755)
+    for name in ('netstat', 'stat', 'mktemp'):
+        (romfs / 'bin' / name).symlink_to('busybox')
+    for name in ('flock', 'awk'):
+        (romfs / 'usr/bin' / name).symlink_to('../../bin/busybox')
+    (romfs / 'bin/iptables-restore').symlink_to('xtables-multi')
+    wg2_script = romfs / wg2_paths[0]
+    wg2_script.chmod(0o755)
+    (romfs / 'usr/bin/wg-standard').chmod(0o755)
+    try:
+        check(image, romfs, classic_only=True, with_sqm=True, with_wg2=True)
+    except ValueError as error:
+        assert 'Missing or changed wg2 utility link:' in str(error)
+    else:
+        raise AssertionError('TRX missing wg2 payload accepted')
+    wg2 = root / 'wg2.sqfs'
+    subprocess.run(['mksquashfs', str(romfs), str(wg2), '-noappend',
+                    '-processors', '1', '-no-progress'], check=True,
+                   stdout=subprocess.DEVNULL)
+    image.write_bytes(b'fixture header' + wg2.read_bytes())
+    report = check(image, romfs, classic_only=True, with_sqm=True, with_wg2=True)
+    assert report['wg2_content_verified'] and set(wg2_paths) <= report['files_sha256'].keys()
+    for fault in ('missing-script', 'wrong-iptables-link'):
+        broken_root = root / fault
+        shutil.copytree(romfs, broken_root, symlinks=True)
+        if fault == 'missing-script':
+            (broken_root / wg2_paths[0]).unlink()
+        else:
+            link = broken_root / 'bin/iptables-restore'
+            link.unlink()
+            link.symlink_to('busybox')
+        broken_image = root / (fault + '.sqfs')
+        subprocess.run(['mksquashfs', str(broken_root), str(broken_image), '-noappend',
+                        '-processors', '1', '-no-progress'], check=True, stdout=subprocess.DEVNULL)
+        image.write_bytes(b'fixture header' + broken_image.read_bytes())
+        try:
+            check(image, romfs, classic_only=True, with_sqm=True, with_wg2=True)
+        except FileNotFoundError as error:
+            assert fault == 'missing-script' and Path(error.filename).as_posix().endswith(wg2_paths[0])
+        except ValueError as error:
+            assert fault == 'wrong-iptables-link' and str(error).endswith('bin/iptables-restore')
+        else:
+            raise AssertionError('Invalid wg2 image accepted: ' + fault)
+    image.write_bytes(b'fixture header' + wg2.read_bytes())
+    wg2_script.chmod(0o644)
+    try:
+        check(image, romfs, classic_only=True, with_sqm=True, with_wg2=True)
+    except ValueError as error:
+        assert 'Missing executable /usr/bin/wg2-server.sh' in str(error)
+    else:
+        raise AssertionError('Non-executable wg2 script accepted')
+    wg2_script.chmod(0o755)
+    image.write_bytes(b'fixture header' + vpn.read_bytes())
     dnsmasq = romfs / 'usr/sbin/dnsmasq'
     original_dnsmasq = dnsmasq.read_bytes()
     dnsmasq.write_bytes(b'different dnsmasq')

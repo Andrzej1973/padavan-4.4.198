@@ -55,6 +55,8 @@ on:
       - 'tools/prepare-vpn-qr.py'
       - 'tools/export-vpn-qr-fixtures.js'
       - 'tools/check-wg-server-export.py'
+      - 'tools/check-wg2-server.py'
+      - 'overlay/padavan-4.4/trunk/user/amneziawg/wg2-server.sh'
       - 'overlay/padavan-4.4/trunk/user/amneziawg/wgs.sh'
       - 'tools/wifi-qrcode-renderer.js'
       - '.github/workflows/zram-lifecycle.yml'
@@ -262,6 +264,7 @@ jobs:
           node tools/vpn-status/check-handshake-ui.js
           node tools/vpn-status/check-qr-export.js
           python3 tools/check-wg-server-export.py
+          python3 -B tools/check-wg2-server.py
           node tools/export-vpn-qr-fixtures.js checks/vpn-qr-matrices.json
           python3 -m pip install --only-binary=:all: --target checks/qr-deps zxing-cpp==2.3.0 Pillow==11.3.0
           python3 tools/check-wifi-qr-decode.py checks/vpn-qr-matrices.json --dependencies checks/qr-deps

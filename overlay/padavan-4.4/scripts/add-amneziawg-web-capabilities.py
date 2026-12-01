@@ -15,6 +15,9 @@ addition = '''
 	websWrite(wp, "function found_app_wg() { return found_app_wireguard();}\\n"
 		      "function found_app_awg() { return 0;}\\n");
 #endif
+#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)
+	websWrite(wp, "function found_app_wg2_server() { return %d;}\\n", !get_ap_mode());
+#endif
 #if defined(USE_IPSET)
 	websWrite(wp, "function found_support_ipset() { return 1;}\\n");
 #else

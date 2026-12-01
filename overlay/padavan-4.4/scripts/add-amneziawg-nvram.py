@@ -26,6 +26,13 @@ for relative, category in (("user/shared/defaults.c", "defaults"),
             raise SystemExit("Missing or ambiguous insertion anchor: " + prefix)
         rows = [row for row in schema[category] if '"' + prefix + "_" in row]
         addition = "\n#if defined(APP_AMNEZIAWG)\n" + "\n".join(rows) + "\n#endif"
+        if category == "defaults" and prefix == "vpns":
+            if any(f'"{key}"' in text for key in ("wg2_enable", "wg2_address")):
+                raise SystemExit("Existing independent WireGuard server defaults")
+            addition += ('\n#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
+                         '	{"wg2_enable", "0"},\n'
+                         '	{"wg2_address", ""},\n'
+                         '#endif')
         match = matches[0]
         text = text[:match.end()] + addition + text[match.end():]
     path.write_text(text)

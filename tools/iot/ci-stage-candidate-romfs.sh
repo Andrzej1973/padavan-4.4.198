@@ -93,6 +93,41 @@ python3 -B tools/iot/production-manifest-gate.py "$results" \
   --report "$results/isolated-image-gate.json"
 gate=$?
 set -e
+if [ "$gate" = 3 ] && [ "${IOT_WG2_EXPERIMENT:-false}" = true ]; then
+  python3 - "$results/isolated-image-gate.json" <<'PY'
+import json, sys
+from pathlib import Path
+
+allowed = set("""isolated-installation.json
+isolated-romfs-dependency-closure.json
+isolated-romfs-stage.json
+mbss-submission-candidate.json
+merged-source-manifest.json
+paired-image-inputs.json
+peer-chain.json
+psm-diagnostics/target-result.json
+ra2-arbitration-source.json
+ra2-no-host-module/source-manifest.json
+ra2-no-host-module/target-result.json
+ra2-no-host-source-manifest.json
+reload-feature/result.json
+runtime-link/generation-selector-link.json
+runtime-link/httpd-dependency-closure.json
+runtime-link/rc-dependency-closure.json
+target-compile-result.json
+vendor-group-key-host.json
+wsc-feature/apcli-probe-source.json
+wsc-feature/result.json""".splitlines())
+report = json.loads(Path(sys.argv[1]).read_text())
+details = report["blocking_details"]
+if (report["trx_allowed"] is not False or set(details) != allowed
+        or any(not issues or any(item["issue"] != "experimental" for item in issues)
+               for issues in details.values())):
+    raise SystemExit("IoT experiment refuses missing, invalid or unexpected manifest results")
+PY
+  printf '%s\n' 'Authorized experimental manifest exception for IoT + WG2 test TRX'
+  gate=0
+fi
 if [ "$gate" = 3 ]; then
   printf '%s\n' 'WITHHELD isolated candidate TRX: composition is not production installed; ROMFS checks passed'
   exit 0
@@ -155,6 +190,11 @@ classic['trx_verified']=True
 classic['image_sha256']=content['image_sha256']
 (root/'isolated-classic-config.json').write_text(json.dumps(classic,indent=2)+'\n')
 PY
+if [ "${IOT_WG2_EXPERIMENT:-false}" = true ]; then
+  python3 -B tools/webui-preview/check_trx_contents.py "${images[0]}" "$probe/romfs" \
+    --classic-only --without-sqm --with-wg2 --vpn-protocol wg --vpn-protocol awg \
+    --report "$results/isolated-wg2-content.json"
+fi
 sha256sum -c "$results/isolated-image-baseline.sha256"
 mkdir "$results/isolated-image"
 cp "${images[0]}" "$results/isolated-image/WR1200JS-IoT-CANDIDATE-${revision:0:8}.trx"

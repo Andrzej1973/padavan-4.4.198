@@ -1,0 +1,526 @@
+#!/bin/sh
+# Independent WireGuard server lifecycle. The caller provisions wg2.conf.
+set -eu
+umask 077
+
+interface=wg2
+owner=wr1200js-wireguard-server
+config=/etc/storage/wg2.conf
+
+exec 9>/var/run/wg2-server.lock
+if ! flock -x -n 9; then
+    echo "wg2 lifecycle operation already in progress" >&2
+    exit 3
+fi
+
+owned()
+{
+    [ "$(cat /sys/class/net/wg2/ifalias 2>/dev/null)" = "$owner" ]
+}
+
+valid_address()
+{
+    printf '%s\n' "$1" | awk -F '[./]' '
+        NR != 1 || NF != 5 || $0 !~ /^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+\/[0-9]+$/ { exit 1 }
+        {
+            for (i = 1; i <= 5; i++)
+                if ($i !~ /^(0|[1-9][0-9]*)$/ || length($i) > 3 || $i > 255)
+                    exit 1
+            if ($1 < 1 || $1 == 127 || $1 >= 224 || $5 < 1 || $5 > 32)
+                exit 1
+        }
+        END { if (NR != 1) exit 1 }
+    '
+}
+
+no_address_overlap()
+{
+    addresses=$(ip -o -4 addr show) || return 1
+    routes=$(ip -4 route show table all) || return 1
+    printf '%s\n' "$addresses" ROUTES "$routes" | awk -v wanted="$1" -v owned_dev="${2:-}" '
+        function number(a) {
+            return ((a[1] * 256 + a[2]) * 256 + a[3]) * 256 + a[4]
+        }
+        BEGIN { split(wanted, target, /[.\/]/); ip = number(target) }
+        function conflict(cidr, host_ok,    existing, count, prefix, width) {
+            count = split(cidr, existing, /[.\/]/)
+            if (host_ok && count == 4)
+                existing[5] = 32
+            else if (count != 5)
+                return 1
+            prefix = existing[5] < target[5] ? existing[5] : target[5]
+            width = 2 ^ (32 - prefix)
+            return int(ip / width) == int(number(existing) / width)
+        }
+        $0 == "ROUTES" { in_routes = 1; next }
+        !in_routes && $3 == "inet" && $2 != owned_dev && conflict($4, 0) { exit 1 }
+        in_routes && NF {
+            dest = $1
+            if ($1 ~ /^(unicast|local|broadcast|multicast|throw|unreachable|prohibit|blackhole|nat|anycast)$/)
+                dest = $2
+            if (owned_dev != "" && $0 !~ /[[:space:]]nexthop[[:space:]]/) {
+                dev = proto = ""
+                for (i = 1; i < NF; i++) {
+                    if ($i == "dev") dev = $(i+1)
+                    if ($i == "proto") proto = $(i+1)
+                }
+                if (dev == owned_dev && proto == "kernel") next
+            }
+            if (dest != "default" && conflict(dest, 1))
+                exit 1
+        }
+    '
+}
+
+read_config_port()
+{
+    [ -f "$config" ] && [ ! -L "$config" ] || return 1
+    [ "$(stat -c '%a:%u' "$config")" = 600:0 ] || return 1
+    port=$(awk '
+        {
+            sub(/#.*/, "")
+            gsub(/[[:space:]]/, "")
+            $0 = tolower($0)
+        }
+        /^\[/ { in_interface = ($0 == "[interface]") }
+        in_interface && /^listenport=/ {
+            sub(/^[^=]*=[[:space:]]*/, "")
+            sub(/[[:space:]]*$/, "")
+            if (++count != 1 || $0 !~ /^[1-9][0-9]*$/ || length($0) > 5 || $0 > 65535) {
+                port = 0
+                exit 1
+            }
+            port = $0
+        }
+        END { if (count != 1 || !port) exit 1; print port }
+    ' "$config") || return 1
+}
+
+port_distinct_from_wg1()
+{
+    wg1_port=$(nvram get vpns_wg_port) || return 1
+    wg1_port=${wg1_port:-51820}
+    case "$wg1_port" in *[!0-9]*) return 1 ;; esac
+    # Compare legacy zero-padded values as decimal ports.
+    wg1_port=${wg1_port#"${wg1_port%%[!0]*}"}
+    wg1_port=${wg1_port:-0}
+    [ "${#wg1_port}" -le 5 ] && [ "$wg1_port" -le 65535 ] &&
+        [ "$wg1_port" -ne "$port" ]
+}
+
+available_port()
+{
+    sockets=$(netstat -lnu) || return 1
+    printf '%s\n' "$sockets" | awk -v port="$port" '
+        $1 ~ /^udp/ && $4 ~ (":" port "$") { exit 1 }
+    '
+}
+
+active()
+{
+    owned || return 1
+    flags=$(cat /sys/class/net/wg2/flags) || return 1
+    case "$flags" in 0x[0-9a-fA-F]*) ;; *) return 1 ;; esac
+    case "${flags#0x}" in *[!0-9a-fA-F]*) return 1 ;; esac
+    [ "$((flags & 1))" -eq 1 ] || return 1
+    port=$(/usr/bin/wg-standard show "$interface" listen-port) || return 1
+    case "$port" in ''|*[!0-9]*) return 1 ;; esac
+    [ "${#port}" -le 5 ] && [ "$port" -gt 0 ] && [ "$port" -le 65535 ]
+}
+
+list_peers()
+{
+    awk -v server="${1:-}" '
+        function number(a) {
+            return ((a[1] * 256 + a[2]) * 256 + a[3]) * 256 + a[4]
+        }
+        BEGIN {
+            if (server != "") {
+                split(server, a, /[.\/]/)
+                server_ip = number(a)
+                width = 2 ^ (32 - a[5])
+                network = int(server_ip / width) * width
+            }
+        }
+        function valid_host(cidr,    fields, i, ip) {
+            split(cidr, fields, /[.\/]/)
+            for (i = 1; i <= 4; i++)
+                if (fields[i] !~ /^(0|[1-9][0-9]*)$/ || length(fields[i]) > 3 || fields[i] > 255)
+                    return 0
+            ip = number(fields)
+            return server == "" || (ip != server_ip && ip >= network &&
+                ip < network + width &&
+                (width <= 2 || (ip != network && ip != network + width - 1)))
+        }
+        function collect() {
+            if (!in_peer) return
+            if (length(key) != 44 || key !~ /^[A-Za-z0-9+\/]+=$/ ||
+                address !~ /^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+\/32$/ ||
+                !valid_host(address) || seen_key[key]++ || seen_address[address]++) {
+                invalid = 1
+                return
+            }
+            peers[++count] = address "\t" key
+        }
+        {
+            sub(/#.*/, "")
+            gsub(/[[:space:]]/, "")
+        }
+        /^\[/ {
+            collect()
+            in_peer = tolower($0) == "[peer]"
+            key = address = ""
+            next
+        }
+        in_peer && tolower($0) ~ /^publickey=/ {
+            if (key != "") invalid = 1
+            key = substr($0, index($0, "=")+1)
+        }
+        in_peer && tolower($0) ~ /^allowedips=/ {
+            if (address != "") invalid = 1
+            address = substr($0, index($0, "=")+1)
+        }
+        END {
+            collect()
+            if (invalid) exit 1
+            for (i = 1; i <= count; i++) print peers[i]
+        }
+    ' "$config"
+}
+
+server_public_key()
+{
+    private_key=$(awk '
+        {
+            sub(/#.*/, "")
+            gsub(/[[:space:]]/, "")
+        }
+        /^\[/ { in_interface = (tolower($0) == "[interface]") }
+        in_interface && tolower($0) ~ /^privatekey=/ {
+            sub(/^[^=]*=/, "")
+            count++
+            if (length($0) != 44 || $0 !~ /^[A-Za-z0-9+\/]+=$/) invalid = 1
+            key = $0
+        }
+        END {
+            if (count != 1 || invalid) exit 1
+            print key
+        }
+    ' "$config") || exit 1
+    printf '%s\n' "$private_key" | /usr/bin/wg-standard pubkey
+}
+
+validate_profile()
+{
+    valid_address "$1" || exit 2
+    read_config_port || exit 1
+    port_distinct_from_wg1 || exit 1
+    list_peers "$1" >/dev/null || exit 1
+    if [ -e /sys/class/net/wg2 ]; then
+        owned || exit 1
+        no_address_overlap "$1" "$interface" || exit 1
+        requested_port=$port
+        if active && [ "$port" = "$requested_port" ]; then
+            return 0
+        fi
+        port=$requested_port
+    else
+        no_address_overlap "$1" || exit 1
+    fi
+    available_port
+}
+
+start_server()
+{
+    valid_address "$1" || exit 2
+    # Refuse foreign interfaces. Never take ownership by name alone.
+    [ ! -e /sys/class/net/wg2 ] || exit 1
+    read_config_port || exit 1
+    port_distinct_from_wg1 || exit 1
+    list_peers "$1" >/dev/null || exit 1
+    no_address_overlap "$1" || {
+        echo "wg2 IPv4 subnet overlaps another interface or address lookup failed" >&2
+        exit 1
+    }
+    available_port || {
+        echo "wg2 UDP port unavailable or ListenPort invalid" >&2
+        exit 1
+    }
+    ip link add dev "$interface" type wireguard
+    trap 'ip link del dev "$interface" || echo "wg2 cleanup failed" >&2' EXIT
+    ip link set dev "$interface" alias "$owner"
+    /usr/bin/wg-standard setconf "$interface" "$config"
+    ip -4 addr add "$1" dev "$interface"
+    ip link set dev "$interface" up
+    expected_port=$port
+    assigned=$(ip -o -4 addr show dev "$interface") || exit 1
+    if ! active || [ "$port" != "$expected_port" ] ||
+       ! printf '%s\n' "$assigned" | awk -v cidr="$1" '$3 == "inet" && $4 == cidr { found=1 } END { exit !found }'; then
+        echo "wg2 startup verification failed" >&2
+        exit 1
+    fi
+    trap - EXIT
+}
+
+stop_server()
+{
+    [ -e /sys/class/net/wg2 ] || return 0
+    owned || return 1
+    ip link del dev "$interface" || return 1
+    if [ -e /sys/class/net/wg2 ]; then
+        echo "wg2 interface still present after stop" >&2
+        return 1
+    fi
+}
+
+active_ipv4()
+{
+    addresses=$(ip -o -4 addr show dev "$interface") || return 1
+    cidr=$(printf '%s\n' "$addresses" | awk '
+        $3 == "inet" { cidr=$4; count++ }
+        END { if (count != 1) exit 1; print cidr }
+    ') || return 1
+    valid_address "$cidr" || return 1
+    printf '%s\n' "$cidr"
+}
+
+refresh_firewall()
+{
+    if [ -e /sys/class/net/wg2 ]; then
+        active || return 1
+        source_cidr=$(active_ipv4) || return 1
+    else
+        port=
+    fi
+    {
+        printf '%s\n' '*nat' '-F WR_WG2_DMZ' '-F WR_WG2_SNAT'
+        if [ -n "$port" ]; then
+            printf -- '-A WR_WG2_DMZ -p udp --dport %s -j ACCEPT\n' "$port"
+            printf -- '-A WR_WG2_SNAT -s %s -j MASQUERADE\n' "$source_cidr"
+        fi
+        printf '%s\n' COMMIT '*filter' '-F WR_WG2_INPUT' '-F WR_WG2_FORWARD'
+        if [ -n "$port" ]; then
+            printf -- '-A WR_WG2_INPUT -p udp --dport %s -j ACCEPT\n' "$port"
+            printf '%s\n' '-A WR_WG2_INPUT -i wg2 -p icmp --icmp-type echo-request -j ACCEPT'
+            printf '%s\n' '-A WR_WG2_FORWARD -i wg2 -m conntrack --ctstate NEW -j ACCEPT'
+        fi
+        printf '%s\n' COMMIT
+    } | iptables-restore -n
+}
+
+case "${1:-}" in
+    start-managed|apply)
+        if [ "$1" = start-managed ]; then
+            [ "$#" -eq 2 ] || exit 2
+            [ ! -e /sys/class/net/wg2 ] || exit 1
+            set -- apply 1 "$2"
+        fi
+        [ "$#" -eq 3 ] || exit 2
+        case "$2" in
+            1) validate_profile "$3" ;;
+            0) ;;
+            *) exit 2 ;;
+        esac
+        stop_server
+        # Both the replacement and cleanup retain the original lifecycle lock.
+        trap '
+            result=$?
+            if ! refresh_firewall; then
+                echo "wg2 firewall refresh failed" >&2
+                if [ "$result" -eq 0 ] && [ "$2" = 1 ]; then
+                    if stop_server; then
+                        refresh_firewall || echo "wg2 firewall cleanup failed" >&2
+                    else
+                        echo "wg2 interface cleanup failed" >&2
+                    fi
+                fi
+                exit 1
+            fi
+            exit "$result"
+        ' EXIT
+        if [ "$2" = 1 ]; then
+            (start_server "$3")
+        fi
+        ;;
+    init)
+        [ "$#" -eq 2 ] || exit 2
+        port=$2
+        case "$port" in ''|0*|*[!0-9]*) exit 2 ;; esac
+        [ "${#port}" -le 5 ] && [ "$port" -le 65535 ] || exit 2
+        [ ! -e "$config" ] && [ ! -L "$config" ] || exit 1
+        port_distinct_from_wg1 && available_port || exit 1
+        private_key=$(/usr/bin/wg-standard genkey) || exit 1
+        case "$private_key" in
+            *=) key_body=${private_key%=} ;;
+            *) exit 1 ;;
+        esac
+        [ "${#key_body}" -eq 43 ] || exit 1
+        case "$key_body" in *[!A-Za-z0-9+/]*) exit 1 ;; esac
+        temporary=$(mktemp "${config}.XXXXXX") || exit 1
+        trap 'rm -f -- "$temporary"' EXIT
+        printf '[Interface]\nPrivateKey=%s\nListenPort=%s\n' "$private_key" "$port" > "$temporary"
+        # Linking is atomic and fails if another writer already provisioned the file.
+        ln "$temporary" "$config"
+        ;;
+    add-peer)
+        [ "$#" -eq 4 ] || exit 2
+        valid_address "$2" && valid_address "$3/32" || exit 2
+        case "$4" in
+            *=) key_body=${4%=} ;;
+            *) exit 2 ;;
+        esac
+        [ "${#key_body}" -eq 43 ] || exit 2
+        case "$key_body" in *[!A-Za-z0-9+/]*) exit 2 ;; esac
+        read_config_port || exit 1
+        awk -v server="$2" -v peer="$3" -v pub="$4" '
+            function number(a) {
+                return ((a[1] * 256 + a[2]) * 256 + a[3]) * 256 + a[4]
+            }
+            BEGIN {
+                split(server, a, /[.\/]/)
+                split(peer, b, /[.]/)
+                width = 2 ^ (32 - a[5])
+                ip = number(b)
+                network = int(number(a) / width) * width
+                if (ip == number(a) || ip < network || ip >= network + width ||
+                    (width > 2 && (ip == network || ip == network + width - 1)))
+                    exit 1
+            }
+            {
+                sub(/#.*/, "")
+                gsub(/[[:space:]]/, "")
+            }
+            /^\[/ { in_peer = (tolower($0) == "[peer]") }
+            in_peer && tolower($0) ~ /^publickey=/ {
+                if (substr($0, index($0, "=")+1) == pub) exit 1
+            }
+            in_peer && tolower($0) ~ /^allowedips=/ {
+                # Managed peers use one IPv4 host route each.
+                host = substr($0, index($0, "=")+1)
+                if (host !~ /^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+\/32$/ ||
+                    host == peer "/32")
+                    exit 1
+            }
+        ' "$config" || exit 1
+        temporary=$(mktemp "${config}.XXXXXX") || exit 1
+        trap 'rm -f -- "$temporary"' EXIT
+        cat "$config" > "$temporary"
+        printf '\n[Peer]\nPublicKey=%s\nAllowedIPs=%s/32\n' "$4" "$3" >> "$temporary"
+        mv -f "$temporary" "$config"
+        ;;
+    remove-peer)
+        [ "$#" -eq 2 ] || exit 2
+        [ "${#2}" -eq 44 ] || exit 2
+        case "$2" in
+            *=) key_body=${2%=} ;;
+            *) exit 2 ;;
+        esac
+        case "$key_body" in *[!A-Za-z0-9+/]*) exit 2 ;; esac
+        read_config_port || exit 1
+        list_peers >/dev/null || exit 1
+        temporary=$(mktemp "${config}.XXXXXX") || exit 1
+        trap 'rm -f -- "$temporary"' EXIT
+        awk -v target="$2" '
+            function flush() {
+                if (matched) removed++
+                else printf "%s", block
+                block = ""
+                matched = 0
+            }
+            {
+                line = $0
+                sub(/#.*/, "", line)
+                gsub(/[[:space:]]/, "", line)
+                if (line ~ /^\[/) {
+                    flush()
+                    in_peer = tolower(line) == "[peer]"
+                }
+                if (in_peer && tolower(line) ~ /^publickey=/ &&
+                    substr(line, index(line, "=")+1) == target)
+                    matched = 1
+                block = block $0 "\n"
+            }
+            END {
+                flush()
+                if (removed != 1) exit 1
+            }
+        ' "$config" > "$temporary" || exit 1
+        mv -f "$temporary" "$config"
+        ;;
+    list-peers)
+        [ "$#" -eq 1 ] || exit 2
+        read_config_port || exit 1
+        list_peers
+        ;;
+    peer-export-info)
+        [ "$#" -eq 3 ] || exit 2
+        valid_address "$2" || exit 2
+        [ "${#3}" -eq 44 ] || exit 2
+        read_config_port || exit 1
+        peers=$(list_peers "$2") || exit 1
+        address=$(printf '%s\n' "$peers" | awk -v key="$3" '
+            $2 == key { address = $1; matches++ }
+            END { if (matches != 1) exit 1; print address }
+        ') || exit 1
+        public_key=$(server_public_key) || exit 1
+        printf '%s\t%s\t%s\t%s/32\n' "$address" "$public_key" "$port" "${2%/*}"
+        ;;
+    public-key)
+        [ "$#" -eq 1 ] || exit 2
+        read_config_port || exit 1
+        server_public_key
+        ;;
+    validate)
+        [ "$#" -eq 2 ] || exit 2
+        validate_profile "$2"
+        ;;
+    start)
+        [ "$#" -eq 2 ] || exit 2
+        start_server "$2"
+        ;;
+    stop)
+        stop_server
+        ;;
+    status)
+        # Exit 4 means absent; other failures leave the state unverified.
+        [ -d /sys/class/net ] || exit 1
+        [ -e /sys/class/net/wg2 ] || exit 4
+        active
+        ;;
+    refresh-firewall)
+        [ "$#" -eq 1 ] || exit 2
+        refresh_firewall
+        ;;
+    active-ipv4)
+        [ "$#" -eq 1 ] || exit 2
+        active || exit 1
+        active_ipv4
+        ;;
+    configured-port)
+        [ "$#" -eq 1 ] || exit 2
+        read_config_port || exit 1
+        printf '%s\n' "$port"
+        ;;
+    listen-port)
+        [ "$#" -eq 1 ] || exit 2
+        active || exit 1
+        printf '%s\n' "$port"
+        ;;
+    handshakes)
+        active || exit 1
+        rows=$(/usr/bin/wg-standard show "$interface" latest-handshakes) || exit 1
+        printf '%s\n' "$rows" | awk '
+            NF == 0 { next }
+            NF != 2 || $2 !~ /^[0-9]+$/ { invalid = 1; next }
+            { peers++; if ($2 > latest) latest = $2 }
+            END {
+                if (invalid) exit 1
+                printf "peers=%d\nlatest_handshake=%s\n", peers, latest ? latest : "0"
+            }
+        '
+        ;;
+    *)
+        echo "usage: $0 init <udp-port> | start <ipv4/prefix> | start-managed <ipv4/prefix> | apply <0|1> <ipv4/prefix> | validate <ipv4/prefix> | add-peer <server-cidr> <peer-ip> <public-key> | remove-peer <public-key> | list-peers | peer-export-info <server-cidr> <public-key> | public-key | stop | status | refresh-firewall | configured-port | listen-port | handshakes" >&2
+        exit 2
+        ;;
+esac

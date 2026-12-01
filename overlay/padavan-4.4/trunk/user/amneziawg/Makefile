@@ -22,6 +22,9 @@ romfs:
 
 	$(ROMFSINST) -p +x wgc.sh /usr/bin/wgc.sh
 	$(ROMFSINST) -p +x wgs.sh /usr/bin/wgs.sh
+ifeq ($(subst ",,$(CONFIG_FIRMWARE_PRODUCT_ID)),WR1200JS)
+	$(ROMFSINST) -p +x wg2-server.sh /usr/bin/wg2-server.sh
+endif
 	$(ROMFSINST) amneziawg.json /www/amneziawg.json
 
 clean:
