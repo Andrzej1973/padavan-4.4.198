@@ -356,6 +356,15 @@ def prepare_split_tunnels(www: Path) -> None:
         else:
             prefix = "vpns" if server else "vpnc"
             protocol = "amneziawg" if awg else "wireguard"
+            # The dedicated form has one valid type even before its first Apply.
+            # Remove the legacy unset-selection guard only from this copy.
+            unset_selection = (
+                f'\tif ("<% nvram_get_x("", "{prefix}_type"); %>" != "3")\n'
+                f'\t\tdocument.form.{prefix}_type.selectedIndex = -1;'
+            )
+            if text.count(unset_selection) != 1:
+                raise SystemExit(f"Legacy VPN type initialization changed: {source}")
+            text = text.replace(unset_selection, "", 1)
             css = '#wg2_server_panel{display:none!important}'
             if not server and not awg:
                 css += '#tbl_vpnc_amnezia{display:none!important}'
