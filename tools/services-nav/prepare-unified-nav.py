@@ -28,6 +28,12 @@ KEYS = {
     "WRServicesNavVPNServerTab": ("VPN server (WireGuard, AmneziaWG)", "VPN-сервер (WireGuard, AmneziaWG)", "VPN-сервер (WireGuard, AmneziaWG)"),
     "WRServicesNavVPNClient": ("VPN client", "VPN-клієнт", "VPN-клиент"),
     "WRServicesNavTunnels": ("Tunneling services", "Служби тунелювання", "Службы туннелирования"),
+    "WRServicesNavWGServer": ('WireGuard server', 'Сервер WireGuard', 'Сервер WireGuard'),
+    "WRServicesNavAWGServer": ('AmneziaWG server', 'Сервер AmneziaWG', 'Сервер AmneziaWG'),
+    "WRServicesNavWGClient": ('WireGuard client', 'Клієнт WireGuard', 'Клиент WireGuard'),
+    "WRServicesNavAWGClient": ('AmneziaWG client', 'Клієнт AmneziaWG', 'Клиент AmneziaWG'),
+    "WRServicesNavPrevious": ('← Previous', '← Попередня', '← Предыдущая'),
+    "WRServicesNavNext": ('Next →', 'Наступна →', 'Следующая →'),
     "WRServicesNavStatus": ("Status", "Стан", "Состояние"),
     "WRServicesNavZeroTier": ("ZeroTier", "ZeroTier", "ZeroTier"),
     "WRServicesNavEoIP": ("EoIP", "EoIP", "EoIP"),
@@ -124,6 +130,7 @@ def service_tabs(config: set[str], current: str) -> str:
 
 def rendered_groups(www: Path, config: set[str], excluded_services: set[str] | None = None) -> str:
     excluded_services = excluded_services or set()
+    split = split_tunnels(www, config)
     chunks = []
     for heading, entries in GROUPS:
         links = []
@@ -137,6 +144,8 @@ def rendered_groups(www: Path, config: set[str], excluded_services: set[str] | N
                 if enabled(config, capability):
                     raise SystemExit(f"Enabled service route is missing: {route}")
                 continue
+            if split:
+                route = VPN_PICKERS.get(route, route)
             links.append(f'<a class="btn btn-mini btn-primary wr-service-link" href="/{html.escape(route, quote=True)}"><#{label_key}#></a>')
         if links:
             link_class = "wr-service-links"
@@ -287,6 +296,116 @@ def prepare_legacy_vpn_tabs(www: Path, config: set[str]) -> None:
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
+TUNNEL_PAGES = (
+    ("Advanced_zerotier.asp", "WRServicesNavZeroTier"),
+    ("wireguard-server.asp", "WRServicesNavWGServer"),
+    ("amneziawg-server.asp", "WRServicesNavAWGServer"),
+    ("wireguard-client.asp", "WRServicesNavWGClient"),
+    ("amneziawg-client.asp", "WRServicesNavAWGClient"),
+)
+VPN_PICKERS = {"vpnsrv.asp": "vpn-servers.asp", "vpncli.asp": "vpn-clients.asp"}
+
+
+def split_tunnels(www: Path, config: set[str]) -> bool:
+    return all(enabled(config, "CONFIG_FIRMWARE_INCLUDE_" + name)
+               for name in ("WIREGUARD", "AMNEZIAWG", "ZEROTIER")) and (
+        'id="wg2_server_panel"' in (www / "vpnsrv.asp").read_text(encoding="utf-8")
+    )
+
+
+def tunnel_tabs(current: str) -> str:
+    items = []
+    position = next(i for i, (name, _) in enumerate(TUNNEL_PAGES) if name == current)
+    for name, label in TUNNEL_PAGES:
+        active = ' class="active"' if name == current else ""
+        aria = ' aria-current="page"' if name == current else ""
+        items.append(f'<li{active}><a href="/{name}"{aria}><#{label}#></a></li>')
+    directions = []
+    for index, key in ((position - 1, "WRServicesNavPrevious"),
+                       (position + 1, "WRServicesNavNext")):
+        if 0 <= index < len(TUNNEL_PAGES):
+            directions.append(f'<a href="/{TUNNEL_PAGES[index][0]}"><#{key}#></a>')
+    return ('<ul class="nav nav-tabs wr-tunnel-tabs">' + "".join(items) +
+            '</ul><p>' + ' · '.join(directions) + '</p>')
+
+
+def prepare_split_tunnels(www: Path) -> None:
+    zero = www / TUNNEL_PAGES[0][0]
+    text = zero.read_text(encoding="utf-8")
+    text, count = re.subn(
+        r'<ul\b[^>]*>(?:(?!</ul>).)*WRServicesNavVPNServerTab(?:(?!</ul>).)*</ul>',
+        lambda _: tunnel_tabs(zero.name), text, count=1, flags=re.S,
+    )
+    if count != 1:
+        raise SystemExit("ZeroTier tunnel tab anchor changed")
+    zero.write_text(text, encoding="utf-8")
+    for route, label in TUNNEL_PAGES[1:]:
+        server = route.endswith("-server.asp")
+        source = "vpnsrv.asp" if server else "vpncli.asp"
+        text = (www / source).read_text(encoding="utf-8")
+        anchor = '<div id="tabMenu"></div>'
+        if text.count(anchor) != 1:
+            raise SystemExit(f"Unexpected tunnel menu anchor: {source}")
+        text = text.replace(anchor, anchor + tunnel_tabs(route), 1)
+        text = text.replace(source, route)
+        text = re.sub(r'(<h2 class="box_head round_top">).*?(</h2>)',
+                      lambda m: m[1] + f"<#{label}#>" + m[2], text, count=1, flags=re.S)
+        awg = route.startswith("amneziawg")
+        if server and not awg:
+            css = ".round_bottom > :not(#wg2_server_panel){display:none!important}"
+        else:
+            prefix = "vpns" if server else "vpnc"
+            protocol = "amneziawg" if awg else "wireguard"
+            css = '#wg2_server_panel{display:none!important}'
+            if not server and not awg:
+                css += '#tbl_vpnc_amnezia{display:none!important}'
+            for selector, value in ((prefix + "_type", "3"),
+                                    (prefix + "_wg_protocol", protocol),
+                                    ("wr_vpn_create_protocol", protocol)):
+                pattern = rf'(<select\b[^>]*id="{selector}"[^>]*>)(.*?)(</select>)'
+                def pin_option(match):
+                    option = re.search(rf'<option value="{value}".*?</option>', match[2], re.S)
+                    if not option:
+                        raise SystemExit(f"Missing {value} option in {selector}")
+                    title = re.sub(r'<%.*?%>', '', option[0], flags=re.S).split(">", 1)[1]
+                    return match[1] + f'<option value="{value}" selected>' + title + match[3]
+                text = re.sub(pattern, pin_option, text, count=1, flags=re.S)
+        if not server:
+            for old, new in (
+                ('<% wr_vpn_profile_rows(); %>', f'<% wr_vpn_profile_rows("0", "{protocol}"); %>'),
+                ("output: 'wr_vpn_profile_rows', arg0: page",
+                 f"output: 'wr_vpn_profile_rows', arg0: page, arg1: '{protocol}'"),
+            ):
+                if text.count(old) != 1:
+                    raise SystemExit(f"Profile list anchor changed: {source}")
+                text = text.replace(old, new)
+        text = text.replace("</head>", "<style>" + css + "</style></head>", 1)
+        (www / route).write_text(text, encoding="utf-8")
+    catalog = (www / CATALOG).read_text(encoding="utf-8")
+    for source, picker in VPN_PICKERS.items():
+        server = source == "vpnsrv.asp"
+        role = "-server.asp" if server else "-client.asp"
+        label = "WRServicesNavVPNServer" if server else "WRServicesNavVPNClient"
+        choices = " ".join(
+            f'<a class="btn btn-primary" href="/{route}"><#{title}#></a>'
+            for route, title in TUNNEL_PAGES if route.endswith(role)
+        )
+        panel = (f'<nav class="well" aria-label="<#{label}#>"><h3><#{label}#></h3>'
+                 f'<p>{choices}</p><a href="/{CATALOG}"><#WRServicesNavCatalog#></a></nav>')
+        (www / picker).write_text(re.sub(r'<nav id="wr_services_nav"[^>]*>.*?</nav>',
+                                       lambda _: panel, catalog, count=1, flags=re.S), encoding="utf-8")
+    state = www / "state.js"
+    text = state.read_text(encoding="utf-8")
+    text = text.replace('"vpnsrv.asp"', '"vpn-servers.asp"').replace('"vpncli.asp"', '"vpn-clients.asp"')
+    anchor = '$("subMenu").innerHTML = menu2_code;'
+    if text.count(anchor) != 1:
+        raise SystemExit("Classic sidebar anchor changed")
+    text = text.replace(anchor, r"""if (found_app_zerotier())
+        menu2_code = menu2_code.replace(/href="(?:Advanced_wireguard|Advanced_ddnsto|Advanced_aliddns)\.asp"/, 'href="Advanced_zerotier.asp"');
+    """ + anchor, 1)
+    state.write_text(text, encoding="utf-8")
+
+
 def legacy_vpn_tab_contract_error(name: str, text: str) -> str | None:
     """Ensure inherited VPN tabs lead to the protocol-selecting profile page."""
     old = '<a href="Advanced_wireguard.asp"><#menu5_35_1#></a>'
@@ -396,7 +515,8 @@ def verify(www: Path, config: set[str], *, image: bool = False,
         if enabled(config, "CONFIG_FIRMWARE_INCLUDE_WIREGUARD") and name in {
             "Advanced_zerotier.asp", "Advanced_wireguard.asp"
         }:
-            error = legacy_vpn_tab_contract_error(name, text)
+            error = (None if name == "Advanced_zerotier.asp" and split_tunnels(www, config)
+                     else legacy_vpn_tab_contract_error(name, text))
             if error:
                 raise SystemExit(f"Legacy VPN submenu contract failed in {name}: {error}")
         if name == "Advanced_Services_Content.asp":
@@ -438,6 +558,11 @@ def verify(www: Path, config: set[str], *, image: bool = False,
                 anchor = re.compile(r'''\b(?:id|name)\s*=\s*(["'])''' + re.escape(fragment) + r'''\1''')
                 if not anchor.search(target_text):
                     raise SystemExit(f"Navigation links to a missing anchor in {name}: {route}#{fragment}")
+    if split_tunnels(www, config):
+        for route, _ in TUNNEL_PAGES:
+            text = (www / route).read_text(encoding="utf-8")
+            if text.count(tunnel_tabs(route)) != 1:
+                raise SystemExit(f"Missing split tunnel tabs: {route}")
     for key in KEYS:
         for lang in ("EN.footer", "UK.dict", "RU.dict"):
             # EN.footer is a source fragment; the image build concatenates it
@@ -489,6 +614,8 @@ def main() -> None:
     catalog.write_bytes(Path(__file__).with_name(CATALOG).read_bytes())
     for name in pages:
         inject(www / name, nav, service_tabs(config, name))
+    if split_tunnels(www, config):
+        prepare_split_tunnels(www)
     dictionary_root = args.source / "trunk/user/www/dict"
     translations = {
         "EN.footer": 0,
