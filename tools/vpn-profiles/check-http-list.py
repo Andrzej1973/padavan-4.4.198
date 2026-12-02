@@ -63,6 +63,17 @@ int main(int argc,char **argv)
  safe=1;run("ok");
  assert(strstr(reply,"<td>1</td><td>WG1</td><td>2</td>"));
  assert(strstr(reply,"<td>2</td><td>AWG2</td><td>5</td>"));
+ {
+  char *filter[]={"0","wireguard"};
+  reply[0]=0;ej_wr_vpn_profile_rows(0,NULL,2,filter);
+  assert(strstr(reply,">WG1<") && !strstr(reply,">AWG2<") && strstr(reply,"data-total=\"1\""));
+  filter[1]="amneziawg";
+  reply[0]=0;ej_wr_vpn_profile_rows(0,NULL,2,filter);
+  assert(strstr(reply,">AWG2<") && !strstr(reply,">WG1<") && strstr(reply,"data-total=\"1\""));
+  filter[1]="unknown";
+  reply[0]=0;ej_wr_vpn_profile_rows(0,NULL,2,filter);
+  assert(strstr(reply,"unavailable"));
+ }
  run("empty");assert(strstr(reply,"none"));
  run("bad");assert(strstr(reply,"unavailable")&&!strstr(reply,"<td>1</td>"));
  run("fail");assert(strstr(reply,"unavailable"));
