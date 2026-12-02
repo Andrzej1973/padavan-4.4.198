@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 
-def check(image, romfs, zapret2=True, classic_only=False, without_sqm=False, with_sqm=False, vpn_protocols=(), without_eoip=False, with_doh=False, with_wg2=False):
+def check(image, romfs, zapret2=True, classic_only=False, without_sqm=False, with_sqm=False, vpn_protocols=(), without_eoip=False, with_doh=False, with_wg2=False, with_iot=False):
     data = image.read_bytes()
     # Padavan appends SquashFS to its kernel image; validate candidates with unsquashfs.
     offsets = []
@@ -55,8 +55,8 @@ def check(image, romfs, zapret2=True, classic_only=False, without_sqm=False, wit
                         'squashfs-root/www/classic-iot-config.js',
                         'squashfs-root/www/classic-iot-navigation.js',
                         'squashfs-root/usr/sbin/wr-classic-iot')
-        if any(line == path or line.startswith(path + '/')
-               for line in listing for path in iot_payloads):
+        if not with_iot and any(line == path or line.startswith(path + '/')
+                                for line in listing for path in iot_payloads):
             raise ValueError('Standard Classic TRX contains isolated IoT payload')
     # Verify the shared RC and Classic entry points against staged ROMFS.
     paths += ['bin/busybox', 'usr/sbin/httpd', 'sbin/rc', 'www/wr-band-status.js', 'www/index.asp',
@@ -133,7 +133,7 @@ def check(image, romfs, zapret2=True, classic_only=False, without_sqm=False, wit
                 if any(marker in content for marker in
                        (b'wr_modern.json', b'modern/index.html', b'hybrid/index.html')):
                     raise ValueError('Classic-only TRX contains a Modern/Hybrid route: ' + name)
-            if classic_only and name in ('usr/sbin/httpd', 'sbin/rc', 'www/state.js',
+            if classic_only and not with_iot and name in ('usr/sbin/httpd', 'sbin/rc', 'www/state.js',
                                           'www/Advanced_WAdvanced2g_Content.asp'):
                 markers=(b'Advanced_IoT_Content.asp',b'classic-iot-config.js',
                          b'classic-iot-navigation.js',b'wr_classic_iot',b'wr_iot_',b'br-iot')
@@ -166,7 +166,7 @@ def check(image, romfs, zapret2=True, classic_only=False, without_sqm=False, wit
             'dictionary_lines_sha256': dictionary_lines_sha256,
             'squashfs_regular_files_sha256': all_file_hashes,
             'squashfs_metadata_listing_sha256': hashlib.sha256(metadata_listing).hexdigest(),
-            'iot_excluded_verified': classic_only,
+            'iot_excluded_verified': classic_only and not with_iot,
             'wg2_content_verified': with_wg2,
             'sqm_excluded_verified': without_sqm, 'sqm_included_verified': with_sqm,
             'modern_asp_reference_literals': modern_asp_references,
@@ -187,8 +187,11 @@ if __name__ == '__main__':
     parser.add_argument('--vpn-protocol', action='append', choices=('wg', 'awg'), default=[])
     parser.add_argument('--classic-only', action='store_true')
     parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--with-iot', action='store_true')
     args = parser.parse_args()
+    if args.with_iot and not args.classic_only:
+        parser.error('--with-iot requires --classic-only')
     result = check(args.image, args.romfs, not args.without_zapret2,
-                   args.classic_only, args.without_sqm, args.with_sqm, args.vpn_protocol, args.without_eoip, args.with_doh, args.with_wg2)
+                   args.classic_only, args.without_sqm, args.with_sqm, args.vpn_protocol, args.without_eoip, args.with_doh, args.with_wg2, args.with_iot)
     args.report.write_text(json.dumps(result, indent=2) + '\n')
     print('PASS final TRX selected content/modes equal verified ROMFS; scratch removed; runtime unverified')
