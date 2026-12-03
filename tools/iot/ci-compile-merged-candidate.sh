@@ -588,6 +588,7 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
   python3 tools/iot/prepare-physical-initial-storage.py "$experiment" "$candidate/physical-initial" \
     --bind-main --install-endpoint
   experiment="$candidate/physical-initial"
+  python3 -B tools/iot/prepare-close-refusal-diagnostics.py "$experiment"
   cp "$experiment/initial-storage-manifest.json" "$results/initial-physical-staging.json"
   cp "$experiment.manifest.json" "$results/ra2-no-host-source-manifest.json"
   python3 tools/iot/check-ra2-beacon-no-host-status.py "$driver/mac/mt_mac.c" \
