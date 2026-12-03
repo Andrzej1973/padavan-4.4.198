@@ -42,6 +42,16 @@ cross="${compiler%gcc}"
 reload_args=()
 if [ "${IOT_CHECKED_FW_RELOAD:-false}" = true ]; then
   reload_args+=(HAS_LOAD_FW_ONE_TIME=n)
+  python3 - "$wrapper/Makefile" <<'PYTHON'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text()
+flag = "EXTRA_CFLAGS += -DLOAD_FW_ONE_TIME\n"
+if text.count(flag) != 2:
+    raise SystemExit("Unexpected MT7603 wrapper firmware-load flags")
+path.write_text(text.replace(flag, ""))
+PYTHON
 fi
 make -C "$feature" ARCH=mips CROSS_COMPILE="$cross" -j2 "${reload_args[@]}" \
   M=drivers/net/wireless/mediatek/mt76x3_ap modules \
