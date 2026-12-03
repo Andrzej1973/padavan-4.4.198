@@ -29,7 +29,7 @@ for name, edits in {
         ("  if (arb == 0xffffffffU || !(arb & MT_ARB_SCR_RXDIS)) return FALSE;",
          '  if (arb == 0xffffffffU || !(arb & MT_ARB_SCR_RXDIS)) {\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: ARB_SCR RX readback %08x\\n", arb);\n   return FALSE;\n  }'),
         ("  if (rqcr == 0xffffffffU || (rqcr & ARB_RQCR_RX_START)) return FALSE;",
-         '  if (rqcr == 0xffffffffU || (rqcr & ARB_RQCR_RX_START)) {\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: ARB_RQCR RX readback %08x\\n", rqcr);\n   return FALSE;\n  }'),
+         '  if (rqcr == 0xffffffffU || (rqcr & ARB_RQCR_RX_START)) {\n   UINT32 dma, delayed_arb, delayed_rqcr, delayed_dma;\n   RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &dma);\n   RtmpusecDelay(50);\n   RTMP_IO_READ32(pAd, ARB_SCR, &delayed_arb);\n   RTMP_IO_READ32(pAd, ARB_RQCR, &delayed_rqcr);\n   RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &delayed_dma);\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: ARB_RQCR RX readback %08x ARB_SCR %08x WPDMA_GLO_CFG %08x; after 50us: RQCR %08x SCR %08x DMA %08x\\n", rqcr, arb, dma, delayed_rqcr, delayed_arb, delayed_dma);\n   return FALSE;\n  }'),
     ),
 }.items():
     path = source / name
