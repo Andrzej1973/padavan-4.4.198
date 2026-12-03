@@ -39,10 +39,22 @@ for name in manifest['candidate_driver_sha256']:
 (results/'source-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 PY
 cross="${compiler%gcc}"
-make -C "$feature" ARCH=mips CROSS_COMPILE="$cross" -j2 \
+reload_args=()
+if [ "${IOT_CHECKED_FW_RELOAD:-false}" = true ]; then
+  reload_args+=(HAS_LOAD_FW_ONE_TIME=n)
+fi
+make -C "$feature" ARCH=mips CROSS_COMPILE="$cross" -j2 "${reload_args[@]}" \
   M=drivers/net/wireless/mediatek/mt76x3_ap modules \
   2>&1 | tee "$results/build.log"
 cp "$wrapper/mt76x3_ap.ko" "$results/mt76x3_ap-ra2-no-host.ko"
+if [ "${IOT_CHECKED_FW_RELOAD:-false}" = true ]; then
+  for marker in 'MAC RX disable failed' 'ARB_SCR RX readback' 'ARB_RQCR RX readback'; do
+    grep -aFq "MT7603 checked CLOSE: $marker" "$results/mt76x3_ap-ra2-no-host.ko" || {
+      echo "Missing checked RX diagnostic in reload module: $marker" >&2
+      exit 1
+    }
+  done
+fi
 "${cross}readelf" -h "$results/mt76x3_ap-ra2-no-host.ko" > "$results/elf.txt"
 "${cross}readelf" -sW "$results/mt76x3_ap-ra2-no-host.ko" > "$results/symbols.txt"
 for symbol in APUpdateBeaconFrame BcnTxSHandler RT28xx_UpdateBeaconToAsic; do

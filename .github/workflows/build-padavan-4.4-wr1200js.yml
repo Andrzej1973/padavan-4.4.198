@@ -2399,6 +2399,7 @@ jobs:
           IOT_WG2_EXPERIMENT: ${{ github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' && inputs.evidence_only }}
           CANDIDATE_SCOPE: ${{ inputs.candidate_scope }}
           CANDIDATE_SHA: ${{ steps.source.outputs.sha }}
+          IOT_CHECKED_FW_RELOAD: ${{ github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' && inputs.evidence_only }}
         run: bash tools/iot/ci-compile-merged-candidate.sh
 
       - name: Upload isolated merged IoT driver diagnostics
