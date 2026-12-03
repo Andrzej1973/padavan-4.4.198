@@ -33,6 +33,10 @@ on:
         description: Bypass ccache for a reproducibility check
         type: boolean
         default: false
+      upload_iot_diagnostic_trx:
+        description: Upload the checked IoT diagnostic TRX on the isolated test branch
+        type: boolean
+        default: false
       evidence_only:
         description: Verify firmware in CI without uploading TRX images
         type: boolean
@@ -360,6 +364,7 @@ jobs:
       evidence_only: ${{ inputs.evidence_only || false }}
       sqm_profile: ${{ inputs.sqm_profile || 'excluded' }}
       candidate_scope: ${{ inputs.candidate_scope || 'iot' }}
+      upload_iot_diagnostic_trx: ${{ inputs.upload_iot_diagnostic_trx == true }}
       iot_candidate_variant: ${{ inputs.iot_candidate_variant || 'legacy' }}
   downloads:
     if: always() && !inputs.evidence_only && needs.select.result == 'success'

@@ -28,6 +28,10 @@ on:
         description: Bypass ccache for a reproducibility check
         type: boolean
         default: false
+      upload_iot_diagnostic_trx:
+        description: Upload the checked IoT diagnostic TRX on the isolated test branch
+        type: boolean
+        default: false
       evidence_only:
         description: Keep TRX images on the runner and upload verification reports
         type: boolean
@@ -2411,6 +2415,17 @@ jobs:
             iot-merged-driver-results/
             !iot-merged-driver-results/**/*.trx
           if-no-files-found: ignore
+
+      - name: Upload verified IoT and WG2 diagnostic TRX
+        if: ${{ success() && inputs.upload_iot_diagnostic_trx && inputs.evidence_only && inputs.run_candidate_checks && github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' && steps.source.outputs.sha == github.sha }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: WR1200JS-IoT-WG2-DIAGNOSTIC-TRX${{ inputs.artifact_suffix }}
+          path: |
+            iot-merged-driver-results/isolated-image/*.trx
+            iot-merged-driver-results/isolated-image.sha256
+            iot-merged-driver-results/isolated-image-verification.json
+          if-no-files-found: error
 
       - name: Compile complete isolated rc with steering profile integration
         if: ${{ inputs.run_candidate_checks && inputs.candidate_scope == 'all' && (!cancelled() && steps.firmware_build.conclusion == 'success' && steps.steering_prepare.outputs.enabled != 'y') }}
