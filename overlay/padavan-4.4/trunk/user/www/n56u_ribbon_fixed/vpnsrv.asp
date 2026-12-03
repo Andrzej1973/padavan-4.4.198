@@ -68,28 +68,53 @@ function selectWg2Section(button, section){
 function refreshWg2Peers(){
     var button = document.getElementById('wg2_refresh_peers');
     var output = document.getElementById('wg2_connected_list');
+    var rows = document.getElementById('wg2_connected_rows');
     if (button.disabled) return;
     button.disabled = true;
+    rows.textContent = '';
     output.textContent = '<#WG2Busy#>';
-    $j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:5000,
-        data:{action_mode:' WG2PeerHandshakes '}})
-    .done(function(value){
-        if (typeof value !== 'string' || value.indexOf('ok\n') !== 0) {
+
+    function read(action){
+        return $j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:5000,
+            data:{action_mode:action}});
+    }
+    function parse(value){
+        if (typeof value !== 'string' || value.indexOf('ok\n') !== 0) return null;
+        var body = value.slice(3).trim();
+        return body ? body.split('\n').map(function(line){return line.split('\t');}) : [];
+    }
+    $j.when(read(' ListWG2Peers '), read(' WG2PeerHandshakes '))
+    .done(function(savedReply, handshakeReply){
+        var saved = parse(savedReply[0]);
+        var handshakes = parse(handshakeReply[0]);
+        if (!saved) {
             output.textContent = '<#WG2Unverified#>';
             return;
         }
-        var lines = value.slice(3).trim().split('\n');
-        var result = [];
-        var now = Math.floor(Date.now() / 1000);
-        lines.forEach(function(line){
-            var pair = line.split('\t');
-            if (pair.length !== 2 || !/^[A-Za-z0-9+/]{43}=$/.test(pair[0]) ||
-                !/^\d{1,12}$/.test(pair[1])) return;
-            var stamp = Number(pair[1]);
-            if (stamp > 0 && stamp <= now && now - stamp <= 300)
-                result.push(pair[0] + '  ' + new Date(stamp * 1000).toLocaleString());
+        var key = /^[A-Za-z0-9+/]{43}=$/;
+        var byKey = Object.create(null);
+        (handshakes || []).forEach(function(pair){
+            if (pair.length === 2 && key.test(pair[0]) && /^\d{1,12}$/.test(pair[1]))
+                byKey[pair[0]] = Number(pair[1]);
         });
-        output.textContent = result.length ? result.join('\n') : '<#Nodata#>';
+        var now = Math.floor(Date.now() / 1000);
+        saved.forEach(function(peer){
+            if (peer.length !== 2 || !/^\d{1,3}(?:\.\d{1,3}){3}\/32$/.test(peer[0]) ||
+                !key.test(peer[1])) return;
+            var stamp = byKey[peer[1]];
+            var valid = stamp > 0 && stamp <= now;
+            var status = '<#WG2Unverified#>';
+            if (stamp === 0) status = '<#WG2NoHandshake#>';
+            else if (valid) status = now - stamp <= 300 ? '<#WG2FreshHandshake#>' : '<#WG2OldHandshake#>';
+            var row = rows.insertRow(-1);
+            var cell = row.insertCell(-1);
+            cell.textContent = peer[1].slice(0, 10) + '…' + peer[1].slice(-6);
+            cell.title = peer[1];
+            row.insertCell(-1).textContent = peer[0].slice(0, -3);
+            row.insertCell(-1).textContent = valid ? new Date(stamp * 1000).toLocaleString() : '—';
+            row.insertCell(-1).textContent = status;
+        });
+        output.textContent = rows.rows.length ? '' : '<#Nodata#>';
     })
     .fail(function(){output.textContent = '<#WG2Unverified#>';})
     .always(function(){button.disabled = false;});
@@ -228,7 +253,9 @@ function updateWg2Peer(remove){
 	.done(function(value){
 		if (value === 'saved' || value === 'save_failed') {
 			clearWg2Export();
-			document.getElementById('wg2_peer_list').textContent = '';
+			document.getElementById('wg2_saved_peer').options.length = 1;
+            document.getElementById('wg2_saved_peer').disabled = true;
+            document.getElementById('wg2_peer_list').textContent = '';
 		}
 		result.textContent = value === 'saved' ? (remove ? '<#WG2PeerRemoved#>' : '<#WG2PeerSaved#>') :
 			value === 'save_failed' ? (remove ? '<#WG2PeerRemoveSaveFailed#>' : '<#WG2PeerSaveFailed#>') : '<#WG2PeerRejected#>';
@@ -238,18 +265,44 @@ function updateWg2Peer(remove){
 }
 
 function listWg2Peers(){
-	var button = document.getElementById('wg2_peer_list_button');
-	var output = document.getElementById('wg2_peer_list');
-	button.disabled = true;
-	output.textContent = '<#WG2Busy#>';
-	$j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:5000,
-		data:{action_mode:' ListWG2Peers '}})
-	.done(function(value){
-		output.textContent = value.indexOf('ok\n') === 0 ?
-			(value.slice(3) || '<#Nodata#>') : '<#WG2Unverified#>';
-	})
-	.fail(function(){output.textContent = '<#WG2Unverified#>';})
-	.always(function(){button.disabled = false;});
+    var button = document.getElementById('wg2_peer_list_button');
+    var output = document.getElementById('wg2_peer_list');
+    var select = document.getElementById('wg2_saved_peer');
+    button.disabled = true;
+    output.textContent = '<#WG2Busy#>';
+    select.options.length = 1;
+    select.disabled = true;
+    $j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:5000,
+        data:{action_mode:' ListWG2Peers '}})
+    .done(function(value){
+        if (typeof value !== 'string' || value.indexOf('ok\n') !== 0) {
+            output.textContent = '<#WG2Unverified#>';
+            return;
+        }
+        value.slice(3).trim().split('\n').forEach(function(line){
+            var peer = line.split('\t');
+            if (peer.length !== 2 || !/^\d{1,3}(?:\.\d{1,3}){3}\/32$/.test(peer[0]) ||
+                !/^[A-Za-z0-9+/]{43}=$/.test(peer[1])) return;
+            var option = document.createElement('option');
+            option.value = peer[1];
+            option.setAttribute('data-address', peer[0].slice(0, -3));
+            option.textContent = peer[0].slice(0, -3) + ' (' + peer[1].slice(0, 10) + ')';
+            select.appendChild(option);
+        });
+        select.disabled = select.options.length === 1;
+        output.textContent = select.disabled ? '<#Nodata#>' : '';
+    })
+    .fail(function(){output.textContent = '<#WG2Unverified#>';})
+    .always(function(){button.disabled = false;});
+}
+
+function selectWg2SavedPeer(select){
+    var peer = select.options[select.selectedIndex];
+    if (!peer || !peer.value) return;
+    document.getElementById('wg2_peer_public_key').value = peer.value;
+    document.getElementById('wg2_peer_address').value = peer.getAttribute('data-address');
+    document.getElementById('wg2_client_private').value = '';
+    clearWg2Export();
 }
 
 var wg2ExportAvailable = false;
@@ -1356,7 +1409,7 @@ function getHash(){
                                         onclick="updateWg2Peer(false);"><#CTL_add#></button> <button type="button" class="btn"
                                         onclick="updateWg2Peer(true);"><#WG2PeerRemove#></button> <span id="wg2_peer_result" role="status"></span></td></tr>
                                 <tr><th width="50%" scope="row"><#WG2ListPeers#></th><td><button id="wg2_peer_list_button" type="button" class="btn"
-                                        onclick="listWg2Peers();"><#WG2ListPeers#></button> <pre id="wg2_peer_list" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></td></tr>
+                                        onclick="listWg2Peers();"><#WG2ListPeers#></button> <select id="wg2_saved_peer" aria-label="<#WG2ListPeers#>" onchange="selectWg2SavedPeer(this);" disabled><option value="">---</option></select> <span id="wg2_peer_list" role="status"></span></td></tr>
                                 <tr><th colspan="2" style="background-color:#E3E3E3">VPN QR / .conf</th></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_endpoint">Endpoint</label></th><td><input id="wg2_endpoint" type="text" maxlength="253" oninput="clearWg2Export();"></td></tr>
                                 <tr><th width="50%" scope="row"><#WG2FullTunnel#></th><td><button type="button" class="wg2-toggle" id="wg2_full_tunnel" role="switch" aria-checked="false" aria-label="<#WG2FullTunnel#>" onclick="toggleWg2Option(this);"><span class="wg2-on" aria-hidden="true">ON</span><span class="wg2-off" aria-hidden="true">OFF</span></button></td></tr>
@@ -1367,7 +1420,18 @@ function getHash(){
                             <div id="wg2_connected" hidden>
                                 <p><#WG2RecentPeers#></p>
                                 <button id="wg2_refresh_peers" type="button" class="btn" onclick="refreshWg2Peers();"><#WG2Refresh#></button>
-                                <pre id="wg2_connected_list" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+                                <span id="wg2_connected_list" role="status"></span>
+                                <div style="overflow-x:auto">
+                                    <table class="table table-bordered">
+                                        <thead><tr>
+                                            <th scope="col"><#WG_Public_key#></th>
+                                            <th scope="col"><#IPRemote#></th>
+                                            <th scope="col"><#WG2LastHandshake#></th>
+                                            <th scope="col"><#WG2PeerStatus#></th>
+                                        </tr></thead>
+                                        <tbody id="wg2_connected_rows"></tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
 
