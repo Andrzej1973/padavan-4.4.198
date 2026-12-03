@@ -66,6 +66,12 @@ if [ "${IOT_CHECKED_FW_RELOAD:-false}" = true ]; then
       exit 1
     }
   done
+  for marker in 'checked CLOSE: ARB_RQCR' 'checked CLOSE post-ACK: ARB_RQCR'; do
+    if ! LC_ALL=C grep -aEq "MT7603 ${marker} RX readback[^[:cntrl:]]*after 50us: RQCR" "$results/mt76x3_ap-ra2-no-host.ko"; then
+      echo "Missing two-sample RX diagnostic: $marker" >&2
+      exit 1
+    fi
+  done
 fi
 "${cross}readelf" -h "$results/mt76x3_ap-ra2-no-host.ko" > "$results/elf.txt"
 "${cross}readelf" -sW "$results/mt76x3_ap-ra2-no-host.ko" > "$results/symbols.txt"

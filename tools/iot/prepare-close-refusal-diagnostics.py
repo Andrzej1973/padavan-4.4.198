@@ -50,7 +50,17 @@ for name, edits in {
         if body.count(old) != 1:
             raise SystemExit(f"Changed diagnostic anchor: {name}: {old}")
         body = body.replace(old, new)
-    changes[name] = (text[:start] + body + text[end:]).encode()
+    tail = text[end:]
+    if name.endswith("cmm_asic_mt.c"):
+        # Apply the same sampling to the distinct post-ACK gate.
+        old, trace = edits[-1]
+        stop = tail.index("\n}") + 2
+        checked_off = tail[:stop]
+        if checked_off.count(old) != 1:
+            raise SystemExit("Changed post-ACK RX diagnostic anchor")
+        trace = trace.replace("checked CLOSE: ARB_RQCR", "checked CLOSE post-ACK: ARB_RQCR", 1)
+        tail = checked_off.replace(old, trace, 1) + tail[stop:]
+    changes[name] = (text[:start] + body + tail).encode()
 
 for name, data in changes.items():
     (source / name).write_bytes(data)
