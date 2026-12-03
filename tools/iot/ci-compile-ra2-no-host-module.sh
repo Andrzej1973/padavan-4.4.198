@@ -48,7 +48,9 @@ make -C "$feature" ARCH=mips CROSS_COMPILE="$cross" -j2 "${reload_args[@]}" \
   2>&1 | tee "$results/build.log"
 cp "$wrapper/mt76x3_ap.ko" "$results/mt76x3_ap-ra2-no-host.ko"
 if [ "${IOT_CHECKED_FW_RELOAD:-false}" = true ]; then
-  for marker in 'MAC RX disable failed' 'ARB_SCR RX readback' 'ARB_RQCR RX readback'; do
+  # The vendor MAC RX helper always returns TRUE and can be inlined.
+  # Register readback failures must still be observable in the linked module.
+  for marker in 'ARB_SCR RX readback' 'ARB_RQCR RX readback'; do
     grep -aFq "MT7603 checked CLOSE: $marker" "$results/mt76x3_ap-ra2-no-host.ko" || {
       echo "Missing checked RX diagnostic in reload module: $marker" >&2
       exit 1
