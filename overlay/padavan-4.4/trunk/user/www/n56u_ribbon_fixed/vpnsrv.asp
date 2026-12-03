@@ -55,6 +55,18 @@ var vpn_clients = [];
 
 var wg2SettingsLoaded = false;
 
+function wg2OptionEnabled(id){
+    return document.getElementById(id).getAttribute('aria-checked') === 'true';
+}
+function toggleWg2Option(button){
+    var enabled = !wg2OptionEnabled(button.id);
+    button.setAttribute('aria-checked', String(enabled));
+    if (button.id === 'wg2_full_tunnel') {
+        document.getElementById('wg2_dns').disabled = !enabled;
+        clearWg2Export();
+    }
+}
+
 function refreshWg2Status(){
 	var button = document.getElementById('wg2_status_refresh');
 	var status = document.getElementById('wg2_server_status');
@@ -82,7 +94,7 @@ function refreshWg2Status(){
 				value.handshake === 0 ? '<#Nodata#>' : '<#WG2Unverified#>';
 		if (!wg2SettingsLoaded && (value.enabled === 0 || value.enabled === 1) &&
 		    typeof value.address === 'string') {
-			document.getElementById('wg2_enable').checked = value.enabled === 1;
+			document.getElementById('wg2_enable').setAttribute('aria-checked', String(value.enabled === 1));
 			document.getElementById('wg2_address').value = value.address;
 			document.getElementById('wg2_enable').disabled = false;
 			document.getElementById('wg2_address').disabled = false;
@@ -106,7 +118,7 @@ function applyWg2Settings(){
 	result.textContent = '<#WG2Busy#>';
 	$j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:10000,
 		data:{action_mode:' ApplyWG2Server ',
-			wg2_enable:document.getElementById('wg2_enable').checked ? '1' : '0',
+			wg2_enable:wg2OptionEnabled('wg2_enable') ? '1' : '0',
 			wg2_address:document.getElementById('wg2_address').value}})
 	.done(function(value){
 		result.textContent = value === 'queued' ? '<#WG2Queued#>' :
@@ -223,7 +235,7 @@ function exportWg2Client(showQr){
 	var privateKey = privateInput.value.trim();
 	var peer = document.getElementById('wg2_peer_public_key').value.trim();
 	var host = document.getElementById('wg2_endpoint').value.trim();
-	var fullTunnel = document.getElementById('wg2_full_tunnel').checked;
+	var fullTunnel = wg2OptionEnabled('wg2_full_tunnel');
 	var dns = fullTunnel ? document.getElementById('wg2_dns').value.trim() : '';
 	var output = document.getElementById('wg2_export_status');
 	var qr = document.getElementById('wg2_export_qr');
@@ -1211,6 +1223,13 @@ function getHash(){
     margin-bottom: 0px;
 }
 </style>
+<style>
+.wg2-toggle { min-width:58px; border:1px solid #888; border-radius:14px; background:#767676; color:white; font-weight:bold; padding:2px 9px; }
+.wg2-toggle[aria-checked="true"] { background:#287c46; border-color:#246b3d; }
+.wg2-toggle[aria-checked="true"] .wg2-off, .wg2-toggle[aria-checked="false"] .wg2-on { display:none; }
+.wg2-toggle:disabled { opacity:.55; }
+#wg2_apply { min-width:200px; margin:10px 0; }
+</style>
 </head>
 
 <body onload="initial();" onunload="unload_body();">
@@ -1270,58 +1289,34 @@ function getHash(){
 
                     <div class="round_bottom">
 
-                        <div id="wg2_server_panel" class="alert alert-info" style="display:none">
-                            <strong>WireGuard (wg2)</strong>
-                            <span id="wg2_server_status" role="status"></span>
-                            <div><#WG2SavedPort#> <span id="wg2_saved_port"></span></div>
-                            <div><#WG2LastHandshake#> <span id="wg2_last_handshake"></span></div>
-                            <div>
-                                <button id="wg2_read_key" type="button" class="btn"
-                                        onclick="readWg2PublicKey();"><#WG2ReadKey#></button>
-                                <code id="wg2_public_key" role="status" style="overflow-wrap:anywhere"></code>
-                            </div>
-                            <div>
-                                <label for="wg2_port"><#OVPN_Port#> (UDP)</label>
-                                <input id="wg2_port" type="text" inputmode="numeric" maxlength="5">
-                                <button id="wg2_init" type="button" class="btn"
-                                        onclick="initWg2Profile();"><#WG2Init#></button>
-                            </div>
-                            <div>
-                                <label for="wg2_enable"><input id="wg2_enable" type="checkbox" disabled> <#VPNS_Enable#></label>
-                                <label for="wg2_address">IPv4 / CIDR</label>
-                                <input id="wg2_address" type="text" maxlength="18" disabled>
-                                <button id="wg2_apply" type="button" class="btn" disabled
-                                        onclick="applyWg2Settings();"><#CTL_apply#></button>
-                                <span id="wg2_apply_result" role="status"></span>
-                            </div>
-                            <div>
-                                <label for="wg2_peer_address"><#WG2PeerAddress#></label>
-                                <input id="wg2_peer_address" type="text" maxlength="15">
-                                <label for="wg2_peer_public_key"><#WG2PeerKey#></label>
-                                <input id="wg2_peer_public_key" oninput="clearWg2Export();" type="text" maxlength="44" spellcheck="false">
-                                <button id="wg2_peer_add" type="button" class="btn"
-                                        onclick="updateWg2Peer(false);"><#CTL_add#></button>
-                                <button type="button" class="btn"
-                                        onclick="updateWg2Peer(true);"><#WG2PeerRemove#></button>
-                                <span id="wg2_peer_result" role="status"></span>
-                                <button id="wg2_peer_list_button" type="button" class="btn"
-                                        onclick="listWg2Peers();"><#WG2ListPeers#></button>
-                                <pre id="wg2_peer_list" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
-                                <label for="wg2_endpoint">Endpoint</label>
-                                <input id="wg2_endpoint" type="text" maxlength="253" oninput="clearWg2Export();">
-                                <label for="wg2_full_tunnel"><input id="wg2_full_tunnel" type="checkbox" onchange="document.getElementById('wg2_dns').disabled = !this.checked; clearWg2Export();"> <#WG2FullTunnel#></label>
-                                <label for="wg2_dns">DNS (IPv4)</label>
-                                <input id="wg2_dns" type="text" maxlength="15" disabled oninput="clearWg2Export();">
-                                <label for="wg2_client_private"><#WG2ClientPrivate#></label>
-                                <input id="wg2_client_private" oninput="clearWg2Export();" type="password" maxlength="44" autocomplete="off" disabled>
-                                <button id="wg2_export_download" type="button" class="btn" disabled onclick="exportWg2Client(false);">.conf</button>
-                                <button id="wg2_export_show_qr" type="button" class="btn" disabled onclick="exportWg2Client(true);">QR</button>
-                                <button type="button" class="btn" onclick="hideWg2Export();"><#WRVPNQRHide#></button>
-                                <span id="wg2_export_status" role="status"></span>
-                                <div id="wg2_export_qr" style="background:white;padding:16px;display:inline-block"></div>
-                            </div>
-                            <button id="wg2_status_refresh" type="button" class="btn"
-                                    onclick="refreshWg2Status();"><#WG2Refresh#></button>
+                        <div id="wg2_server_panel" style="display:none">
+                            <table class="table">
+                                <tr><th width="50%" scope="row"><#VPNS_Enable#></th><td><button type="button" class="wg2-toggle" id="wg2_enable" role="switch" aria-checked="false" aria-label="<#VPNS_Enable#>" disabled onclick="toggleWg2Option(this);"><span class="wg2-on" aria-hidden="true">ON</span><span class="wg2-off" aria-hidden="true">OFF</span></button></td></tr>
+                                <tr><th width="50%" scope="row">WireGuard (wg2)</th><td><span id="wg2_server_status" role="status"></span> <button id="wg2_status_refresh" type="button" class="btn"
+                                    onclick="refreshWg2Status();"><#WG2Refresh#></button></td></tr>
+                                <tr><th width="50%" scope="row"><#WG2LastHandshake#></th><td><span id="wg2_last_handshake"></span></td></tr>
+                                <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_Base#></th></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_port"><#OVPN_Port#> (UDP)</label></th><td><input id="wg2_port" type="text" inputmode="numeric" maxlength="5"> <button id="wg2_init" type="button" class="btn"
+                                        onclick="initWg2Profile();"><#WG2Init#></button></td></tr>
+                                <tr><th width="50%" scope="row"><#WG2SavedPort#></th><td><span id="wg2_saved_port"></span></td></tr>
+                                <tr><th width="50%" scope="row"><#WG2ReadKey#></th><td><button id="wg2_read_key" type="button" class="btn"
+                                        onclick="readWg2PublicKey();"><#WG2ReadKey#></button> <code id="wg2_public_key" role="status" style="overflow-wrap:anywhere"></code></td></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_address">IPv4 / CIDR</label></th><td><input id="wg2_address" type="text" maxlength="18" disabled></td></tr>
+                                <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_Accnt#></th></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_peer_address"><#WG2PeerAddress#></label></th><td><input id="wg2_peer_address" type="text" maxlength="15"></td></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_peer_public_key"><#WG2PeerKey#></label></th><td><input id="wg2_peer_public_key" oninput="clearWg2Export();" type="text" maxlength="44" spellcheck="false"> <button id="wg2_peer_add" type="button" class="btn"
+                                        onclick="updateWg2Peer(false);"><#CTL_add#></button> <button type="button" class="btn"
+                                        onclick="updateWg2Peer(true);"><#WG2PeerRemove#></button> <span id="wg2_peer_result" role="status"></span></td></tr>
+                                <tr><th width="50%" scope="row"><#WG2ListPeers#></th><td><button id="wg2_peer_list_button" type="button" class="btn"
+                                        onclick="listWg2Peers();"><#WG2ListPeers#></button> <pre id="wg2_peer_list" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></td></tr>
+                                <tr><th colspan="2" style="background-color:#E3E3E3">VPN QR / .conf</th></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_endpoint">Endpoint</label></th><td><input id="wg2_endpoint" type="text" maxlength="253" oninput="clearWg2Export();"></td></tr>
+                                <tr><th width="50%" scope="row"><#WG2FullTunnel#></th><td><button type="button" class="wg2-toggle" id="wg2_full_tunnel" role="switch" aria-checked="false" aria-label="<#WG2FullTunnel#>" onclick="toggleWg2Option(this);"><span class="wg2-on" aria-hidden="true">ON</span><span class="wg2-off" aria-hidden="true">OFF</span></button></td></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_dns">DNS (IPv4)</label></th><td><input id="wg2_dns" type="text" maxlength="15" disabled oninput="clearWg2Export();"></td></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_client_private"><#WG2ClientPrivate#></label></th><td><input id="wg2_client_private" oninput="clearWg2Export();" type="password" maxlength="44" autocomplete="off" disabled> <button id="wg2_export_download" type="button" class="btn" disabled onclick="exportWg2Client(false);">.conf</button> <button id="wg2_export_show_qr" type="button" class="btn" disabled onclick="exportWg2Client(true);">QR</button> <button type="button" class="btn" onclick="hideWg2Export();"><#WRVPNQRHide#></button> <span id="wg2_export_status" role="status"></span> <div id="wg2_export_qr" style="background:white;padding:16px;display:inline-block"></div></td></tr>
+                                <tr><td colspan="2" style="text-align:center"><button id="wg2_apply" type="button" class="btn btn-primary" disabled
+                                        onclick="applyWg2Settings();"><#CTL_apply#></button> <span id="wg2_apply_result" role="status"></span></td></tr>
+                            </table>
                         </div>
 
                         <div>

@@ -32,8 +32,6 @@ KEYS = {
     "WRServicesNavAWGServer": ('AmneziaWG server', 'Сервер AmneziaWG', 'Сервер AmneziaWG'),
     "WRServicesNavWGClient": ('WireGuard client', 'Клієнт WireGuard', 'Клиент WireGuard'),
     "WRServicesNavAWGClient": ('AmneziaWG client', 'Клієнт AmneziaWG', 'Клиент AmneziaWG'),
-    "WRServicesNavPrevious": ('← Previous', '← Попередня', '← Предыдущая'),
-    "WRServicesNavNext": ('Next →', 'Наступна →', 'Следующая →'),
     "WRServicesNavStatus": ("Status", "Стан", "Состояние"),
     "WRServicesNavZeroTier": ("ZeroTier", "ZeroTier", "ZeroTier"),
     "WRServicesNavEoIP": ("EoIP", "EoIP", "EoIP"),
@@ -315,18 +313,11 @@ def split_tunnels(www: Path, config: set[str]) -> bool:
 
 def tunnel_tabs(current: str) -> str:
     items = []
-    position = next(i for i, (name, _) in enumerate(TUNNEL_PAGES) if name == current)
     for name, label in TUNNEL_PAGES:
         active = ' class="active"' if name == current else ""
         aria = ' aria-current="page"' if name == current else ""
         items.append(f'<li{active}><a href="/{name}"{aria}><#{label}#></a></li>')
-    directions = []
-    for index, key in ((position - 1, "WRServicesNavPrevious"),
-                       (position + 1, "WRServicesNavNext")):
-        if 0 <= index < len(TUNNEL_PAGES):
-            directions.append(f'<a href="/{TUNNEL_PAGES[index][0]}"><#{key}#></a>')
-    return ('<ul class="nav nav-tabs wr-tunnel-tabs">' + "".join(items) +
-            '</ul><p>' + ' · '.join(directions) + '</p>')
+    return '<ul class="nav nav-tabs wr-tunnel-tabs">' + "".join(items) + '</ul>'
 
 
 def prepare_split_tunnels(www: Path) -> None:
