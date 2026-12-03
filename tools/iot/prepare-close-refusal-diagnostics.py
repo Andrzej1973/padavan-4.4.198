@@ -17,6 +17,12 @@ for name, edits in {
         (" if(!accepted)return NDIS_STATUS_FAILURE;\n result=wr_iot_checked_close_body",
          ' if(!accepted){\n  printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: owner admission refused\\n");\n  return NDIS_STATUS_FAILURE;\n }\n result=wr_iot_checked_close_body'),
     ),
+    "common/rtmp_init_inf.c": (
+        ("  NdisReleaseSpinLock(&pAd->MacTabLock);return NDIS_STATUS_FAILURE;\n }",
+         '  NdisReleaseSpinLock(&pAd->MacTabLock);\n  printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: legacy close still active\\n");\n  return NDIS_STATUS_FAILURE;\n }'),
+        ("   if (!wr_iot_mt_prepare_close_rx(pAd,ticket) ||\n       wr_iot_nettask_data_exit(pAd)!=NDIS_STATUS_SUCCESS)\n    return NDIS_STATUS_FAILURE;",
+         '   if (!wr_iot_mt_prepare_close_rx(pAd,ticket)) {\n    printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: RX preparation refused\\n");\n    return NDIS_STATUS_FAILURE;\n   }\n   if (wr_iot_nettask_data_exit(pAd)!=NDIS_STATUS_SUCCESS) {\n    printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: data task shutdown refused\\n");\n    return NDIS_STATUS_FAILURE;\n   }'),
+    ),
     "hw_ctrl/cmm_asic_mt.c": (
         ("  if (!AsicSetMacTxRx(pAd, ASIC_MAC_RX, FALSE)) return FALSE;",
          '  if (!AsicSetMacTxRx(pAd, ASIC_MAC_RX, FALSE)) {\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: MAC RX disable failed\\n");\n   return FALSE;\n  }'),
@@ -34,6 +40,9 @@ for name, edits in {
     if name.endswith("cmm_asic_mt.c"):
         start = text.index("BOOLEAN wr_iot_mt_prepare_close_rx(")
         end = text.index("BOOLEAN wr_iot_mt_radio_off_checked(", start)
+    elif name.endswith("rtmp_init_inf.c"):
+        start = text.index("wr_iot_checked_close_body(")
+        end = len(text)
     else:
         start, end = 0, len(text)
     body = text[start:end]
