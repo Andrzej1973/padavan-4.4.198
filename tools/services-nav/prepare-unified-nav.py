@@ -357,6 +357,16 @@ def prepare_split_tunnels(www: Path) -> None:
                 raise SystemExit(f"Legacy VPN type initialization changed: {source}")
             text = text.replace(unset_selection, "", 1)
             css = '#wg2_server_panel{display:none!important}'
+            if server:
+                # Submit the fixed protocol and existing AWG values with Apply,
+                # without exposing the inherited protocol/advanced settings row.
+                row = r'(<tr>)(\s*<th width="50%"><#VPNS_Type#></th>\s*<td>\s*<select[^>]*id="vpns_type")'
+                text, count = re.subn(row, r'<tr class="wr-awg-inherited-settings">\2', text)
+                if count != 1:
+                    raise SystemExit("AmneziaWG inherited settings row changed")
+                css += '.wr-awg-inherited-settings{display:none!important}'
+                text = text.replace('<p class="help-block"><#WRVPNExplicitType#></p>', '')
+
             if not server and not awg:
                 css += '#tbl_vpnc_amnezia{display:none!important}'
             for selector, value in ((prefix + "_type", "3"),
