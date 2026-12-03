@@ -506,6 +506,17 @@ case "${1:-}" in
         active || exit 1
         printf '%s\n' "$port"
         ;;
+    peer-handshakes)
+        [ "$#" -eq 1 ] || exit 2
+        active || exit 1
+        rows=$(/usr/bin/wg-standard show "$interface" latest-handshakes) || exit 1
+        printf '%s\n' "$rows" | awk '
+            NF == 0 { next }
+            NF != 2 || length($1) != 44 || $1 !~ /^[A-Za-z0-9+\/]+=$/ ||
+                $2 !~ /^[0-9]+$/ { exit 1 }
+            { print $1 "\t" $2 }
+        '
+        ;;
     handshakes)
         active || exit 1
         rows=$(/usr/bin/wg-standard show "$interface" latest-handshakes) || exit 1

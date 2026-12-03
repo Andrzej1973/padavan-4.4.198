@@ -171,6 +171,7 @@
     "WG2ClientPrivate",
     "WG2ExportFailed",
     "WG2FullTunnel",
+    "WG2RecentPeers",
     "WG2LastHandshake"
   ],
   "languages": {
@@ -233,6 +234,7 @@
       "WG2ClientPrivate=Client private key",
       "WG2ExportFailed=Export unavailable. Check HTTPS, server address and whether the key matches the registered peer.",
       "WG2FullTunnel=Route all IPv4 traffic through wg2",
+      "WG2RecentPeers=Peers with a handshake within the last 5 minutes",
       "WG2LastHandshake=Last handshake"
     ],
     "RU": [
@@ -299,6 +301,7 @@
       "WG2ClientPrivate=Закрытый ключ клиента",
       "WG2ExportFailed=Экспорт недоступен. Проверьте HTTPS, адрес сервера и соответствие ключа зарегистрированному пиру.",
       "WG2FullTunnel=Направлять весь IPv4-трафик через wg2",
+      "WG2RecentPeers=Пиры с рукопожатием за последние 5 минут",
       "WG2LastHandshake=Последнее рукопожатие"
     ],
     "UK": [
@@ -369,6 +372,7 @@
       "WG2ClientPrivate=Приватний ключ клієнта",
       "WG2ExportFailed=Експорт недоступний. Перевірте HTTPS, адресу сервера й відповідність ключа зареєстрованому піру.",
       "WG2FullTunnel=Спрямувати весь IPv4-трафік через wg2",
+      "WG2RecentPeers=Піри з handshake за останні 5 хвилин",
       "WG2LastHandshake=Останній handshake"
     ]
   }

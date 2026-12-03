@@ -125,7 +125,7 @@
 			websWrite(wp, "%.*s", (int)length, reply);
 		return 0;
 	}
-	else if (!strcmp(value, " ListWG2Peers "))
+	else if (!strcmp(value, " ListWG2Peers ") || !strcmp(value, " WG2PeerHandshakes "))
 	{
 		FILE *fp;
 		char peers[4096];
@@ -134,7 +134,8 @@
 
 		if (!get_login_safe() || get_ap_mode())
 			return 0;
-		fp = popen("/usr/bin/wg2-server.sh list-peers", "r");
+		fp = popen(!strcmp(value, " ListWG2Peers ") ? "/usr/bin/wg2-server.sh list-peers" :
+		           "/usr/bin/wg2-server.sh peer-handshakes", "r");
 		if (!fp)
 			return 0;
 		length = fread(peers, 1, sizeof(peers), fp);

@@ -320,6 +320,13 @@ def tunnel_tabs(current: str) -> str:
     return '<ul class="nav nav-tabs wr-tunnel-tabs">' + "".join(items) + '</ul>'
 
 
+def section_menu(entries: tuple[tuple[str, str], ...]) -> str:
+    return '<ul class="nav nav-tabs">' + ''.join(
+        f'<li><a href="#{fragment}"><#{label}#></a></li>'
+        for fragment, label in entries
+    ) + '</ul>'
+
+
 def prepare_split_tunnels(www: Path) -> None:
     zero = www / TUNNEL_PAGES[0][0]
     text = zero.read_text(encoding="utf-8")
@@ -329,6 +336,13 @@ def prepare_split_tunnels(www: Path) -> None:
     )
     if count != 1:
         raise SystemExit("ZeroTier tunnel tab anchor changed")
+    status = 'id="zerotier_state_info"'
+    settings = 'id="zerotier_enable_on_of"'
+    if text.count(status) != 1 or text.count(settings) != 1:
+        raise SystemExit("ZeroTier section anchors changed")
+    text = text.replace(tunnel_tabs(zero.name), tunnel_tabs(zero.name) + section_menu((
+        ("zerotier_enable_on_of", "Settings"), ("zerotier_state_info", "WRServicesNavStatus"),
+    )), 1)
     zero.write_text(text, encoding="utf-8")
     for route, label in TUNNEL_PAGES[1:]:
         server = route.endswith("-server.asp")
@@ -381,6 +395,15 @@ def prepare_split_tunnels(www: Path) -> None:
                     return match[1] + f'<option value="{value}" selected>' + title + match[3]
                 text = re.sub(pattern, pin_option, text, count=1, flags=re.S)
         if not server:
+            sections = (
+                ("tbl_vpnc_config", "Settings"),
+                ("wr_vpn_create_id", "WRVPN_PROFILES_TITLE"),
+                ("wr_vpn_observation", "WRServicesNavStatus"),
+            )
+            for fragment, _ in sections:
+                if text.count(f'id="{fragment}"') != 1:
+                    raise SystemExit(f"VPN client section anchor changed: {fragment}")
+            text = text.replace(tunnel_tabs(route), tunnel_tabs(route) + section_menu(sections), 1)
             for old, new in (
                 ('<% wr_vpn_profile_rows(); %>', f'<% wr_vpn_profile_rows("0", "{protocol}"); %>'),
                 ("output: 'wr_vpn_profile_rows', arg0: page",
