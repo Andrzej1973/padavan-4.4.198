@@ -12,8 +12,8 @@ init = init.replace('#include "wr-band-child-owner.h"\n',
     '#include "wr-band-child-owner.h"\n#include "wr-band-wifi-lifecycle.h"\n').replace(reaped,
     reaped + '\t\tif (wr_band_wifi_child_exit(pid, status)) sig_usr1_received = 1;\n')
 wait = '\t\tsigemptyset(&ss);'
-suspend = '\t\t\t\tsigsuspend(&ss);'
-if init.count(wait) != 1 or init.count(suspend) != 1:
+after_wait = '\t\t/* Handle SIGUSR1 signal */'
+if init.count(wait) != 1 or init.count(after_wait) != 1:
     raise ValueError('Init signal wait anchors changed')
 init = init.replace(wait, wait + """
 #ifdef USE_WR_BAND_STEERING_PROFILE
@@ -24,11 +24,11 @@ init = init.replace(wait, wait + """
         sigaddset(&blocked, SIGCHLD);
         sigprocmask(SIG_BLOCK, &blocked, &ss);
 #endif
-""").replace(suspend, suspend + """
-#ifdef USE_WR_BAND_STEERING_PROFILE
+""").replace(after_wait, """#ifdef USE_WR_BAND_STEERING_PROFILE
+        /* Restore the mask even when a notification was already pending. */
         sigprocmask(SIG_SETMASK, &ss, NULL);
 #endif
-""")
+""" + after_wait, 1)
 dispatch_path = rc / 'rc.c'; dispatch = dispatch_path.read_text()
 anchor = '\t\telse if (!strcmp(entry->d_name, RCN_RESTART_WIFI5))\n'
 if dispatch.count(anchor) != 1 or dispatch.count('#include "rc.h"\n') != 1:
