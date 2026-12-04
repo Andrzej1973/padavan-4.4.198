@@ -64,6 +64,22 @@ for name, edits in {
             raise SystemExit("Changed RX request diagnostic messages")
         trace = trace.replace("checked CLOSE: ARB_RQCR", "checked CLOSE post-ACK: ARB_RQCR")
         checked_off = checked_off.replace(old, trace, 1)
+        mac_stop = "  if (!AsicSetMacTxRx(pAd, ASIC_MAC_TXRX, FALSE)) return FALSE;"
+        if checked_off.count(mac_stop) != 1:
+            raise SystemExit("Changed post-ACK MAC stop anchor")
+        snapshot = r"""  {
+   UINT32 before_scr, after_scr;
+   BOOLEAN before_clock = pAd->bPCIclkOff, after_clock;
+
+   RTMP_IO_READ32(pAd, ARB_SCR, &before_scr);
+   if (!AsicSetMacTxRx(pAd, ASIC_MAC_TXRX, FALSE)) return FALSE;
+   after_clock = pAd->bPCIclkOff;
+   RTMP_IO_READ32(pAd, ARB_SCR, &after_scr);
+   printk_ratelimited(KERN_WARNING
+    "MT7603 post-ACK MAC stop: SCR before %08x PCI clock off %u; after %08x PCI clock off %u\n",
+    before_scr, (unsigned int)before_clock, after_scr, (unsigned int)after_clock);
+  }"""
+        checked_off = checked_off.replace(mac_stop, snapshot, 1)
         # Every remaining post-ACK refusal names its register and value.
         for gate, logged in (
             ("       (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS))\n   return FALSE;",
