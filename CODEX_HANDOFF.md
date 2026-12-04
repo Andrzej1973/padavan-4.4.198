@@ -41,15 +41,23 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 - **Перевірки (локально, `gcc:13`):** fixture PASS; `check-staged-radio-off`
   на `prepared-source` з артефакту #1603 15859436311 — FAIL на старих
   воротах, PASS на нових; діагностичний препаратор на ньому exit 0,
-  діагностовані тіла ASan/UBSan PASS. CI для цього SHA ще не запускався.
+  діагностовані тіла ASan/UBSan PASS.
+- **CI (optional, peer82, iot, лише звіти):**
+  [#1604 / 47379989176](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/47379989176)
+  на `35894636` і
+  [#1605 / 47384031752](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/47384031752)
+  на `d6d49094` — success; `verified_revision` збігається. У
+  `prepared-source` немає старої умови RX_START, а в #1605 є очікування
+  WPDMA. MIPS-модуль злінковано (#1605 SHA-256 `3ba5eabf…c4de`). Збірка
+  йшла з `LOAD_FW_ONE_TIME`, тому діагностичний режим і TRX з'являться лише
+  після злиття в `codex/wr1200js-iot-wg2-test`.
 - **Не перевірено:** MIPS-модуль і образ із виправленням; поведінку на
   роутері, зокрема чи стане RX DMA idle після RXDIS.
 - **Не змінювалось:** роутер, credentials, `main`,
   `codex/wr1200js-iot-wg2-test`.
 
-**Наступний крок:** optional reports-only запуск (`peer82`, `iot`) на
-точному SHA гілки виправлення. Після злиття в
-`codex/wr1200js-iot-wg2-test` потрібен запуск, який дасть діагностичний TRX.
+**Наступний крок:** злиття PR #5 у `codex/wr1200js-iot-wg2-test` і запуск
+там із діагностичним TRX.
 Прошивання — лише з окремого дозволу власника. IoT лишається призупиненим.
 
 ## Передача від Claude Code до Sol — MT7603 main recovery escape, 2026-11-30
