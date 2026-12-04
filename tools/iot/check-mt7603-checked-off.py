@@ -154,11 +154,27 @@ int main(void) {
  require(wr_iot_mt_radio_off_checked(&p, &ticket),
          "MAC write retry failed");
 
- p = fresh(); active = &p; p.drop_rx_rqcr_write = 1;
+ /* MT7603 #1601: RQCR read 0x191 after the vendor RX_START clear while
+  * ARB_SCR.RXDIS read back set. RX_START is not the stop receipt. */
+ p = fresh(); active = &p; p.drop_rx_rqcr_write = 1; p.drop_tx_rqcr_write = 1;
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "sticky RX_START blocked close after RXDIS readback and DMA idle");
+ require((p.rqcr & ARB_RQCR_RX_START) && p.cmd_calls == 1 &&
+         p.pdma_calls == 1 && p.wr_iot_transition.mt_radio_off_stage == 4,
+         "sticky RX_START close milestone/call count");
+
+ p = fresh(); active = &p; p.drop_rx_rqcr_write = 1; p.fail_poll = 1;
  require(!wr_iot_mt_radio_off_checked(&p, &ticket),
-         "RX request left enabled after MAC RX stop");
+         "sticky RX_START with busy RX DMA accepted");
+ require(p.cmd_calls == 0 && p.wr_iot_transition.mt_radio_off_stage == 1,
+         "busy RX DMA after sticky RX_START advanced to MCU");
+
+ p = fresh(); active = &p; p.drop_rx_rqcr_write = 1;
+ p.fail_mac_write_silent = 1;
+ require(!wr_iot_mt_radio_off_checked(&p, &ticket),
+         "sticky RX_START without RXDIS readback accepted");
  require(p.cmd_calls == 0 && p.wr_iot_transition.mt_radio_off_stage == 0,
-         "RX request readback failure advanced to MCU");
+         "missing RXDIS with sticky RX_START advanced to MCU");
 
  p = fresh(); active = &p; p.fail_rqcr_read = 1;
  require(!wr_iot_mt_radio_off_checked(&p, &ticket),
@@ -195,10 +211,18 @@ int main(void) {
  p = fresh(); active = &p; p.wr_iot_transition.mt_radio_off_stage = 3;
  p.arb = MT_ARB_SCR_RXDIS; p.rqcr = ARB_RQCR_RX_START; p.tqcr0 = 0;
  p.drop_tx_rqcr_write = 1;
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "post-ACK sticky RX_START blocked PDMA stop");
+ require(p.pdma_calls == 1 && p.wr_iot_transition.mt_radio_off_stage == 4,
+         "post-ACK sticky RX_START did not reach checked PDMA stop");
+
+ p = fresh(); active = &p; p.wr_iot_transition.mt_radio_off_stage = 3;
+ p.arb = MT_ARB_SCR_RXDIS; p.rqcr = 0; p.tqcr0 = 0;
+ p.fail_rqcr_read = 1;
  require(!wr_iot_mt_radio_off_checked(&p, &ticket),
-         "RX request re-enabled before DMA stop");
+         "invalid post-ACK RX request readback accepted");
  require(p.pdma_calls == 0 && p.wr_iot_transition.mt_radio_off_stage == 3,
-         "RX request failure advanced to PDMA");
+         "invalid post-ACK RX request readback advanced to PDMA");
 
  p = fresh(); active = &p; p.wr_iot_transition.mt_radio_off_stage = 3;
  p.arb = MT_ARB_SCR_RXDIS; p.fail_arb_read = 1;

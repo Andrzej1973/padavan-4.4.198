@@ -28,8 +28,10 @@ for name, edits in {
          '  if (!AsicSetMacTxRx(pAd, ASIC_MAC_RX, FALSE)) {\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: MAC RX disable failed\\n");\n   return FALSE;\n  }'),
         ("  if (arb == 0xffffffffU || !(arb & MT_ARB_SCR_RXDIS)) return FALSE;",
          '  if (arb == 0xffffffffU || !(arb & MT_ARB_SCR_RXDIS)) {\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: ARB_SCR RX readback %08x\\n", arb);\n   return FALSE;\n  }'),
-        ("  if (rqcr == 0xffffffffU || (rqcr & ARB_RQCR_RX_START)) return FALSE;",
-         '  if (rqcr == 0xffffffffU || (rqcr & ARB_RQCR_RX_START)) {\n   UINT32 dma, delayed_arb, delayed_rqcr, delayed_dma;\n   RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &dma);\n   RtmpusecDelay(50);\n   RTMP_IO_READ32(pAd, ARB_SCR, &delayed_arb);\n   RTMP_IO_READ32(pAd, ARB_RQCR, &delayed_rqcr);\n   RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &delayed_dma);\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: ARB_RQCR RX readback %08x ARB_SCR %08x WPDMA_GLO_CFG %08x; after 50us: RQCR %08x SCR %08x DMA %08x\\n", rqcr, arb, dma, delayed_rqcr, delayed_arb, delayed_dma);\n   return FALSE;\n  }'),
+        # Only a lost bus read refuses. A set RX_START is recorded with two
+        # samples and the close continues on RXDIS plus checked DMA idle.
+        ("  if (rqcr == 0xffffffffU) return FALSE;",
+         '  if (rqcr == 0xffffffffU) {\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: ARB_RQCR RX readback lost %08x\\n", rqcr);\n   return FALSE;\n  }\n  if (rqcr & ARB_RQCR_RX_START) {\n   UINT32 dma, delayed_arb, delayed_rqcr, delayed_dma;\n   RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &dma);\n   RtmpusecDelay(50);\n   RTMP_IO_READ32(pAd, ARB_SCR, &delayed_arb);\n   RTMP_IO_READ32(pAd, ARB_RQCR, &delayed_rqcr);\n   RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &delayed_dma);\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE: ARB_RQCR RX readback %08x ARB_SCR %08x WPDMA_GLO_CFG %08x; after 50us: RQCR %08x SCR %08x DMA %08x; RX_START kept, continuing on RXDIS and DMA idle\\n", rqcr, arb, dma, delayed_rqcr, delayed_arb, delayed_dma);\n  }'),
     ),
 }.items():
     path = source / name
@@ -58,7 +60,9 @@ for name, edits in {
         checked_off = tail[:stop]
         if checked_off.count(old) != 1:
             raise SystemExit("Changed post-ACK RX diagnostic anchor")
-        trace = trace.replace("checked CLOSE: ARB_RQCR", "checked CLOSE post-ACK: ARB_RQCR", 1)
+        if trace.count("checked CLOSE: ARB_RQCR") != 2:
+            raise SystemExit("Changed RX request diagnostic messages")
+        trace = trace.replace("checked CLOSE: ARB_RQCR", "checked CLOSE post-ACK: ARB_RQCR")
         tail = checked_off.replace(old, trace, 1) + tail[stop:]
         write = "\tRTMP_IO_WRITE32(pAd, ARB_RQCR, Value2);"
         if text[:start].count(write) != 1:

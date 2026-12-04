@@ -13,6 +13,42 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](docs/runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
+## Передача від Claude Code до Sol — MT7603 RX_START stop receipt, 2026-12-04
+
+Виконавець: Claude Code (тимчасова роль за прямим дорученням, див.
+`docs/EXECUTION-ROLE.md`). Редагування припинено; роль повертається Sol.
+
+- **Проблема:** #1601 — checked CLOSE ra0 тричі відхилено на стадії 0:
+  `ARB_RQCR` = `0x191` після vendor-очищення `RX_START` і через 50 мкс,
+  хоча `ARB_SCR.RXDIS` у тому самому виклику вже повернувся встановленим.
+- **Рішення:** `RX_START` більше не вважається підтвердженням зупинки, як і
+  у vendor `MTPciMlmeRadioOff` та mainline `mt7603_mac_stop`, які ніколи не
+  читають RQCR назад. Зупинку підтверджують RXDIS readback, перевірений
+  RX/TX DMA idle poll і після ACK — вимкнений, не зайнятий WPDMA.
+  RQCR відхиляє закриття лише через `0xffffffff`. Діагностика двох вибірок
+  збережена як інформаційний запис. Деталі —
+  `docs/iot/WR1200JS-RX-START-STOP-RECEIPT.md`.
+- **Гілка:** `fix/mt7603-rx-start-receipt` від `codex/wr1200js-iot-wg2-test`
+  `6339ec83`. Пропоноване злиття — PR у `codex/wr1200js-iot-wg2-test`;
+  зливає власник або Sol.
+- **Змінено:** `prepare-aux-family-retry-scheduler.py` (джерело воріт у
+  ланцюгу), `prepare-mt7603-checked-off-candidate.py` (`CHECKED_OFF`),
+  `check-mt7603-checked-off.py` (нові випадки),
+  `prepare-close-refusal-diagnostics.py` (якорі й текст).
+- **Перевірки (локально, `gcc:13`):** fixture PASS; `check-staged-radio-off`
+  на `prepared-source` з артефакту #1603 15859436311 — FAIL на старих
+  воротах, PASS на нових; діагностичний препаратор на ньому exit 0,
+  діагностовані тіла ASan/UBSan PASS. CI для цього SHA ще не запускався.
+- **Не перевірено:** MIPS-модуль і образ із виправленням; поведінку на
+  роутері, зокрема чи стане RX DMA idle після RXDIS.
+- **Не змінювалось:** роутер, credentials, `main`,
+  `codex/wr1200js-iot-wg2-test`.
+
+**Наступний крок:** optional reports-only запуск (`peer82`, `iot`) на
+точному SHA гілки виправлення. Після злиття в
+`codex/wr1200js-iot-wg2-test` потрібен запуск, який дасть діагностичний TRX.
+Прошивання — лише з окремого дозволу власника. IoT лишається призупиненим.
+
 ## Передача від Claude Code до Sol — MT7603 main recovery escape, 2026-11-30
 
 Виконавець: Claude Code (тимчасова роль за дорученням власника, див.
