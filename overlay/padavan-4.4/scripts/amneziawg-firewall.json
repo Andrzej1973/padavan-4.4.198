@@ -71,7 +71,7 @@
   },
   {
     "old": "\t\t/* Accept VPN server client's outbound traffic */",
-    "new": "#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n\t\tfprintf(fp, \"-I %s 1 -i wg2 -o br0 -j WR_WG2_LAN\\n\", dtype);\n\t\tif (wg2_firewall_listen_port() && nvram_match(\"wg2_access\", \"full\"))\n\t\t\tfprintf(fp, \"-A WR_WG2_LAN -j ACCEPT\\n\");\n\t\tfprintf(fp, \"-A WR_WG2_LAN -j DROP\\n\");\n\t\tif (is_nat_enabled && *wan_if) {\n\t\t\tfprintf(fp, \"-A %s -i wg2 -o %s -j WR_WG2_FORWARD\\n\", dtype, wan_if);\n\t\t\tif (wg2_firewall_listen_port())\n\t\t\t\tfprintf(fp, \"-A WR_WG2_FORWARD -i wg2 -m conntrack --ctstate NEW -j ACCEPT\\n\");\n\t\t}\n#endif\n\t\t/* Accept VPN server client's outbound traffic */",
+    "new": "#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n\t\tif (*wan_if)\n\t\t\tfprintf(fp, \"-I %s 1 -i wg2 ! -o %s -j DROP\\n\", dtype, wan_if);\n\t\telse\n\t\t\tfprintf(fp, \"-I %s 1 -i wg2 -j DROP\\n\", dtype);\n\t\tfprintf(fp, \"-I %s 1 -i wg2 -o br0 -j WR_WG2_LAN\\n\", dtype);\n\t\tif (wg2_firewall_listen_port() && nvram_match(\"wg2_access\", \"full\"))\n\t\t\tfprintf(fp, \"-A WR_WG2_LAN -j ACCEPT\\n\");\n\t\tfprintf(fp, \"-A WR_WG2_LAN -j DROP\\n\");\n\t\tif (is_nat_enabled && *wan_if) {\n\t\t\tfprintf(fp, \"-A %s -i wg2 -o %s -j WR_WG2_FORWARD\\n\", dtype, wan_if);\n\t\t\tif (wg2_firewall_listen_port())\n\t\t\t\tfprintf(fp, \"-A WR_WG2_FORWARD -i wg2 -m conntrack --ctstate NEW -j ACCEPT\\n\");\n\t\t}\n#endif\n\t\t/* Accept VPN server client's outbound traffic */",
     "count": 1
   },
   {
