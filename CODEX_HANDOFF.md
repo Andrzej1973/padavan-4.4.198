@@ -26,7 +26,10 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
   читають RQCR назад. Зупинку підтверджують RXDIS readback, перевірений
   RX/TX DMA idle poll і після ACK — вимкнений, не зайнятий WPDMA.
   RQCR відхиляє закриття лише через `0xffffffff`. Діагностика двох вибірок
-  збережена як інформаційний запис. Деталі —
+  збережена як інформаційний запис. Друга правка: на стадії 3 замість
+  одного зчитування WPDMA busy — обмежене очікування (≤1000 × 1 мкс, як у
+  vendor `AsicWaitPDMAIdle` і mainline `wait_for_wpdma`), а кожна відмова
+  після ACK пише регістр і значення в журнал. Деталі —
   `docs/iot/WR1200JS-RX-START-STOP-RECEIPT.md`.
 - **Гілка:** `fix/mt7603-rx-start-receipt` від `codex/wr1200js-iot-wg2-test`
   `6339ec83`. Пропоноване злиття — PR у `codex/wr1200js-iot-wg2-test`;

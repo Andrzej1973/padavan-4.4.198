@@ -63,7 +63,22 @@ for name, edits in {
         if trace.count("checked CLOSE: ARB_RQCR") != 2:
             raise SystemExit("Changed RX request diagnostic messages")
         trace = trace.replace("checked CLOSE: ARB_RQCR", "checked CLOSE post-ACK: ARB_RQCR")
-        tail = checked_off.replace(old, trace, 1) + tail[stop:]
+        checked_off = checked_off.replace(old, trace, 1)
+        # Every remaining post-ACK refusal names its register and value.
+        for gate, logged in (
+            ("       (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS))\n   return FALSE;",
+             '       (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS)) {\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE post-ACK: ARB_SCR TX/RX readback %08x\\n", arb);\n   return FALSE;\n  }'),
+            ("  if (tqcr0 == 0xffffffffU || tqcr0 != 0U) return FALSE;",
+             '  if (tqcr0 == 0xffffffffU || tqcr0 != 0U) {\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE post-ACK: ARB_TQCR0 readback %08x\\n", tqcr0);\n   return FALSE;\n  }'),
+            ("        cfg.field.EnableRxDMA)\n     return FALSE;",
+             '        cfg.field.EnableRxDMA) {\n     printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE post-ACK: WPDMA_GLO_CFG after disable %08x\\n", cfg.word);\n     return FALSE;\n    }'),
+            ("        RTMP_TEST_FLAG(pAd, fRTMP_ADAPTER_NIC_NOT_EXIST))\n     return FALSE;",
+             '        RTMP_TEST_FLAG(pAd, fRTMP_ADAPTER_NIC_NOT_EXIST)) {\n     printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE post-ACK: WPDMA busy %08x after %u polls\\n", cfg.word, dma_wait);\n     return FALSE;\n    }'),
+        ):
+            if checked_off.count(gate) != 1:
+                raise SystemExit("Changed post-ACK refusal anchor: " + gate)
+            checked_off = checked_off.replace(gate, logged, 1)
+        tail = checked_off + tail[stop:]
         write = "\tRTMP_IO_WRITE32(pAd, ARB_RQCR, Value2);"
         if text[:start].count(write) != 1:
             raise SystemExit("Changed vendor ARB_RQCR write anchor")

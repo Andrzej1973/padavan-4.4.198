@@ -62,7 +62,14 @@ typedef struct adapter {
  int fail_mac, fail_mac_write_silent, fail_poll, fail_cmd, fail_pdma;
  int fail_arb_read, fail_rqcr_read, fail_tqcr0_read, fail_dma_read;
  int drop_rx_rqcr_write, drop_tx_rqcr_write, drop_tx_tqcr0_write;
+ unsigned int busy_after_pdma, busy_left, dma_reads, delays;
 } RTMP_ADAPTER;
+static UINT32 mock_dma_read(RTMP_ADAPTER *p) {
+ p->dma_reads++;
+ if (p->fail_dma_read) return 0xffffffffU;
+ if (p->busy_left) { p->busy_left--; return p->dma | RX_DMA_BUSY; }
+ return p->dma;
+}
 #define IS_MT7603(p) ((p)->mt7603)
 #define RTMP_TEST_FLAG(p,f) (((p)->flags & (f)) != 0)
 #define RTMP_SET_FLAG(p,f) ((p)->flags |= (f))
@@ -74,9 +81,10 @@ typedef struct adapter {
  *(dst) = (reg) == ARB_SCR ? ((p)->fail_arb_read ? 0xffffffffU : (p)->arb) : \
    (reg) == ARB_RQCR ? ((p)->fail_rqcr_read ? 0xffffffffU : (p)->rqcr) : \
    (reg) == ARB_TQCR0 ? ((p)->fail_tqcr0_read ? 0xffffffffU : (p)->tqcr0) : \
-   ((p)->fail_dma_read ? 0xffffffffU : (p)->dma); \
+   mock_dma_read(p); \
 } while (0)
 static RTMP_ADAPTER *active;
+#define RtmpusecDelay(us) (active->delays += (us))
 static INT32 AsicSetMacTxRx(RTMP_ADAPTER *p, int path, BOOLEAN enable) {
  (void)enable; p->mac_calls++;
  if (p->fail_mac) return FALSE;
@@ -100,7 +108,7 @@ static INT32 wr_iot_send_radio_off_checked(RTMP_ADAPTER *p) {
 static INT32 AsicSetWPDMA(RTMP_ADAPTER *p, int path, BOOLEAN enable) {
  (void)path; (void)enable; p->pdma_calls++;
  if (p->fail_pdma) return FALSE;
- p->dma = 0; return TRUE;
+ p->dma = 0; p->busy_left = p->busy_after_pdma; return TRUE;
 }
 '''
 
@@ -255,6 +263,25 @@ int main(void) {
  p.fail_pdma = 0;
  require(wr_iot_mt_radio_off_checked(&p, &ticket), "PDMA retry failed");
  require(p.cmd_calls == 1 && p.pdma_calls == 2, "PDMA retry replayed MCU");
+
+ /* A descriptor finishing after the enables clear keeps busy briefly. */
+ p = fresh(); active = &p; p.busy_after_pdma = 5;
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "brief WPDMA busy after disable refused close");
+ require(p.wr_iot_transition.mt_radio_off_stage == 4 && p.delays == 5 &&
+         p.pdma_calls == 1 && p.cmd_calls == 1,
+         "brief WPDMA busy wait milestone/call count");
+
+ p = fresh(); active = &p; p.busy_after_pdma = 100000;
+ require(!wr_iot_mt_radio_off_checked(&p, &ticket),
+         "persistent WPDMA busy accepted");
+ require(p.wr_iot_transition.mt_radio_off_stage == 3 && p.cmd_calls == 1 &&
+         p.delays == 1000 && !(p.flags & fRTMP_ADAPTER_RADIO_OFF),
+         "persistent WPDMA busy was not bounded or advanced");
+ p.busy_after_pdma = 0;
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "WPDMA busy retry failed");
+ require(p.cmd_calls == 1 && p.pdma_calls == 2, "WPDMA busy retry replayed MCU");
 
  p = fresh(); active = &p; p.fail_arb_read = 1;
  require(!wr_iot_mt_radio_off_checked(&p, &ticket), "invalid ARB read accepted");
