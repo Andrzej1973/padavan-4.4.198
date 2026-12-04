@@ -60,7 +60,24 @@ for name, edits in {
             raise SystemExit("Changed post-ACK RX diagnostic anchor")
         trace = trace.replace("checked CLOSE: ARB_RQCR", "checked CLOSE post-ACK: ARB_RQCR", 1)
         tail = checked_off.replace(old, trace, 1) + tail[stop:]
-    changes[name] = (text[:start] + body + tail).encode()
+        write = "\tRTMP_IO_WRITE32(pAd, ARB_RQCR, Value2);"
+        if text[:start].count(write) != 1:
+            raise SystemExit("Changed vendor ARB_RQCR write anchor")
+        witness = r"""	if (TxRx == ASIC_MAC_RX && !Enable && IS_MT7603(pAd)) {
+		UINT32 rqcr_readback;
+		BOOLEAN clock_off = pAd->bPCIclkOff;
+
+		RTMP_IO_WRITE32(pAd, ARB_RQCR, Value2);
+		RTMP_IO_READ32(pAd, ARB_RQCR, &rqcr_readback);
+		printk_ratelimited(KERN_WARNING
+			"MT7603 MAC RX stop: RQCR write %08x read %08x PCI clock off %u\n",
+			Value2, rqcr_readback, (unsigned int)clock_off);
+	} else {
+		RTMP_IO_WRITE32(pAd, ARB_RQCR, Value2);
+	}"""
+        changes[name] = (text[:start].replace(write, witness, 1) + body + tail).encode()
+    else:
+        changes[name] = (text[:start] + body + tail).encode()
 
 for name, data in changes.items():
     (source / name).write_bytes(data)
