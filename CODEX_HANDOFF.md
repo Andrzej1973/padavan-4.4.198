@@ -32,8 +32,9 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
   після ACK пише регістр і значення в журнал. Деталі —
   `docs/iot/WR1200JS-RX-START-STOP-RECEIPT.md`.
 - **Гілка:** `fix/mt7603-rx-start-receipt` від `codex/wr1200js-iot-wg2-test`
-  `6339ec83`. Пропоноване злиття — PR у `codex/wr1200js-iot-wg2-test`;
-  зливає власник або Sol.
+  `6339ec83`. PR [#5](https://github.com/Andrzej1973/padavan-4.4.198/pull/5)
+  злито merge-комітом у `codex/wr1200js-iot-wg2-test` за прямою вказівкою
+  в цьому чаті.
 - **Змінено:** `prepare-aux-family-retry-scheduler.py` (джерело воріт у
   ланцюгу), `prepare-mt7603-checked-off-candidate.py` (`CHECKED_OFF`),
   `check-mt7603-checked-off.py` (нові випадки),
@@ -56,8 +57,13 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 - **Не змінювалось:** роутер, credentials, `main`,
   `codex/wr1200js-iot-wg2-test`.
 
-**Наступний крок:** злиття PR #5 у `codex/wr1200js-iot-wg2-test` і запуск
-там із діагностичним TRX.
+**Наступний крок (Sol):** `git fetch` у WSL-checkout, оновити
+`codex/wr1200js-iot-wg2-test` і запустити там optional reports-only збірку з
+`upload_iot_diagnostic_trx`. Діагностичний модуль має містити рядки
+`RX_START kept` і `post-ACK: WPDMA busy`. Після прошивання з дозволу
+власника журнал покаже, чи закриття проходить стадії 0–4 і чи радіо
+відновлюється. Наступний відомий ризик —
+`ARB_BCNQCR0` у `mbss_cr_disable` (див. документ).
 Прошивання — лише з окремого дозволу власника. IoT лишається призупиненим.
 
 ## Передача від Claude Code до Sol — MT7603 main recovery escape, 2026-11-30

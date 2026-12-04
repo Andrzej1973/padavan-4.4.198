@@ -19,8 +19,9 @@ Claude Code (Opus 5.5) прямо доручено роль виконавця �
 пакета: MT7603 checked CLOSE зупинявся на `ARB_RQCR.RX_START` (#1601,
 `0x191`). Робота велася у Windows-копії `D:\My projects\padavan-4.4.198` на
 гілці `fix/mt7603-rx-start-receipt` від `codex/wr1200js-iot-wg2-test`
-`6339ec83`. У `codex/wr1200js-iot-wg2-test` і WSL-checkout нічого не
-записувалося.
+`6339ec83`. У WSL-checkout нічого не записувалося. У
+`codex/wr1200js-iot-wg2-test` пакет потрапив лише через злиття PR #5 за
+прямою вказівкою в цьому чаті.
 
 Пакет завершено, редагування припинено, роль повертається Sol. Деталі —
 `CODEX_HANDOFF.md` (розділ від 2026-12-04) та
