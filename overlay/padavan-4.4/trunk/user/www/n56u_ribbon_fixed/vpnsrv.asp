@@ -83,10 +83,14 @@ function refreshWg2Peers(){
         var body = value.slice(3).trim();
         return body ? body.split('\n').map(function(line){return line.split('\t');}) : [];
     }
-    $j.when(read(' ListWG2Peers '), read(' WG2PeerHandshakes '))
-    .done(function(savedReply, handshakeReply){
-        var saved = parse(savedReply[0]);
-        var handshakes = parse(handshakeReply[0]);
+    var saved;
+    read(' ListWG2Peers ').then(function(value){
+        saved = parse(value);
+        // Both CGI actions take the same nonblocking wg2 lock.
+        if (saved && saved.length) return read(' WG2PeerHandshakes ');
+    })
+    .done(function(value){
+        var handshakes = parse(value);
         if (!saved) {
             output.textContent = '<#WG2Unverified#>';
             return;
