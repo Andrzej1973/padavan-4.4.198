@@ -175,6 +175,9 @@
     "WG2NoHandshake",
     "WG2FreshHandshake",
     "WG2OldHandshake",
+    "WG2SetupFirst",
+    "WG2TunnelAddress",
+    "WG2ExportEndpoint",
     "WG2PeerStatus",
     "WG2LastHandshake"
   ],
@@ -242,6 +245,9 @@
       "WG2NoHandshake=Never handshaken",
       "WG2FreshHandshake=Recent handshake",
       "WG2OldHandshake=Older handshake",
+      "WG2SetupFirst=Create the server profile before enabling WireGuard.",
+      "WG2TunnelAddress=Tunnel address (IPv4/CIDR)",
+      "WG2ExportEndpoint=External address for client export",
       "WG2PeerStatus=Status",
       "WG2LastHandshake=Last handshake"
     ],
@@ -313,6 +319,9 @@
       "WG2NoHandshake=Рукопожатия не было",
       "WG2FreshHandshake=Недавнее рукопожатие",
       "WG2OldHandshake=Давнее рукопожатие",
+      "WG2SetupFirst=Создайте профиль сервера перед включением WireGuard.",
+      "WG2TunnelAddress=Адрес туннеля (IPv4/CIDR)",
+      "WG2ExportEndpoint=Внешний адрес для экспорта клиента",
       "WG2PeerStatus=Состояние",
       "WG2LastHandshake=Последнее рукопожатие"
     ],
@@ -388,6 +397,9 @@
       "WG2NoHandshake=Handshake ще не було",
       "WG2FreshHandshake=Недавній handshake",
       "WG2OldHandshake=Давній handshake",
+      "WG2SetupFirst=Створіть профіль сервера перед увімкненням WireGuard.",
+      "WG2TunnelAddress=Адреса тунелю (IPv4/CIDR)",
+      "WG2ExportEndpoint=Зовнішня адреса для експорту клієнта",
       "WG2PeerStatus=Стан",
       "WG2LastHandshake=Останній handshake"
     ]
