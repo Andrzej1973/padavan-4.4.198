@@ -381,14 +381,16 @@ def prepare_split_tunnels(www: Path) -> None:
                 css += '.wr-awg-inherited-settings{display:none!important}'
                 text = text.replace('<p class="help-block"><#WRVPNExplicitType#></p>', '')
 
-            if not server and not awg:
+            if not server:
                 row = r'(<tr>)(\s*<th width="50%"><#VPNC_Type#></th>\s*<td>\s*<select[^>]*id="vpnc_type")'
-                text, count = re.subn(row, r'<tr class="wr-wg-client-protocol">\2', text)
+                text, count = re.subn(row, r'<tr class="wr-fixed-client-protocol">\2', text)
                 if count != 1:
-                    raise SystemExit("WireGuard client protocol row changed")
-                css += ('#tbl_vpnc_amnezia,.wr-wg-client-protocol{display:none!important}'
+                    raise SystemExit("Dedicated VPN client protocol row changed")
+                css += ('.wr-fixed-client-protocol{display:none!important}'
                         '#row_vpnc_wg input{max-width:100%;box-sizing:border-box}'
                         '#row_vpnc_wg th,#row_vpnc_wg td{vertical-align:middle}')
+            if not server and not awg:
+                css += '#tbl_vpnc_amnezia{display:none!important}'
                 peer = '<th><#VPNC_Peer#></th>'
                 start = text.index('id="row_vpnc_wg"')
                 end = text.index('</table>', start)

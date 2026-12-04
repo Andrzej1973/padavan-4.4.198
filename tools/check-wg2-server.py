@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as directory:
     )
     mocks = {
         "stat": "echo 600:0",
-        "nvram": '[ "$*" = "get vpns_wg_port" ] && printf "%s\n" "$WG1_PORT"',
+        "nvram": 'case "$*" in "get vpns_wg_port") printf "%s\n" "$WG1_PORT";; "get wg2_access") printf "%s\n" "${WG2_ACCESS:-internet}";; "get wg2_port") printf "%s\n" "${WG2_PORT:-}";; "get wg2_mtu") printf "%s\n" "${WG2_MTU:-}";; esac',
         "iptables-restore": '''
 [ "$*" = "-n" ] && cat > "$ROOT/firewall" || exit 1
 if [ "$CHECK_REFRESH_LOCK" = 1 ]; then
@@ -184,11 +184,14 @@ esac
     assert (root / "firewall").read_text().splitlines() == [
         "*nat", "-F WR_WG2_DMZ", "-F WR_WG2_SNAT", "-A WR_WG2_DMZ -p udp --dport 51821 -j ACCEPT",
         "-A WR_WG2_SNAT -s 192.168.31.1/24 -j MASQUERADE",
-        "COMMIT", "*filter", "-F WR_WG2_INPUT", "-F WR_WG2_FORWARD",
+        "COMMIT", "*filter", "-F WR_WG2_INPUT", "-F WR_WG2_FORWARD", "-F WR_WG2_LAN",
         "-A WR_WG2_INPUT -p udp --dport 51821 -j ACCEPT",
         "-A WR_WG2_INPUT -i wg2 -p icmp --icmp-type echo-request -j ACCEPT",
-        "-A WR_WG2_FORWARD -i wg2 -m conntrack --ctstate NEW -j ACCEPT", "COMMIT",
+        "-A WR_WG2_FORWARD -i wg2 -m conntrack --ctstate NEW -j ACCEPT", "-A WR_WG2_LAN -j DROP", "COMMIT",
     ]
+    run("refresh-firewall", WG2_ACCESS="full")
+    rules = (root / "firewall").read_text().splitlines()
+    assert rules.index("-A WR_WG2_LAN -j ACCEPT") < rules.index("-A WR_WG2_LAN -j DROP")
     assert not run("listen-port", PORT="0", expected=1).stdout
     assert run("handshakes").stdout == "peers=0\nlatest_handshake=0\n"
     report = run("handshakes", HANDSHAKES="peer-one 9\npeer-two 1700000000\npeer-three 0")
@@ -256,9 +259,20 @@ esac
     assert not run("configured-port", "extra", expected=2).stdout
     run("refresh-firewall")
     assert (root / "firewall").read_text().splitlines() == [
-        "*nat", "-F WR_WG2_DMZ", "-F WR_WG2_SNAT", "COMMIT", "*filter", "-F WR_WG2_INPUT", "-F WR_WG2_FORWARD", "COMMIT",
+        "*nat", "-F WR_WG2_DMZ", "-F WR_WG2_SNAT", "COMMIT", "*filter", "-F WR_WG2_INPUT", "-F WR_WG2_FORWARD", "-F WR_WG2_LAN", "-A WR_WG2_LAN -j DROP", "COMMIT",
     ]
     assert not run("listen-port", expected=1).stdout
+    run("validate", addr, "51820", expected=1, WG1_PORT="51820")
+    run("validate", addr, "51822", expected=1, SOCKETS="udp 0 0 0.0.0.0:51822 0.0.0.0:*")
+    run("validate", addr, "51822")
+    assert run("configured-port", WG2_PORT="51822").stdout == "51822\n"
+    start = len((root / "log").read_text().splitlines())
+    run("apply", "1", addr, WG2_PORT="51822", WG2_MTU="1300", PORT="51822")
+    operations = (root / "log").read_text().splitlines()[start:]
+    assert "set wg2 listen-port 51822" in operations
+    assert "link set dev wg2 mtu 1300" in operations
+    assert "-A WR_WG2_INPUT -p udp --dport 51822 -j ACCEPT" in (root / "firewall").read_text()
+    run("apply", "0", "")
     interface.mkdir()
     run("status", expected=1)
     run("stop", expected=1)

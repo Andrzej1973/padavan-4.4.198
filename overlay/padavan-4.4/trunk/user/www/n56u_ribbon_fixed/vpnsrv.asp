@@ -160,7 +160,6 @@ function refreshWg2Status(){
 			wg2ProfileReady = true;
 			port.value = String(value.port);
 		}
-		port.readOnly = wg2ProfileReady;
 		document.getElementById('wg2_init').hidden = wg2ProfileReady;
 		document.getElementById('wg2_last_handshake').textContent =
 			typeof value.handshake === 'number' && value.handshake > 0 ?
@@ -172,6 +171,9 @@ function refreshWg2Status(){
 			document.getElementById('wg2_address').value = value.address || '192.168.31.1/24';
 			document.getElementById('wg2_enable').disabled = false;
 			document.getElementById('wg2_address').disabled = false;
+			document.getElementById('wg2_mtu').value = value.mtu >= 1000 && value.mtu <= 1420 ? value.mtu : 1420;
+			document.getElementById('wg2_endpoint').value = typeof value.endpoint === 'string' ? value.endpoint : '';
+			document.getElementById('wg2_access').value = value.access === 'full' ? 'full' : 'internet';
 			wg2SettingsLoaded = true;
 		}
 	})
@@ -212,7 +214,8 @@ function applyWg2Settings(){
 	$j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:10000,
 		data:{action_mode:' ApplyWG2Server ',
 			wg2_enable:enabled ? '1' : '0',
-			wg2_address:address}})
+			wg2_address:address, wg2_port:document.getElementById('wg2_port').value.trim(), wg2_mtu:document.getElementById('wg2_mtu').value,
+			wg2_endpoint:document.getElementById('wg2_endpoint').value.trim(), wg2_access:document.getElementById('wg2_access').value}})
 	.done(function(value){
 		result.textContent = value === 'queued' ? '<#WG2Queued#>' :
 			value === 'invalid' ? '<#WG2Invalid#>' : '<#WG2SaveFailed#>';
@@ -246,6 +249,26 @@ function initWg2Profile(){
 		button.disabled = apply.disabled = refresh.disabled = false;
 		refreshWg2Status();
 	});
+}
+
+function rotateWg2Key(){
+    var button = document.getElementById('wg2_rotate_key');
+    var output = document.getElementById('wg2_apply_result');
+    if (button.disabled || !window.confirm('<#WG2RotateConfirm#>')) return;
+    button.disabled = true;
+    output.textContent = '<#WG2Busy#>';
+    $j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:30000,
+        data:{action_mode:' RotateWG2Key '}})
+    .done(function(value){
+        output.textContent = value === 'rotated' ? '<#WG2KeyRotated#>' :
+            value === 'enabled' ? '<#WG2DisableFirst#>' : '<#WG2SaveFailed#>';
+        if (value === 'rotated') {
+            clearWg2Export();
+            readWg2PublicKey();
+        }
+    })
+    .fail(function(){output.textContent = '<#WG2SaveFailed#>';})
+    .always(function(){button.disabled = false;});
 }
 
 function readWg2PublicKey(){
@@ -1436,10 +1459,13 @@ function getHash(){
                                 <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_Base#></th></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_port"><#OVPN_Port#> (UDP)</label></th><td><input id="wg2_port" type="text" inputmode="numeric" maxlength="5" value="51821"> <button id="wg2_init" type="button" class="btn"
                                         onclick="initWg2Profile();"><#WG2Init#></button></td></tr>
+                                <tr><th width="50%" scope="row"><#WG_Private_key#></th><td><button id="wg2_rotate_key" type="button" class="btn" onclick="rotateWg2Key();"><#CTL_refresh#></button></td></tr>
                                 <tr><th width="50%" scope="row"><#WG_Public_key#></th><td><button id="wg2_read_key" type="button" class="btn"
                                         onclick="readWg2PublicKey();"><#WG2ReadKey#></button> <code id="wg2_public_key" role="status" style="overflow-wrap:anywhere"></code></td></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_mtu">MTU</label></th><td><input id="wg2_mtu" type="number" min="1000" max="1420" value="1420"> <span>[1000..1420]</span></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_address"><#WG2TunnelAddress#></label></th><td><input id="wg2_address" type="text" maxlength="18" disabled></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_endpoint"><#WG2ExportEndpoint#></label></th><td><input id="wg2_endpoint" type="text" maxlength="253" oninput="clearWg2Export();"></td></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_access"><#VPNS_ACtl#></label></th><td><select id="wg2_access"><option value="internet"><#WG2InternetAccess#></option><option value="full"><#WG2FullAccess#></option></select></td></tr>
                                 <tr><td colspan="2" style="text-align:center"><button id="wg2_apply" type="button" class="btn btn-primary" disabled
                                         onclick="applyWg2Settings();"><#CTL_apply#></button> <span id="wg2_apply_result" role="status"></span></td></tr></table>
                             <table class="table" id="wg2_accounts" hidden><tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_Accnt#></th></tr>

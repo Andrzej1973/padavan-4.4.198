@@ -13,11 +13,32 @@
 			websWrite(wp, "created");
 		return 0;
 	}
+	else if (!strcmp(value, " RotateWG2Key "))
+	{
+		if (!get_login_safe() || get_ap_mode())
+			return 0;
+		if (nvram_get_int("wg2_enable") == 1)
+			websWrite(wp, "enabled");
+		else
+			websWrite(wp, eval("/usr/bin/wg2-server.sh", "rotate-key") == 0 ?
+			          "rotated" : "failed");
+		return 0;
+	}
 	else if (!strcmp(value, " ApplyWG2Server "))
 	{
 		const char *enabled = websGetVar(wp, "wg2_enable", "");
 		char *address = websGetVar(wp, "wg2_address", "");
 		char old_address[19];
+		const char *mtu = websGetVar(wp, "wg2_mtu", "1420");
+		char old_mtu[16];
+		const char *port = websGetVar(wp, "wg2_port", "");
+		char old_port[6];
+		const char *endpoint = websGetVar(wp, "wg2_endpoint", "");
+		char old_endpoint[254];
+		const char *access = websGetVar(wp, "wg2_access", "internet");
+		const char *old_access = nvram_match("wg2_access", "full") ? "full" : "internet";
+		const char *label;
+		size_t length;
 		int address_changed = 0;
 		int old_enabled;
 
@@ -27,9 +48,41 @@
 			websWrite(wp, "invalid");
 			return 0;
 		}
+		if (strcmp(access, "internet") && strcmp(access, "full")) {
+			websWrite(wp, "invalid");
+			return 0;
+		}
+		if (*port && (strlen(port) > 5 || port[0] == '0' ||
+		    strspn(port, "0123456789") != strlen(port) || atoi(port) > 65535)) {
+			websWrite(wp, "invalid");
+			return 0;
+		}
+		if (strlen(endpoint) >= sizeof(old_endpoint) ||
+		    strspn(endpoint, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-") != strlen(endpoint)) {
+			websWrite(wp, "invalid");
+			return 0;
+		}
+		for (label = endpoint; *label; label += length + 1) {
+			length = strcspn(label, ".");
+			if (!length || length > 63 || label[0] == '-' || label[length - 1] == '-' ||
+			    (label[length] && !label[length + 1])) {
+				websWrite(wp, "invalid");
+				return 0;
+			}
+			if (!label[length])
+				break;
+		}
+		snprintf(old_endpoint, sizeof(old_endpoint), "%s", nvram_safe_get("wg2_endpoint"));
+		snprintf(old_port, sizeof(old_port), "%s", nvram_safe_get("wg2_port"));
+		if (strlen(mtu) != 4 || strspn(mtu, "0123456789") != 4 ||
+		    atoi(mtu) < 1000 || atoi(mtu) > 1420) {
+			websWrite(wp, "invalid");
+			return 0;
+		}
+		snprintf(old_mtu, sizeof(old_mtu), "%d", nvram_get_int("wg2_mtu"));
 		if (*enabled == '1') {
 			if (strlen(address) >= sizeof(old_address) ||
-			    eval("/usr/bin/wg2-server.sh", "validate", address) != 0) {
+			    eval("/usr/bin/wg2-server.sh", "validate", address, port) != 0) {
 				websWrite(wp, "invalid");
 				return 0;
 			}
@@ -45,7 +98,13 @@
 			}
 		}
 		old_enabled = nvram_get_int("wg2_enable") == 1;
-		if (nvram_set("wg2_enable", enabled) != 0) {
+		if ((*enabled == '1' && nvram_set("wg2_port", port) != 0) ||
+		    nvram_set("wg2_mtu", mtu) != 0 || nvram_set("wg2_endpoint", endpoint) != 0 ||
+		    nvram_set("wg2_access", access) != 0 || nvram_set("wg2_enable", enabled) != 0) {
+			nvram_set("wg2_access", old_access);
+			nvram_set("wg2_endpoint", old_endpoint);
+			nvram_set("wg2_port", old_port);
+			nvram_set("wg2_mtu", old_mtu);
 			if (address_changed && nvram_set("wg2_address", old_address) != 0)
 				logmessage("WireGuard wg2", "Failed to restore prior address");
 			websWrite(wp, "save_failed");
@@ -53,6 +112,10 @@
 		}
 		if (nvram_get_int("nvram_manual") != 1 && nvram_commit() != 0) {
 			int restored = nvram_set("wg2_enable", old_enabled ? "1" : "0");
+			if (nvram_set("wg2_mtu", old_mtu) != 0) restored = -1;
+			if (nvram_set("wg2_port", old_port) != 0) restored = -1;
+			if (nvram_set("wg2_endpoint", old_endpoint) != 0) restored = -1;
+			if (nvram_set("wg2_access", old_access) != 0) restored = -1;
 			if (address_changed && nvram_set("wg2_address", old_address) != 0)
 				restored = -1;
 			logmessage("WireGuard wg2", restored == 0 ?
@@ -210,8 +273,12 @@
 						handshake = (long long)stamp;
 				}
 			}
-			websWrite(wp, "{\"state\":\"%s\",\"enabled\":%d,\"address\":\"%s\",\"port\":%u,\"handshake\":%lld}",
-			          state, nvram_get_int("wg2_enable") == 1, address, port, handshake);
+			const char *endpoint = nvram_safe_get("wg2_endpoint");
+			if (strlen(endpoint) > 253 ||
+			    strspn(endpoint, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-") != strlen(endpoint))
+				endpoint = "";
+			websWrite(wp, "{\"state\":\"%s\",\"enabled\":%d,\"address\":\"%s\",\"port\":%u,\"mtu\":%d,\"endpoint\":\"%s\",\"access\":\"%s\",\"handshake\":%lld}",
+			          state, nvram_get_int("wg2_enable") == 1, address, port, nvram_get_int("wg2_mtu"), endpoint, nvram_match("wg2_access", "full") ? "full" : "internet", handshake);
 		}
 		return 0;
 	}

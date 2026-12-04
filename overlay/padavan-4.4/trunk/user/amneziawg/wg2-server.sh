@@ -94,6 +94,11 @@ read_config_port()
         }
         END { if (count != 1 || !port) exit 1; print port }
     ' "$config") || return 1
+    config_port=$port
+    requested=$(nvram get wg2_port) || requested=
+    port=${1:-${requested:-$config_port}}
+    case "$port" in ''|0*|*[!0-9]*) return 1 ;; esac
+    [ "${#port}" -le 5 ] && [ "$port" -le 65535 ]
 }
 
 port_distinct_from_wg1()
@@ -213,7 +218,7 @@ server_public_key()
 validate_profile()
 {
     valid_address "$1" || exit 2
-    read_config_port || exit 1
+    read_config_port "${2:-}" || exit 1
     port_distinct_from_wg1 || exit 1
     list_peers "$1" >/dev/null || exit 1
     if [ -e /sys/class/net/wg2 ]; then
@@ -250,6 +255,13 @@ start_server()
     trap 'ip link del dev "$interface" || echo "wg2 cleanup failed" >&2' EXIT
     ip link set dev "$interface" alias "$owner"
     /usr/bin/wg-standard setconf "$interface" "$config"
+    if [ "$port" != "$config_port" ]; then
+        /usr/bin/wg-standard set "$interface" listen-port "$port"
+    fi
+    mtu=$(nvram get wg2_mtu) || mtu=
+    mtu=${mtu:-1420}
+    case "$mtu" in 1[0-3][0-9][0-9]|14[01][0-9]|1420) ;; *) exit 1 ;; esac
+    ip link set dev "$interface" mtu "$mtu"
     ip -4 addr add "$1" dev "$interface"
     ip link set dev "$interface" up
     expected_port=$port
@@ -298,12 +310,16 @@ refresh_firewall()
             printf -- '-A WR_WG2_DMZ -p udp --dport %s -j ACCEPT\n' "$port"
             printf -- '-A WR_WG2_SNAT -s %s -j MASQUERADE\n' "$source_cidr"
         fi
-        printf '%s\n' COMMIT '*filter' '-F WR_WG2_INPUT' '-F WR_WG2_FORWARD'
+        printf '%s\n' COMMIT '*filter' '-F WR_WG2_INPUT' '-F WR_WG2_FORWARD' '-F WR_WG2_LAN'
         if [ -n "$port" ]; then
             printf -- '-A WR_WG2_INPUT -p udp --dport %s -j ACCEPT\n' "$port"
             printf '%s\n' '-A WR_WG2_INPUT -i wg2 -p icmp --icmp-type echo-request -j ACCEPT'
             printf '%s\n' '-A WR_WG2_FORWARD -i wg2 -m conntrack --ctstate NEW -j ACCEPT'
         fi
+        if [ -n "$port" ] && [ "$(nvram get wg2_access || true)" = full ]; then
+            printf '%s\n' '-A WR_WG2_LAN -j ACCEPT'
+        fi
+        printf '%s\n' '-A WR_WG2_LAN -j DROP'
         printf '%s\n' COMMIT
     } | iptables-restore -n
 }
@@ -361,6 +377,41 @@ case "${1:-}" in
         printf '[Interface]\nPrivateKey=%s\nListenPort=%s\n' "$private_key" "$port" > "$temporary"
         # Linking is atomic and fails if another writer already provisioned the file.
         ln "$temporary" "$config"
+        ;;
+    rotate-key)
+        [ "$#" -eq 1 ] || exit 2
+        [ ! -e /sys/class/net/wg2 ] || exit 1
+        read_config_port || exit 1
+        private_key=$(/usr/bin/wg-standard genkey) || exit 1
+        case "$private_key" in *=) key_body=${private_key%=} ;; *) exit 1 ;; esac
+        [ "${#key_body}" -eq 43 ] || exit 1
+        case "$key_body" in *[!A-Za-z0-9+/]*) exit 1 ;; esac
+        temporary=$(mktemp "${config}.XXXXXX") || exit 1
+        previous=
+        trap 'rm -f -- "$temporary"; if [ -n "$previous" ]; then rm -f -- "$previous"; fi' EXIT
+        previous=$(mktemp /var/run/wg2-key-previous.XXXXXX) || exit 1
+        cat "$config" > "$previous" || exit 1
+        printf '%s\n' "$private_key" | awk '
+            NR == 1 { key = $0; next }
+            /^[[:space:]]*\[/ {
+                section = $0
+                gsub(/[[:space:]]/, "", section)
+                iface = (tolower(section) == "[interface]")
+            }
+            iface && tolower($0) ~ /^[[:space:]]*privatekey[[:space:]]*=/ {
+                print "PrivateKey=" key
+                count++
+                next
+            }
+            { print }
+            END { if (count != 1) exit 1 }
+        ' - "$config" > "$temporary" || exit 1
+        mv -f -- "$temporary" "$config" || exit 1
+        if ! /sbin/mtd_storage.sh save; then
+            temporary=$(mktemp "${config}.XXXXXX") || exit 1
+            cat "$previous" > "$temporary" && mv -f -- "$temporary" "$config" || exit 1
+            exit 1
+        fi
         ;;
     add-peer)
         [ "$#" -eq 4 ] || exit 2
@@ -471,8 +522,8 @@ case "${1:-}" in
         server_public_key
         ;;
     validate)
-        [ "$#" -eq 2 ] || exit 2
-        validate_profile "$2"
+        [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || exit 2
+        validate_profile "$2" "${3:-}"
         ;;
     start)
         [ "$#" -eq 2 ] || exit 2

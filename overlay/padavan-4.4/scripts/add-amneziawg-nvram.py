@@ -32,6 +32,10 @@ for relative, category in (("user/shared/defaults.c", "defaults"),
             addition += ('\n#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
                          '	{"wg2_enable", "0"},\n'
                          '	{"wg2_address", ""},\n'
+                         '	{"wg2_mtu", "1420"},\n'
+                         '	{"wg2_port", ""},\n'
+                         '	{"wg2_endpoint", ""},\n'
+                         '	{"wg2_access", "internet"},\n'
                          '#endif')
         match = matches[0]
         text = text[:match.end()] + addition + text[match.end():]

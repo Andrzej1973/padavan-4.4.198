@@ -178,6 +178,11 @@
     "WG2SetupFirst",
     "WG2TunnelAddress",
     "WG2ExportEndpoint",
+    "WG2RotateConfirm",
+    "WG2KeyRotated",
+    "WG2DisableFirst",
+    "WG2InternetAccess",
+    "WG2FullAccess",
     "WG2PeerStatus",
     "WG2LastHandshake"
   ],
@@ -248,6 +253,11 @@
       "WG2SetupFirst=Create the server profile before enabling WireGuard.",
       "WG2TunnelAddress=Tunnel address (IPv4/CIDR)",
       "WG2ExportEndpoint=External address for client export",
+      "WG2RotateConfirm=Replace the WireGuard server key? Clients will need an updated configuration.",
+      "WG2KeyRotated=Server key replaced.",
+      "WG2DisableFirst=Disable the WireGuard server before replacing its key.",
+      "WG2InternetAccess=Internet only",
+      "WG2FullAccess=Internet and local network",
       "WG2PeerStatus=Status",
       "WG2LastHandshake=Last handshake"
     ],
@@ -322,6 +332,11 @@
       "WG2SetupFirst=Создайте профиль сервера перед включением WireGuard.",
       "WG2TunnelAddress=Адрес туннеля (IPv4/CIDR)",
       "WG2ExportEndpoint=Внешний адрес для экспорта клиента",
+      "WG2RotateConfirm=Заменить ключ сервера WireGuard? Клиентам потребуется обновлённая конфигурация.",
+      "WG2KeyRotated=Ключ сервера заменён.",
+      "WG2DisableFirst=Отключите сервер WireGuard перед заменой ключа.",
+      "WG2InternetAccess=Только интернет",
+      "WG2FullAccess=Интернет и локальная сеть",
       "WG2PeerStatus=Состояние",
       "WG2LastHandshake=Последнее рукопожатие"
     ],
@@ -400,6 +415,11 @@
       "WG2SetupFirst=Створіть профіль сервера перед увімкненням WireGuard.",
       "WG2TunnelAddress=Адреса тунелю (IPv4/CIDR)",
       "WG2ExportEndpoint=Зовнішня адреса для експорту клієнта",
+      "WG2RotateConfirm=Замінити ключ сервера WireGuard? Клієнтам знадобиться оновлена конфігурація.",
+      "WG2KeyRotated=Ключ сервера замінено.",
+      "WG2DisableFirst=Вимкніть сервер WireGuard перед заміною ключа.",
+      "WG2InternetAccess=Лише інтернет",
+      "WG2FullAccess=Інтернет і локальна мережа",
       "WG2PeerStatus=Стан",
       "WG2LastHandshake=Останній handshake"
     ]
