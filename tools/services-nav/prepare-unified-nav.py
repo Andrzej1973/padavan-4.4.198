@@ -382,7 +382,23 @@ def prepare_split_tunnels(www: Path) -> None:
                 text = text.replace('<p class="help-block"><#WRVPNExplicitType#></p>', '')
 
             if not server and not awg:
-                css += '#tbl_vpnc_amnezia{display:none!important}'
+                row = r'(<tr>)(\s*<th width="50%"><#VPNC_Type#></th>\s*<td>\s*<select[^>]*id="vpnc_type")'
+                text, count = re.subn(row, r'<tr class="wr-wg-client-protocol">\2', text)
+                if count != 1:
+                    raise SystemExit("WireGuard client protocol row changed")
+                css += ('#tbl_vpnc_amnezia,.wr-wg-client-protocol{display:none!important}'
+                        '#row_vpnc_wg input{max-width:100%;box-sizing:border-box}'
+                        '#row_vpnc_wg th,#row_vpnc_wg td{vertical-align:middle}')
+                peer = '<th><#VPNC_Peer#></th>'
+                start = text.index('id="row_vpnc_wg"')
+                end = text.index('</table>', start)
+                first = text[start:end]
+                if first.count(peer) != 1:
+                    raise SystemExit("WireGuard client endpoint row changed")
+                first = first.replace(peer,
+                    '<th colspan="2" style="background-color:#E3E3E3"><#VPNC_VPNS#></th>'
+                    '</tr><tr>' + peer, 1)
+                text = text[:start] + first + text[end:]
             for selector, value in ((prefix + "_type", "3"),
                                     (prefix + "_wg_protocol", protocol),
                                     ("wr_vpn_create_protocol", protocol)):
