@@ -352,19 +352,55 @@ one('hw_ctrl/cmm_asic_mt.c',
     'if (wr_iot_send_radio_off_checked(pAd) != NDIS_STATUS_SUCCESS)')
 
 # Apply current MAC stop readbacks only after the historical pinned chain.
+# ARB_RQCR.RX_START is not a stop receipt: on the WR1200JS MT7603 it read
+# back set (0x191) after the vendor clear in #1601 while ARB_SCR.RXDIS
+# read back set in the same call. MediaTek MTPciMlmeRadioOff and mainline
+# mt7603_mac_stop never read RQCR back; both rely on RXDIS and then on
+# WPDMA RX idle, which the checked poll and the post-ACK WPDMA readback
+# enforce. Only a lost bus read (all ones) refuses here.
 one('hw_ctrl/cmm_asic_mt.c',' UINT32 arb;',' UINT32 arb, rqcr, tqcr0;')
 one('hw_ctrl/cmm_asic_mt.c',
     '  if (arb == 0xffffffffU || !(arb & MT_ARB_SCR_RXDIS)) return FALSE;',
     '  if (arb == 0xffffffffU || !(arb & MT_ARB_SCR_RXDIS)) return FALSE;\n'
+    '  /* RX_START may stay set; RXDIS plus checked RX DMA idle is the stop. */\n'
     '  RTMP_IO_READ32(pAd, ARB_RQCR, &rqcr);\n'
-    '  if (rqcr == 0xffffffffU || (rqcr & ARB_RQCR_RX_START)) return FALSE;')
+    '  if (rqcr == 0xffffffffU) return FALSE;')
 one('hw_ctrl/cmm_asic_mt.c',
     '  if (!AsicSetWPDMA(pAd, PDMA_TX_RX, FALSE)) return FALSE;',
     '  RTMP_IO_READ32(pAd, ARB_TQCR0, &tqcr0);\n'
     '  if (tqcr0 == 0xffffffffU || tqcr0 != 0U) return FALSE;\n'
     '  RTMP_IO_READ32(pAd, ARB_RQCR, &rqcr);\n'
-    '  if (rqcr == 0xffffffffU || (rqcr & ARB_RQCR_RX_START)) return FALSE;\n'
+    '  if (rqcr == 0xffffffffU) return FALSE;\n'
     '  if (!AsicSetWPDMA(pAd, PDMA_TX_RX, FALSE)) return FALSE;')
+WPDMA_IDLE_WAIT = (
+    '  if (!AsicSetWPDMA(pAd, PDMA_TX_RX, FALSE)) return FALSE;\n'
+    '  {\n'
+    '   UINT32 dma_wait;\n'
+    '   /* WPDMA may finish an in-flight descriptor after the enables clear. */\n'
+    '   for (dma_wait = 0U;; dma_wait++) {\n'
+    '    RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &cfg.word);\n'
+    '    if (cfg.word == 0xffffffffU || cfg.field.EnableTxDMA ||\n'
+    '        cfg.field.EnableRxDMA)\n'
+    '     return FALSE;\n'
+    '    if (!(cfg.word & (TX_DMA_BUSY | RX_DMA_BUSY))) break;\n'
+    '    if (dma_wait >= 1000U ||\n'
+    '        RTMP_TEST_FLAG(pAd, fRTMP_ADAPTER_NIC_NOT_EXIST))\n'
+    '     return FALSE;\n'
+    '    RtmpusecDelay(1);\n'
+    '   }\n'
+    '  }')
+# A descriptor in flight (for example the MCU event that follows the OFF ACK)
+# may hold a WPDMA busy bit briefly after the enables clear. Vendor
+# AsicWaitPDMAIdle and mainline wait_for_wpdma poll for idle (about 1 ms);
+# a single immediate read refused such a close. Enabled DMA, a lost read,
+# or busy beyond the bound still refuse.
+one('hw_ctrl/cmm_asic_mt.c',
+    '  if (!AsicSetWPDMA(pAd, PDMA_TX_RX, FALSE)) return FALSE;\n'
+    '  RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &cfg.word);\n'
+    '  if (cfg.word == 0xffffffffU || cfg.field.EnableTxDMA ||\n'
+    '      cfg.field.EnableRxDMA || (cfg.word & (TX_DMA_BUSY | RX_DMA_BUSY)))\n'
+    '   return FALSE;',
+    WPDMA_IDLE_WAIT)
 
 pci='os/linux/pci_main_dev.c'
 # PCI core may invoke cleanup after partial setup. Validate netdev before

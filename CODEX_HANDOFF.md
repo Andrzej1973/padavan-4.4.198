@@ -13,6 +13,59 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](docs/runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
+## Передача від Claude Code до Sol — MT7603 RX_START stop receipt, 2026-12-04
+
+Виконавець: Claude Code (тимчасова роль за прямим дорученням, див.
+`docs/EXECUTION-ROLE.md`). Редагування припинено; роль повертається Sol.
+
+- **Проблема:** #1601 — checked CLOSE ra0 тричі відхилено на стадії 0:
+  `ARB_RQCR` = `0x191` після vendor-очищення `RX_START` і через 50 мкс,
+  хоча `ARB_SCR.RXDIS` у тому самому виклику вже повернувся встановленим.
+- **Рішення:** `RX_START` більше не вважається підтвердженням зупинки, як і
+  у vendor `MTPciMlmeRadioOff` та mainline `mt7603_mac_stop`, які ніколи не
+  читають RQCR назад. Зупинку підтверджують RXDIS readback, перевірений
+  RX/TX DMA idle poll і після ACK — вимкнений, не зайнятий WPDMA.
+  RQCR відхиляє закриття лише через `0xffffffff`. Діагностика двох вибірок
+  збережена як інформаційний запис. Друга правка: на стадії 3 замість
+  одного зчитування WPDMA busy — обмежене очікування (≤1000 × 1 мкс, як у
+  vendor `AsicWaitPDMAIdle` і mainline `wait_for_wpdma`), а кожна відмова
+  після ACK пише регістр і значення в журнал. Деталі —
+  `docs/iot/WR1200JS-RX-START-STOP-RECEIPT.md`.
+- **Гілка:** `fix/mt7603-rx-start-receipt` від `codex/wr1200js-iot-wg2-test`
+  `6339ec83`. PR [#5](https://github.com/Andrzej1973/padavan-4.4.198/pull/5)
+  злито merge-комітом у `codex/wr1200js-iot-wg2-test` за прямою вказівкою
+  в цьому чаті.
+- **Змінено:** `prepare-aux-family-retry-scheduler.py` (джерело воріт у
+  ланцюгу), `prepare-mt7603-checked-off-candidate.py` (`CHECKED_OFF`),
+  `check-mt7603-checked-off.py` (нові випадки),
+  `prepare-close-refusal-diagnostics.py` (якорі й текст).
+- **Перевірки (локально, `gcc:13`):** fixture PASS; `check-staged-radio-off`
+  на `prepared-source` з артефакту #1603 15859436311 — FAIL на старих
+  воротах, PASS на нових; діагностичний препаратор на ньому exit 0,
+  діагностовані тіла ASan/UBSan PASS.
+- **CI (optional, peer82, iot, лише звіти):**
+  [#1604 / 47379989176](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/47379989176)
+  на `35894636` і
+  [#1605 / 47384031752](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/47384031752)
+  на `d6d49094` — success; `verified_revision` збігається. У
+  `prepared-source` немає старої умови RX_START, а в #1605 є очікування
+  WPDMA. MIPS-модуль злінковано (#1605 SHA-256 `3ba5eabf…c4de`). Збірка
+  йшла з `LOAD_FW_ONE_TIME`, тому діагностичний режим і TRX з'являться лише
+  після злиття в `codex/wr1200js-iot-wg2-test`.
+- **Не перевірено:** MIPS-модуль і образ із виправленням; поведінку на
+  роутері, зокрема чи стане RX DMA idle після RXDIS.
+- **Не змінювалось:** роутер, credentials, `main`,
+  `codex/wr1200js-iot-wg2-test`.
+
+**Наступний крок (Sol):** `git fetch` у WSL-checkout, оновити
+`codex/wr1200js-iot-wg2-test` і запустити там optional reports-only збірку з
+`upload_iot_diagnostic_trx`. Діагностичний модуль має містити рядки
+`RX_START kept` і `post-ACK: WPDMA busy`. Після прошивання з дозволу
+власника журнал покаже, чи закриття проходить стадії 0–4 і чи радіо
+відновлюється. Наступний відомий ризик —
+`ARB_BCNQCR0` у `mbss_cr_disable` (див. документ).
+Прошивання — лише з окремого дозволу власника. IoT лишається призупиненим.
+
 ## Передача від Claude Code до Sol — MT7603 main recovery escape, 2026-11-30
 
 Виконавець: Claude Code (тимчасова роль за дорученням власника, див.

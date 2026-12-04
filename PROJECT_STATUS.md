@@ -13,6 +13,18 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](docs/runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
+## MT7603 RX_START stop receipt — 2026-12-04
+
+Причину, через яку #1601 відхиляв checked CLOSE ra0 на стадії 0
+(`ARB_RQCR` = `0x191` після очищення `RX_START`), виправлено на гілці
+`fix/mt7603-rx-start-receipt` від `codex/wr1200js-iot-wg2-test` `6339ec83`.
+`RX_START` більше не є умовою зупинки, як і у vendor та mainline. Зупинку
+підтверджують RXDIS readback, перевірений DMA idle і вимкнений WPDMA.
+Перевірено лише локально на host (`gcc:13`, включно з `prepared-source`
+#1603). MIPS-модуль, образ і роутер ще не перевірено. IoT лишається
+призупиненим. Деталі: `docs/iot/WR1200JS-RX-START-STOP-RECEIPT.md`;
+передача — `CODEX_HANDOFF.md`.
+
 ## MT7603 main recovery escape (варіант B) — 2026-11-30
 
 Причину відмови ra0/ra2 на IoT-кандидаті #1526 виправлено на гілці

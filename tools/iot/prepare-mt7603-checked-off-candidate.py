@@ -74,8 +74,9 @@ BOOLEAN wr_iot_mt_radio_off_checked(RTMP_ADAPTER *pAd,
   if (!AsicSetMacTxRx(pAd, ASIC_MAC_RX, FALSE)) return FALSE;
   RTMP_IO_READ32(pAd, ARB_SCR, &arb);
   if (arb == 0xffffffffU || !(arb & MT_ARB_SCR_RXDIS)) return FALSE;
+  /* RX_START may stay set; RXDIS plus checked RX DMA idle is the stop. */
   RTMP_IO_READ32(pAd, ARB_RQCR, &rqcr);
-  if (rqcr == 0xffffffffU || (rqcr & ARB_RQCR_RX_START)) return FALSE;
+  if (rqcr == 0xffffffffU) return FALSE;
   RTMP_IRQ_LOCK(&pAd->wr_iot_transition_lock, flags);
   pAd->wr_iot_transition.mt_radio_off_stage = 1U;
   RTMP_IRQ_UNLOCK(&pAd->wr_iot_transition_lock, flags);
@@ -114,12 +115,23 @@ BOOLEAN wr_iot_mt_radio_off_checked(RTMP_ADAPTER *pAd,
   RTMP_IO_READ32(pAd, ARB_TQCR0, &tqcr0);
   if (tqcr0 == 0xffffffffU || tqcr0 != 0U) return FALSE;
   RTMP_IO_READ32(pAd, ARB_RQCR, &rqcr);
-  if (rqcr == 0xffffffffU || (rqcr & ARB_RQCR_RX_START)) return FALSE;
+  if (rqcr == 0xffffffffU) return FALSE;
   if (!AsicSetWPDMA(pAd, PDMA_TX_RX, FALSE)) return FALSE;
-  RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &cfg.word);
-  if (cfg.word == 0xffffffffU || cfg.field.EnableTxDMA ||
-      cfg.field.EnableRxDMA || (cfg.word & (TX_DMA_BUSY | RX_DMA_BUSY)))
-   return FALSE;
+  {
+   UINT32 dma_wait;
+   /* WPDMA may finish an in-flight descriptor after the enables clear. */
+   for (dma_wait = 0U;; dma_wait++) {
+    RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &cfg.word);
+    if (cfg.word == 0xffffffffU || cfg.field.EnableTxDMA ||
+        cfg.field.EnableRxDMA)
+     return FALSE;
+    if (!(cfg.word & (TX_DMA_BUSY | RX_DMA_BUSY))) break;
+    if (dma_wait >= 1000U ||
+        RTMP_TEST_FLAG(pAd, fRTMP_ADAPTER_NIC_NOT_EXIST))
+     return FALSE;
+    RtmpusecDelay(1);
+   }
+  }
   RTMP_SET_FLAG(pAd, fRTMP_ADAPTER_RADIO_OFF);
   if (RTMP_TEST_FLAG(pAd, fRTMP_ADAPTER_INTERRUPT_ACTIVE))
    RTMP_ASIC_INTERRUPT_DISABLE(pAd);
