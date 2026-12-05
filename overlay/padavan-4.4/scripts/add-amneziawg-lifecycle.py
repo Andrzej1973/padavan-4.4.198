@@ -109,7 +109,7 @@ edit("user/rc/firewall_ex.c", '\t/* enable IPv4 forward */',
      '\t/* enable IPv4 forward */')
 shutil.copyfile(overlay / "trunk/user/rc/vpn_wireguard.c",
                 trunk / "user/rc/vpn_wireguard.c")
-for name in ("wgc.sh", "wgs.sh", "wg2-server.sh", "amneziawg.json"):
+for name in ("wgc.sh", "wgs.sh", "wg2-server.sh", "wr1200js-diagnostics.sh", "amneziawg.json"):
     shutil.copyfile(overlay / "trunk/user/amneziawg" / name,
                     trunk / "user/amneziawg" / name)
 print("AmneziaWG VPN type 3 client/server lifecycle connected")
