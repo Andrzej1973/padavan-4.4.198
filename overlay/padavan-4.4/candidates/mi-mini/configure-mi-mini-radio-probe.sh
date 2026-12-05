@@ -9,7 +9,7 @@ probe_dtb=mt7620a-mi-mini-wmac-probe
 install -m 0644 "$probe_dir/$probe_dtb.dts" "$kernel/arch/mips/boot/dts/ralink/$probe_dtb.dts"
 cd "$kernel"
 bash scripts/config --set-str RALINK_BUILTIN_DTB_NAME "$probe_dtb"
-bash scripts/config --enable MTD_SPLIT_FIRMWARE --enable MTD_SPLIT_UIMAGE_FW
+bash scripts/config --enable MTD_SPLIT_FIRMWARE --enable MTD_SPLIT_UIMAGE_FW --enable SPI_RT2880
 bash scripts/config --disable SOC_RT305X --disable SOC_RT288X \
     --disable SOC_RT3883 --disable SOC_MT7621 --enable SOC_MT7620 \
     --enable OF --enable NET --enable IPV6 --enable WIRELESS --enable WLAN --enable USB --enable USB_PRINTER \
@@ -31,6 +31,7 @@ if [ "${4:-false}" = true ]; then
 fi
 make ARCH=mips CROSS_COMPILE="$cross" olddefconfig
 grep -qx CONFIG_MTD_SPLIT_UIMAGE_FW=y .config
+grep -qx CONFIG_SPI_RT2880=y .config
 grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7620a-mi-mini-wmac-probe"' .config
 if [ "${4:-false}" = true ]; then
     grep -qx CONFIG_USBIP_CORE=m .config

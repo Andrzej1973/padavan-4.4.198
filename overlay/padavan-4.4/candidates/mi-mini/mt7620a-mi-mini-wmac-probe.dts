@@ -7,6 +7,53 @@
 	compatible = "xiaomi,miwifi-mini", "ralink,mt7620a-soc";
 
 	/* WMAC probe only. Flash, clock/reset and pinctrl need board integration. */
+
+	/* Padavan layout candidate. Keep SPI disabled until board binding is tested. */
+	palmbus@10000000 {
+		spi@b00 {
+			compatible = "ralink,rt2880-spi";
+			reg = <0xb00 0x40>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			flash@0 {
+				compatible = "jedec,spi-nor";
+				reg = <0>;
+				spi-max-frequency = <25000000>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				partition@0 {
+					label = "Bootloader";
+					reg = <0x0 0x30000>;
+					read-only;
+				};
+
+				partition@30000 {
+					label = "Config";
+					reg = <0x30000 0x10000>;
+				};
+
+				partition@40000 {
+					label = "Factory";
+					reg = <0x40000 0x10000>;
+					read-only;
+				};
+
+				partition@50000 {
+					label = "firmware";
+					reg = <0x50000 0xf70000>;
+				};
+
+				partition@fc0000 {
+					label = "Storage";
+					reg = <0xfc0000 0x40000>;
+				};
+			};
+		};
+	};
+
 	wmac@10180000 {
 		compatible = "xiaomi,mi-mini-mt7620-radio";
 		reg = <0x10180000 0x40000>;
