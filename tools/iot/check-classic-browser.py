@@ -33,8 +33,8 @@ expression=r'''
  assert(document.getElementById('wifi_iot_b')&&!document.getElementById('wifi_iot_b_g'),'IoT shortcut only in Main');
  assert(document.getElementById('wifi5_b')&&document.getElementById('wifi5_b_g'),'original shortcuts retained');
  assert(id('ram').disabled&&!id('refresh').disabled&&calls.length===0,'no automatic read/write');
- function load(configured=true,flash=false){
-  (flash?document.getElementById('commit_btn'):id('refresh')).click();let c=calls.shift();assert(c.url==='/wr_iot_token.cgi','token read');c.success({token:'a'.repeat(32)});
+ function load(configured=true,flash=false,resume=false){
+  if(!resume)(flash?document.getElementById('commit_btn'):id('refresh')).click();let c=calls.shift();assert(c.url==='/wr_iot_token.cgi','token read');c.success({token:'a'.repeat(32)});
   c=calls.shift();assert(c.url==='/wr_iot_view.cgi'&&c.type==='POST','guarded view POST');
   c.success({revision:'b'.repeat(32),configured,enabled:false,key_present:configured,ssid:configured?'<img src=x>':'',gateway:configured?'192.168.50.1':'',mask:configured?'255.255.255.0':'',first:configured?'192.168.50.20':'',last:configured?'192.168.50.200':''});
  }
@@ -64,12 +64,13 @@ expression=r'''
   c.success({accepted:true,id:'e'.repeat(32)});calls.shift().success({id:'e'.repeat(32),state:'applied'});
   assert(id(button).disabled&&id('message').textContent.includes('виконано'),'runtime terminal distinct from persistence');
  }
- const clock=Date.now;load();Date.now=()=>clock()+110001;id('ram').click();Date.now=clock;
- assert(!calls.length&&id('ram').disabled,'expired lease needs fresh read');
- load();Date.now=()=>0;id('ram').click();Date.now=clock;
- assert(!calls.length&&id('ram').disabled,'clock regression never submits');
+ const clock=Date.now;load();id('ssid').value='Draft retained';
+ Date.now=()=>clock()+110001;id('ram').click();load(true,false,true);Date.now=clock;
+ const renewed=calls.shift();
+ assert(renewed.url==='/wr_iot_edit_ram.cgi'&&renewed.data.wr_iot_request_ssid==='Draft retained','renewed lease saves draft');
+ renewed.error();
  assert(!testErrors.length,'no page errors');
- return {browser:navigator.userAgent,modes:results,runtimeModes:['on','off'],navigation:true,secretWiped:true,automaticRetry:false,expiryRefused:true,clockRegressionRefused:true,pageErrors:testErrors,
+ return {browser:navigator.userAgent,modes:results,runtimeModes:['on','off'],navigation:true,secretWiped:true,automaticRetry:false,expiryRenewed:true,pageErrors:testErrors,
          scope:'Real Edge DOM with actual form/config/navigation assets; AJAX and SDK frame are fixtures, no native HTTP/RC or device acceptance'};
 })()
 '''

@@ -13,8 +13,8 @@ let now = 1000;
 vm.runInNewContext(fs.readFileSync(__dirname + '/classic-config.js', 'utf8'), {window, Error, Date: {now: () => now}});
 window.wrIotConfig.init();
 assert(ids['iot-ram'].disabled && !ids['iot-refresh'].disabled);
-function load(configured = true, enabled = false, flash = false) {
-    if (flash) ids.commit_btn.onclick(); else ids['iot-refresh'].onclick();
+function load(configured = true, enabled = false, flash = false, resume = false) {
+    if (flash) ids.commit_btn.onclick(); else if (!resume) ids['iot-refresh'].onclick();
     const token = calls.shift(); assert.strictEqual(token.url, '/wr_iot_token.cgi');
     token.success({token: 'a'.repeat(32)});
     const view = calls.shift(); assert.strictEqual(view.type, 'POST'); assert.strictEqual(view.url, '/wr_iot_view.cgi');
@@ -53,14 +53,36 @@ calls.shift().success({id: 'f'.repeat(32), state: 'stored_in_ram'});
 assert(ids['iot-write-message'].textContent.includes('Збережено в RAM'));
 load(true, true);
 assert(ids['iot-enabled'].checked);
+for (const [error, message] of [
+    ['invalid_request', 'відхилив'],
+    ['unavailable_or_busy', 'зайнята або недоступна']
+]) {
+    load();
+    ids['iot-ram'].onclick();
+    calls.shift().success({error});
+    assert(ids['iot-write-message'].textContent.includes(message));
+    assert.strictEqual(calls.length, 0);
+}
 load();ids['iot-ram'].onclick();const auto = calls.shift();assert.strictEqual(auto.url, '/wr_iot_edit_ram.cgi');
 auto.success({accepted: true, id: 'd'.repeat(32)});
 calls.shift().success({id: 'd'.repeat(32), state: 'recovery_required'});
 assert.strictEqual(calls.length, 0);assert.strictEqual(timers.length, 0);assert(ids['iot-message'].textContent.includes('не повторюється'));
 load();ids['iot-refresh'].onclick();calls.shift().success({token: 'bad'});
 assert(ids['iot-ram'].disabled && !ids['iot-refresh'].disabled);
-load();now += 110000;ids['iot-ram'].onclick();assert.strictEqual(calls.length, 0);assert(ids['iot-ram'].disabled);
-load();now--;ids['iot-ram'].onclick();assert.strictEqual(calls.length, 0);assert(ids['iot-ram'].disabled);
+load();
+ids['iot-ssid'].value = 'Draft retained';
+now += 110000;
+ids['iot-ram'].onclick();
+load(true, false, false, true);
+const renewed = calls.shift();
+assert.strictEqual(renewed.url, '/wr_iot_edit_ram.cgi');
+assert.strictEqual(renewed.data.wr_iot_request_ssid, 'Draft retained');
+renewed.error();
+load();now--;
+ids['iot-ram'].onclick();
+load(true, true, false, true);
+assert.strictEqual(calls.length, 0);
+assert(ids['iot-write-message'].textContent.includes('змінився'));
 load();ids['iot-ssid'].value='Unsaved draft';ids['iot-action'].value='replace';ids['iot-password'].value='draft-password';
 ids['iot-on'].onclick();const on=calls.shift();assert.strictEqual(on.url,'/wr_iot_edit_runtime.cgi');
 assert.strictEqual(on.data.wr_iot_request_enable,'1');assert.strictEqual(on.data.wr_iot_request_ssid,'<IoT>');

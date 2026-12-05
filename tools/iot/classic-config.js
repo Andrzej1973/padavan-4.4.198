@@ -1,7 +1,7 @@
 (function (root) {
     'use strict';
     var token = '', revision = '', busy = false, generation = 0, expires = 0, capturedAt = 0;
-    var runtimeProfile = null;
+    var runtimeProfile = null, baseline = '';
     function element(id) { return root.document.getElementById(id); }
     function message(text) {
         element('iot-message').textContent = text;
@@ -20,7 +20,7 @@
             success: function (reply) { done(null, reply); },
             error: function () { done(new Error('request_failed')); }});
     }
-    function refresh(forFlash) {
+    function refresh(forFlash, resumeSave) {
         if (busy) { return; }
         revision = ''; expires = 0; runtimeProfile = null; lock(true); message('Читання налаштувань…');
         root.jQuery.ajax({url: '/wr_iot_token.cgi', dataType: 'json', cache: false, timeout: 4000,
@@ -45,11 +45,23 @@
                         }) || (!view.configured && (view.enabled || ['ssid', 'gateway', 'mask', 'first', 'last'].some(function (key) { return view[key] !== ''; })))) {
                         finish('Сервер повернув некоректні дані IoT.'); return;
                     }
+                    var current = JSON.stringify([view.configured, view.enabled, view.key_present,
+                        view.ssid, view.gateway, view.mask, view.first, view.last]);
+                    if (resumeSave && current !== baseline) {
+                        finish('Профіль IoT змінився. Перевірте актуальні налаштування перед записом.');
+                        return;
+                    }
+                    baseline = current;
                     revision = view.revision;
                     capturedAt = Date.now(); expires = capturedAt + 110000;
                     if (view.configured) {
                         runtimeProfile = {enabled: view.enabled};
                         ['ssid','gateway','mask','first','last'].forEach(function (key) { runtimeProfile[key] = view[key]; });
+                    }
+                    if (resumeSave) {
+                        lock(false);
+                        submit('ram');
+                        return;
                     }
                     if (forFlash) {
                         lock(false);
@@ -98,7 +110,12 @@
     function submit(mode, enabled) {
         if (busy || !revision) { return; }
         if (Date.now() < capturedAt || Date.now() >= expires) {
-            revision = ''; lock(false); message('Строк редагування минув. Прочитайте налаштування ще раз.'); return;
+            if (mode === 'ram') {
+                refresh(false, true);
+            } else {
+                revision = ''; lock(false); message('Прочитайте актуальні налаштування IoT.');
+            }
+            return;
         }
         var paths = {ram: '/wr_iot_edit_ram.cgi', save: '/wr_iot_edit_save.cgi', runtime: '/wr_iot_edit_runtime.cgi'};
         if (!paths[mode]) { return; }
@@ -120,6 +137,13 @@
         request(paths[mode], data, function (error, reply) {
             data.wr_iot_request_psk = '';
             if (mode !== 'save') { element('iot-password').value = ''; }
+            if (!error && reply && (reply.error === 'invalid_request' || reply.error === 'unavailable_or_busy')) {
+                lock(false);
+                message(reply.error === 'invalid_request' ?
+                    'Сервер відхилив запит IoT. Перечитайте профіль і перевірте введені поля.' :
+                    'Служба запису IoT зайнята або недоступна. Запис не підтверджено.');
+                return;
+            }
             if (error || !reply || reply.accepted !== true || !/^[0-9a-f]{32}$/.test(reply.id)) {
                 lock(false); message('Прийняття запиту не підтверджено. Автоматичного повтору немає.'); return;
             }
