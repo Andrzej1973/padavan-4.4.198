@@ -3,7 +3,10 @@
     var token = '', revision = '', busy = false, generation = 0, expires = 0, capturedAt = 0;
     var runtimeProfile = null;
     function element(id) { return root.document.getElementById(id); }
-    function message(text) { element('iot-message').textContent = text; }
+    function message(text) {
+        element('iot-message').textContent = text;
+        element('iot-write-message').textContent = text;
+    }
     function lock(value) {
         busy = value;
         ['iot-refresh', 'iot-ram', 'iot-auto', 'iot-save'].forEach(function (id) {
