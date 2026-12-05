@@ -1,0 +1,17 @@
+/dts-v1/;
+
+/include/ "mt7620a.dtsi"
+
+/ {
+	model = "Xiaomi Mi WiFi Mini R1CM (WMAC probe)";
+	compatible = "xiaomi,miwifi-mini", "ralink,mt7620a-soc";
+
+	/* WMAC probe only. Flash, clock/reset and pinctrl need board integration. */
+	wifi@10180000 {
+		compatible = "xiaomi,mi-mini-mt7620-radio";
+		reg = <0x10180000 0x40000>;
+		interrupt-parent = <&cpuintc>;
+		interrupts = <6>;
+		status = "disabled";
+	};
+};
