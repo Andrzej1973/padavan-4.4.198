@@ -32,7 +32,7 @@ expression=r'''
  assert(document.getElementById('wr-classic-iot-menu'),'navigation mounted');
  assert(document.getElementById('wifi_iot_b')&&!document.getElementById('wifi_iot_b_g'),'IoT shortcut only in Main');
  assert(document.getElementById('wifi5_b')&&document.getElementById('wifi5_b_g'),'original shortcuts retained');
- assert(id('ram').disabled&&!id('refresh').disabled&&calls.length===0,'no automatic read/write');
+ assert(id('ram').disabled&&id('refresh').disabled&&calls.length===1,'automatic profile read only');
  function load(configured=true,flash=false,resume=false){
   if(!resume)(flash?document.getElementById('commit_btn'):id('refresh')).click();let c=calls.shift();assert(c.url==='/wr_iot_token.cgi','token read');c.success({token:'a'.repeat(32)});
   c=calls.shift();assert(c.url==='/wr_iot_view.cgi'&&c.type==='POST','guarded view POST');
@@ -40,14 +40,15 @@ expression=r'''
  }
  const results=[];
  for(const mode of ['ram','save']){
-  load();assert(id('ssid').value==='<img src=x>'&&!document.querySelector('img'),'SSID remains text');
+  load(true,false,mode==='ram');assert(id('ssid').value==='<img src=x>'&&!document.querySelector('img'),'SSID remains text');
   assert(id('password').disabled,'KEEP hides key');
   if(mode==='save') load(true,true); else id('ram').click();const c=calls.shift();assert(c.url==='/wr_iot_edit_'+mode+'.cgi'&&c.type==='POST','endpoint mode');
   assert(c.data.wr_iot_request_psk===''&&c.data.revision==='b'.repeat(32)&&c.data.key_action==='keep','KEEP request');
   (mode==='save'?document.getElementById('commit_btn'):id('ram')).click();assert(calls.length===0,'disabled button cannot resubmit');
   c.success({accepted:true,id:'c'.repeat(32)});const poll=calls.shift();assert(poll.url==='/wr_iot_result.cgi','queued status only');
   poll.success({id:'c'.repeat(32),state:mode==='save'?'saved_in_flash':'stored_in_ram'});
-  assert(id('password').value===''&&id('ram').disabled&&!id('refresh').disabled,'terminal needs fresh view');results.push(mode);
+  if(mode==='ram') load(true,false,true);
+  assert(id('password').value===''&&id('ram').disabled===(mode==='save')&&!id('refresh').disabled,'terminal readback and secret cleared');results.push(mode);
  }
  load(false);assert(id('action').value==='replace'&&!id('password').disabled,'first configuration requires key');
  id('password').value='fixture-password';id('ram').click();const replace=calls.shift();

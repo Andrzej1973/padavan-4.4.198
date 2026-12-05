@@ -20,7 +20,7 @@
             success: function (reply) { done(null, reply); },
             error: function () { done(new Error('request_failed')); }});
     }
-    function refresh(forFlash, resumeSave) {
+    function refresh(forFlash, resumeSave, expected) {
         if (busy) { return; }
         revision = ''; expires = 0; runtimeProfile = null; lock(true); message('Читання налаштувань…');
         root.jQuery.ajax({url: '/wr_iot_token.cgi', dataType: 'json', cache: false, timeout: 4000,
@@ -77,7 +77,10 @@
                     element('iot-action').value = view.key_present ? 'keep' : 'replace';
                     element('iot-password').value = '';
                     updateKey(); lock(false);
-                    message('Прочитано бажані налаштування. Це не підтвердження роботи Wi-Fi.');
+                    message(expected ?
+                        (current === expected ? 'Збережено в RAM і підтверджено повторним читанням.' :
+                            'Служба підтвердила запис, але повторне читання повернуло інші налаштування.') :
+                        'Налаштування завантажено.');
                 });
             }, error: function () { finish('Не вдалося отримати відповідь на запит дозволу IoT.'); }});
         function finish(reason) { lock(false); message(reason + ' Повторіть читання.'); }
@@ -87,24 +90,37 @@
         element('iot-password').disabled = keep;
         if (keep) { element('iot-password').value = ''; }
     }
-    function poll(id, serial, attempts, mode) {
+    function poll(id, serial, attempts, mode, expected) {
         root.jQuery.ajax({url: '/wr_iot_result.cgi', data: {id: id}, dataType: 'json', cache: false, timeout: 4000,
             success: function (reply) {
                 if (serial !== generation) { return; }
-                if (!reply || reply.id !== id) { uncertain(); return; }
+                if (!reply || reply.id !== id) { uncertain('Відповідь статусу не збігається із запитом', id); return; }
                 if ((mode === 'runtime' && reply.state === 'applied') ||
-                    (mode !== 'runtime' && (reply.state === 'stored_in_ram' || reply.state === 'saved_in_flash')) || reply.state === 'rejected') {
+                    (mode === 'ram' && reply.state === 'stored_in_ram') ||
+                    (mode === 'save' && reply.state === 'saved_in_flash') || reply.state === 'rejected') {
                     lock(false);
+                    if (mode === 'ram' && reply.state === 'stored_in_ram') {
+                        refresh(false, false, expected);
+                        return;
+                    }
                     message(reply.state === 'applied' ? 'Запит перемикання виконано.' : reply.state === 'saved_in_flash' ? 'Збережено у flash. Мережу не активовано цією дією.' :
                         reply.state === 'stored_in_ram' ? 'Збережено в RAM. Після перезавантаження ці зміни можуть зникнути.' :
                         'Запит відхилено. Прочитайте актуальні налаштування.');
                 } else if ((reply.state === 'queued' || reply.state === 'running') && attempts < 30) {
-                    root.setTimeout(function () { poll(id, serial, attempts + 1, mode); }, 500);
-                } else { uncertain(); }
-            }, error: uncertain});
-        function uncertain() {
+                    root.setTimeout(function () { poll(id, serial, attempts + 1, mode, expected); }, 500);
+                } else if (reply.state === 'recovery_required' || reply.state === 'recovery') {
+                    uncertain('RC повідомила recovery_required; потрібне відновлення', id);
+                } else if (reply.state === 'unknown') {
+                    uncertain('Status CGI повернув невідомий статус', id);
+                } else if (reply.state === 'queued' || reply.state === 'running') {
+                    uncertain('Час очікування статусу вичерпано', id);
+                } else {
+                    uncertain('Status CGI повернув неочікуваний стан', id);
+                }
+            }, error: function () { uncertain('Не вдалося отримати статус запиту', id); }});
+        function uncertain(reason, requestId) {
             if (serial !== generation) { return; }
-            lock(false); message('Результат невідомий або потрібне відновлення. Запис автоматично не повторюється.');
+            lock(false); message(reason + '. ID запиту: ' + requestId + '. Запит не повторюється автоматично.');
         }
     }
     function submit(mode, enabled) {
@@ -132,6 +148,9 @@
             data.wr_iot_request_mask = runtimeProfile.mask; data.wr_iot_request_start = runtimeProfile.first;
             data.wr_iot_request_end = runtimeProfile.last;
         }
+        var expected = mode === 'ram' ? JSON.stringify([true, data.wr_iot_request_enable === '1', true,
+            data.wr_iot_request_ssid, data.wr_iot_request_gateway, data.wr_iot_request_mask,
+            data.wr_iot_request_start, data.wr_iot_request_end]) : null;
         revision = ''; generation++; var serial = generation;
         lock(true); message('Передавання запиту…');
         request(paths[mode], data, function (error, reply) {
@@ -147,7 +166,7 @@
             if (error || !reply || reply.accepted !== true || !/^[0-9a-f]{32}$/.test(reply.id)) {
                 lock(false); message('Прийняття запиту не підтверджено. Автоматичного повтору немає.'); return;
             }
-            message('Запит у черзі. Очікування результату…'); poll(reply.id, serial, 0, mode);
+            message('Запит у черзі. Очікування результату…'); poll(reply.id, serial, 0, mode, expected);
         });
     }
     root.wrIotConfig = {init: function () {
@@ -165,6 +184,6 @@
         }
         element('iot-on').onclick = function () { submit('runtime', 1); };
         element('iot-off').onclick = function () { submit('runtime', 0); };
-        lock(false); updateKey();
+        lock(false); updateKey(); refresh(false);
     }};
 }(window));

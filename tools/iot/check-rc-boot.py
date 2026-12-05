@@ -47,9 +47,22 @@ enum wr_iot_result_state wr_iot_activation_continue(const char*id,unsigned long 
 #include "check-mailbox-route-actor.h"
 #include "control-server.c"
 #include "rc-boot.c"
+#include <stdarg.h>
+static char boot_message[128];
+static int boot_messages;
+void syslog(int priority,const char *format,...)
+{
+ va_list args;
+ assert(priority==LOG_NOTICE);
+ boot_messages++;
+ va_start(args,format);
+ vsnprintf(boot_message,sizeof(boot_message),format,args);
+ va_end(args);
+}
 static void setup(const char*parent,int scenario){
  assert(snprintf(directory,sizeof(directory),"%s/mailbox-%d",parent,scenario)<(int)sizeof(directory));
- boot_armed=boot_spent=0;boot_retry=0;serial=0;
+ boot_messages=entropy_wait_logged=driver_wait_logged=0;
+ boot_message[0]=0;boot_armed=boot_spent=0;boot_retry=0;serial=0;
  depth=reads=entropy_calls=saved_reads=execute_calls=continue_calls=recovery=0;
  guard_ok=mode_ok=mode_radio=saved_radio=saved_enabled=saved_ok=policy=idle_ready=entropy_ok=idle_backend=1;
  memset(&wr_iot_rc_shutdown,0,sizeof(wr_iot_rc_shutdown));assert(!wr_iot_rc_boot_pending());wr_iot_rc_boot_arm();assert(wr_iot_rc_boot_pending());
@@ -57,11 +70,21 @@ static void setup(const char*parent,int scenario){
 int main(int argc,char**argv){
  assert(argc==2);struct wr_iot_mailbox m;struct wr_iot_control_request user={0},claimed={0};struct wr_iot_control_result result;
  setup(argv[1],0);saved_enabled=0;assert(!wr_iot_rc_boot_step()&&!wr_iot_rc_boot_pending()&&!execute_calls&&!entropy_calls&&access(directory,F_OK));
+ assert(!strcmp(boot_message,"IoT boot: saved profile disabled"));
  for(int scenario=1;scenario<=3;scenario++){
   setup(argv[1],scenario);
   if(scenario==2){idle_ready=0;assert(!wr_iot_rc_boot_step()&&wr_iot_rc_boot_pending()&&!execute_calls);int old_reads=reads;assert(!wr_iot_rc_boot_step()&&reads==old_reads);ticks++;idle_ready=1;}
   if(scenario==3){entropy_ok=0;assert(!wr_iot_rc_boot_step()&&wr_iot_rc_boot_pending()&&!execute_calls);ticks++;entropy_ok=1;}
+  if(scenario!=1){
+   const char *reason=scenario==2?"IoT boot: waiting for initial driver state":
+                                  "IoT boot: waiting for random data";
+   assert(boot_messages==1&&!strcmp(boot_message,reason));
+   if(scenario==2)idle_ready=0;else entropy_ok=0;
+   assert(!wr_iot_rc_boot_step()&&wr_iot_rc_boot_pending()&&boot_messages==1);
+   ticks++;idle_ready=entropy_ok=1;
+  }
   assert(wr_iot_rc_boot_step()&&!wr_iot_rc_boot_pending()&&!depth&&!execute_calls);
+  assert(!strcmp(boot_message,"IoT boot: activation queued"));
   wr_iot_rc_boot_arm();assert(!wr_iot_rc_boot_pending()&&!wr_iot_rc_boot_step());
   wr_iot_mailbox_init(&m);assert(wr_iot_mailbox_open(&m,directory,0));assert(wr_iot_mailbox_result(&m,&result)&&result.state==WR_IOT_RESULT_QUEUED);wr_iot_mailbox_close(&m);
   if(scenario==3)recovery=1;

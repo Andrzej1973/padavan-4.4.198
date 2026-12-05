@@ -1,6 +1,6 @@
 <div class="iot-config-body" style="padding: 0 15px 15px;">
-<div class="alert alert-info">Бажані налаштування IoT 2,4 ГГц. Збереження не означає активацію Wi-Fi, DHCP або ізоляції. Після запису повторно прочитайте налаштування для наступного редагування.</div>
-<div id="iot-message" role="status" aria-live="polite">Натисніть «Прочитати налаштування».</div>
+<div class="alert alert-info">Бажані налаштування IoT 2,4 ГГц. Збереження не означає активацію Wi-Fi, DHCP або ізоляції. </div>
+<div id="iot-message" role="status" aria-live="polite">Завантаження налаштувань…</div>
 <button type="button" id="iot-refresh" class="btn">Прочитати налаштування</button>
 <style>
 .iot-enable-control { position: relative; }
@@ -22,7 +22,7 @@
 <div class="control-group"><label for="iot-last">Кінець DHCP</label><input id="iot-last" maxlength="15" inputmode="decimal"></div>
 <p>Щоб зберегти профіль після перезавантаження, натисніть «Записати» у верхній панелі.</p>
 <div id="iot-write-message" role="status" aria-live="polite"></div>
-<button type="button" id="iot-ram" class="btn btn-primary" disabled>Зберегти</button>
+<button type="button" id="iot-ram" class="btn btn-primary" disabled>Застосувати</button>
 <hr>
 <p>Перемкнути збережений профіль зараз, без збереження нового бажаного стану. Якщо профіль ще не завантажено, запит буде відхилено без перезапуску Wi-Fi.</p>
 <button type="button" id="iot-on" class="btn" disabled>Увімкнути збережений профіль зараз</button>

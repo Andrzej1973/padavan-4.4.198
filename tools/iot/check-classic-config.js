@@ -12,7 +12,7 @@ const window = {confirm: () => true, document: {getElementById: id => ids[id]}, 
 let now = 1000;
 vm.runInNewContext(fs.readFileSync(__dirname + '/classic-config.js', 'utf8'), {window, Error, Date: {now: () => now}});
 window.wrIotConfig.init();
-assert(ids['iot-ram'].disabled && !ids['iot-refresh'].disabled);
+assert(ids['iot-ram'].disabled && ids['iot-refresh'].disabled);
 function load(configured = true, enabled = false, flash = false, resume = false) {
     if (flash) ids.commit_btn.onclick(); else if (!resume) ids['iot-refresh'].onclick();
     const token = calls.shift(); assert.strictEqual(token.url, '/wr_iot_token.cgi');
@@ -21,7 +21,7 @@ function load(configured = true, enabled = false, flash = false, resume = false)
     view.success({revision: 'b'.repeat(32), configured, enabled, key_present: configured,
         ssid: configured ? '<IoT>' : '', gateway: configured ? '192.168.50.1' : '', mask: configured ? '255.255.255.0' : '', first: configured ? '192.168.50.20' : '', last: configured ? '192.168.50.200' : ''});
 }
-load(); assert.strictEqual(ids['iot-ssid'].value, '<IoT>');
+load(true, false, false, true); assert.strictEqual(ids['iot-ssid'].value, '<IoT>');
 assert(ids['iot-password'].disabled && !ids['iot-ram'].disabled);
 ids['iot-password'].value = 'unwanted';
 ids['iot-ssid'].value = 'Unsaved draft';
@@ -50,9 +50,17 @@ const enabledRam = calls.shift();
 assert.strictEqual(enabledRam.data.wr_iot_request_enable, '1');
 enabledRam.success({accepted: true, id: 'f'.repeat(32)});
 calls.shift().success({id: 'f'.repeat(32), state: 'stored_in_ram'});
+load(true, true, false, true);
 assert(ids['iot-write-message'].textContent.includes('Збережено в RAM'));
-load(true, true);
 assert(ids['iot-enabled'].checked);
+ids['iot-ssid'].value = 'New SSID';
+ids['iot-ram'].onclick();
+calls.shift().success({accepted: true, id: 'a'.repeat(32)});
+calls.shift().success({id: 'a'.repeat(32), state: 'stored_in_ram'});
+load(true, true, false, true);
+assert(ids['iot-message'].textContent.includes('інші налаштування'));
+assert(!ids['iot-message'].textContent.includes('Збережено в RAM'));
+assert.strictEqual(calls.length, 0);
 for (const [error, message] of [
     ['invalid_request', 'відхилив'],
     ['unavailable_or_busy', 'зайнята або недоступна']
@@ -89,6 +97,23 @@ assert.strictEqual(on.data.wr_iot_request_enable,'1');assert.strictEqual(on.data
 assert.strictEqual(on.data.key_action,'keep');assert.strictEqual(on.data.wr_iot_request_psk,'');
 on.success({accepted:true,id:'e'.repeat(32)});calls.shift().success({id:'e'.repeat(32),state:'applied'});
 assert(ids['iot-on'].disabled && ids['iot-message'].textContent.includes('виконано'));
+const recoveryId='0123456789abcdef0123456789abcdef';
+load();ids['iot-on'].onclick();calls.shift().success({accepted:true,id:recoveryId});
+calls.shift().success({id:recoveryId,state:'recovery_required'});
+assert(ids['iot-message'].textContent.includes('відновлення'));
+assert(ids['iot-message'].textContent.includes(recoveryId));
+assert.strictEqual(calls.length,0);assert.strictEqual(timers.length,0);
+const unknownId='fedcba9876543210fedcba9876543210';
+load();ids['iot-on'].onclick();calls.shift().success({accepted:true,id:unknownId});
+calls.shift().success({id:unknownId,state:'unknown'});
+assert(ids['iot-message'].textContent.includes('невідомий статус'));
+assert(ids['iot-message'].textContent.includes(unknownId));
+assert.strictEqual(calls.length,0);assert.strictEqual(timers.length,0);
+load();ids['iot-on'].onclick();calls.shift().success({accepted:true,id:unknownId});
+calls.shift().error();
+assert(ids['iot-message'].textContent.includes('Не вдалося отримати статус'));
+assert(ids['iot-message'].textContent.includes(unknownId));
+assert.strictEqual(calls.length,0);assert.strictEqual(timers.length,0);
 load();ids['iot-off'].onclick();const off=calls.shift();assert.strictEqual(off.data.wr_iot_request_enable,'0');
 off.success({accepted:true,id:'f'.repeat(32)});calls.shift().success({id:'f'.repeat(32),state:'stored_in_ram'});
 assert(ids['iot-message'].textContent.includes('не повторюється'));
