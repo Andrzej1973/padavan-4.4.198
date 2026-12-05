@@ -4,7 +4,11 @@ set -eu
 kernel=$1
 cross=$2
 make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" rt305x_defconfig
+probe_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+probe_dtb=mt7620a-mi-mini-wmac-probe
+install -m 0644 "$probe_dir/$probe_dtb.dts" "$kernel/arch/mips/boot/dts/ralink/$probe_dtb.dts"
 cd "$kernel"
+bash scripts/config --set-str RALINK_BUILTIN_DTB_NAME "$probe_dtb"
 bash scripts/config --disable SOC_RT305X --disable SOC_RT288X \
     --disable SOC_RT3883 --disable SOC_MT7621 --enable SOC_MT7620 \
     --enable OF --enable NET --enable IPV6 --enable WIRELESS --enable WLAN --enable USB --enable USB_PRINTER \
@@ -25,6 +29,7 @@ if [ "${4:-false}" = true ]; then
         --disable USBIP_VHCI_HCD --disable USBIP_DEBUG
 fi
 make ARCH=mips CROSS_COMPILE="$cross" olddefconfig
+grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7620a-mi-mini-wmac-probe"' .config
 if [ "${4:-false}" = true ]; then
     grep -qx CONFIG_USBIP_CORE=m .config
     grep -qx CONFIG_USBIP_HOST=m .config
