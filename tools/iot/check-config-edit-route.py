@@ -81,7 +81,10 @@ int main(int argc,char **argv)
  if(mode>=8){request.edit.fields=config;request.edit.fields.profile.enabled=mode==8||mode==13;}
  if(mode==10)strcpy(request.edit.fields.profile.ssid,"Different");
  if(mode==11)strcpy(request.edit.fields.profile.first,"192.168.50.21");
- if(mode==6)strcpy(request.edit.fields.profile.password,"replacement-key");
+ if(mode==6){
+  request.edit.fields.profile.enabled=1;
+  strcpy(request.edit.fields.profile.password,"replacement-key");
+ }
  else memset(request.edit.fields.profile.password,0,sizeof(request.edit.fields.profile.password));
  /* Feed the actual HTTP form parser into the actual client/queue/RC path.
   * The server supplies mode; neither body identity nor caller transaction
@@ -224,7 +227,7 @@ with tempfile.TemporaryDirectory(prefix='wr-edit-route-') as directory:
    view = json.loads(response)
    revision = view.pop('revision')
    assert re.fullmatch(r'[0-9a-f]{32}', revision) and revision != previous
-   assert view == dict(configured=True, enabled=False, key_present=True,
+   assert view == dict(configured=True, enabled=(mode==6), key_present=True,
                        ssid='Edited IoT', gateway='192.168.50.1',
                        mask='255.255.255.0', first='192.168.50.20',
                        last='192.168.50.200')
