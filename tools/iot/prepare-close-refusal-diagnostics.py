@@ -69,20 +69,29 @@ for name, edits in {
             raise SystemExit("Changed checked MCU radio-off anchor")
         command_trace = r"""  UINT32 scr_before, dma_before, scr_after, dma_after;
   unsigned int clock_before = pAd->bPCIclkOff;
+  UINT32 hcr_before, hcr_after, irq, rx0, rx1;
+  unsigned long started;
   INT32 off_result;
 
   if (RTMP_TEST_FLAG(pAd, fRTMP_ADAPTER_NIC_NOT_EXIST)) return FALSE;
   RTMP_IO_READ32(pAd, ARB_SCR, &scr_before);
   RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &dma_before);
+  RTMP_IO_READ32(pAd, TOP_HCR, &hcr_before);
+  started = jiffies;
   off_result = wr_iot_send_radio_off_checked(pAd,ticket);
   if (!RTMP_TEST_FLAG(pAd, fRTMP_ADAPTER_NIC_NOT_EXIST)) {
    unsigned int clock_after = pAd->bPCIclkOff;
 
    RTMP_IO_READ32(pAd, ARB_SCR, &scr_after);
    RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &dma_after);
+   RTMP_IO_READ32(pAd, TOP_HCR, &hcr_after);
+   RTMP_IO_READ32(pAd, MT_INT_MASK_CSR, &irq);
+   RTMP_IO_READ32(pAd, MT_RX_RING_DIDX, &rx0);
+   RTMP_IO_READ32(pAd, MT_RX_RING_DIDX + MT_RINGREG_DIFF, &rx1);
    printk_ratelimited(KERN_WARNING
-    "MT7603 checked radio-off: result %d SCR %08x->%08x WPDMA %08x->%08x PCI clock off %u->%u\n",
-    off_result, scr_before, scr_after, dma_before, dma_after, clock_before, clock_after);
+    "MT7603 checked radio-off: result %d SCR %08x->%08x WPDMA %08x->%08x PCI clock off %u->%u transition %u elapsed ticks %lu HCR %08x->%08x IRQ mask %08x RX DIDX %08x/%08x\n",
+    off_result, scr_before, scr_after, dma_before, dma_after, clock_before, clock_after,
+    (unsigned int)ticket->serial, jiffies - started, hcr_before, hcr_after, irq, rx0, rx1);
   }
   if (off_result != NDIS_STATUS_SUCCESS) {"""
         checked_off = checked_off.replace(command, command_trace, 1)

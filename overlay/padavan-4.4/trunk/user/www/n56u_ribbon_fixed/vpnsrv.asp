@@ -1489,11 +1489,11 @@ function getHash(){
                                         onclick="readWg2PublicKey();"><#WG2ReadKey#></button> <code id="wg2_public_key" role="status" style="overflow-wrap:anywhere"></code></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_mtu">MTU</label></th><td><input id="wg2_mtu" type="number" min="1000" max="1420" value="1420"> <span>[1000..1420]</span></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_endpoint"><#WG2ExportEndpoint#></label></th><td><input id="wg2_endpoint" type="text" maxlength="253" oninput="clearWg2Export();"></td></tr>
-                                <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_VNet#></th></tr>
+                                <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_CTun#></th></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_address"><#WG2TunnelAddress#></label></th><td><input id="wg2_address" type="text" maxlength="18" disabled oninput="updateWg2AddressSummary();"></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_access"><#VPNS_ACtl#></label></th><td><select id="wg2_access"><option value="internet"><#WG2InternetAccess#></option><option value="full"><#WG2FullAccess#></option></select></td></tr>
-                                <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_VAddr#></th></tr>
-                                <tr><th width="50%" scope="row"><#VPNS_LPool#></th><td id="wg2_server_ip"></td></tr>
+                                <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_PInfo#></th></tr>
+                                <tr><th width="50%" scope="row"><#VPNS_VAddr#></th><td id="wg2_server_ip"></td></tr>
                                 <tr><th width="50%" scope="row"><#VPNS_Accnt#></th><td><button type="button" class="btn btn-link" onclick="document.querySelector('#wg2_tabs [aria-controls=wg2_accounts]').click();"><#WG2PeerAddress#></button></td></tr>
                                 <tr><td colspan="2" style="text-align:center"><button id="wg2_apply" type="button" class="btn btn-primary" disabled
                                         onclick="applyWg2Settings();"><#CTL_apply#></button> <span id="wg2_apply_result" role="status"></span></td></tr></table>
