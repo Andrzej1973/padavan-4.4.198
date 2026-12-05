@@ -7,7 +7,7 @@
 	compatible = "xiaomi,miwifi-mini", "ralink,mt7620a-soc";
 
 	/* WMAC probe only. Flash, clock/reset and pinctrl need board integration. */
-	wifi@10180000 {
+	wmac@10180000 {
 		compatible = "xiaomi,mi-mini-mt7620-radio";
 		reg = <0x10180000 0x40000>;
 		interrupt-parent = <&cpuintc>;
