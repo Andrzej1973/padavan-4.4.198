@@ -365,13 +365,35 @@ one('hw_ctrl/cmm_asic_mt.c',
     '  /* RX_START may stay set; RXDIS plus checked RX DMA idle is the stop. */\n'
     '  RTMP_IO_READ32(pAd, ARB_RQCR, &rqcr);\n'
     '  if (rqcr == 0xffffffffU) return FALSE;')
-one('hw_ctrl/cmm_asic_mt.c',
-    '  if (!AsicSetWPDMA(pAd, PDMA_TX_RX, FALSE)) return FALSE;',
+# After the MCU radio-off ACK the firmware owns the WF MAC and may gate it.
+# MediaTek MTPciMlmeRadioOff touches only the host interface there (WPDMA
+# off, RADIO_OFF, IRQ off); mainline mt7603_mac_stop writes WF_ARB and never
+# reads it back. ARB_SCR, ARB_TQCR0 (TX queue start) and ARB_RQCR read after
+# the ACK are records, not stop receipts: RX_START already proved sticky in
+# #1601. The MAC stop request stays; the receipt is the checked WPDMA disable
+# and idle below, whose all-ones check still catches a lost bus.
+POST_ACK_WF_RECORD = (
+    '  if (!AsicSetMacTxRx(pAd, ASIC_MAC_TXRX, FALSE)) return FALSE;\n'
+    '  /* The firmware owns the WF MAC after the radio-off ACK. These WF_ARB\n'
+    '   * readbacks are records; WPDMA disabled and idle is the receipt. */\n'
+    '  RTMP_IO_READ32(pAd, ARB_SCR, &arb);\n'
     '  RTMP_IO_READ32(pAd, ARB_TQCR0, &tqcr0);\n'
-    '  if (tqcr0 == 0xffffffffU || tqcr0 != 0U) return FALSE;\n'
     '  RTMP_IO_READ32(pAd, ARB_RQCR, &rqcr);\n'
-    '  if (rqcr == 0xffffffffU) return FALSE;\n'
+    '  if ((arb & (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS)) !=\n'
+    '       (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS) || tqcr0 != 0U)\n'
+    '   printk_ratelimited(KERN_WARNING\n'
+    '    "MT7603 checked CLOSE post-ACK: WF_ARB SCR %08x TQCR0 %08x RQCR %08x recorded; continuing on WPDMA idle\\n",\n'
+    '    arb, tqcr0, rqcr);\n'
     '  if (!AsicSetWPDMA(pAd, PDMA_TX_RX, FALSE)) return FALSE;')
+one('hw_ctrl/cmm_asic_mt.c',
+    '  if (!AsicSetMacTxRx(pAd, ASIC_MAC_TXRX, FALSE)) return FALSE;\n'
+    '  RTMP_IO_READ32(pAd, ARB_SCR, &arb);\n'
+    '  if (arb == 0xffffffffU ||\n'
+    '      (arb & (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS)) !=\n'
+    '       (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS))\n'
+    '   return FALSE;\n'
+    '  if (!AsicSetWPDMA(pAd, PDMA_TX_RX, FALSE)) return FALSE;',
+    POST_ACK_WF_RECORD)
 WPDMA_IDLE_WAIT = (
     '  if (!AsicSetWPDMA(pAd, PDMA_TX_RX, FALSE)) return FALSE;\n'
     '  {\n'

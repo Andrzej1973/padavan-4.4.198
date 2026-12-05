@@ -13,6 +13,16 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
+## Тимчасова роль — Claude Code, 2026-12-05 (активна)
+
+Власник прямо доручив Claude Code (Opus 5.5) роль виконавця для одного
+пакета: прибрати з checked CLOSE MT7603 ворота WF_ARB після ACK radio-off
+(`ARB_SCR TXDIS|RXDIS`, `ARB_TQCR0 == 0`), яких немає у vendor. Робота
+ведеться у Windows-копії `D:\My projects\padavan-4.4.198` на гілці
+`fix/mt7603-post-ack-hif-receipt` від `codex/wr1200js-iot-wg2-test`
+`00cf772c`. У WSL-checkout нічого не записується. Доступу до роутера це
+доручення не дає. Деталі — `docs/iot/WR1200JS-POST-ACK-HIF-RECEIPT.md`.
+
 ## Тимчасова роль — Claude Code, 2026-12-04 (завершено, повернуто Sol)
 
 Claude Code (Opus 5.5) прямо доручено роль виконавця для одного

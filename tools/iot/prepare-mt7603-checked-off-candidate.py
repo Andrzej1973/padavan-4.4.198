@@ -107,15 +107,16 @@ BOOLEAN wr_iot_mt_radio_off_checked(RTMP_ADAPTER *pAd,
   /* Keep MAC TX enabled until the MCU radio-off command has completed.
    * AsicSetMacTxRx() reports success without checking the register write. */
   if (!AsicSetMacTxRx(pAd, ASIC_MAC_TXRX, FALSE)) return FALSE;
+  /* The firmware owns the WF MAC after the radio-off ACK. These WF_ARB
+   * readbacks are records; WPDMA disabled and idle is the receipt. */
   RTMP_IO_READ32(pAd, ARB_SCR, &arb);
-  if (arb == 0xffffffffU ||
-      (arb & (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS)) !=
-       (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS))
-   return FALSE;
   RTMP_IO_READ32(pAd, ARB_TQCR0, &tqcr0);
-  if (tqcr0 == 0xffffffffU || tqcr0 != 0U) return FALSE;
   RTMP_IO_READ32(pAd, ARB_RQCR, &rqcr);
-  if (rqcr == 0xffffffffU) return FALSE;
+  if ((arb & (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS)) !=
+       (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS) || tqcr0 != 0U)
+   printk_ratelimited(KERN_WARNING
+    "MT7603 checked CLOSE post-ACK: WF_ARB SCR %08x TQCR0 %08x RQCR %08x recorded; continuing on WPDMA idle\n",
+    arb, tqcr0, rqcr);
   if (!AsicSetWPDMA(pAd, PDMA_TX_RX, FALSE)) return FALSE;
   {
    UINT32 dma_wait;
