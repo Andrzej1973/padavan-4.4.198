@@ -129,6 +129,17 @@ jobs:
           grep -F "vermagic=$release " mi-mini-mt7612e-modinfo.txt
           depmod -b "$staging" -F "$kernel/System.map" "$release"
           modalias='pci:v000014C3d00007612sv00000000sd00000000bc02sc80i00'
+          if [ "${{ inputs.probe_usbip_host }}" = true ]; then
+            for name in usbip-core usbip-host; do
+              relative="drivers/usb/usbip/$name.ko"
+              installed="$staging/lib/modules/$release/kernel/$relative"
+              cmp "$kernel/$relative" "$installed"
+              "${cross}readelf" -h "$installed" > "mi-mini-$name-elf.txt"
+              grep -q 'Machine:.*MIPS' "mi-mini-$name-elf.txt"
+              "${cross}readelf" -p .modinfo "$installed" > "mi-mini-$name-modinfo.txt"
+              grep -F "vermagic=$release " "mi-mini-$name-modinfo.txt"
+            done
+          fi
           modprobe --config /dev/null --dirname "$staging" --set-version "$release" \
             --resolve-alias "$modalias" > mi-mini-mt7612e-autoload.txt
           grep -qx 'mt76x2_ap' mi-mini-mt7612e-autoload.txt
