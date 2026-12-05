@@ -28,19 +28,13 @@
 	{
 		const char *enabled = websGetVar(wp, "wg2_enable", "");
 		char *address = websGetVar(wp, "wg2_address", "");
-		char old_address[19];
 		const char *mtu = websGetVar(wp, "wg2_mtu", "1420");
-		char old_mtu[16];
 		const char *port = websGetVar(wp, "wg2_port", "");
-		char old_port[6];
 		const char *endpoint = websGetVar(wp, "wg2_endpoint", "");
-		char old_endpoint[254];
 		const char *access = websGetVar(wp, "wg2_access", "internet");
-		const char *old_access = nvram_match("wg2_access", "full") ? "full" : "internet";
 		const char *label;
 		size_t length;
-		int address_changed = 0;
-		int old_enabled;
+		int result;
 
 		if (!get_login_safe() || get_ap_mode())
 			return 0;
@@ -57,7 +51,7 @@
 			websWrite(wp, "invalid");
 			return 0;
 		}
-		if (strlen(endpoint) >= sizeof(old_endpoint) ||
+		if (strlen(endpoint) > 253 ||
 		    strspn(endpoint, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-") != strlen(endpoint)) {
 			websWrite(wp, "invalid");
 			return 0;
@@ -72,60 +66,15 @@
 			if (!label[length])
 				break;
 		}
-		snprintf(old_endpoint, sizeof(old_endpoint), "%s", nvram_safe_get("wg2_endpoint"));
-		snprintf(old_port, sizeof(old_port), "%s", nvram_safe_get("wg2_port"));
-		if (strlen(mtu) != 4 || strspn(mtu, "0123456789") != 4 ||
-		    atoi(mtu) < 1000 || atoi(mtu) > 1420) {
+		if (strlen(address) > 18 || strspn(address, "0123456789./") != strlen(address)) {
 			websWrite(wp, "invalid");
 			return 0;
 		}
-		snprintf(old_mtu, sizeof(old_mtu), "%d", nvram_get_int("wg2_mtu"));
-		if (*enabled == '1') {
-			if (strlen(address) >= sizeof(old_address) ||
-			    eval("/usr/bin/wg2-server.sh", "validate", address, port) != 0) {
-				websWrite(wp, "invalid");
-				return 0;
-			}
-			if (snprintf(old_address, sizeof(old_address), "%s",
-			             nvram_safe_get("wg2_address")) >= (int)sizeof(old_address)) {
-				websWrite(wp, "save_failed");
-				return 0;
-			}
-			address_changed = strcmp(old_address, address) != 0;
-			if (address_changed && nvram_set("wg2_address", address) != 0) {
-				websWrite(wp, "save_failed");
-				return 0;
-			}
-		}
-		old_enabled = nvram_get_int("wg2_enable") == 1;
-		if ((*enabled == '1' && nvram_set("wg2_port", port) != 0) ||
-		    nvram_set("wg2_mtu", mtu) != 0 || nvram_set("wg2_endpoint", endpoint) != 0 ||
-		    nvram_set("wg2_access", access) != 0 || nvram_set("wg2_enable", enabled) != 0) {
-			nvram_set("wg2_access", old_access);
-			nvram_set("wg2_endpoint", old_endpoint);
-			nvram_set("wg2_port", old_port);
-			nvram_set("wg2_mtu", old_mtu);
-			if (address_changed && nvram_set("wg2_address", old_address) != 0)
-				logmessage("WireGuard wg2", "Failed to restore prior address");
-			websWrite(wp, "save_failed");
-			return 0;
-		}
-		if (nvram_get_int("nvram_manual") != 1 && nvram_commit() != 0) {
-			int restored = nvram_set("wg2_enable", old_enabled ? "1" : "0");
-			if (nvram_set("wg2_mtu", old_mtu) != 0) restored = -1;
-			if (nvram_set("wg2_port", old_port) != 0) restored = -1;
-			if (nvram_set("wg2_endpoint", old_endpoint) != 0) restored = -1;
-			if (nvram_set("wg2_access", old_access) != 0) restored = -1;
-			if (address_changed && nvram_set("wg2_address", old_address) != 0)
-				restored = -1;
-			logmessage("WireGuard wg2", restored == 0 ?
-			           "Commit failed; restored previous RAM settings" :
-			           "Commit failed; RAM settings could not be fully restored");
-			websWrite(wp, "save_failed");
-			return 0;
-		}
-		notify_rc("apply_wg2_server");
-		websWrite(wp, "queued");
+		result = eval("/usr/bin/wg2-server.sh", "apply-settings", enabled, address,
+		              port, mtu, endpoint, access);
+		websWrite(wp, result == 0 ? "applied" : result == 2 ? "invalid" :
+		          result == 3 ? "busy" : result == 4 ? "restored" :
+		          result == 5 ? "restore_failed" : "save_failed");
 		return 0;
 	}
 	else if (!strcmp(value, " AddWG2Peer "))

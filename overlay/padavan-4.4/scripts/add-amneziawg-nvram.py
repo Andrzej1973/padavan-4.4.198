@@ -88,3 +88,25 @@ if "APP_AMNEZIAWG" in text:
 path.write_text(text.rstrip() + "\n\nifeq ($(CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG),y)\n"
                 "CFLAGS += -DAPP_AMNEZIAWG\nendif\n")
 print("Preserved", len(schema["defaults"]), "AmneziaWG NVRAM fields")
+
+
+# Preserve existing CLI behavior for callers that ignore NVRAM failures.
+# WG2 Apply needs the underlying result to decide whether to roll back.
+path = trunk / "user/nvram/nvram.c"
+text = path.read_text()
+anchor = '\t\telse if (!strcmp(*argv, "set")) {'
+if text.count(anchor) != 1 or '"set-checked"' in text or '"commit-checked"' in text:
+    raise SystemExit("Unexpected NVRAM CLI dispatch")
+checked = r"""		else if (!strcmp(*argv, "set-checked")) {
+			char *key = *++argv;
+			char *separator;
+			if (!key || !(separator = strchr(key, '=')) || separator == key)
+				return 2;
+			*separator = '\0';
+			return nvram_set(key, separator + 1) != 0;
+		}
+		else if (!strcmp(*argv, "commit-checked")) {
+			return nvram_commit() != 0;
+		}
+"""
+path.write_text(text.replace(anchor, checked + anchor, 1))

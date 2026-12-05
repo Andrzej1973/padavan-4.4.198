@@ -188,6 +188,7 @@ function applyWg2Settings(){
 	var button = document.getElementById('wg2_apply');
 	var result = document.getElementById('wg2_apply_result');
 	var refresh = document.getElementById('wg2_status_refresh');
+	var reload = false;
 	if (button.disabled || !wg2SettingsLoaded)
 		return;
 	var enabled = wg2OptionEnabled('wg2_enable');
@@ -211,17 +212,27 @@ function applyWg2Settings(){
 	}
 	button.disabled = refresh.disabled = true;
 	result.textContent = '<#WG2Busy#>';
-	$j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:10000,
+	$j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:45000,
 		data:{action_mode:' ApplyWG2Server ',
 			wg2_enable:enabled ? '1' : '0',
 			wg2_address:address, wg2_port:document.getElementById('wg2_port').value.trim(), wg2_mtu:document.getElementById('wg2_mtu').value,
 			wg2_endpoint:document.getElementById('wg2_endpoint').value.trim(), wg2_access:document.getElementById('wg2_access').value}})
 	.done(function(value){
-		result.textContent = value === 'queued' ? '<#WG2Queued#>' :
+		reload = value === 'applied' || value === 'restored' || value === 'restore_failed';
+		result.textContent = value === 'applied' ? '<#WG2Applied#>' :
+			value === 'restored' ? '<#WG2ApplyRestored#>' :
+			value === 'restore_failed' ? '<#WG2RestoreFailed#>' :
+			value === 'busy' ? '<#WG2Busy#>' :
 			value === 'invalid' ? '<#WG2Invalid#>' : '<#WG2SaveFailed#>';
 	})
 	.fail(function(){result.textContent = '<#WG2SaveFailed#>';})
-	.always(function(){button.disabled = refresh.disabled = false;});
+	.always(function(){
+		button.disabled = refresh.disabled = false;
+		if (reload) {
+			wg2SettingsLoaded = false;
+			refreshWg2Status();
+		}
+	});
 }
 
 function initWg2Profile(){

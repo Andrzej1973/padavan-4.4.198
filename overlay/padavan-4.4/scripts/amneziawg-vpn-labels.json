@@ -183,6 +183,9 @@
     "WG2DisableFirst",
     "WG2InternetAccess",
     "WG2FullAccess",
+    "WG2Applied",
+    "WG2ApplyRestored",
+    "WG2RestoreFailed",
     "WG2PeerStatus",
     "WG2LastHandshake"
   ],
@@ -258,6 +261,9 @@
       "WG2DisableFirst=Disable the WireGuard server before replacing its key.",
       "WG2InternetAccess=Internet only",
       "WG2FullAccess=Internet and local network",
+      "WG2Applied=Settings applied.",
+      "WG2ApplyRestored=Apply failed. Previous settings restored.",
+      "WG2RestoreFailed=Apply failed. Previous state could not be fully restored.",
       "WG2PeerStatus=Status",
       "WG2LastHandshake=Last handshake"
     ],
@@ -337,6 +343,9 @@
       "WG2DisableFirst=Отключите сервер WireGuard перед заменой ключа.",
       "WG2InternetAccess=Только интернет",
       "WG2FullAccess=Интернет и локальная сеть",
+      "WG2Applied=Настройки применены.",
+      "WG2ApplyRestored=Ошибка применения. Прежние настройки восстановлены.",
+      "WG2RestoreFailed=Ошибка применения. Прежнее состояние восстановлено не полностью.",
       "WG2PeerStatus=Состояние",
       "WG2LastHandshake=Последнее рукопожатие"
     ],
@@ -420,6 +429,9 @@
       "WG2DisableFirst=Вимкніть сервер WireGuard перед заміною ключа.",
       "WG2InternetAccess=Лише інтернет",
       "WG2FullAccess=Інтернет і локальна мережа",
+      "WG2Applied=Налаштування застосовано.",
+      "WG2ApplyRestored=Помилка застосування. Попередні налаштування відновлено.",
+      "WG2RestoreFailed=Помилка застосування. Попередній стан відновлено не повністю.",
       "WG2PeerStatus=Стан",
       "WG2LastHandshake=Останній handshake"
     ]

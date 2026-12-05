@@ -70,6 +70,43 @@ case "$1 $2" in
 esac
 """,
     }
+    mocks["nvram"] = """
+if [ "$WG2_TRANSACTION" = 1 ]; then
+    case "$1" in
+        get) if [ -f "$ROOT/nvram-$2" ]; then cat "$ROOT/nvram-$2"; fi; exit 0;;
+        set-checked) printf '%s' "${2#*=}" > "$ROOT/nvram-${2%%=*}"; exit $?;;
+        commit-checked)
+            if [ "$TX_FAILURE" = commit ] && [ ! -e "$ROOT/failed" ]; then
+                : > "$ROOT/failed"
+                exit 1
+            fi
+            : > "$ROOT/committed"
+            exit 0;;
+    esac
+fi
+""" + mocks["nvram"]
+    mocks["wg-standard"] = """
+if [ "$WG2_TRANSACTION" = 1 ] && [ "$*" = "show wg2 listen-port" ]; then
+    value=$(cat "$ROOT/nvram-wg2_port")
+    printf '%s\\n' "${value:-51821}"
+    exit 0
+fi
+""" + mocks["wg-standard"]
+    mocks["ip"] = """
+if [ "$WG2_TRANSACTION" = 1 ] && [ "$*" = "link set dev wg2 mtu 1300" ] &&
+   [ "$TX_FAILURE" = start ]; then exit 1; fi
+""" + mocks["ip"]
+    mocks["iptables-restore"] += """
+result=$?
+if [ "$WG2_TRANSACTION" = 1 ] && [ "$TX_FAILURE" = firewall ]; then
+    if [ ! -e "$ROOT/failed" ]; then
+        : > "$ROOT/failed"
+        exit 1
+    fi
+fi
+if [ "$WG2_TRANSACTION" = 1 ] && [ "$TX_FAILURE" = restore ]; then exit 1; fi
+exit "$result"
+"""
     for name, body in mocks.items():
         executable = root / name
         executable.write_text("#!/bin/sh\n" + body + "\n")
@@ -273,6 +310,26 @@ esac
     assert "link set dev wg2 mtu 1300" in operations
     assert "-A WR_WG2_INPUT -p udp --dport 51822 -j ACCEPT" in (root / "firewall").read_text()
     run("apply", "0", "")
+    previous = {"wg2_enable": "1", "wg2_address": addr, "wg2_port": "51821",
+                "wg2_mtu": "1420", "wg2_endpoint": "old.example", "wg2_access": "internet"}
+    updated = dict(zip(previous, ("1", addr, "51822", "1300", "new.example", "full")))
+    for failure, expected in (("start", 4), ("firewall", 4), ("commit", 4), ("restore", 5), ("", 0)):
+        (root / "failed").unlink(missing_ok=True)
+        for key, value in previous.items():
+            (root / ("nvram-" + key)).write_text(value)
+        (root / "nvram-vpns_wg_port").write_text("51820")
+        run("apply", "1", addr, WG2_TRANSACTION="1")
+        run("apply-settings", *updated.values(), WG2_TRANSACTION="1",
+            TX_FAILURE=failure, expected=expected)
+        assert interface.exists()
+        want = previous if failure else updated
+        for key, value in want.items():
+            assert (root / ("nvram-" + key)).read_text() == value, (failure, key)
+        if expected != 5:
+            rules = (root / "firewall").read_text()
+            assert "-A WR_WG2_INPUT -p udp --dport " + want["wg2_port"] in rules
+            assert ("-A WR_WG2_LAN -j ACCEPT" in rules) == (not failure)
+        run("apply", "0", "", WG2_TRANSACTION="1")
     interface.mkdir()
     run("status", expected=1)
     run("stop", expected=1)

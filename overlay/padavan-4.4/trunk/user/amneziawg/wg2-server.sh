@@ -251,19 +251,19 @@ start_server()
         echo "wg2 UDP port unavailable or ListenPort invalid" >&2
         exit 1
     }
-    ip link add dev "$interface" type wireguard
+    ip link add dev "$interface" type wireguard || exit 1
     trap 'ip link del dev "$interface" || echo "wg2 cleanup failed" >&2' EXIT
-    ip link set dev "$interface" alias "$owner"
-    /usr/bin/wg-standard setconf "$interface" "$config"
+    ip link set dev "$interface" alias "$owner" || exit 1
+    /usr/bin/wg-standard setconf "$interface" "$config" || exit 1
     if [ "$port" != "$config_port" ]; then
-        /usr/bin/wg-standard set "$interface" listen-port "$port"
+        /usr/bin/wg-standard set "$interface" listen-port "$port" || exit 1
     fi
     mtu=$(nvram get wg2_mtu) || mtu=
     mtu=${mtu:-1420}
     case "$mtu" in 1[0-3][0-9][0-9]|14[01][0-9]|1420) ;; *) exit 1 ;; esac
-    ip link set dev "$interface" mtu "$mtu"
-    ip -4 addr add "$1" dev "$interface"
-    ip link set dev "$interface" up
+    ip link set dev "$interface" mtu "$mtu" || exit 1
+    ip -4 addr add "$1" dev "$interface" || exit 1
+    ip link set dev "$interface" up || exit 1
     expected_port=$port
     assigned=$(ip -o -4 addr show dev "$interface") || exit 1
     if ! active || [ "$port" != "$expected_port" ] ||
@@ -324,7 +324,88 @@ refresh_firewall()
     } | iptables-restore -n
 }
 
+# Settings are supplied in the same order as the NVRAM keys below.
+set_server_settings()
+{
+    local key failed=0
+    for key in wg2_enable wg2_address wg2_port wg2_mtu wg2_endpoint wg2_access; do
+        nvram set-checked "$key=$1" || failed=1
+        shift
+    done
+    return "$failed"
+}
+
+apply_settings()
+{
+    local enabled="$1" address="$2" new_port="$3" new_mtu="$4"
+    local endpoint="$5" access="$6"
+    local old_enabled old_address old_port old_mtu old_endpoint old_access
+    local was_active=0 commit_attempted=0 restore_failed=0
+
+    case "$enabled:$access" in 0:internet|0:full|1:internet|1:full) ;; *) return 2 ;; esac
+    case "$new_mtu" in 1[0-3][0-9][0-9]|14[01][0-9]|1420) ;; *) return 2 ;; esac
+    case "$new_port" in "" ) ;; 0*|*[!0-9]*) return 2 ;; esac
+    [ "${#new_port}" -le 5 ] && [ "${new_port:-1}" -le 65535 ] || return 2
+    case "$endpoint" in *[!A-Za-z0-9.-]*) return 2 ;; esac
+    [ "${#endpoint}" -le 253 ] || return 2
+    if [ "$enabled" = 1 ]; then
+        (validate_profile "$address" "$new_port") || return 2
+    fi
+
+    old_enabled=$(nvram get wg2_enable) || return 1
+    old_address=$(nvram get wg2_address) || return 1
+    old_port=$(nvram get wg2_port) || return 1
+    old_mtu=$(nvram get wg2_mtu) || return 1
+    old_endpoint=$(nvram get wg2_endpoint) || return 1
+    old_access=$(nvram get wg2_access) || return 1
+    if [ -e /sys/class/net/wg2 ]; then
+        active || return 1
+        actual_port=$port
+        actual_address=$(active_ipv4) || return 1
+        # Refuse replacement when the old running profile cannot be restored.
+        [ "$actual_address" = "$old_address" ] || return 1
+        read_config_port && [ "$actual_port" = "$port" ] || return 1
+        was_active=1
+    fi
+    if [ "$enabled" = 0 ]; then
+        address=$old_address
+        new_port=$old_port
+    fi
+    stop_server || return 1
+
+    if set_server_settings "$enabled" "$address" "$new_port" "$new_mtu" "$endpoint" "$access" &&
+       { [ "$enabled" = 0 ] || (start_server "$address"); } &&
+       (refresh_firewall); then
+        if [ "$(nvram get nvram_manual)" = 1 ]; then
+            return 0
+        fi
+        commit_attempted=1
+        if nvram commit-checked; then
+            return 0
+        fi
+    fi
+
+    stop_server || restore_failed=1
+    set_server_settings "$old_enabled" "$old_address" "$old_port" "$old_mtu" "$old_endpoint" "$old_access" ||
+        restore_failed=1
+    if [ "$was_active" = 1 ] && [ "$restore_failed" = 0 ]; then
+        (start_server "$old_address") || restore_failed=1
+    fi
+    (refresh_firewall) || restore_failed=1
+    if [ "$commit_attempted" = 1 ]; then
+        nvram commit-checked || restore_failed=1
+    fi
+    [ "$restore_failed" = 0 ] && return 4
+    echo "wg2: could not fully restore the previous settings or interface" >&2
+    return 5
+}
+
 case "${1:-}" in
+    apply-settings)
+        [ "$#" -eq 7 ] || exit 2
+        shift
+        apply_settings "$@"
+        ;;
     start-managed|apply)
         if [ "$1" = start-managed ]; then
             [ "$#" -eq 2 ] || exit 2
@@ -582,7 +663,7 @@ case "${1:-}" in
         '
         ;;
     *)
-        echo "usage: $0 init <udp-port> | start <ipv4/prefix> | start-managed <ipv4/prefix> | apply <0|1> <ipv4/prefix> | validate <ipv4/prefix> | add-peer <server-cidr> <peer-ip> <public-key> | remove-peer <public-key> | list-peers | peer-export-info <server-cidr> <public-key> | public-key | stop | status | refresh-firewall | configured-port | listen-port | handshakes" >&2
+        echo "usage: $0 init <udp-port> | start <ipv4/prefix> | start-managed <ipv4/prefix> | apply <0|1> <ipv4/prefix> | apply-settings <0|1> <ipv4/prefix> <port> <mtu> <endpoint> <access> | validate <ipv4/prefix> | add-peer <server-cidr> <peer-ip> <public-key> | remove-peer <public-key> | list-peers | peer-export-info <server-cidr> <public-key> | public-key | stop | status | refresh-firewall | configured-port | listen-port | handshakes" >&2
         exit 2
         ;;
 esac
