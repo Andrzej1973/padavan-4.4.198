@@ -95,6 +95,7 @@ helper = r'''
 #include <signal.h>
 #include <time.h>
 static struct wr_band_service_owner wr_wifi_owner;
+static int wr_wifi_boot_pending;
 /* Last daemon pid we spawned, kept after ownership is cleared so a lost
  * owner no longer hides the child's exit. */
 static pid_t wr_wifi_last_owner_pid;
@@ -157,6 +158,7 @@ int wr_band_apply_wifi_settings(int enabled, int radio2g, int radio5g,
         if (result) { result->state = WR_APPLY_REJECTED; result->off_confirmed = 0; }
         return -1;
     }
+    wr_wifi_boot_pending = 0;
     wr_wifi_applying = 1;
     status = wr_band_service_apply(&wr_wifi_owner, IFNAME_2G_MAIN, IFNAME_5G_MAIN,
                                   &ops, &context, enabled, result);
@@ -265,12 +267,22 @@ int wr_band_wifi_prepare_boot(void)
     wr_wifi_boot_steering = nvram_match("wr_bs_enable", "1") &&
         get_enabled_radio_rt() && get_enabled_radio_wl() &&
         wr_band_profile_from_settings(1, wr_wifi_setting, NULL) == WR_PROFILE_COMPATIBLE;
-    return wr_band_generate_profiles(wr_wifi_boot_steering);
+    if (!wr_band_generate_profiles(wr_wifi_boot_steering))
+        return 0;
+    if (!wr_wifi_boot_steering)
+        return -1;
+
+    /* Rewrite both profiles before loading either module. A partial write
+     * is unsafe even when steering is disabled. */
+    wr_wifi_boot_steering = 0;
+    logmessage("Band Steering", "Boot steering profiles failed; regenerating both with steering disabled");
+    return wr_band_generate_profiles(0);
 }
 
 int wr_band_wifi_startup(void)
 {
     int status;
+    wr_wifi_boot_pending = 0;
     if (!nvram_match("wr_bs_enable", "1")) return 0;
     nvram_set_int_temp("wr_bs_off_confirmed", 0);
     if (!nvram_match("wr_bs_boot_profiles_ready", "1") || !wr_wifi_boot_steering) {
@@ -280,6 +292,7 @@ int wr_band_wifi_startup(void)
     if (!get_enabled_radio_rt() || !get_enabled_radio_wl() ||
         !is_radio_allowed_rt() || !is_radio_allowed_wl() ||
         !is_interface_up(IFNAME_2G_MAIN) || !is_interface_up(IFNAME_5G_MAIN)) {
+        wr_wifi_boot_pending = 1;
         nvram_set_int_temp("wr_bs_apply_state", WR_APPLY_WAITING_RADIOS);
         return 0;
     }
@@ -289,6 +302,12 @@ int wr_band_wifi_startup(void)
     wr_wifi_last_status = status;
     nvram_set_int_temp("wr_bs_apply_state", status ? WR_APPLY_START_ERROR : WR_APPLY_RUNNING);
     return status;
+}
+int wr_band_wifi_boot_pending(void)
+{
+    return wr_wifi_boot_pending && !wr_wifi_shutting_down && !wr_wifi_owner.pid &&
+           !wr_wifi_applying && nvram_match("wr_bs_enable", "1") &&
+           nvram_match("wr_bs_boot_profiles_ready", "1");
 }
 #endif
 '''
@@ -314,6 +333,7 @@ int wr_band_handle_wifi_restart(int band, int radio_on);
 int wr_band_wifi_shutdown(void);
 int wr_band_wifi_prepare_boot(void);
 int wr_band_wifi_startup(void);
+int wr_band_wifi_boot_pending(void);
 int wr_band_wifi_child_exit(pid_t pid, int status);
 /* Call from normal rc/WebUI status handling, never from a signal handler. */
 void wr_band_wifi_refresh_exit_status(void);

@@ -25,6 +25,10 @@ static struct wr_iot_status_endpoint endpoint;
 static int initialized,listening,disabled;
 static unsigned long long next_init;
 static unsigned long long next_progress;
+#ifdef USE_WR_BAND_STEERING_PROFILE
+#include "wr-band-wifi-lifecycle.h"
+static unsigned long long next_steering_boot_check;
+#endif
 static struct wr_iot_rc_view_hooks view_hooks;
 static pid_t view_owner;
 static int view_bound(void)
@@ -207,11 +211,26 @@ void wr_iot_rc_wait(const sigset_t *wait_mask,const volatile int *notification,
    delay.tv_sec=(time_t)(view_delay/1000);delay.tv_nsec=(long)(view_delay%1000)*1000000;timeout=&delay;
   }
  }
+#ifdef USE_WR_BAND_STEERING_PROFILE
+ if(now&&wr_band_wifi_boot_pending()&&!wr_iot_rc_normal_shutdown_pending()){
+  unsigned long long ms=next_steering_boot_check>now?next_steering_boot_check-now:0;
+  if(!timeout||(unsigned long long)delay.tv_sec*1000+(unsigned long long)delay.tv_nsec/1000000>ms){
+   delay.tv_sec=(time_t)(ms/1000);delay.tv_nsec=(long)(ms%1000)*1000000;timeout=&delay;
+  }
+ }
+#endif
  (void)ppoll(p,2,timeout,wait_mask);
  if((*notification||*alarm)&&!wr_iot_rc_normal_shutdown_pending())goto done;
  (void)wr_iot_status_endpoint_step(&endpoint,runtime_observed);
  if(view_bound())view_hooks.step();
  now=runtime_ms();
+#ifdef USE_WR_BAND_STEERING_PROFILE
+ if(now&&now>=next_steering_boot_check&&!*notification&&!*alarm&&
+    !wr_iot_rc_normal_shutdown_pending()&&wr_band_wifi_boot_pending()){
+  next_steering_boot_check=now+1000;
+  (void)wr_band_wifi_startup();
+ }
+#endif
  if((radio_off_redispatch||radio_off_pending()||wr_iot_cold_on_pending()||wr_iot_radio_on_pending()||wr_iot_rc_pending()||wr_iot_rc_physical_pending()||wr_iot_restart_scheduler_pending()||wr_iot_rc_normal_shutdown_pending()||wr_iot_rc_boot_pending())&&now&&now>=next_progress){
   next_progress=now+100;
   if(radio_off_pending())radio_off_continue();

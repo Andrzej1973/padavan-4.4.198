@@ -20,7 +20,7 @@ test=r'''
 #define IFNAME_2G_MAIN "ra0"
 #define IFNAME_5G_MAIN "rai0"
 static int calls[32], count, incompatible, write_failed, interface_failed;
-static int requested;
+static int requested, steering_write_failed;
 static int boot_ready;
 static int stop_failed;
 static int off_failed, active_failed, last_state, last_off;
@@ -47,7 +47,7 @@ static char *nvram_wlan_get(int band, const char *key)
 int wr_band_profile_from_settings(int enabled, wr_band_setting_getter get, void *p)
 { assert(enabled==1 && !strcmp(get(0,"ssid",p),"fixture")); mark(1); return incompatible ? WR_PROFILE_MISMATCH : WR_PROFILE_COMPATIBLE; }
 int wr_band_generate_profiles(int enabled)
-{ assert(enabled==0||enabled==1); mark(3); return write_failed; }
+{ assert(enabled==0||enabled==1); mark(3); return write_failed || (enabled && steering_write_failed) ? -1 : 0; }
 static void nvram_set_int_temp(const char *key,int value)
 {
  if (!strcmp(key,"reload_svc_rt")||!strcmp(key,"reload_svc_wl")) assert(value==1);
@@ -122,14 +122,20 @@ int main(void)
  requested=1;
  assert(wr_band_wifi_startup()==-1 && !count);
  assert(last_state==WR_APPLY_PROFILE_ERROR && !last_off);
+ /* Simulate a fresh boot after the shutdown scenario above. */
+ wr_wifi_shutting_down=0;
  boot_ready=1;incompatible=0;
  assert(!wr_band_wifi_prepare_boot() && wr_wifi_boot_steering);
  count=0;interface_failed=1;
  assert(!wr_band_wifi_startup() && count==1 && calls[0]==6);
  assert(last_state==WR_APPLY_WAITING_RADIOS && !recovery_starts);
+ assert(wr_band_wifi_boot_pending());
  count=0;interface_failed=0;
  assert(!wr_band_wifi_startup() && count==2 && calls[0]==6 && calls[1]==7);
  assert(last_state==WR_APPLY_RUNNING && !last_off && recovery_starts==1);
+ assert(!wr_band_wifi_boot_pending());
+ /* Preserve shutdown suppression for the child-exit cases below. */
+ wr_wifi_shutting_down=1;
  recovery_starts=0;
  wr_wifi_owner.pid=42;
  wr_band_wifi_child_exit(99,0);
@@ -169,7 +175,11 @@ int main(void)
  assert(recovery_starts==1 && last_state==WR_APPLY_OFF_UNVERIFIED);
  wr_wifi_owner.pid=0;
  count=0;write_failed=-1;
- assert(wr_band_wifi_prepare_boot()==-1 && count==2 && calls[1]==3);
+ assert(wr_band_wifi_prepare_boot()==-1 && count==3 && calls[1]==3 && calls[2]==3);
+ count=0;write_failed=0;steering_write_failed=1;
+ assert(!wr_band_wifi_prepare_boot() && !wr_wifi_boot_steering && count==3);
+ steering_write_failed=0;
+ assert(!wr_band_wifi_prepare_boot() && wr_wifi_boot_steering);
  count=0;write_failed=0;active_failed=-1;
  assert(wr_band_wifi_startup()==-1 && count==2 && calls[0]==6 && calls[1]==7);
  assert(last_state==WR_APPLY_START_ERROR && !last_off);
