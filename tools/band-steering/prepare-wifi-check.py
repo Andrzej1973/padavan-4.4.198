@@ -31,7 +31,7 @@ int wr_band_service_quiesce(struct wr_band_service_owner *owner,const char *a,co
 { assert(owner && !strcmp(a,IFNAME_2G_MAIN) && !strcmp(b,IFNAME_5G_MAIN)); mark(9); if(!stop_failed)owner->pid=0;return stop_failed; }
 static int recovery_starts;
 int wr_band_service_start(struct wr_band_service_owner *owner,const char *a,const char *b)
-{ assert(!owner->pid && a && b); owner->pid=43; ++recovery_starts; return 0; }
+{ assert(!owner->pid && a && b); ++recovery_starts; if(active_failed)return active_failed; owner->pid=43; return 0; }
 static int nvram_match(const char *key,const char *value)
 { assert(!strcmp(value,"1")); if(!strcmp(key,"wr_bs_boot_profiles_ready"))return boot_ready;assert(!strcmp(key,"wr_bs_enable"));return requested; }
 static int get_enabled_radio_rt(void) { return 1; }
@@ -123,8 +123,14 @@ int main(void)
  assert(wr_band_wifi_startup()==-1 && !count);
  assert(last_state==WR_APPLY_PROFILE_ERROR && !last_off);
  boot_ready=1;incompatible=0;
- assert(!wr_band_wifi_startup() && calls[count-1]==8);
- assert(last_state==WR_APPLY_RUNNING && !last_off);
+ assert(!wr_band_wifi_prepare_boot() && wr_wifi_boot_steering);
+ count=0;interface_failed=1;
+ assert(!wr_band_wifi_startup() && count==1 && calls[0]==6);
+ assert(last_state==WR_APPLY_WAITING_RADIOS && !recovery_starts);
+ count=0;interface_failed=0;
+ assert(!wr_band_wifi_startup() && count==2 && calls[0]==6 && calls[1]==7);
+ assert(last_state==WR_APPLY_RUNNING && !last_off && recovery_starts==1);
+ recovery_starts=0;
  wr_wifi_owner.pid=42;
  wr_band_wifi_child_exit(99,0);
  wr_band_wifi_refresh_exit_status();
@@ -163,16 +169,15 @@ int main(void)
  assert(recovery_starts==1 && last_state==WR_APPLY_OFF_UNVERIFIED);
  wr_wifi_owner.pid=0;
  count=0;write_failed=-1;
- assert(wr_band_wifi_startup()==-1 && calls[count-1]==3);
- assert(last_state==WR_APPLY_PROFILE_ERROR && last_off);
+ assert(wr_band_wifi_prepare_boot()==-1 && count==2 && calls[1]==3);
  count=0;write_failed=0;active_failed=-1;
- assert(wr_band_wifi_startup()==-1 && calls[count-1]==2);
- assert(last_state==WR_APPLY_START_ERROR && last_off);
- count=0;off_failed=-1;
- assert(wr_band_wifi_startup()==-1 && calls[count-1]==2);
- assert(last_state==WR_APPLY_OFF_UNVERIFIED && !last_off);
- count=0;off_failed=active_failed=0;
- assert(!wr_band_wifi_startup() && calls[count-1]==8);
+ assert(wr_band_wifi_startup()==-1 && count==2 && calls[0]==6 && calls[1]==7);
+ assert(last_state==WR_APPLY_START_ERROR && !last_off);
+ count=0;active_failed=0;incompatible=1;
+ assert(!wr_band_wifi_prepare_boot() && !wr_wifi_boot_steering);
+ count=0;
+ assert(wr_band_wifi_startup()==-1 && !count && last_state==WR_APPLY_PROFILE_ERROR);
+ incompatible=0;
  puts("PASS actual rc callback ordering/failure paths with mocked radio/service operations; device behavior unverified");
  return 0;
 }
@@ -204,8 +209,8 @@ void wr_band_profile_unbind_snapshot(void)
     test=test.replace('{ assert((band==0||band==1) && key); return "fixture"; }',
         '{ assert(!bound_snapshot && (band==0||band==1) && key); return "fixture"; }')
     test=test.replace('{ assert(enabled==0||enabled==1); mark(3); return write_failed; }',
-        '{ assert(bound_snapshot && (enabled==0||enabled==1)); '
-        'assert(!strcmp(wr_band_snapshot_wlan_get(bound_snapshot,0,"ssid"),"fixture")); '
+        '{ assert(enabled==0||enabled==1); '
+        'if(bound_snapshot) assert(!strcmp(wr_band_snapshot_wlan_get(bound_snapshot,0,"ssid"),"fixture")); '
         'mark(3); return write_failed; }')
     marker=' puts("PASS actual rc callback ordering/failure paths with mocked radio/service operations; device behavior unverified");'
     extra=r'''
