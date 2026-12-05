@@ -233,6 +233,13 @@ path=out/'driver/ap/ap_mbss_inf.c'
 text=path.read_text(encoding='utf-8');sig='INT MBSS_VirtualIF_Open(PNET_DEV pDev)'
 old=selected(text,sig)
 raw=old.replace(sig,'static INT wr_iot_mbss_open_raw(PNET_DEV pDev)',1)
+# The admission wrapper treats -2 as an uncertain abort and retains ownership.
+abort_log = next(line for line in raw.splitlines() if 'MBSS open abort failed' in line)
+abort_branch = chr(9)*2+'    != NDIS_STATUS_SUCCESS)'+chr(10)+abort_log
+if raw.count(abort_branch)!=1:
+    raise ValueError('Changed legacy MBSS abort failure branch')
+raw=raw.replace(abort_branch, abort_branch.replace('SUCCESS)', 'SUCCESS) {', 1)+
+                chr(10)+chr(9)*3+'return -2;'+chr(10)+chr(9)*2+'}',1)
 raw=guard_cr_enable(raw)
 text=text.replace(old,raw+'\n#include "wr-iot-mbss-open-admission.inc"\n',1)
 path.write_text(text,encoding='utf-8', newline='\r\n')

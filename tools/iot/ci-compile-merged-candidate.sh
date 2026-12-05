@@ -364,7 +364,7 @@ for name, expected in manifest['candidate_driver_sha256'].items():
     path.touch()
 PY
 python3 tools/iot/capture-prepared-source.py "$results/merged-source-manifest.json" "$driver" "$results/prepared-source" --variant "$IOT_CANDIDATE_VARIANT"
-python3 tools/iot/check_mbss_cr_enable.py "$driver/ap/ap_mbss_inf.c" \
+python3 tools/iot/check_mbss_cr_enable.py "$driver/ap/ap_mbss_inf.c" --variant "$IOT_CANDIDATE_VARIANT" \
   --compiler "$(command -v gcc)"
 compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" \
   -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
