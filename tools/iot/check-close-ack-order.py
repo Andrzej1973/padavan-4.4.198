@@ -19,6 +19,8 @@ prefix=prefix.replace('#include "wr-iot-peer-legacy-close.inc"','')
 stubs=r'''
 static int order,qmac,qdata,qap,qoff,qglobal,qirq,qrelease,qctrl,commands;
 static int rx_result,tail_fail,epoch_drift;
+#define KERN_WARNING ""
+#define printk_ratelimited(...) fprintf(stderr, __VA_ARGS__)
 #define IS_MT7603(ad) ((ad)->chipCap.hif_type==HIF_MT)
 #undef wr_iot_mt_radio_off_checked
 #undef RTMP_OS_IRQ_RELEASE
