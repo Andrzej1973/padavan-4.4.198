@@ -363,7 +363,7 @@ for name, expected in manifest['candidate_driver_sha256'].items():
         raise SystemExit('Isolated source copy mismatch: ' + name)
     path.touch()
 PY
-python3 tools/iot/capture-prepared-source.py "$results/merged-source-manifest.json" "$driver" "$results/prepared-source"
+python3 tools/iot/capture-prepared-source.py "$results/merged-source-manifest.json" "$driver" "$results/prepared-source" --variant "$IOT_CANDIDATE_VARIANT"
 python3 tools/iot/check_mbss_cr_enable.py "$driver/ap/ap_mbss_inf.c" \
   --compiler "$(command -v gcc)"
 compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" \
