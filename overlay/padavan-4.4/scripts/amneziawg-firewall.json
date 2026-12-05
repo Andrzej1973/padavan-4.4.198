@@ -51,7 +51,7 @@
   },
   {
     "old": "\tif (is_fw_enabled) {\n\t\t/* Block or Accept inbound traffic from VPN client */",
-    "new": "\tif (is_fw_enabled) {\n#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n\t\tunsigned int wg2_port = wg2_firewall_listen_port();\n\t\tfprintf(fp, \"-A %s -i %s -p udp -j WR_WG2_INPUT\\n\", dtype, wan_if);\n\t\tfprintf(fp, \"-A %s -i wg2 -p icmp -j WR_WG2_INPUT\\n\", dtype);\n\t\tif (wg2_port) {\n\t\t\tfprintf(fp, \"-A WR_WG2_INPUT -p udp --dport %u -j ACCEPT\\n\", wg2_port);\n\t\t\tfprintf(fp, \"-A WR_WG2_INPUT -i wg2 -p icmp --icmp-type echo-request -j ACCEPT\\n\");\n\t\t}\n#endif\n\t\t/* Block or Accept inbound traffic from VPN client */",
+    "new": "\tif (is_fw_enabled) {\n#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n\t\tunsigned int wg2_port = wg2_firewall_listen_port();\n\t\tfprintf(fp, \"-A %s -i %s -p udp -j WR_WG2_INPUT\\n\", dtype, wan_if);\n\t\tfprintf(fp, \"-A %s -i wg2 -p icmp -j WR_WG2_INPUT\\n\", dtype);\n#if defined(APP_SSHD)\n\t\tfprintf(fp, \"-A %s -i wg2 -p tcp --dport 22 -j WR_WG2_INPUT\\n\", dtype);\n#endif\n\t\tif (wg2_port) {\n\t\t\tfprintf(fp, \"-A WR_WG2_INPUT -p udp --dport %u -j ACCEPT\\n\", wg2_port);\n\t\t\tfprintf(fp, \"-A WR_WG2_INPUT -i wg2 -p icmp --icmp-type echo-request -j ACCEPT\\n\");\n#if defined(APP_SSHD)\n\t\t\tif (nvram_match(\"wg2_access\", \"full\") &&\n\t\t\t    (nvram_match(\"sshd_enable\", \"1\") || nvram_match(\"sshd_enable\", \"2\")))\n\t\t\t\tfprintf(fp, \"-A WR_WG2_INPUT -i wg2 -p tcp --dport 22 -j ACCEPT\\n\");\n#endif\n\t\t}\n#endif\n\t\t/* Block or Accept inbound traffic from VPN client */",
     "count": 1
   },
   {

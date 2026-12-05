@@ -318,6 +318,9 @@ refresh_firewall()
         fi
         if [ -n "$port" ] && [ "$(nvram get wg2_access || true)" = full ]; then
             printf '%s\n' '-A WR_WG2_LAN -j ACCEPT'
+            case "$(nvram get sshd_enable || true)" in
+                1|2) printf '%s\n' '-A WR_WG2_INPUT -i wg2 -p tcp --dport 22 -j ACCEPT' ;;
+            esac
         fi
         printf '%s\n' '-A WR_WG2_LAN -j DROP'
         printf '%s\n' COMMIT
