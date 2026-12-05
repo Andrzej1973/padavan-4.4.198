@@ -18,11 +18,11 @@ assert ps.count(' $reports=@()')==1 and ps.count(" $null=Call-Cdp 'Browser.close
 prefix=ps[:ps.index(' $reports=@()')]
 suffix=ps[ps.index(" $null=Call-Cdp 'Browser.close'"):]
 html='''<!doctype html><meta charset="utf-8"><title>Classic IoT browser fixture</title>
-<div id="TopBanner"><a id="wifi5_b">5GHz</a><a id="wifi5_b_g">Guest5</a></div>
+<div id="TopBanner"><button id="commit_btn">Commit</button><a id="wifi5_b">5GHz</a><a id="wifi5_b_g">Guest5</a></div>
 <div id="subMenu"></div><div><div id="tabMenu"></div></div>
 '''+(here/'classic-config-form.html').read_text()+'''
 <script>window.testErrors=[];window.addEventListener('error',e=>testErrors.push(e.message));
-window.calls=[];window.jQuery={ajax:c=>calls.push(c)};</script>
+window.confirm=()=>true;window.calls=[];window.jQuery={ajax:c=>calls.push(c)};</script>
 <script>'''+(here/'classic-config.js').read_text()+'''</script><script>
 wrIotConfig.init();</script><script>'''+(here/'classic-navigation.js').read_text()+'''</script>'''
 expression=r'''
@@ -32,28 +32,28 @@ expression=r'''
  assert(document.getElementById('wr-classic-iot-menu'),'navigation mounted');
  assert(document.getElementById('wifi_iot_b')&&!document.getElementById('wifi_iot_b_g'),'IoT shortcut only in Main');
  assert(document.getElementById('wifi5_b')&&document.getElementById('wifi5_b_g'),'original shortcuts retained');
- assert(id('save').disabled&&!id('refresh').disabled&&calls.length===0,'no automatic read/write');
- function load(configured=true){
-  id('refresh').click();let c=calls.shift();assert(c.url==='/wr_iot_token.cgi','token read');c.success({token:'a'.repeat(32)});
+ assert(id('ram').disabled&&!id('refresh').disabled&&calls.length===0,'no automatic read/write');
+ function load(configured=true,flash=false){
+  (flash?document.getElementById('commit_btn'):id('refresh')).click();let c=calls.shift();assert(c.url==='/wr_iot_token.cgi','token read');c.success({token:'a'.repeat(32)});
   c=calls.shift();assert(c.url==='/wr_iot_view.cgi'&&c.type==='POST','guarded view POST');
   c.success({revision:'b'.repeat(32),configured,enabled:false,key_present:configured,ssid:configured?'<img src=x>':'',gateway:configured?'192.168.50.1':'',mask:configured?'255.255.255.0':'',first:configured?'192.168.50.20':'',last:configured?'192.168.50.200':''});
  }
  const results=[];
- for(const mode of ['ram','auto','save']){
+ for(const mode of ['ram','save']){
   load();assert(id('ssid').value==='<img src=x>'&&!document.querySelector('img'),'SSID remains text');
   assert(id('password').disabled,'KEEP hides key');
-  id(mode).click();const c=calls.shift();assert(c.url==='/wr_iot_edit_'+mode+'.cgi'&&c.type==='POST','endpoint mode');
+  if(mode==='save') load(true,true); else id('ram').click();const c=calls.shift();assert(c.url==='/wr_iot_edit_'+mode+'.cgi'&&c.type==='POST','endpoint mode');
   assert(c.data.wr_iot_request_psk===''&&c.data.revision==='b'.repeat(32)&&c.data.key_action==='keep','KEEP request');
-  id(mode).click();assert(calls.length===0,'disabled button cannot resubmit');
+  (mode==='save'?document.getElementById('commit_btn'):id('ram')).click();assert(calls.length===0,'disabled button cannot resubmit');
   c.success({accepted:true,id:'c'.repeat(32)});const poll=calls.shift();assert(poll.url==='/wr_iot_result.cgi','queued status only');
   poll.success({id:'c'.repeat(32),state:mode==='save'?'saved_in_flash':'stored_in_ram'});
-  assert(id('password').value===''&&id(mode).disabled&&!id('refresh').disabled,'terminal needs fresh view');results.push(mode);
+  assert(id('password').value===''&&id('ram').disabled&&!id('refresh').disabled,'terminal needs fresh view');results.push(mode);
  }
  load(false);assert(id('action').value==='replace'&&!id('password').disabled,'first configuration requires key');
  id('password').value='fixture-password';id('ram').click();const replace=calls.shift();
  assert(replace.data.wr_iot_request_psk==='fixture-password','replacement intent');replace.error();
  assert(replace.data.wr_iot_request_psk===''&&id('password').value===''&&!calls.length,'uncertain submission wipes key and never retries');
- load();id('save').click();calls.shift().success({accepted:true,id:'d'.repeat(32)});
+ load(true,true);calls.shift().success({accepted:true,id:'d'.repeat(32)});
  calls.shift().success({id:'d'.repeat(32),state:'recovery_required'});
  assert(!calls.length&&id('message').textContent.includes('не повторюється'),'unknown result never replays');
  for(const [button,enabled] of [['on','1'],['off','0']]){
@@ -64,8 +64,8 @@ expression=r'''
   c.success({accepted:true,id:'e'.repeat(32)});calls.shift().success({id:'e'.repeat(32),state:'applied'});
   assert(id(button).disabled&&id('message').textContent.includes('виконано'),'runtime terminal distinct from persistence');
  }
- const clock=Date.now;load();Date.now=()=>clock()+110001;id('save').click();Date.now=clock;
- assert(!calls.length&&id('save').disabled,'expired lease needs fresh read');
+ const clock=Date.now;load();Date.now=()=>clock()+110001;id('ram').click();Date.now=clock;
+ assert(!calls.length&&id('ram').disabled,'expired lease needs fresh read');
  load();Date.now=()=>0;id('ram').click();Date.now=clock;
  assert(!calls.length&&id('ram').disabled,'clock regression never submits');
  assert(!testErrors.length,'no page errors');
@@ -97,7 +97,7 @@ try:
  if result.returncode:raise RuntimeError(result.stderr[-5000:]+result.stdout[-1000:])
  rows=[line[len('IOT_BROWSER_RESULT '):] for line in result.stdout.splitlines() if line.startswith('IOT_BROWSER_RESULT ')]
  if len(rows)!=1:raise RuntimeError('Missing unique browser result: '+result.stdout[-1500:])
- report=json.loads(rows[0]);assert report['modes']==['ram','auto','save'] and not report['pageErrors']
+ report=json.loads(rows[0]);assert report['modes']==['ram','save'] and not report['pageErrors']
  completed=True;print(json.dumps(report,ensure_ascii=False))
 finally:
  if completed:

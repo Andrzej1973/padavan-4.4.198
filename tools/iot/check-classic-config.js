@@ -3,18 +3,18 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 const ids = {};
-['on','off','message','write-message','refresh','ram','auto','save','enabled','ssid','gateway','mask','first','last','action','password'].forEach(name => {
+['on','off','message','write-message','refresh','ram','enabled','ssid','gateway','mask','first','last','action','password'].forEach(name => {
     ids['iot-' + name] = {value: name === 'action' ? 'keep' : '', checked: false, disabled: false, textContent: ''};
 });
+ids.commit_btn = {};
 const calls = [], timers = [];
-const window = {document: {getElementById: id => ids[id]}, jQuery: {ajax: call => calls.push(call)}, setTimeout: fn => timers.push(fn)};
+const window = {confirm: () => true, document: {getElementById: id => ids[id]}, jQuery: {ajax: call => calls.push(call)}, setTimeout: fn => timers.push(fn)};
 let now = 1000;
 vm.runInNewContext(fs.readFileSync(__dirname + '/classic-config.js', 'utf8'), {window, Error, Date: {now: () => now}});
 window.wrIotConfig.init();
-assert(ids['iot-save'].disabled && !ids['iot-refresh'].disabled);
-ids['iot-save'].onclick(); assert.strictEqual(calls.length, 0);
-function load(configured = true, enabled = false) {
-    ids['iot-refresh'].onclick();
+assert(ids['iot-ram'].disabled && !ids['iot-refresh'].disabled);
+function load(configured = true, enabled = false, flash = false) {
+    if (flash) ids.commit_btn.onclick(); else ids['iot-refresh'].onclick();
     const token = calls.shift(); assert.strictEqual(token.url, '/wr_iot_token.cgi');
     token.success({token: 'a'.repeat(32)});
     const view = calls.shift(); assert.strictEqual(view.type, 'POST'); assert.strictEqual(view.url, '/wr_iot_view.cgi');
@@ -22,18 +22,22 @@ function load(configured = true, enabled = false) {
         ssid: configured ? '<IoT>' : '', gateway: configured ? '192.168.50.1' : '', mask: configured ? '255.255.255.0' : '', first: configured ? '192.168.50.20' : '', last: configured ? '192.168.50.200' : ''});
 }
 load(); assert.strictEqual(ids['iot-ssid'].value, '<IoT>');
-assert(ids['iot-password'].disabled && !ids['iot-save'].disabled);
+assert(ids['iot-password'].disabled && !ids['iot-ram'].disabled);
 ids['iot-password'].value = 'unwanted';
-ids['iot-save'].onclick();
+ids['iot-ssid'].value = 'Unsaved draft';
+load(true, true, true);
 const save = calls.shift(); assert.strictEqual(save.url, '/wr_iot_edit_save.cgi');
-assert.strictEqual(save.data.wr_iot_request_psk, ''); assert.strictEqual(save.data.revision, 'b'.repeat(32));
-ids['iot-save'].onclick(); assert.strictEqual(calls.length, 0);
+assert.strictEqual(save.data.wr_iot_request_psk, '');
+assert.strictEqual(save.data.wr_iot_request_ssid, '<IoT>');
+assert.strictEqual(save.data.wr_iot_request_enable, '1');
+assert.strictEqual(save.data.key_action, 'keep'); assert.strictEqual(save.data.revision, 'b'.repeat(32));
+ids.commit_btn.onclick(); assert.strictEqual(calls.length, 0);
 save.success({accepted: true, id: 'c'.repeat(32)});
 const poll = calls.shift(); assert.strictEqual(poll.url, '/wr_iot_result.cgi');
 poll.success({id: 'c'.repeat(32), state: 'queued'}); assert.strictEqual(timers.length, 1);
 timers.shift()(); calls.shift().success({id: 'c'.repeat(32), state: 'saved_in_flash'});
-assert(ids['iot-save'].disabled && !ids['iot-refresh'].disabled && ids['iot-message'].textContent.includes('flash'));
-assert.strictEqual(ids['iot-password'].value, '');
+assert(ids['iot-ram'].disabled && !ids['iot-refresh'].disabled && ids['iot-message'].textContent.includes('flash'));
+assert.strictEqual(ids['iot-password'].value, 'unwanted');
 load(false); assert.strictEqual(ids['iot-action'].value, 'replace'); assert(!ids['iot-password'].disabled);
 ids['iot-password'].value = 'new-password';ids['iot-ram'].onclick();
 assert(ids['iot-write-message'].textContent.includes('Передавання'));
@@ -49,13 +53,13 @@ calls.shift().success({id: 'f'.repeat(32), state: 'stored_in_ram'});
 assert(ids['iot-write-message'].textContent.includes('Збережено в RAM'));
 load(true, true);
 assert(ids['iot-enabled'].checked);
-load();ids['iot-auto'].onclick();const auto = calls.shift();assert.strictEqual(auto.url, '/wr_iot_edit_auto.cgi');
+load();ids['iot-ram'].onclick();const auto = calls.shift();assert.strictEqual(auto.url, '/wr_iot_edit_ram.cgi');
 auto.success({accepted: true, id: 'd'.repeat(32)});
 calls.shift().success({id: 'd'.repeat(32), state: 'recovery_required'});
 assert.strictEqual(calls.length, 0);assert.strictEqual(timers.length, 0);assert(ids['iot-message'].textContent.includes('не повторюється'));
 load();ids['iot-refresh'].onclick();calls.shift().success({token: 'bad'});
-assert(ids['iot-save'].disabled && !ids['iot-refresh'].disabled);
-load();now += 110000;ids['iot-save'].onclick();assert.strictEqual(calls.length, 0);assert(ids['iot-save'].disabled);
+assert(ids['iot-ram'].disabled && !ids['iot-refresh'].disabled);
+load();now += 110000;ids['iot-ram'].onclick();assert.strictEqual(calls.length, 0);assert(ids['iot-ram'].disabled);
 load();now--;ids['iot-ram'].onclick();assert.strictEqual(calls.length, 0);assert(ids['iot-ram'].disabled);
 load();ids['iot-ssid'].value='Unsaved draft';ids['iot-action'].value='replace';ids['iot-password'].value='draft-password';
 ids['iot-on'].onclick();const on=calls.shift();assert.strictEqual(on.url,'/wr_iot_edit_runtime.cgi');
@@ -67,4 +71,4 @@ load();ids['iot-off'].onclick();const off=calls.shift();assert.strictEqual(off.d
 off.success({accepted:true,id:'f'.repeat(32)});calls.shift().success({id:'f'.repeat(32),state:'stored_in_ram'});
 assert(ids['iot-message'].textContent.includes('не повторюється'));
 load(false);assert(ids['iot-on'].disabled&&ids['iot-off'].disabled);
-console.log('PASS Classic config DOM: explicit reads, text/value rendering, KEEP/REPLACE, three endpoint modes, queue/result distinction, one-shot submit, no retry after uncertainty, secret field clearing; simulated network only');
+console.log('PASS Classic config DOM: explicit reads, text/value rendering, KEEP/REPLACE, RAM, flash and runtime paths, queue/result distinction, one-shot submit, no retry after uncertainty, secret field clearing; simulated network only');
