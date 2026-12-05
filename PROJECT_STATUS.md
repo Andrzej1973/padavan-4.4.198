@@ -13,6 +13,19 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](docs/runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
+## MT7603 post-ACK WPDMA receipt — 2026-12-05
+
+Стадія 3 checked CLOSE більше не відхиляє закриття через зчитування WF_ARB
+після ACK radio-off (`ARB_SCR TXDIS|RXDIS`, `ARB_TQCR0 == 0`): як у vendor
+`MTPciMlmeRadioOff`, підтвердженням є вимкнений і не зайнятий WPDMA, а
+WF_ARB лише записується в журнал. Гілка `fix/mt7603-post-ack-hif-receipt`,
+PR [#7](https://github.com/Andrzej1973/padavan-4.4.198/pull/7) у
+`codex/wr1200js-iot-wg2-test` (не злитий). Локально host PASS; optional
+[#1614](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/47499292243)
+на `045c00cd` — success. Діагностичний модуль, образ і роутер ще не
+перевірено. IoT лишається призупиненим. Деталі:
+`docs/iot/WR1200JS-POST-ACK-HIF-RECEIPT.md`; передача — `CODEX_HANDOFF.md`.
+
 ## MT7603 RX_START stop receipt — 2026-12-04
 
 Причину, через яку #1601 відхиляв checked CLOSE ra0 на стадії 0

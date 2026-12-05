@@ -54,16 +54,28 @@ for name, edits in {
         body = body.replace(old, new)
     tail = text[end:]
     if name.endswith("cmm_asic_mt.c"):
-        # Apply the same sampling to the distinct post-ACK gate.
-        old, trace = edits[-1]
+        # After the ACK, WF_ARB is a record, not a gate. Always take two
+        # samples there so the log shows what the firmware left in WF_ARB.
         stop = tail.index("\n}") + 2
         checked_off = tail[:stop]
-        if checked_off.count(old) != 1:
-            raise SystemExit("Changed post-ACK RX diagnostic anchor")
-        if trace.count("checked CLOSE: ARB_RQCR") != 2:
-            raise SystemExit("Changed RX request diagnostic messages")
-        trace = trace.replace("checked CLOSE: ARB_RQCR", "checked CLOSE post-ACK: ARB_RQCR")
-        checked_off = checked_off.replace(old, trace, 1)
+        record = r"""  if ((arb & (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS)) !=
+       (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS) || tqcr0 != 0U)
+   printk_ratelimited(KERN_WARNING
+    "MT7603 checked CLOSE post-ACK: WF_ARB SCR %08x TQCR0 %08x RQCR %08x recorded; continuing on WPDMA idle\n",
+    arb, tqcr0, rqcr);"""
+        if checked_off.count(record) != 1:
+            raise SystemExit("Changed post-ACK WF_ARB record anchor")
+        sampled = r"""  {
+   UINT32 dma, delayed_arb, delayed_tqcr0, delayed_rqcr, delayed_dma;
+   RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &dma);
+   RtmpusecDelay(50);
+   RTMP_IO_READ32(pAd, ARB_SCR, &delayed_arb);
+   RTMP_IO_READ32(pAd, ARB_TQCR0, &delayed_tqcr0);
+   RTMP_IO_READ32(pAd, ARB_RQCR, &delayed_rqcr);
+   RTMP_IO_READ32(pAd, MT_WPDMA_GLO_CFG, &delayed_dma);
+   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE post-ACK: ARB_RQCR RX readback %08x ARB_SCR %08x ARB_TQCR0 %08x WPDMA_GLO_CFG %08x; after 50us: RQCR %08x SCR %08x TQCR0 %08x DMA %08x; WF_ARB recorded, continuing on WPDMA idle\n", rqcr, arb, tqcr0, dma, delayed_rqcr, delayed_arb, delayed_tqcr0, delayed_dma);
+  }"""
+        checked_off = checked_off.replace(record, sampled, 1)
         command = "  if (RTMP_TEST_FLAG(pAd, fRTMP_ADAPTER_NIC_NOT_EXIST)) return FALSE;\n  if (wr_iot_send_radio_off_checked(pAd,ticket) != NDIS_STATUS_SUCCESS) {"
         if checked_off.count(command) != 1:
             raise SystemExit("Changed checked MCU radio-off anchor")
@@ -113,10 +125,6 @@ for name, edits in {
         checked_off = checked_off.replace(mac_stop, snapshot, 1)
         # Every remaining post-ACK refusal names its register and value.
         for gate, logged in (
-            ("       (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS))\n   return FALSE;",
-             '       (MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS)) {\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE post-ACK: ARB_SCR TX/RX readback %08x\\n", arb);\n   return FALSE;\n  }'),
-            ("  if (tqcr0 == 0xffffffffU || tqcr0 != 0U) return FALSE;",
-             '  if (tqcr0 == 0xffffffffU || tqcr0 != 0U) {\n   printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE post-ACK: ARB_TQCR0 readback %08x\\n", tqcr0);\n   return FALSE;\n  }'),
             ("        cfg.field.EnableRxDMA)\n     return FALSE;",
              '        cfg.field.EnableRxDMA) {\n     printk_ratelimited(KERN_WARNING "MT7603 checked CLOSE post-ACK: WPDMA_GLO_CFG after disable %08x\\n", cfg.word);\n     return FALSE;\n    }'),
             ("        RTMP_TEST_FLAG(pAd, fRTMP_ADAPTER_NIC_NOT_EXIST))\n     return FALSE;",
