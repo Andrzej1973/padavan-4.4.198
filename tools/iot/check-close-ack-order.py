@@ -17,6 +17,7 @@ prefix=prefix.replace('static inline int mock_nettask_exit(void *ad){(void)ad;re
 prefix='#define MT_MAC 1\n'+support.prefix(prefix)
 prefix=prefix.replace('#include "wr-iot-peer-legacy-close.inc"','')
 stubs=r'''
+#include <stdio.h>
 static int order,qmac,qdata,qap,qoff,qglobal,qirq,qrelease,qctrl,commands;
 static int rx_result,tail_fail,epoch_drift;
 #define KERN_WARNING ""
