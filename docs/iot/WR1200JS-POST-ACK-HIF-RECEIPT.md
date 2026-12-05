@@ -85,6 +85,18 @@ ARB_SCR TX/RX readback` і `post-ACK: ARB_TQCR0 readback` зникли разо�
 - Діагностовані тіла скомпільовано з ASan/UBSan і перевіркою форматів
   `printf` та прогнано на тій самій фікстурі: **PASS**.
 
+## CI
+
+Optional reports-only (`peer82`, `iot`, без CAKE/SQM) на гілці виправлення:
+[#1614 / 47499292243](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/47499292243)
+на `045c00cd` — success, `verified_revision` збігається. У згенерованому
+`prepared-source/hw_ctrl/cmm_asic_mt.c` (артефакт `iot-merged-driver-probe`
+15924388726) стадія 3 має запис WF_ARB і жодних воріт SCR/TQCR0; ланцюг
+разом із `check-staged-radio-off.py` пройшов. MIPS-модуль злінковано
+(SHA-256 `b07eb4dbf4873c371a5e13102cfcddc044412459b284eca8c574cf6438ae1242`).
+Збірка йде з `LOAD_FW_ONE_TIME`, тож checked-шлях у модулі вирізаний;
+діагностичний модуль і TRX збирає лише `codex/wr1200js-iot-wg2-test`.
+
 ## Межі
 
 Це перевірка вихідного коду й host-рівня. Те, що прошивка вимикає WF після

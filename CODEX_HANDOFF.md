@@ -13,6 +13,48 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](docs/runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
+## Передача від Claude Code до Sol — MT7603 post-ACK WPDMA receipt, 2026-12-05
+
+Виконавець: Claude Code (тимчасова роль за прямим дорученням власника, див.
+`docs/EXECUTION-ROLE.md`). Редагування припинено; роль повертається Sol.
+
+- **Проблема:** на стадії 3 checked CLOSE, уже після ACK `WIFI_RADIO_OFF`,
+  закриття відхилялося, якщо `ARB_SCR` не повертав `TXDIS|RXDIS` або
+  `ARB_TQCR0` не читався як 0. Vendor `MTPciMlmeRadioOff` після ACK працює
+  лише з WPDMA, `RADIO_OFF` та IRQ; mainline WF_ARB назад не читає.
+  `TQCR0` — стартовий регістр TX-черг, клас `RX_START` з #1601.
+- **Рішення:** запит на зупинку MAC лишається; SCR/TQCR0/RQCR після ACK
+  лише записуються в журнал (`WF_ARB … recorded; continuing on WPDMA idle`).
+  Підтвердження — вимкнений і не зайнятий WPDMA; `0xffffffff` відхиляє.
+  Стадії 0–2 без змін. Діагностика пише дві вибірки WF_ARB/WPDMA після ACK.
+  Деталі — `docs/iot/WR1200JS-POST-ACK-HIF-RECEIPT.md`.
+- **Гілка:** `fix/mt7603-post-ack-hif-receipt` від
+  `codex/wr1200js-iot-wg2-test` `00cf772c`; коміт `045c00cd` і коміт цієї
+  передачі. PR [#7](https://github.com/Andrzej1973/padavan-4.4.198/pull/7)
+  у `codex/wr1200js-iot-wg2-test`, не злитий.
+- **Перевірки (локально, `gcc:13`):** фікстура PASS, на генераторі до
+  правки FAIL; `check-staged-radio-off` на `prepared-source` #1613 —
+  FAIL без правки, PASS з нею; діагностичний препаратор exit 0, обидва
+  регулярні вирази CI знаходять рядки; діагностовані тіла ASan/UBSan PASS.
+- **CI (optional, peer82, iot, лише звіти):**
+  [#1614 / 47499292243](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/47499292243)
+  на `045c00cd` — success; `verified_revision` збігається. У згенерованому
+  `prepared-source/hw_ctrl/cmm_asic_mt.c` стадія 3 має запис WF_ARB і
+  жодних воріт SCR/TQCR0. MIPS-модуль злінковано (SHA-256
+  `b07eb4db…1242`); збірка з `LOAD_FW_ONE_TIME`, тому checked-шлях і
+  діагностичний TRX з'являться лише після злиття.
+- **Не перевірено:** діагностичний модуль і TRX; поведінку на роутері.
+- **Не змінено:** роутер, credentials, `main`,
+  `codex/wr1200js-iot-wg2-test`; `ARB_BCNQCR0` у `mbss_cr_disable`.
+
+**Наступний крок:** власник зливає PR #7 (або доручає це). Далі Sol у
+WSL-checkout робить `git fetch`, оновлює `codex/wr1200js-iot-wg2-test` і
+запускає optional reports-only збірку з `upload_iot_diagnostic_trx`. Після
+прошивання з дозволу власника в журналі шукати `checked radio-off: result`,
+`post-ACK: ARB_RQCR RX readback` і чи дійшло закриття до стадії 4. Якщо
+закриття ra1/ra2 зупиниться в `mbss_cr_disable`, наступний пакет — ворота
+`ARB_BCNQCR0` (той самий клас). IoT лишається призупиненим.
+
 ## Передача від Claude Code до Sol — MT7603 RX_START stop receipt, 2026-12-04
 
 Виконавець: Claude Code (тимчасова роль за прямим дорученням, див.
