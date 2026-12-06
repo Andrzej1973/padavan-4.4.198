@@ -20,6 +20,8 @@ static long stop_entropy(void *out,unsigned int n,unsigned int flags){assert(n==
 #define WR_IOT_GETRANDOM(out,n,flags) stop_entropy(out,n,flags)
 #include "check-rebind-owner-unused.h"
 #include "rc-backend.c"
+#include "check-mailbox-normal-consumer.h"
+static int initial_restart_retained(void){return 0;}
 #include "activation-observe.h"
 #define WR_IOT_NOTIFY() ((void)0)
 #include "control-client.c"
@@ -52,9 +54,9 @@ int main(void){
  entropy_fail=1;assert(!wr_iot_activation_prepare_radio_stop()&&!depth);
  entropy_fail=0;assert(wr_iot_activation_prepare_radio_stop()&&!depth);
  wr_iot_rc_shutdown.radio_on_owned=1;
- assert(wr_iot_activation_prepare_radio_stop());
+ assert(!wr_iot_activation_prepare_radio_stop());
  wr_iot_rc_shutdown.radio_on_owned=0;wr_iot_rc_shutdown.radio_off_owned=1;
- assert(wr_iot_activation_prepare_radio_stop());
+ assert(!wr_iot_activation_prepare_radio_stop());
  wr_iot_rc_shutdown.radio_off_owned=0;
 
  struct wr_iot_control_request initial_request={.id="01010101010101010101010101010101",.created=1};
@@ -120,7 +122,7 @@ int main(void){
  assert(!raise(SIGTERM)&&!shutdowns&&wr_iot_rc_shutdown.pending==SIGTERM);
  assert(signal(SIGTERM,signal_handler)!=SIG_ERR);quarantine_ready=1;
  for(unsigned i=0;i<60&&wr_iot_rc_shutdown.active;i++)assert(wr_iot_rc_continue());
- assert(!wr_iot_rc_shutdown.active&&!wr_iot_rc_shutdown.pending&&shutdowns==1);
+ assert(!wr_iot_rc_shutdown.active&&!wr_iot_rc_shutdown.pending&&!shutdowns&&wr_iot_rc_shutdown.normal_route_requested==SIGTERM);
  assert(backend.phase==WR_IOT_OWNER_OFF&&!depth&&closes==1&&progresses==1&&releases==1);
  terminal(off.id);assert(!wr_iot_rc_continue());
  struct wr_iot_driver_closed_result physical_closed={0};
@@ -146,4 +148,4 @@ with tempfile.TemporaryDirectory(prefix='iot-rc-backend-compose-') as d:
  subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+d,'-I'+str(here),str(unit),*[str(here/n) for n in units],'-o',str(binary)],check=True)
  subprocess.run([str(binary)],check=True)
 
-print('REPRODUCED native prepare accepts ON/OFF process ownership in INITIAL_OFF; no physical operations run by fixture')
+print('PASS native prepare excludes existing ON/OFF ownership; no physical operations run by fixture')

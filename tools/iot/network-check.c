@@ -1,3 +1,4 @@
+#include <syslog.h>
 #include "network-check.h"
 #include "bridge.h"
 #include "route-snapshot.h"
@@ -14,9 +15,19 @@ int wr_iot_network_check(const char *gateway,const char *mask,const char *start,
  if(wr_iot_bridge_is_owned()) {
   owned_index=if_nametoindex("br-iot");if(!owned_index)return 0;
  }
- if(!wr_iot_inventory_interfaces(&inventory,owned_index!=0)||
-    !wr_iot_route_snapshot_owned(&inventory,owned_index,plan.network,plan.mask))return 0;
- return wr_iot_subnet_plan(&plan,gateway,mask,start,end,inventory.ranges,inventory.count);
+ if(!wr_iot_inventory_interfaces(&inventory,owned_index!=0)){
+  syslog(LOG_NOTICE,"IoT network check: IPv4 interface inventory unavailable");
+  return 0;
+ }
+ if(!wr_iot_route_snapshot_owned(&inventory,owned_index,plan.network,plan.mask)){
+  syslog(LOG_NOTICE,"IoT network check: IPv4 route snapshot unavailable");
+  return 0;
+ }
+ if(!wr_iot_subnet_plan(&plan,gateway,mask,start,end,inventory.ranges,inventory.count)){
+  syslog(LOG_NOTICE,"IoT network check: subnet overlaps an active IPv4 range");
+  return 0;
+ }
+ return 1;
 }
 
 int wr_iot_network_services_ready(const char *gateway) {
