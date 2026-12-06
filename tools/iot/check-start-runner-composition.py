@@ -6,6 +6,21 @@ here=Path(__file__).resolve().parent
 prefix=(here/'check-start-rollback-composition.c').read_text().split('int main(void){',1)[0]
 body=r'''
 #include "start-runner.h"
+#include <stdarg.h>
+#include <syslog.h>
+static char failed_id[33];
+static int failed_phase, failure_logs;
+void capture_network_syslog(int priority,const char *format,...)
+{
+ if(strcmp(format,"IoT activation %s: network preparation failed (phase=%d)"))return;
+ assert(priority==LOG_NOTICE);
+ va_list args;
+ va_start(args,format);
+ snprintf(failed_id,sizeof(failed_id),"%s",va_arg(args,const char *));
+ failed_phase=va_arg(args,int);
+ va_end(args);
+ failure_logs++;
+}
 int wr_iot_start_network_step(struct wr_iot_start_network*n,struct wr_iot_start_admission*a,const struct wr_iot_request*r,const unsigned char*nonce){assert(a->staged&&r->enabled&&nonce);n->phase=WR_IOT_NET_RECOVERY;return 0;}
 int wr_iot_open_controller_submit(struct wr_iot_open_controller*s,const char*id,const struct wr_iot_request*r){(void)s;(void)id;(void)r;assert(0);return 0;}
 int wr_iot_start_commit_step(struct wr_iot_start_commit*s,struct wr_iot_start_admission*a,const struct wr_iot_start_network*n,const struct wr_iot_open_controller*o,const struct wr_iot_request*r){(void)s;(void)a;(void)n;(void)o;(void)r;assert(0);return 0;}
@@ -22,7 +37,13 @@ int main(void){
   char baseline[9][128];for(unsigned i=0;i<9;i++)strcpy(baseline[i],values[7+i].value);
   assert(wr_iot_start_runner_begin(&s,&input,1,1,0)&&depth==1);
   fail_write=failure;assert(wr_iot_start_runner_step(&s)==WR_IOT_RESULT_RECOVERY);
-  fail_write=0;wr_iot_rc_shutdown.pending=SIGTERM;
+  fail_write=0;
+  if(!failure){
+   assert(s.phase==WR_IOT_RUN_NETWORK);
+   assert(wr_iot_start_runner_step(&s)==WR_IOT_RESULT_RECOVERY);
+   assert(failure_logs==1&&!strcmp(failed_id,input.id)&&failed_phase==WR_IOT_NET_BRIDGE);
+  }
+  wr_iot_rc_shutdown.pending=SIGTERM;
   enum wr_iot_result_state result=WR_IOT_RESULT_RECOVERY;
   for(unsigned i=0;i<20&&result==WR_IOT_RESULT_RECOVERY;i++)result=wr_iot_start_runner_continue(&s,input.id,input.created);
   assert(result==WR_IOT_RESULT_REJECTED&&!depth&&!s.admission.snapshot.active&&s.open.phase==WR_IOT_OPEN_IDLE&&!abort_calls);
@@ -35,6 +56,8 @@ int main(void){
 with tempfile.TemporaryDirectory(prefix='iot-runner-compose-') as d:
  subprocess.run([sys.executable,str(here/'prepare-request-stage-check.py'),d],check=True)
  unit=Path(d)/'check.c';unit.write_text(prefix+'\n#include "check-reopen-unused.h"\n'+body);binary=Path(d)/'check'
- units=('start-runner.c','start-network-rollback.c','start-admission.c','request-stage.c','request-snapshot.c','disable-services.c','disable-controller.c','profile.c')
- subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+d,'-I'+str(here),str(unit),*[str(here/n) for n in units],'-o',str(binary)],check=True)
+ runner=Path(d)/'runner.c'
+ runner.write_text('#include <syslog.h>\nvoid capture_network_syslog(int,const char*,...);\n#define syslog capture_network_syslog\n#include "start-runner.c"\n')
+ units=('start-network-rollback.c','start-admission.c','request-stage.c','request-snapshot.c','disable-services.c','disable-controller.c','profile.c')
+ subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+d,'-I'+str(here),str(unit),str(runner),*[str(here/n) for n in units],'-o',str(binary)],check=True)
  subprocess.run([str(binary)],check=True)
