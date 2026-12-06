@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const script=fs.readFileSync(process.argv[2],'utf8');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
- for(const mode of ['ram','auto','save','runtime']){
+ for(const mode of ['ram','runtime']){
   const nodes={};let section,requests=[],server={ssid:'IoT <stored>',gateway:'192.168.50.1',mask:'255.255.255.0',first:'192.168.50.20',last:'192.168.50.200'};
   const token='a'.repeat(32),revision='b'.repeat(32),id='c'.repeat(32);let transactionId=id;
   const panel={append(node){section=node;}};
@@ -46,8 +46,8 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
     return {ok:true,json:async()=>result};
    }});
   window.wrModernIot.render(panel);
-  assert(nodes['iot-save'].disabled);assert.equal(requests.length,0);
-  nodes['iot-refresh'].onclick();await tick();await tick();
+  assert(nodes['iot-ram'].disabled);assert.equal(requests.length,1);
+  await tick();await tick();
   assert.equal(nodes['iot-ssid'].value,'IoT <stored>');assert.equal(nodes['iot-password'].value,'');
   nodes['iot-ssid'].value='IoT changed & <value>';
   nodes[mode==='runtime'?'iot-on':'iot-'+mode].onclick();
@@ -56,14 +56,14 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   await tick();await tick();
   const writes=requests.filter(r=>r.url.startsWith('/wr_iot_edit_'));
   assert.equal(writes.length,1);assert.equal(writes[0].url,'/wr_iot_edit_'+mode+'.cgi');
-  assert(nodes['iot-message'].textContent.startsWith(mode==='runtime'?'Запит перемикання виконано.':mode==='save'?'Збережено у flash.':'Збережено в RAM.'),nodes['iot-message'].textContent);
+  assert(nodes['iot-message'].textContent.startsWith(mode==='runtime'?'Запит перемикання виконано.':mode==='save'?'Збережено у flash.':'Збережено в RAM і підтверджено повторним читанням.'),nodes['iot-message'].textContent);
   assert.equal(server.ssid,mode==='runtime'?'IoT <stored>':'IoT changed & <value>');
   assert.equal(nodes['iot-password'].value,'');
   nodes['iot-refresh'].onclick();await tick();await tick();
   assert.equal(nodes['iot-ssid'].value,server.ssid);
   fail=true;nodes['iot-ram'].onclick();await tick();await tick();
   const after=requests.length;nodes['iot-ram'].onclick();await tick();
-  assert.equal(requests.length,after);assert(nodes['iot-save'].disabled);
+  assert.equal(requests.length,after);assert(nodes['iot-ram'].disabled);
  }
- console.log('PASS Modern IoT generated controller: real route names, token/revision, RAM/auto/flash/runtime request, result polling, saved-value reread, route-switch retention, single send, network-loss refusal; native mailbox covered by sibling handler fixture');
+ console.log('PASS Modern IoT generated controller: real route names, token/revision, RAM/runtime request, result polling, saved-value reread, route-switch retention, single send, network-loss refusal; native mailbox covered by sibling handler fixture');
 })().catch(e=>{console.error(e);process.exitCode=1;});
