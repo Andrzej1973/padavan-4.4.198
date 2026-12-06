@@ -494,7 +494,7 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
     "$results/mt76x3-symbols.txt"
 fi
 cp "$module" "$results/"
-python3 tools/iot/check-radio-off-module.py "$module" "$results/radio-off-capability.json" --cross "$cross"
+python3 tools/iot/check-radio-off-module.py "$module" "$results/radio-off-capability.json" --cross "$cross" --variant "$IOT_CANDIDATE_VARIANT"
 cp "$kernel/.config" "$results/kernel.config"
 sha256sum -c "$results/config-before.sha256"
 python3 - "$results" "$IOT_CANDIDATE_VARIANT" "$CANDIDATE_SHA" <<'PY'
