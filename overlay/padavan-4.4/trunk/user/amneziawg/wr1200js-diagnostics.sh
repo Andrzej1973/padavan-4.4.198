@@ -15,7 +15,7 @@ printf 'Firmware: '
 nvram get firmver_sub
 
 printf '\nWi-Fi interfaces and IoT bridge (administrative and carrier flags)\n'
-for interface in ra0 ra1 ra2 rai0 br-iot; do
+for interface in ra0 ra1 ra2 rai0 rai1 br-iot; do
     if [ -e "/sys/class/net/$interface" ]; then
         flags=$(ip link show dev "$interface" 2>/dev/null | sed -n '1s/^[^<]*<\([^>]*\)>.*/\1/p')
         printf '%s: %s\n' "$interface" "${flags:-state unavailable}"
