@@ -692,6 +692,12 @@ name='include/rtmp.h';path=out/'driver'/name
 header=path.read_text(encoding='utf-8')
 anchor='VOID RTMPHandleBcnDmaDoneInterrupt(RTMP_ADAPTER *pAd);'
 if header.count(anchor)!=1:raise SystemExit('Changed beacon DMA declaration')
+# Checked MBSS close wakes ticket waiters independently of TX drain.
+ticket_field = 'wait_queue_head_t wr_iot_tx_drain_wait;'
+if header.count(ticket_field) != 1 or 'wr_iot_ticket_wait' in header:
+    raise SystemExit('Changed legacy ticket wait declaration anchor')
+header = header.replace(ticket_field, ticket_field + chr(10) + chr(9) +
+                        'wait_queue_head_t wr_iot_ticket_wait;', 1)
 header=header.replace(anchor,anchor+'\n#ifdef CONFIG_AP_SUPPORT\nINT32 WrBeaconDmaOutstanding(RTMP_ADAPTER *pAd, UINT32 BssId);\n#endif',1)
 path.write_text(header,encoding='utf-8', newline='\r\n')
 matches=[record for record in records if record['path']==name]
@@ -705,6 +711,11 @@ matches[0]['sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
 path=out/'driver/common/rtmp_init.c'
 text=path.read_text(encoding='utf-8');anchor='\t\t\t\t\t\tMlmePeriodicExec(pAd, cmdqelmt);'
 if text.count(anchor)!=1:raise SystemExit('Changed periodic MLME dispatch hook')
+ticket_init = 'init_waitqueue_head(&pAd->wr_iot_tx_drain_wait);'
+if text.count(ticket_init) != 1 or 'wr_iot_ticket_wait' in text:
+    raise SystemExit('Changed legacy ticket wait initialization anchor')
+text = text.replace(ticket_init, ticket_init + chr(10) + chr(9)*2 +
+                    'init_waitqueue_head(&pAd->wr_iot_ticket_wait);', 1)
 text=text.replace(anchor,anchor+'\n#if defined(MT7603) && defined(DMA_RESET_SUPPORT)\n\t\t\t\t\t\twr_iot_radio_reset_drain(pAd);\n#endif',1)
 path.write_text(text,encoding='utf-8', newline='\r\n')
 for record in records:
