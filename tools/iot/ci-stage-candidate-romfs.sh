@@ -165,7 +165,13 @@ classic=json.loads((root/'isolated-classic-config.json').read_text())
 content=json.loads((root/'isolated-trx-content.json').read_text())
 if not content.get('isolated_trx_contents_verified') or not classic.get('classic_configuration_staged') or classic.get('classic_navigation_staged') is not True or classic.get('activation_control') is not True:
  raise SystemExit('Classic candidate TRX verification missing')
-if set(classic['sha256'])!={'www/Advanced_IoT_Content.asp','www/classic-iot-config.js','www/state.js','www/classic-iot-navigation.js'}:
+expected_classic = {
+ 'www/Advanced_IoT_Content.asp', 'www/classic-iot-config.js', 'www/state.js',
+ 'www/classic-iot-navigation.js',
+}
+labels = json.loads(Path('tools/iot/classic-config-labels.json').read_text(encoding='utf-8'))
+expected_classic.update(f'www/{lang}.dict' for lang in labels)
+if set(classic['sha256']) != expected_classic:
  raise SystemExit('Classic configuration/navigation payload incomplete')
 for name,digest in classic['sha256'].items():
  path=romfs/name
