@@ -32,6 +32,7 @@
 		const char *port = websGetVar(wp, "wg2_port", "");
 		const char *endpoint = websGetVar(wp, "wg2_endpoint", "");
 		const char *access = websGetVar(wp, "wg2_access", "internet");
+		const char *dns = websGetVar(wp, "wg2_client_dns", nvram_safe_get("wg2_client_dns"));
 		const char *label;
 		size_t length;
 		int result;
@@ -42,7 +43,8 @@
 			websWrite(wp, "invalid");
 			return 0;
 		}
-		if (strcmp(access, "internet") && strcmp(access, "full")) {
+		if (strcmp(access, "internet") && strcmp(access, "full") &&
+		    strcmp(access, "lan") && strcmp(access, "none")) {
 			websWrite(wp, "invalid");
 			return 0;
 		}
@@ -71,7 +73,7 @@
 			return 0;
 		}
 		result = eval("/usr/bin/wg2-server.sh", "apply-settings", enabled, address,
-		              port, mtu, endpoint, access);
+		              port, mtu, endpoint, access, dns);
 		websWrite(wp, result == 0 ? "applied" : result == 2 ? "invalid" :
 		          result == 3 ? "busy" : result == 4 ? "restored" :
 		          result == 5 ? "restore_failed" : "save_failed");
@@ -236,8 +238,13 @@
 			if (strlen(endpoint) > 253 ||
 			    strspn(endpoint, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-") != strlen(endpoint))
 				endpoint = "";
-			websWrite(wp, "{\"state\":\"%s\",\"enabled\":%d,\"address\":\"%s\",\"port\":%u,\"mtu\":%d,\"endpoint\":\"%s\",\"access\":\"%s\",\"handshake\":%lld}",
-			          state, nvram_get_int("wg2_enable") == 1, address, port, nvram_get_int("wg2_mtu"), endpoint, nvram_match("wg2_access", "full") ? "full" : "internet", handshake);
+			const char *dns = nvram_safe_get("wg2_client_dns");
+			if (strlen(dns) > 66 || strspn(dns, "0123456789., ") != strlen(dns))
+				dns = "";
+			websWrite(wp, "{\"state\":\"%s\",\"enabled\":%d,\"address\":\"%s\",\"port\":%u,\"mtu\":%d,\"endpoint\":\"%s\",\"access\":\"%s\",\"dns\":\"%s\",\"handshake\":%lld}",
+			          state, nvram_get_int("wg2_enable") == 1, address, port, nvram_get_int("wg2_mtu"), endpoint, nvram_match("wg2_access", "full") ? "full" :
+			          nvram_match("wg2_access", "lan") ? "lan" :
+			          nvram_match("wg2_access", "none") ? "none" : "internet", dns, handshake);
 		}
 		return 0;
 	}

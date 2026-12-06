@@ -36,6 +36,7 @@ for relative, category in (("user/shared/defaults.c", "defaults"),
                          '	{"wg2_port", ""},\n'
                          '	{"wg2_endpoint", ""},\n'
                          '	{"wg2_access", "internet"},\n'
+                         '	{"wg2_client_dns", ""},\n'
                          '#endif')
         match = matches[0]
         text = text[:match.end()] + addition + text[match.end():]

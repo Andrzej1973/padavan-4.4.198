@@ -304,6 +304,8 @@ active_ipv4()
 
 refresh_firewall()
 {
+    local access
+    access=$(nvram get wg2_access) || access=
     if [ -e /sys/class/net/wg2 ]; then
         active || return 1
         source_cidr=$(active_ipv4) || return 1
@@ -314,15 +316,20 @@ refresh_firewall()
         printf '%s\n' '*nat' '-F WR_WG2_DMZ' '-F WR_WG2_SNAT'
         if [ -n "$port" ]; then
             printf -- '-A WR_WG2_DMZ -p udp --dport %s -j ACCEPT\n' "$port"
-            printf -- '-A WR_WG2_SNAT -s %s -j MASQUERADE\n' "$source_cidr"
+            case "$access" in
+                internet|full) printf -- '-A WR_WG2_SNAT -s %s -j MASQUERADE\n' "$source_cidr" ;;
+            esac
         fi
         printf '%s\n' COMMIT '*filter' '-F WR_WG2_INPUT' '-F WR_WG2_FORWARD' '-F WR_WG2_LAN'
         if [ -n "$port" ]; then
             printf -- '-A WR_WG2_INPUT -p udp --dport %s -j ACCEPT\n' "$port"
             printf '%s\n' '-A WR_WG2_INPUT -i wg2 -p icmp --icmp-type echo-request -j ACCEPT'
-            printf '%s\n' '-A WR_WG2_FORWARD -i wg2 -m conntrack --ctstate NEW -j ACCEPT'
+            case "$access" in
+                internet|full) printf '%s\n' '-A WR_WG2_FORWARD -i wg2 -m conntrack --ctstate NEW -j ACCEPT' ;;
+                *) printf '%s\n' '-A WR_WG2_FORWARD -j DROP' ;;
+            esac
         fi
-        if [ -n "$port" ] && [ "$(nvram get wg2_access || true)" = full ]; then
+        if [ -n "$port" ] && { [ "$access" = full ] || [ "$access" = lan ]; }; then
             printf '%s\n' '-A WR_WG2_LAN -j ACCEPT'
             case "$(nvram get sshd_enable || true)" in
                 1|2) printf '%s\n' '-A WR_WG2_INPUT -i wg2 -p tcp --dport 22 -j ACCEPT' ;;
@@ -333,11 +340,29 @@ refresh_firewall()
     } | iptables-restore -n
 }
 
+valid_client_dns()
+{
+    [ "${#1}" -le 66 ] || return 1
+    [ -n "$1" ] || return 0
+    printf '%s\n' "$1" | awk -F ',' '
+        NR != 1 || NF > 4 { exit 1 }
+        {
+            for (i = 1; i <= NF; i++) {
+                gsub(/^ +| +$/, "", $i)
+                if (split($i, a, /\./) != 4) exit 1
+                for (j = 1; j <= 4; j++)
+                    if (a[j] !~ /^(0|[1-9][0-9]*)$/ || length(a[j]) > 3 || a[j] > 255) exit 1
+                if (a[1] == 0 || a[1] == 127 || a[1] >= 224) exit 1
+            }
+        }
+    '
+}
+
 # Settings are supplied in the same order as the NVRAM keys below.
 set_server_settings()
 {
     local key failed=0
-    for key in wg2_enable wg2_address wg2_port wg2_mtu wg2_endpoint wg2_access; do
+    for key in wg2_enable wg2_address wg2_port wg2_mtu wg2_endpoint wg2_access wg2_client_dns; do
         nvram set-checked "$key=$1" || failed=1
         shift
     done
@@ -347,20 +372,21 @@ set_server_settings()
 apply_settings()
 {
     local enabled="$1" address="$2" new_port="$3" new_mtu="$4"
-    local endpoint="$5" access="$6"
-    local old_enabled old_address old_port old_mtu old_endpoint old_access
+    local endpoint="$5" access="$6" dns="${7:-}"
+    local old_enabled old_address old_port old_mtu old_endpoint old_access old_dns
     local was_active=0 commit_attempted=0 restore_failed=0
     local save_policy
 
     save_policy=$(nvram get nvram_manual) || return 1
     case "$save_policy" in 0|1) ;; *) return 1 ;; esac
 
-    case "$enabled:$access" in 0:internet|0:full|1:internet|1:full) ;; *) return 2 ;; esac
+    case "$enabled:$access" in 0:internet|0:full|0:lan|0:none|1:internet|1:full|1:lan|1:none) ;; *) return 2 ;; esac
     case "$new_mtu" in 1[0-3][0-9][0-9]|14[01][0-9]|1420) ;; *) return 2 ;; esac
     case "$new_port" in "" ) ;; 0*|*[!0-9]*) return 2 ;; esac
     [ "${#new_port}" -le 5 ] && [ "${new_port:-1}" -le 65535 ] || return 2
     case "$endpoint" in *[!A-Za-z0-9.-]*) return 2 ;; esac
     [ "${#endpoint}" -le 253 ] || return 2
+    valid_client_dns "$dns" || return 2
     if [ "$enabled" = 1 ]; then
         (validate_profile "$address" "$new_port") || return 2
     fi
@@ -371,6 +397,8 @@ apply_settings()
     old_mtu=$(nvram get wg2_mtu) || return 1
     old_endpoint=$(nvram get wg2_endpoint) || return 1
     old_access=$(nvram get wg2_access) || return 1
+    old_dns=$(nvram get wg2_client_dns) || return 1
+    [ "$#" -eq 7 ] || dns=$old_dns
     if [ -e /sys/class/net/wg2 ]; then
         active || return 1
         actual_port=$port
@@ -386,7 +414,7 @@ apply_settings()
     fi
     stop_server || return 1
 
-    if set_server_settings "$enabled" "$address" "$new_port" "$new_mtu" "$endpoint" "$access" &&
+    if set_server_settings "$enabled" "$address" "$new_port" "$new_mtu" "$endpoint" "$access" "$dns" &&
        { [ "$enabled" = 0 ] || (start_server "$address"); } &&
        (refresh_firewall); then
         if [ "$save_policy" = 1 ]; then
@@ -401,7 +429,7 @@ apply_settings()
     fi
 
     stop_server || restore_failed=1
-    set_server_settings "$old_enabled" "$old_address" "$old_port" "$old_mtu" "$old_endpoint" "$old_access" ||
+    set_server_settings "$old_enabled" "$old_address" "$old_port" "$old_mtu" "$old_endpoint" "$old_access" "$old_dns" ||
         restore_failed=1
     if [ "$was_active" = 1 ] && [ "$restore_failed" = 0 ]; then
         (start_server "$old_address") || restore_failed=1
@@ -417,7 +445,7 @@ apply_settings()
 
 case "${1:-}" in
     apply-settings)
-        [ "$#" -eq 7 ] || exit 2
+        [ "$#" -eq 7 ] || [ "$#" -eq 8 ] || exit 2
         shift
         apply_settings "$@"
         ;;

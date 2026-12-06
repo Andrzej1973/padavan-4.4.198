@@ -237,6 +237,16 @@ exit "$result"
     rules = (root / "firewall").read_text().splitlines()
     assert rules.index("-A WR_WG2_LAN -j ACCEPT") < rules.index("-A WR_WG2_LAN -j DROP")
     assert "-A WR_WG2_INPUT -i wg2 -p tcp --dport 22 -j ACCEPT" in rules
+    for access, lan, internet in (
+        ("none", False, False), ("lan", True, False),
+        ("internet", False, True), ("full", True, True),
+    ):
+        run("refresh-firewall", WG2_ACCESS=access)
+        rules = (root / "firewall").read_text().splitlines()
+        assert ("-A WR_WG2_LAN -j ACCEPT" in rules) == lan
+        assert ("-A WR_WG2_INPUT -i wg2 -p tcp --dport 22 -j ACCEPT" in rules) == lan
+        assert ("-A WR_WG2_FORWARD -j DROP" in rules) != internet
+        assert any(line.startswith("-A WR_WG2_SNAT -s ") for line in rules) == internet
     run("refresh-firewall", WG2_ACCESS="full", WG2_SSHD="0")
     assert "--dport 22" not in (root / "firewall").read_text()
     assert not run("listen-port", PORT="0", expected=1).stdout
@@ -321,8 +331,9 @@ exit "$result"
     assert "-A WR_WG2_INPUT -p udp --dport 51822 -j ACCEPT" in (root / "firewall").read_text()
     run("apply", "0", "")
     previous = {"wg2_enable": "1", "wg2_address": addr, "wg2_port": "51821",
-                "wg2_mtu": "1420", "wg2_endpoint": "old.example", "wg2_access": "internet"}
-    updated = dict(zip(previous, ("1", addr, "51822", "1300", "new.example", "full")))
+                "wg2_mtu": "1420", "wg2_endpoint": "old.example", "wg2_access": "internet",
+                "wg2_client_dns": "9.9.9.9"}
+    updated = dict(zip(previous, ("1", addr, "51822", "1300", "new.example", "full", "8.8.8.8, 1.1.1.1")))
     for policy, failure, expected in (
         ("0", "start", 4), ("0", "firewall", 4), ("0", "commit", 4),
         ("0", "restore", 5), ("0", "", 0), ("1", "", 0),
@@ -334,6 +345,9 @@ exit "$result"
             (root / ("nvram-" + key)).write_text(value)
         (root / "nvram-vpns_wg_port").write_text("51820")
         run("apply", "1", addr, WG2_TRANSACTION="1")
+        run("apply-settings", *list(updated.values())[:-1], "127.0.0.1",
+            WG2_TRANSACTION="1", expected=2)
+        assert (root / "nvram-wg2_client_dns").read_text() == previous["wg2_client_dns"]
         run("apply-settings", *updated.values(), WG2_TRANSACTION="1",
             TX_FAILURE=failure, expected=expected)
         assert interface.exists()

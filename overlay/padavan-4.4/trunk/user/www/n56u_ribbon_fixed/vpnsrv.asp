@@ -137,6 +137,19 @@ function toggleWg2Option(button){
     }
 }
 
+var wg2SavedClientDns = '';
+function validWg2ClientDns(dns){
+    if (!dns) return true;
+    var servers = dns.split(',');
+    return dns.length <= 66 && servers.length <= 4 && servers.every(function(server){
+        var ip = server.trim();
+        var parts = ip.split('.');
+        return /^([0-9]{1,3}\.){3}[0-9]{1,3}$/.test(ip) &&
+            parts.every(function(part){return +part <= 255 && String(+part) === part;}) &&
+            +parts[0] > 0 && +parts[0] !== 127 && +parts[0] < 224;
+    });
+}
+
 function wg2AddressCidr(){
     return document.getElementById('wg2_address').value.trim() + '/' +
         document.getElementById('wg2_prefix').value;
@@ -171,6 +184,16 @@ function updateWg2AddressSummary(){
         wg2AddressCidr());
     var valid = match && Number(match[2]) >= 1 && Number(match[2]) <= 32 &&
         match[1].split('.').every(function(part){return Number(part) <= 255;});
+    var network = '—';
+    if (valid) {
+        var prefix = Number(match[2]);
+        network = match[1].split('.').map(function(part, index){
+            var bits = Math.max(0, Math.min(8, prefix - index * 8));
+            var block = Math.pow(2, 8 - bits);
+            return Math.floor(Number(part) / block) * block;
+        }).join('.');
+    }
+    document.getElementById('wg2_network').textContent = network;
     document.getElementById('wg2_server_ip').textContent = valid ? match[1] : '—';
 }
 
@@ -214,7 +237,12 @@ function refreshWg2Status(){
 			document.getElementById('wg2_address').disabled = false;
 			document.getElementById('wg2_mtu').value = value.mtu >= 1000 && value.mtu <= 1420 ? value.mtu : 1420;
 			document.getElementById('wg2_endpoint').value = typeof value.endpoint === 'string' ? value.endpoint : '';
-			document.getElementById('wg2_access').value = value.access === 'full' ? 'full' : 'internet';
+			wg2SavedClientDns = typeof value.dns === 'string' && validWg2ClientDns(value.dns) ? value.dns : '';
+			document.getElementById('wg2_dns').value = wg2SavedClientDns;
+			document.getElementById('wg2_allow_lan').setAttribute('aria-checked', String(value.access === 'full' || value.access === 'lan'));
+			document.getElementById('wg2_allow_internet').setAttribute('aria-checked', String(value.access === 'full' || value.access === 'internet'));
+			document.getElementById('wg2_allow_lan').disabled = false;
+			document.getElementById('wg2_allow_internet').disabled = false;
 			wg2SettingsLoaded = true;
 		}
 	})
@@ -240,6 +268,12 @@ function applyWg2Settings(){
 	}
 	var addressInput = document.getElementById('wg2_address');
 	var address = wg2AddressCidr();
+	var dns = document.getElementById('wg2_dns').value.trim();
+	if (!validWg2ClientDns(dns)) {
+		result.textContent = '<#WG2Invalid#>';
+		document.getElementById('wg2_dns').focus();
+		return;
+	}
 	if (enabled) {
 		var parts = address.split(/[./]/);
 		if (!/^\d{1,3}(?:\.\d{1,3}){3}\/\d{1,2}$/.test(address) ||
@@ -257,7 +291,9 @@ function applyWg2Settings(){
 		data:{action_mode:' ApplyWG2Server ',
 			wg2_enable:enabled ? '1' : '0',
 			wg2_address:address, wg2_port:document.getElementById('wg2_port').value.trim(), wg2_mtu:document.getElementById('wg2_mtu').value,
-			wg2_endpoint:document.getElementById('wg2_endpoint').value.trim(), wg2_access:document.getElementById('wg2_access').value}})
+			wg2_endpoint:document.getElementById('wg2_endpoint').value.trim(), wg2_access:wg2OptionEnabled('wg2_allow_lan') ?
+			    (wg2OptionEnabled('wg2_allow_internet') ? 'full' : 'lan') :
+			    (wg2OptionEnabled('wg2_allow_internet') ? 'internet' : 'none'), wg2_client_dns:dns}})
 	.done(function(value){
 		reload = value === 'applied' || value === 'restored' || value === 'restore_failed';
 		result.textContent = value === 'applied' ? '<#WG2Applied#>' :
@@ -476,7 +512,7 @@ function exportWg2Client(showQr){
 	var peer = document.getElementById('wg2_peer_public_key').value.trim();
 	var host = document.getElementById('wg2_endpoint').value.trim();
 	var fullTunnel = wg2OptionEnabled('wg2_full_tunnel');
-	var dns = fullTunnel ? document.getElementById('wg2_dns').value.trim() : '';
+	var dns = fullTunnel ? wg2SavedClientDns : '';
 	var output = document.getElementById('wg2_export_status');
 	var qr = document.getElementById('wg2_export_qr');
 	var keyPattern = /^[A-Za-z0-9+/]{43}=$/;
@@ -486,9 +522,7 @@ function exportWg2Client(showQr){
 	output.textContent = '<#WG2ExportFailed#>';
 	if (!wg2ExportAvailable || !keyPattern.test(privateKey) ||
 	    !keyPattern.test(peer) || !host || host.length > 253 ||
-	    (dns && (!/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(dns) ||
-	        !dns.split('.').every(function(part){return +part <= 255 && String(+part) === part;}) ||
-	        +dns.split('.')[0] === 0 || +dns.split('.')[0] === 127 || +dns.split('.')[0] >= 224)) ||
+	    !validWg2ClientDns(dns) ||
 	    !host.split('.').every(function(label){
 		return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label);
 	    }))
@@ -1558,9 +1592,11 @@ function getHash(){
                                 <tr><th width="50%" scope="row"><label for="wg2_port"><#OVPN_Port#> (UDP)</label></th><td><input id="wg2_port" type="text" inputmode="numeric" maxlength="5" value="51821"> <span>[1..65535]</span> <button id="wg2_init" type="button" class="btn"
                                         onclick="initWg2Profile();"><#WG2Init#></button></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_address"><#WG2TunnelAddress#></label></th><td><input id="wg2_address" type="text" maxlength="15" disabled oninput="updateWg2AddressSummary();"></td></tr>
-                                <tr><th scope="row"><label for="wg2_prefix"><#IPConnection_ExternalSubnetMask_itemname#></label></th><td><select id="wg2_prefix" disabled onchange="updateWg2AddressSummary();"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option></select></td></tr>
-                                <tr><th width="50%" scope="row"><label for="wg2_access"><#VPNS_ACtl#></label></th><td><select id="wg2_access"><option value="internet"><#WG2InternetAccess#></option><option value="full"><#WG2FullAccess#></option></select></td></tr>
-                                <tr><th width="50%" scope="row"><label for="wg2_dns">DNS (IPv4, VPN QR / .conf)</label></th><td><input id="wg2_dns" type="text" maxlength="15" oninput="clearWg2Export();"></td></tr>
+                                <tr><th scope="row"><label for="wg2_prefix"><#IPConnection_ExternalSubnetMask_itemname#></label></th><td><select id="wg2_prefix" disabled onchange="updateWg2AddressSummary();"><option value="1">1 (128.0.0.0)</option><option value="2">2 (192.0.0.0)</option><option value="3">3 (224.0.0.0)</option><option value="4">4 (240.0.0.0)</option><option value="5">5 (248.0.0.0)</option><option value="6">6 (252.0.0.0)</option><option value="7">7 (254.0.0.0)</option><option value="8">8 (255.0.0.0)</option><option value="9">9 (255.128.0.0)</option><option value="10">10 (255.192.0.0)</option><option value="11">11 (255.224.0.0)</option><option value="12">12 (255.240.0.0)</option><option value="13">13 (255.248.0.0)</option><option value="14">14 (255.252.0.0)</option><option value="15">15 (255.254.0.0)</option><option value="16">16 (255.255.0.0)</option><option value="17">17 (255.255.128.0)</option><option value="18">18 (255.255.192.0)</option><option value="19">19 (255.255.224.0)</option><option value="20">20 (255.255.240.0)</option><option value="21">21 (255.255.248.0)</option><option value="22">22 (255.255.252.0)</option><option value="23">23 (255.255.254.0)</option><option value="24">24 (255.255.255.0)</option><option value="25">25 (255.255.255.128)</option><option value="26">26 (255.255.255.192)</option><option value="27">27 (255.255.255.224)</option><option value="28">28 (255.255.255.240)</option><option value="29">29 (255.255.255.248)</option><option value="30">30 (255.255.255.252)</option><option value="31">31 (255.255.255.254)</option><option value="32">32 (255.255.255.255)</option></select></td></tr>
+                                <tr><th scope="row"><#WG2NetworkAddress#></th><td id="wg2_network"></td></tr>
+                                <tr><th scope="row"><#WG2AllowLan#></th><td><button type="button" class="wg2-toggle wg2-classic-switch" id="wg2_allow_lan" role="switch" aria-checked="false" aria-label="<#WG2AllowLan#>" disabled onclick="toggleWg2Option(this);"><span class="wg2-on" aria-hidden="true">ON</span><span class="wg2-off" aria-hidden="true">OFF</span></button></td></tr>
+                                <tr><th scope="row"><#WG2AllowInternet#></th><td><button type="button" class="wg2-toggle wg2-classic-switch" id="wg2_allow_internet" role="switch" aria-checked="false" aria-label="<#WG2AllowInternet#>" disabled onclick="toggleWg2Option(this);"><span class="wg2-on" aria-hidden="true">ON</span><span class="wg2-off" aria-hidden="true">OFF</span></button></td></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_dns"><#WG2ClientExportDns#></label></th><td><input id="wg2_dns" type="text" maxlength="66" placeholder="8.8.8.8, 1.1.1.1" oninput="clearWg2Export();"></td></tr>
                                 <tr><th width="50%" scope="row"><#WG_Private_key#></th><td><button id="wg2_rotate_key" type="button" class="btn" onclick="rotateWg2Key();"><#CTL_refresh#></button></td></tr>
                                 <tr><th width="50%" scope="row"><#WG_Public_key#></th><td><button id="wg2_read_key" type="button" class="btn"
                                         onclick="readWg2PublicKey();"><#WG2ReadKey#></button> <code id="wg2_public_key" role="status" style="overflow-wrap:anywhere"></code> <button type="button" class="btn" onclick="copyWg2PublicKey();"><#CTL_copy#></button></td></tr>
