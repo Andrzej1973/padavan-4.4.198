@@ -77,18 +77,25 @@
 		          result == 5 ? "restore_failed" : "save_failed");
 		return 0;
 	}
-	else if (!strcmp(value, " AddWG2Peer "))
+	else if (!strcmp(value, " AddWG2Peer ") || !strcmp(value, " EditWG2Peer "))
 	{
 		char *peer = websGetVar(wp, "wg2_peer_address", "");
 		char *key = websGetVar(wp, "wg2_peer_public_key", "");
+		char *name = websGetVar(wp, "wg2_peer_name", "");
+		char *original = websGetVar(wp, "wg2_peer_original_key", "");
+		int edit = !strcmp(value, " EditWG2Peer ");
 
 		if (!get_login_safe() || get_ap_mode())
 			return 0;
-		if (strlen(peer) > 15 || strlen(key) != 44 ||
-		    eval("/usr/bin/wg2-server.sh", "add-peer",
-		         nvram_safe_get("wg2_address"), peer, key) != 0)
+		if (strlen(peer) > 15 || strlen(key) != 44 || strlen(name) > 32 ||
+		    (edit && strlen(original) != 44) ||
+		    (edit ? eval("/usr/bin/wg2-server.sh", "edit-peer",
+		                 nvram_safe_get("wg2_address"), peer, key, name, original)
+		          : eval("/usr/bin/wg2-server.sh", "add-peer",
+		                 nvram_safe_get("wg2_address"), peer, key, name)) != 0)
 			websWrite(wp, "peer_rejected");
-		else if (eval("/sbin/mtd_storage.sh", "save") != 0)
+		else if (nvram_match("nvram_manual", "0") &&
+		         eval("/sbin/mtd_storage.sh", "save") != 0)
 			websWrite(wp, "save_failed");
 		else
 			websWrite(wp, "saved");
@@ -103,7 +110,8 @@
 		if (strlen(key) != 44 ||
 		    eval("/usr/bin/wg2-server.sh", "remove-peer", key) != 0)
 			websWrite(wp, "peer_rejected");
-		else if (eval("/sbin/mtd_storage.sh", "save") != 0)
+		else if (nvram_match("nvram_manual", "0") &&
+		         eval("/sbin/mtd_storage.sh", "save") != 0)
 			websWrite(wp, "save_failed");
 		else
 			websWrite(wp, "saved");
@@ -137,7 +145,8 @@
 			websWrite(wp, "%.*s", (int)length, reply);
 		return 0;
 	}
-	else if (!strcmp(value, " ListWG2Peers ") || !strcmp(value, " WG2PeerHandshakes "))
+	else if (!strcmp(value, " ListWG2Peers ") || !strcmp(value, " ListWG2PeerAccounts ") ||
+	         !strcmp(value, " WG2PeerHandshakes "))
 	{
 		FILE *fp;
 		char peers[4096];
@@ -147,6 +156,7 @@
 		if (!get_login_safe() || get_ap_mode())
 			return 0;
 		fp = popen(!strcmp(value, " ListWG2Peers ") ? "/usr/bin/wg2-server.sh list-peers" :
+		           !strcmp(value, " ListWG2PeerAccounts ") ? "/usr/bin/wg2-server.sh list-peer-accounts" :
 		           "/usr/bin/wg2-server.sh peer-handshakes", "r");
 		if (!fp)
 			return 0;

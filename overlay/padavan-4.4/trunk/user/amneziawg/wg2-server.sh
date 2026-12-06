@@ -135,7 +135,7 @@ active()
 
 list_peers()
 {
-    awk -v server="${1:-}" '
+    awk -v server="${1:-}" -v names="${3:-0}" '
         function number(a) {
             return ((a[1] * 256 + a[2]) * 256 + a[3]) * 256 + a[4]
         }
@@ -166,6 +166,12 @@ list_peers()
                 return
             }
             peers[++count] = address "\t" key
+            if (names == 1 && name != "") peers[count] = peers[count] "\t" name
+        }
+        in_peer && /^# Padavan WG2 name: / {
+            candidate = substr($0, length("# Padavan WG2 name: ") + 1)
+            if (length(candidate) <= 32 && candidate !~ /[^A-Za-z0-9_. -]/)
+                name = candidate
         }
         {
             sub(/#.*/, "")
@@ -174,7 +180,7 @@ list_peers()
         /^\[/ {
             collect()
             in_peer = tolower($0) == "[peer]"
-            key = address = ""
+            key = address = name = ""
             next
         }
         in_peer && tolower($0) ~ /^publickey=/ {
@@ -190,7 +196,7 @@ list_peers()
             if (invalid) exit 1
             for (i = 1; i <= count; i++) print peers[i]
         }
-    ' "$config"
+    ' "${2:-$config}"
 }
 
 server_public_key()
@@ -344,6 +350,10 @@ apply_settings()
     local endpoint="$5" access="$6"
     local old_enabled old_address old_port old_mtu old_endpoint old_access
     local was_active=0 commit_attempted=0 restore_failed=0
+    local save_policy
+
+    save_policy=$(nvram get nvram_manual) || return 1
+    case "$save_policy" in 0|1) ;; *) return 1 ;; esac
 
     case "$enabled:$access" in 0:internet|0:full|1:internet|1:full) ;; *) return 2 ;; esac
     case "$new_mtu" in 1[0-3][0-9][0-9]|14[01][0-9]|1420) ;; *) return 2 ;; esac
@@ -379,12 +389,14 @@ apply_settings()
     if set_server_settings "$enabled" "$address" "$new_port" "$new_mtu" "$endpoint" "$access" &&
        { [ "$enabled" = 0 ] || (start_server "$address"); } &&
        (refresh_firewall); then
-        if [ "$(nvram get nvram_manual)" = 1 ]; then
+        if [ "$save_policy" = 1 ]; then
             return 0
         fi
-        commit_attempted=1
-        if nvram commit-checked; then
-            return 0
+        if [ "$(nvram get nvram_manual)" = 0 ]; then
+            commit_attempted=1
+            if nvram commit-checked; then
+                return 0
+            fi
         fi
     fi
 
@@ -497,50 +509,68 @@ case "${1:-}" in
             exit 1
         fi
         ;;
-    add-peer)
-        [ "$#" -eq 4 ] || exit 2
+    add-peer|edit-peer)
+        if [ "$1" = edit-peer ]; then
+            [ "$#" -eq 6 ] || exit 2
+            target=$6
+            [ "${#target}" -eq 44 ] || exit 2
+            case "$target" in *=) ;; *) exit 2 ;; esac
+            case "${target%=}" in *[!A-Za-z0-9+/]*) exit 2 ;; esac
+        else
+            [ "$#" -eq 4 ] || [ "$#" -eq 5 ] || exit 2
+            target=
+        fi
         valid_address "$2" && valid_address "$3/32" || exit 2
-        case "$4" in
-            *=) key_body=${4%=} ;;
-            *) exit 2 ;;
-        esac
+        case "$4" in *=) key_body=${4%=} ;; *) exit 2 ;; esac
         [ "${#key_body}" -eq 43 ] || exit 2
         case "$key_body" in *[!A-Za-z0-9+/]*) exit 2 ;; esac
+        name=${5:-}
+        [ "${#name}" -le 32 ] || exit 2
+        case "$name" in *[!A-Za-z0-9_.\ -]*) exit 2 ;; esac
         read_config_port || exit 1
-        awk -v server="$2" -v peer="$3" -v pub="$4" '
-            function number(a) {
-                return ((a[1] * 256 + a[2]) * 256 + a[3]) * 256 + a[4]
-            }
-            BEGIN {
-                split(server, a, /[.\/]/)
-                split(peer, b, /[.]/)
-                width = 2 ^ (32 - a[5])
-                ip = number(b)
-                network = int(number(a) / width) * width
-                if (ip == number(a) || ip < network || ip >= network + width ||
-                    (width > 2 && (ip == network || ip == network + width - 1)))
-                    exit 1
-            }
-            {
-                sub(/#.*/, "")
-                gsub(/[[:space:]]/, "")
-            }
-            /^\[/ { in_peer = (tolower($0) == "[peer]") }
-            in_peer && tolower($0) ~ /^publickey=/ {
-                if (substr($0, index($0, "=")+1) == pub) exit 1
-            }
-            in_peer && tolower($0) ~ /^allowedips=/ {
-                # Managed peers use one IPv4 host route each.
-                host = substr($0, index($0, "=")+1)
-                if (host !~ /^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+\/32$/ ||
-                    host == peer "/32")
-                    exit 1
-            }
-        ' "$config" || exit 1
+        list_peers "$2" >/dev/null || exit 1
         temporary=$(mktemp "${config}.XXXXXX") || exit 1
         trap 'rm -f -- "$temporary"' EXIT
-        cat "$config" > "$temporary"
-        printf '\n[Peer]\nPublicKey=%s\nAllowedIPs=%s/32\n' "$4" "$3" >> "$temporary"
+        awk -v target="$target" -v pub="$4" -v ip="$3/32" -v name="$name" '
+            function flush(    i) {
+                if (matched) {
+                    edited++
+                    for (i = 1; i <= count; i++) {
+                        if (i == key_line) print "PublicKey=" pub
+                        else if (i == ip_line) print "AllowedIPs=" ip
+                        else if (lines[i] !~ /^# Padavan WG2 name: /) print lines[i]
+                    }
+                    if (name != "") print "# Padavan WG2 name: " name
+                } else {
+                    for (i = 1; i <= count; i++) print lines[i]
+                }
+                count = matched = key_line = ip_line = 0
+            }
+            {
+                line = $0
+                sub(/#.*/, "", line)
+                gsub(/[[:space:]]/, "", line)
+                if (line ~ /^\[/) {
+                    flush()
+                    in_peer = tolower(line) == "[peer]"
+                }
+                lines[++count] = $0
+                if (in_peer && tolower(line) ~ /^publickey=/) {
+                    key_line = count
+                    matched = substr(line, index(line, "=") + 1) == target
+                }
+                if (in_peer && tolower(line) ~ /^allowedips=/) ip_line = count
+            }
+            END {
+                flush()
+                if (target != "" && edited != 1) exit 1
+                if (target == "") {
+                    print "\n[Peer]\nPublicKey=" pub "\nAllowedIPs=" ip
+                    if (name != "") print "# Padavan WG2 name: " name
+                }
+            }
+        ' "$config" > "$temporary" || exit 1
+        list_peers "$2" "$temporary" >/dev/null || exit 1
         mv -f "$temporary" "$config"
         ;;
     remove-peer)
@@ -582,10 +612,10 @@ case "${1:-}" in
         ' "$config" > "$temporary" || exit 1
         mv -f "$temporary" "$config"
         ;;
-    list-peers)
+    list-peers|list-peer-accounts)
         [ "$#" -eq 1 ] || exit 2
         read_config_port || exit 1
-        list_peers
+        if [ "$1" = list-peer-accounts ]; then list_peers "" "$config" 1; else list_peers; fi
         ;;
     peer-export-info)
         [ "$#" -eq 3 ] || exit 2

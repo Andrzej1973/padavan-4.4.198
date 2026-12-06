@@ -168,6 +168,13 @@ exit "$result"
     assert config.read_text() == peer_config
     other_key = "D" * 43 + "="
     run("add-peer", "192.168.31.1/24", "192.168.31.3", other_key)
+    assert run("list-peer-accounts").stdout == run("list-peers").stdout
+    before_edit = config.read_bytes()
+    run("edit-peer", "192.168.31.1/24", "192.168.31.3", peer_key, "Gist", peer_key, expected=1)
+    assert config.read_bytes() == before_edit
+    run("edit-peer", "192.168.31.1/24", "192.168.31.2", peer_key, "Gist", peer_key)
+    assert run("list-peer-accounts").stdout.splitlines()[0] == f"192.168.31.2/32\t{peer_key}\tGist"
+    assert run("list-peers").stdout.splitlines()[0] == f"192.168.31.2/32\t{peer_key}"
     before_remove = config.read_bytes()
     run("remove-peer", "E" * 43 + "=", expected=1)
     assert config.read_bytes() == before_remove
@@ -316,7 +323,12 @@ exit "$result"
     previous = {"wg2_enable": "1", "wg2_address": addr, "wg2_port": "51821",
                 "wg2_mtu": "1420", "wg2_endpoint": "old.example", "wg2_access": "internet"}
     updated = dict(zip(previous, ("1", addr, "51822", "1300", "new.example", "full")))
-    for failure, expected in (("start", 4), ("firewall", 4), ("commit", 4), ("restore", 5), ("", 0)):
+    for policy, failure, expected in (
+        ("0", "start", 4), ("0", "firewall", 4), ("0", "commit", 4),
+        ("0", "restore", 5), ("0", "", 0), ("1", "", 0),
+    ):
+        (root / "nvram-nvram_manual").write_text(policy)
+        (root / "committed").unlink(missing_ok=True)
         (root / "failed").unlink(missing_ok=True)
         for key, value in previous.items():
             (root / ("nvram-" + key)).write_text(value)
@@ -325,6 +337,8 @@ exit "$result"
         run("apply-settings", *updated.values(), WG2_TRANSACTION="1",
             TX_FAILURE=failure, expected=expected)
         assert interface.exists()
+        if policy == "1":
+            assert not (root / "committed").exists()
         want = previous if failure else updated
         for key, value in want.items():
             assert (root / ("nvram-" + key)).read_text() == value, (failure, key)
