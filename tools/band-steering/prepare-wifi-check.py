@@ -4,7 +4,7 @@ from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('output',type=Path)
 a=p.parse_args();rc=a.source/'trunk/user/rc';s=(rc/'net_wifi.c').read_text()
 start=s.index('static struct wr_band_service_owner wr_wifi_owner;')
-helper=s[start:s.index('\n#endif',start)]
+helper=s[start:s.index('/* End of Band Steering Wi-Fi lifecycle. */',start)]
 test=r'''
 #define _POSIX_C_SOURCE 200809L
 #include <assert.h>
@@ -15,6 +15,7 @@ test=r'''
 #include <signal.h>
 #include <stdarg.h>
 #include <time.h>
+#include <stdint.h>
 #include "wr-band-service-owner.h"
 #include "wr-band-profile-policy.h"
 #define IFNAME_2G_MAIN "ra0"
@@ -54,7 +55,18 @@ static void nvram_set_int_temp(const char *key,int value)
  else if (!strcmp(key,"wr_bs_apply_state")) last_state=value;
  else { assert(!strcmp(key,"wr_bs_off_confirmed"));last_off=value; }
 }
-static void restart_wifi_rt(int on,int reload) { assert((on==0||on==1)&&!reload);mark(4); }
+#define WR_IOT_STEERING_RESTART 1
+enum { WR_RADIO_ENTRY_NATIVE, WR_RADIO_ENTRY_OWNED, WR_RADIO_ENTRY_REFUSED };
+static int wr_steering_restart_result;
+static uint64_t wr_steering_restart_ticket, next_ticket;
+static void restart_wifi_rt(int on,int reload)
+{
+ assert((on==0||on==1)&&!reload);mark(4);
+ if(next_ticket){
+  wr_steering_restart_result=WR_RADIO_ENTRY_OWNED;
+  wr_steering_restart_ticket=next_ticket;
+ }
+}
 static void restart_wifi_wl(int on,int reload) { assert((on==0||on==1)&&!reload);mark(5); }
 static int is_interface_up(const char *name)
 { mark(!strcmp(name,IFNAME_2G_MAIN)?6:7); return !interface_failed; }
@@ -66,7 +78,18 @@ int wr_band_service_apply(struct wr_band_service_owner *owner,const char *a,cons
  struct wr_band_lifecycle_ops actual=*ops;
  assert(owner && !strcmp(a,IFNAME_2G_MAIN) && !strcmp(b,IFNAME_5G_MAIN));
  actual.quiesce_verified=off;actual.start_verified=active;
- return wr_band_lifecycle_apply(&actual,context,enabled,r);
+ int status=wr_band_lifecycle_apply(&actual,context,enabled,r);
+ if(status==1){owner->pending_result=r;owner->pending_enabled=enabled;}
+ return status;
+}
+int wr_band_service_complete(struct wr_band_service_owner *owner,
+ const char *a,const char *b,int ready,struct wr_band_apply_result *r)
+{
+ const struct wr_band_lifecycle_ops ops={.quiesce_verified=off,.start_verified=active};
+ assert(a&&b&&owner->pending_result==r);
+ int status=wr_band_lifecycle_complete(&ops,NULL,owner->pending_enabled,ready,r);
+ owner->pending_result=NULL;owner->pending_enabled=0;
+ return status;
 }
 __HELPER__
 int main(void)
@@ -74,8 +97,30 @@ int main(void)
  struct wr_band_apply_result r;
  const int sequence[]={1,2,3,4,5,6,7,8};
  const int disabled_retry_sequence[]={2,3,4,5,6,7,2};
+ next_ticket=73;
+ assert(wr_band_apply_wifi_settings(1,1,1,&r)==1);
+ assert(r.state==WR_APPLY_WAITING_RADIOS&&count==5);
+ wr_band_wifi_restart_finished(72,1);
+ assert(wr_wifi_owner.pending_result&&count==5);
+ wr_band_wifi_restart_finished(73,1);
+ assert(!wr_wifi_owner.pending_result&&last_state==WR_APPLY_RUNNING&&count==8);
+ wr_band_wifi_restart_finished(73,1);
+ assert(count==8);
+ count=0;next_ticket=74;
+ assert(wr_band_apply_wifi_settings(1,1,1,&r)==1);
+ wr_band_wifi_restart_finished(74,0);
+ assert(!wr_wifi_owner.pending_result&&last_state==WR_APPLY_START_ERROR&&count==6);
+ count=0;next_ticket=0;wr_wifi_last_status=0;last_state=0;last_off=0;
  assert(!wr_band_apply_wifi_settings(1,1,1,&r));
  assert(count==8 && !memcmp(calls,sequence,sizeof(sequence)) && r.state==WR_APPLY_RUNNING);
+ /* A later caller cannot replace the persistent result of a deferred apply. */
+ wr_wifi_apply_result.state=WR_APPLY_WAITING_RADIOS;
+ wr_wifi_owner.pending_result=&wr_wifi_apply_result;
+ count=0;
+ assert(wr_band_apply_wifi_settings(1,1,1,&r)==-1 && !count);
+ assert(r.state==WR_APPLY_REJECTED && wr_wifi_apply_result.state==WR_APPLY_WAITING_RADIOS);
+ assert(wr_wifi_owner.pending_result==&wr_wifi_apply_result);
+ wr_wifi_owner.pending_result=NULL;
  count=0;incompatible=1;
  assert(wr_band_apply_wifi_settings(1,1,1,&r)==-1 && count==1 && r.state==WR_APPLY_REJECTED);
  count=0;incompatible=0;write_failed=-1;
@@ -167,6 +212,13 @@ int main(void)
  assert(strstr(diagnostic,"exit=-1 signal=15"));
  assert(last_state==WR_APPLY_OFF_UNVERIFIED && !last_off);
  wr_wifi_shutting_down=0;
+ wr_wifi_owner.pending_result=&wr_wifi_apply_result;
+ last_state=WR_APPLY_WAITING_RADIOS;
+ wr_band_wifi_child_exit(42,1<<8);
+ wr_band_wifi_refresh_exit_status();
+ assert(!recovery_starts && last_state==WR_APPLY_WAITING_RADIOS);
+ assert(wr_wifi_owner.pending_result==&wr_wifi_apply_result);
+ wr_wifi_owner.pending_result=NULL;
  wr_band_wifi_child_exit(42,1<<8);
  wr_band_wifi_refresh_exit_status();
  assert(recovery_starts==1 && last_state==WR_APPLY_RUNNING && wr_wifi_owner.pid==43);

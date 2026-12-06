@@ -244,9 +244,24 @@ void wr_iot_rc_wait(const sigset_t *wait_mask,const volatile int *notification,
   else if(radio_off_redispatch&&!wr_iot_rc_normal_shutdown_pending()){
    radio_off_redispatch=0;(void)wr_iot_rc_dispatch();
   }
-  else if(wr_iot_rc_physical_pending())wr_iot_rc_physical_step();
+  else if(wr_iot_rc_physical_pending()){
+   wr_iot_rc_physical_step();
+#ifdef USE_WR_BAND_STEERING_PROFILE
+   wr_band_wifi_restart_finished(wr_iot_rc_physical_failed_restart_ticket(),0);
+#endif
+  }
   else if(wr_iot_restart_scheduler_pending()){
-   if(wr_iot_restart_scheduler_step()!=0&&wr_iot_restart_scheduler_retire())radio_off_redispatch=1;
+   if(wr_iot_restart_scheduler_step()!=0){
+    uint64_t ticket;
+    int retired=wr_iot_restart_scheduler_retire_ticket(&ticket);
+    if(retired){
+     radio_off_redispatch=1;
+#ifdef USE_WR_BAND_STEERING_PROFILE
+     wr_band_wifi_restart_finished(ticket,retired==WR_RESTART_COMPLETED&&
+                                 !wr_iot_rc_normal_shutdown_pending());
+#endif
+    }
+   }
   }
   else if(wr_iot_rc_pending())(void)wr_iot_rc_continue();
   else if(wr_iot_rc_normal_shutdown_pending())(void)wr_iot_rc_normal_shutdown_step();

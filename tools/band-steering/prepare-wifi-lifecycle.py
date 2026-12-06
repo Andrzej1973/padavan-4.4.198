@@ -46,7 +46,7 @@ event = r'''#ifdef USE_WR_BAND_STEERING_PROFILE
                                                  !!radio2g, !!radio5g, &result);
             nvram_set_int_temp("wr_bs_apply_state", result.state);
             nvram_set_int_temp("wr_bs_off_confirmed", result.off_confirmed);
-            if (status)
+            if (status < 0)
                 logmessage("Band Steering", "Apply failed: state=%d off_confirmed=%d",
                            result.state, result.off_confirmed);
         }
@@ -95,6 +95,10 @@ helper = r'''
 #include <signal.h>
 #include <time.h>
 static struct wr_band_service_owner wr_wifi_owner;
+static struct wr_band_apply_result wr_wifi_apply_result;
+#ifdef WR_IOT_STEERING_RESTART
+static uint64_t wr_wifi_pending_ticket;
+#endif
 static int wr_wifi_boot_pending;
 /* Last daemon pid we spawned, kept after ownership is cleared so a lost
  * owner no longer hides the child's exit. */
@@ -132,8 +136,23 @@ static int wr_wifi_initialize(void *p)
     struct wr_wifi_apply_context *c = p;
     /* Profiles already written. Keep the existing AP/WDS/APCLI/802.1x,
      * guest isolation, WAN, LED and iappd actions of both restart routines. */
+#ifdef WR_IOT_STEERING_RESTART
+    wr_steering_restart_result = WR_RADIO_ENTRY_NATIVE;
+    wr_steering_restart_ticket = 0;
+#endif
     restart_wifi_rt(c->radio2g, 0);
+#ifdef WR_IOT_STEERING_RESTART
+    if (wr_steering_restart_result != WR_RADIO_ENTRY_NATIVE &&
+        !wr_steering_restart_ticket)
+        return -1;
+#endif
     restart_wifi_wl(c->radio5g, 0);
+#ifdef WR_IOT_STEERING_RESTART
+    if (wr_steering_restart_ticket) {
+        wr_wifi_pending_ticket = wr_steering_restart_ticket;
+        return WR_RADIOS_PENDING;
+    }
+#endif
     if (c->radio2g && !is_interface_up(IFNAME_2G_MAIN)) {
         logmessage("Band Steering", "2.4 GHz Main is down at restart verification (%s)", IFNAME_2G_MAIN);
         return -1;
@@ -144,6 +163,27 @@ static int wr_wifi_initialize(void *p)
     }
     return 0;
 }
+void wr_band_wifi_restart_finished(uint64_t ticket, int completed)
+{
+#ifdef WR_IOT_STEERING_RESTART
+    int ready;
+    if (!ticket || ticket != wr_wifi_pending_ticket ||
+        wr_wifi_owner.pending_result != &wr_wifi_apply_result)
+        return;
+    wr_wifi_pending_ticket = 0;
+    ready = completed && !wr_wifi_shutting_down &&
+        (!wr_wifi_owner.pending_enabled ||
+         (is_interface_up(IFNAME_2G_MAIN) && is_interface_up(IFNAME_5G_MAIN)));
+    wr_wifi_last_status = wr_band_service_complete(&wr_wifi_owner,
+        IFNAME_2G_MAIN, IFNAME_5G_MAIN, ready, &wr_wifi_apply_result);
+    if (wr_wifi_owner.pid > 1) wr_wifi_last_owner_pid = wr_wifi_owner.pid;
+    nvram_set_int_temp("wr_bs_apply_state", wr_wifi_apply_result.state);
+    nvram_set_int_temp("wr_bs_off_confirmed", wr_wifi_apply_result.off_confirmed);
+#else
+    (void)ticket;
+    (void)completed;
+#endif
+}
 /* rc caller must serialize settings across the whole call and provide actual
  * scheduled radio states. This endpoint is not yet dispatched by rc events. */
 int wr_band_apply_wifi_settings(int enabled, int radio2g, int radio5g,
@@ -153,7 +193,8 @@ int wr_band_apply_wifi_settings(int enabled, int radio2g, int radio5g,
     struct wr_band_lifecycle_ops ops = {wr_wifi_validate, NULL,
         wr_wifi_profiles, wr_wifi_initialize, NULL};
     int status;
-    if (wr_wifi_applying || (radio2g != 0 && radio2g != 1) ||
+    if (!result || wr_wifi_applying || wr_wifi_owner.pending_result ||
+        (radio2g != 0 && radio2g != 1) ||
         (radio5g != 0 && radio5g != 1)) {
         if (result) { result->state = WR_APPLY_REJECTED; result->off_confirmed = 0; }
         return -1;
@@ -161,7 +202,8 @@ int wr_band_apply_wifi_settings(int enabled, int radio2g, int radio5g,
     wr_wifi_boot_pending = 0;
     wr_wifi_applying = 1;
     status = wr_band_service_apply(&wr_wifi_owner, IFNAME_2G_MAIN, IFNAME_5G_MAIN,
-                                  &ops, &context, enabled, result);
+                                  &ops, &context, enabled, &wr_wifi_apply_result);
+    *result = wr_wifi_apply_result;
     if (wr_wifi_owner.pid > 1) wr_wifi_last_owner_pid = wr_wifi_owner.pid;
     wr_wifi_applying = 0;
     return status;
@@ -190,10 +232,10 @@ int wr_band_handle_wifi_restart(int band, int radio_on)
     wr_wifi_last_status = status;
     nvram_set_int_temp("wr_bs_apply_state", result.state);
     nvram_set_int_temp("wr_bs_off_confirmed", result.off_confirmed);
-    if (status)
+    if (status < 0)
         logmessage("Band Steering", "Wi-Fi restart failed: state=%d off_confirmed=%d",
                    result.state, result.off_confirmed);
-    else if (!enabled)
+    else if (!status && !enabled)
         logmessage("Band Steering", "Wi-Fi apply left steering disabled: requested=%d radio2g=%d radio5g=%d profile=%d off_confirmed=%d",
                    requested, !!radio2g, !!radio5g, profile, result.off_confirmed);
     /* Never bypass failed OFF proof with an ordinary uncoordinated restart. */
@@ -233,13 +275,16 @@ void wr_band_wifi_refresh_exit_status(void)
     if (sigprocmask(SIG_SETMASK, &previous, NULL)) return;
     if (!pending) return;
     confirmed = pending == 1;
-    nvram_set_int_temp("wr_bs_apply_state", confirmed ? WR_APPLY_OFF_CONFIRMED : WR_APPLY_OFF_UNVERIFIED);
-    nvram_set_int_temp("wr_bs_off_confirmed", confirmed);
+    if (!wr_wifi_owner.pending_result) {
+        nvram_set_int_temp("wr_bs_apply_state", confirmed ? WR_APPLY_OFF_CONFIRMED : WR_APPLY_OFF_UNVERIFIED);
+        nvram_set_int_temp("wr_bs_off_confirmed", confirmed);
+    }
     logmessage("Band Steering", "Owned daemon exited: clean=%d off_confirmed=%d exit=%d signal=%d; requested setting retained",
                confirmed, confirmed, exit_code, exit_signal);
     wr_wifi_last_owner_pid = 0;
     /* Keep ownership until child-owner consumes the cached wait status. */
-    if (!confirmed && !wr_wifi_shutting_down && nvram_match("wr_bs_enable", "1") &&
+    if (!confirmed && !wr_wifi_shutting_down && !wr_wifi_owner.pending_result &&
+        nvram_match("wr_bs_enable", "1") &&
         nvram_match("wr_bs_boot_profiles_ready", "1") &&
         get_enabled_radio_rt() && get_enabled_radio_wl() &&
         is_radio_allowed_rt() && is_radio_allowed_wl() &&
@@ -309,6 +354,7 @@ int wr_band_wifi_boot_pending(void)
            !wr_wifi_applying && nvram_match("wr_bs_enable", "1") &&
            nvram_match("wr_bs_boot_profiles_ready", "1");
 }
+/* End of Band Steering Wi-Fi lifecycle. */
 #endif
 '''
 for name, band in [('restart_wifi_rt', 0), ('restart_wifi_wl', 1)]:
@@ -325,6 +371,8 @@ init_path.write_text(init)
 #define WR_BAND_WIFI_LIFECYCLE_H
 #include "wr-band-lifecycle.h"
 #include <sys/types.h>
+#include <stdint.h>
+void wr_band_wifi_restart_finished(uint64_t ticket, int completed);
 /* rc caller serializes NVRAM updates and supplies actual scheduled states.
  * No event dispatcher or WebUI integration is installed by this header. */
 int wr_band_apply_wifi_settings(int enabled, int radio2g, int radio5g,

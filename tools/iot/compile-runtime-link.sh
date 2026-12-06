@@ -74,6 +74,17 @@ for entry in config-server:wr_iot_rc_config_execute config-server:wr_iot_rc_conf
   grep -Eq "[[:space:]]T[[:space:]]$symbol\$" "$results/$unit-symbols.txt"
 done
 "${cross}nm" "$probe/trunk/user/rc/net_wifi.o" > "$results/physical-aux-symbols.txt"
+# When the profile was staged, prove the IoT entry and rc consumer both
+# reference the ticket path. A defined no-op callback alone is insufficient.
+if grep -Eq '[[:space:]]T[[:space:]]wr_band_wifi_boot_pending$' "$results/physical-aux-symbols.txt"; then
+  grep -Eq '[[:space:]]T[[:space:]]wr_band_wifi_restart_finished$' "$results/physical-aux-symbols.txt"
+  grep -Eq '[[:space:]]U[[:space:]]wr_iot_rc_physical_restart_ticket$' "$results/physical-aux-symbols.txt"
+  "${cross}nm" "$probe/trunk/user/rc/wr-iot-rc-runtime.o" > "$results/steering-runtime-symbols.txt"
+  for symbol in wr_band_wifi_restart_finished wr_iot_restart_scheduler_retire_ticket \
+    wr_iot_rc_physical_failed_restart_ticket; do
+    grep -Eq "[[:space:]]U[[:space:]]$symbol\$" "$results/steering-runtime-symbols.txt"
+  done
+fi
 grep -Eq '[[:space:]]T[[:space:]]wr_iot_rc_physical_aux_down$' "$results/physical-aux-symbols.txt"
 grep -Eq '[[:space:]]T[[:space:]]wr_iot_rc_radio_off_policy$' "$results/physical-aux-symbols.txt"
 grep -Eq '[[:space:]]T[[:space:]]wr_iot_rc_radio_off_state$' "$results/physical-aux-symbols.txt"

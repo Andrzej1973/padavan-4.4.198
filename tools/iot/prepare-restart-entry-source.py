@@ -61,6 +61,20 @@ body='''
  }
 #endif
 '''
+includes += """#if defined(BOARD_WR1200JS) && WR_IOT_IAPP_POLICY_PREPARED && defined(USE_WR_BAND_STEERING_PROFILE)
+#include "wr-iot/rc-physical-stop.h"
+#define WR_IOT_STEERING_RESTART 1
+static enum wr_iot_radio_entry_result wr_steering_restart_result;
+static uint64_t wr_steering_restart_ticket;
+#endif
+"""
+for path in ("off", "on", "initial", "restart"):
+ marker = '  logmessage("MT7603", "2.4 GHz request path=' + path
+ assert body.count(marker) == 1
+ observation = "#ifdef WR_IOT_STEERING_RESTART\n  wr_steering_restart_result=entry_result;\n"
+ if path in ("initial", "restart"):
+  observation += "  if(entry_result==WR_RADIO_ENTRY_OWNED)wr_steering_restart_ticket=wr_iot_rc_physical_restart_ticket();\n"
+ body = body.replace(marker, observation + "#endif\n" + marker, 1)
 net=net.replace(signature,includes+signature+body,1)
 backend+='''
 /* Only the never-opened path remains eligible for separate legacy admission. */

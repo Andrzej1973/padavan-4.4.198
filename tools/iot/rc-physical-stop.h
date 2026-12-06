@@ -1,5 +1,6 @@
 #ifndef WR_IOT_RC_PHYSICAL_STOP_H
 #define WR_IOT_RC_PHYSICAL_STOP_H
+#include <stdint.h>
 #include "control-record.h"
 #include "physical-stop-wire.h"
 #include "physical-initial-wire.h"
@@ -58,6 +59,10 @@ void wr_iot_rc_physical_step(void);
 /* Read copied restart intent after physical RELEASE while guards remain held.
  * Does not consume intent, release admission or authorize reopen. The verified
  * restart/fresh-identity consumer remains required before this can complete. */
+/* PID1-only identity of the current physical restart; zero when unowned. */
+uint64_t wr_iot_rc_physical_restart_ticket(void);
+/* Published failure before resume, without consuming physical ownership. */
+uint64_t wr_iot_rc_physical_failed_restart_ticket(void);
 int wr_iot_rc_physical_restart_ready(struct wr_iot_rc_physical_intent *);
 /* Exactly one terminal consumption:1 STOP RELEASE acknowledged,-1 cancelled/refused,
  * 0 pending/absent/foreign. Captured intent is returned only at terminal state. */

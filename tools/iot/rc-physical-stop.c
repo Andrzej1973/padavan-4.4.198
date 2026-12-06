@@ -22,8 +22,10 @@
 #include "service-guard.h"
 #include "precreated-entropy.h"
 #include "radio-on-owner.h"
+static uint64_t restart_serial;
 static struct {
  pid_t owner;
+ uint64_t restart_ticket;
  struct wr_iot_rc_physical_intent intent;
  struct wr_iot_physical_session session;
  struct wr_iot_rc_initial_stop initial;
@@ -56,10 +58,13 @@ static int physical_begin(const struct wr_iot_rc_physical_intent *intent,
     wr_iot_rc_shutdown.active||wr_iot_rc_shutdown.pending||
     (on_tail&&(!off||intent->restart||intent->radio_on||intent->reload||
       !wr_iot_radio_on_off_ready()))||wr_iot_rc_shutdown.radio_off_owned)return 0;
+ if(intent->restart&&restart_serial==UINT64_MAX)return 0;
  if(!wr_iot_restart_scheduler_prepare(!intent->restart&&!intent->radio_on))return 0;
  if(routed?!wr_iot_radio_stop_fence_begin_routed_shutdown(&physical.fence):
            !wr_iot_radio_stop_fence_begin(&physical.fence))return 0;
  physical.owner=getpid();physical.intent=*intent;physical.routed_shutdown=routed;
+ if(intent->restart)physical.restart_ticket=++restart_serial;
+
  if(off){memcpy(physical.stop_id,off->id,sizeof(physical.stop_id));physical.stop_created=off->created;}
  physical.guard=wr_iot_service_guard_enter(1);
  if(physical.guard!=1)goto refuse;
@@ -105,9 +110,11 @@ int wr_iot_rc_physical_begin_initial(const struct wr_iot_rc_physical_intent *int
     (!intent->restart&&(intent->radio_on||intent->reload))||physical.owner||
     wr_iot_rc_shutdown.active||wr_iot_rc_shutdown.pending||
     wr_iot_rc_shutdown.radio_on_owned||wr_iot_rc_shutdown.radio_off_owned)return 0;
+ if(intent->restart&&restart_serial==UINT64_MAX)return 0;
  if(!wr_iot_restart_scheduler_prepare(!intent->restart&&!intent->radio_on))return 0;
  if(!wr_iot_radio_stop_fence_begin(&physical.fence))return 0;
  physical.owner=getpid();physical.intent=*intent;
+ if(intent->restart)physical.restart_ticket=++restart_serial;
  physical.guard=wr_iot_service_guard_enter(1);
  if(physical.guard!=1)goto initial_refuse;
  if(wr_iot_precreated_entropy(NULL,entropy,sizeof(entropy))!=(int)sizeof(entropy)||
@@ -273,6 +280,15 @@ void wr_iot_rc_physical_step(void)
  /* Publish and wipe before deferred signals. Failed mask restoration keeps
   * the guard, desired context and unpublished result for the same owner. */
  if(!wr_iot_radio_stop_fence_end_cleanup(&physical.fence,physical_stop_cleanup,NULL))return;
+}
+uint64_t wr_iot_rc_physical_restart_ticket(void)
+{
+ return physical.owner==getpid()?physical.restart_ticket:0;
+}
+
+uint64_t wr_iot_rc_physical_failed_restart_ticket(void)
+{
+ return physical.owner==getpid()&&physical.result<0?physical.restart_ticket:0;
 }
 int wr_iot_rc_physical_restart_ready(struct wr_iot_rc_physical_intent *intent)
 {
