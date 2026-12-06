@@ -1,3 +1,4 @@
+#include <syslog.h>
 #include <string.h>
 #include <unistd.h>
 #include "start-runner.h"
@@ -30,7 +31,10 @@ static int runner_begin(struct wr_iot_start_runner *s,
 #define BOUNDED(f) if(!memchr(input->request.f,0,sizeof(input->request.f)))return 0;
  BOUNDED(ssid) BOUNDED(password) BOUNDED(gateway) BOUNDED(mask) BOUNDED(first) BOUNDED(last)
 #undef BOUNDED
- if(!wr_iot_request_read(&checked,runner_read,(void *)&input->request,router,radio,mode,NULL,0))return 0;
+ if(!wr_iot_request_read(&checked,runner_read,(void *)&input->request,router,radio,mode,NULL,0)){
+  syslog(LOG_NOTICE,"IoT activation %s: profile or radio mode rejected",input->id);
+  return 0;
+ }
  s->owner=getpid();s->input=*input;s->input.request=checked;
  for(i=0;i<16;i++){
   unsigned char a=input->id[2*i],b=input->id[2*i+1];
@@ -40,6 +44,8 @@ static int runner_begin(struct wr_iot_start_runner *s,
  if(!(previous?wr_iot_reopen_start_begin(&s->admission,&s->prior_closed):
               wr_iot_start_admission_begin(&s->admission,s->nonce))){
   s->phase=s->admission.snapshot.active?WR_IOT_RUN_UNCERTAIN:WR_IOT_RUN_REJECTED;
+  syslog(LOG_NOTICE,"IoT activation %s: %s",input->id,
+         previous?"closed-state admission failed":"initial idle or snapshot admission failed");
   return 0;
  }
  s->phase=WR_IOT_RUN_STAGE;return 1;
