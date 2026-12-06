@@ -9,9 +9,20 @@ body=r'''
 #include <stdarg.h>
 #include <syslog.h>
 static char failed_id[33];
-static int failed_phase, failure_logs;
+static int failed_phase, failure_logs, staging_logs;
+static char staging_id[33];
 void capture_network_syslog(int priority,const char *format,...)
 {
+ if(!strcmp(format,"IoT activation %s: staging failed before OPEN (admission cancellation=%s)")){
+  va_list args;
+  assert(priority==LOG_NOTICE);
+  va_start(args,format);
+  snprintf(staging_id,sizeof(staging_id),"%s",va_arg(args,const char *));
+  assert(!strcmp(va_arg(args,const char *),"confirmed"));
+  va_end(args);
+  staging_logs++;
+  return;
+ }
  if(strcmp(format,"IoT activation %s: network preparation failed (phase=%d)"))return;
  assert(priority==LOG_NOTICE);
  va_list args;
@@ -31,6 +42,15 @@ int wr_iot_precreated_stop_step(struct wr_iot_precreated_stop*s){(void)s;assert(
 int main(void){
  assert(candidate_read(NULL,"wr_iot_enable"));
  struct wr_iot_control_request input={.id="01010101010101010101010101010101",.created=1,.request={.enabled=1,.ssid="IoT",.password="password123",.gateway="192.168.50.1",.mask="255.255.255.0",.first="192.168.50.20",.last="192.168.50.200"}};
+ {
+  struct wr_iot_start_runner s={0};
+  reset();idle_reads=0;wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=0;
+  assert(wr_iot_start_runner_begin(&s,&input,1,1,0));
+  wr_iot_rc_shutdown.pending=SIGTERM;
+  assert(wr_iot_start_runner_step(&s)==WR_IOT_RESULT_REJECTED);
+  assert(staging_logs==1&&!strcmp(staging_id,input.id));
+  assert(!depth&&!s.admission.snapshot.active&&s.open.phase==WR_IOT_OPEN_IDLE);
+ }
  for(int failure=0;failure<=16;failure++){
   struct wr_iot_start_runner s={0};reset();idle_reads=0;rollback_dns=0;abort_calls=0;
   wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=0;

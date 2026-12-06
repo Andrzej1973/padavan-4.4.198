@@ -78,8 +78,12 @@ static enum wr_iot_result_state runner_step(struct wr_iot_start_runner *s)
  case WR_IOT_RUN_STAGE:
   if(s->prior_closed.valid?wr_iot_reopen_start_stage(&s->admission,&s->prior_closed,runner_read,&s->input.request,1,1,0):wr_iot_start_admission_stage(&s->admission,s->nonce,runner_read,&s->input.request,1,1,0))s->phase=WR_IOT_RUN_NETWORK;
   else if(s->admission.mutation_started)runner_recover(s);
-  else if(wr_iot_start_admission_cancel(&s->admission))s->phase=WR_IOT_RUN_REJECTED;
-  else s->phase=WR_IOT_RUN_UNCERTAIN;
+  else {
+   int cancelled=wr_iot_start_admission_cancel(&s->admission);
+   s->phase=cancelled?WR_IOT_RUN_REJECTED:WR_IOT_RUN_UNCERTAIN;
+   syslog(LOG_NOTICE,"IoT activation %s: staging failed before OPEN (admission cancellation=%s)",
+          s->input.id,cancelled?"confirmed":"unconfirmed");
+  }
   break;
  case WR_IOT_RUN_NETWORK: {
   enum wr_iot_start_network_phase attempted_phase=s->network.phase;
