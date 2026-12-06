@@ -304,8 +304,11 @@ active_ipv4()
 
 refresh_firewall()
 {
-    local access
+    local access internet=0
     access=$(nvram get wg2_access) || access=
+    case "$access" in
+        internet|full) [ "$(nvram get wan_nat_x)" != 1 ] || internet=1 ;;
+    esac
     if [ -e /sys/class/net/wg2 ]; then
         active || return 1
         source_cidr=$(active_ipv4) || return 1
@@ -316,18 +319,20 @@ refresh_firewall()
         printf '%s\n' '*nat' '-F WR_WG2_DMZ' '-F WR_WG2_SNAT'
         if [ -n "$port" ]; then
             printf -- '-A WR_WG2_DMZ -p udp --dport %s -j ACCEPT\n' "$port"
-            case "$access" in
-                internet|full) printf -- '-A WR_WG2_SNAT -s %s -j MASQUERADE\n' "$source_cidr" ;;
-            esac
+            if [ "$internet" = 1 ]; then
+                printf -- '-A WR_WG2_SNAT -s %s -j MASQUERADE\n' "$source_cidr"
+            fi
         fi
         printf '%s\n' COMMIT '*filter' '-F WR_WG2_INPUT' '-F WR_WG2_FORWARD' '-F WR_WG2_LAN'
         if [ -n "$port" ]; then
             printf -- '-A WR_WG2_INPUT -p udp --dport %s -j ACCEPT\n' "$port"
             printf '%s\n' '-A WR_WG2_INPUT -i wg2 -p icmp --icmp-type echo-request -j ACCEPT'
-            case "$access" in
-                internet|full) printf '%s\n' '-A WR_WG2_FORWARD -i wg2 -m conntrack --ctstate NEW -j ACCEPT' ;;
-                *) printf '%s\n' '-A WR_WG2_FORWARD -j DROP' ;;
-            esac
+
+        fi
+        if [ -n "$port" ] && [ "$internet" = 1 ]; then
+            printf '%s\n' '-A WR_WG2_FORWARD -i wg2 -m conntrack --ctstate NEW -j ACCEPT'
+        else
+            printf '%s\n' '-A WR_WG2_FORWARD -j DROP'
         fi
         if [ -n "$port" ] && { [ "$access" = full ] || [ "$access" = lan ]; }; then
             printf '%s\n' '-A WR_WG2_LAN -j ACCEPT'

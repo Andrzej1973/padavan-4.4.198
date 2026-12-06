@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as directory:
     )
     mocks = {
         "stat": "echo 600:0",
-        "nvram": 'case "$*" in "get vpns_wg_port") printf "%s\n" "$WG1_PORT";; "get wg2_access") printf "%s\n" "${WG2_ACCESS:-internet}";; "get wg2_port") printf "%s\n" "${WG2_PORT:-}";; "get sshd_enable") printf "%s\n" "${WG2_SSHD:-2}";; "get wg2_mtu") printf "%s\n" "${WG2_MTU:-}";; esac',
+        "nvram": 'case "$*" in "get wan_nat_x") printf "%s\n" "${WG2_NAT:-1}";; "get vpns_wg_port") printf "%s\n" "$WG1_PORT";; "get wg2_access") printf "%s\n" "${WG2_ACCESS:-internet}";; "get wg2_port") printf "%s\n" "${WG2_PORT:-}";; "get sshd_enable") printf "%s\n" "${WG2_SSHD:-2}";; "get wg2_mtu") printf "%s\n" "${WG2_MTU:-}";; esac',
         "iptables-restore": '''
 [ "$*" = "-n" ] && cat > "$ROOT/firewall" || exit 1
 if [ "$CHECK_REFRESH_LOCK" = 1 ]; then
@@ -247,6 +247,10 @@ exit "$result"
         assert ("-A WR_WG2_INPUT -i wg2 -p tcp --dport 22 -j ACCEPT" in rules) == lan
         assert ("-A WR_WG2_FORWARD -j DROP" in rules) != internet
         assert any(line.startswith("-A WR_WG2_SNAT -s ") for line in rules) == internet
+    run("refresh-firewall", WG2_ACCESS="full", WG2_NAT="0")
+    rules = (root / "firewall").read_text()
+    assert "-A WR_WG2_FORWARD -j DROP" in rules and "-A WR_WG2_SNAT -s" not in rules
+    assert "-A WR_WG2_LAN -j ACCEPT" in rules
     run("refresh-firewall", WG2_ACCESS="full", WG2_SSHD="0")
     assert "--dport 22" not in (root / "firewall").read_text()
     assert not run("listen-port", PORT="0", expected=1).stdout
@@ -316,7 +320,7 @@ exit "$result"
     assert not run("configured-port", "extra", expected=2).stdout
     run("refresh-firewall")
     assert (root / "firewall").read_text().splitlines() == [
-        "*nat", "-F WR_WG2_DMZ", "-F WR_WG2_SNAT", "COMMIT", "*filter", "-F WR_WG2_INPUT", "-F WR_WG2_FORWARD", "-F WR_WG2_LAN", "-A WR_WG2_LAN -j DROP", "COMMIT",
+        "*nat", "-F WR_WG2_DMZ", "-F WR_WG2_SNAT", "COMMIT", "*filter", "-F WR_WG2_INPUT", "-F WR_WG2_FORWARD", "-F WR_WG2_LAN", "-A WR_WG2_FORWARD -j DROP", "-A WR_WG2_LAN -j DROP", "COMMIT",
     ]
     assert not run("listen-port", expected=1).stdout
     run("validate", addr, "51820", expected=1, WG1_PORT="51820")
