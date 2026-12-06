@@ -50,6 +50,24 @@ int main(void){
   for(unsigned i=0;i<9;i++)assert(!strcmp(baseline[i],values[7+i].value));
   assert(wr_iot_rc_shutdown.pending==SIGTERM);
  }
+ for(int phase=WR_IOT_NET_QUARANTINE;phase<=WR_IOT_NET_READY;phase++){
+  struct wr_iot_start_runner s={0};
+  reset();idle_reads=0;rollback_dns=0;abort_calls=0;
+  wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=0;
+  failure_logs=0;
+  assert(wr_iot_start_runner_begin(&s,&input,1,1,0));
+  assert(wr_iot_start_runner_step(&s)==WR_IOT_RESULT_RECOVERY);
+  assert(s.phase==WR_IOT_RUN_NETWORK);
+  /* Inject the stage being attempted; the sequencer itself is tested separately. */
+  s.network.phase=(enum wr_iot_start_network_phase)phase;
+  assert(wr_iot_start_runner_step(&s)==WR_IOT_RESULT_RECOVERY);
+  assert(s.network.phase==WR_IOT_NET_RECOVERY);
+  assert(failure_logs==1&&!strcmp(failed_id,input.id)&&failed_phase==phase);
+  enum wr_iot_result_state result=WR_IOT_RESULT_RECOVERY;
+  for(unsigned i=0;i<20&&result==WR_IOT_RESULT_RECOVERY;i++)
+   result=wr_iot_start_runner_continue(&s,input.id,input.created);
+  assert(result==WR_IOT_RESULT_REJECTED&&!depth&&!s.admission.snapshot.active);
+ }
  puts("PASS actual startup runner/admission/stage/snapshot/pre-OPEN rollback:16 setter faults plus network refusal restore exact baseline, no OPEN or DNS abort, pending shutdown retained; network/driver hooks injected");
 }
 '''
