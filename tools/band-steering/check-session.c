@@ -51,6 +51,21 @@ int main(void)
     struct wr_band_session s;
     struct fixture f;
     struct wr_band_event e = {0};
+    /* Model late radio readiness and staggered enable acknowledgements. */
+    memset(&f, 0, sizeof(f));
+    assert(!wr_band_session_init(&s, radios, 0, send_command, &f));
+    assert(!wr_band_session_tick(&s, 0));
+    ready(&s, 1, 1000);
+    assert(!wr_band_session_tick(&s, 5000) && s.phase == WR_QUERYING);
+    assert(!f.enable[0] && !f.enable[1]);
+    ready(&s, 0, 9000);
+    assert(!wr_band_session_tick(&s, 9000) && s.phase == WR_ENABLING);
+    enabled(&s, 1, 1, 10000);
+    assert(s.phase == WR_ENABLING);
+    enabled(&s, 0, 1, 13500);
+    assert(s.phase == WR_ACTIVE && !f.disable[0] && !f.disable[1]);
+    assert(!wr_band_session_tick(&s, 13600));
+
     start(&s, &f);
     assert(f.enable[0] == 1 && f.enable[1] == 1 && f.heartbeat[0] == 1 && !f.heartbeat[1]);
     enabled(&s, 0, 1, 50); assert(s.phase == WR_ENABLING);
