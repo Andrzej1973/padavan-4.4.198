@@ -39,7 +39,7 @@ timers.shift()(); calls.shift().success({id: 'c'.repeat(32), state: 'saved_in_fl
 assert(ids['iot-ram'].disabled && !ids['iot-refresh'].disabled && ids['iot-message'].textContent.includes('flash'));
 assert.strictEqual(ids['iot-password'].value, 'unwanted');
 load(false); assert.strictEqual(ids['iot-action'].value, 'replace'); assert(!ids['iot-password'].disabled);
-ids['iot-password'].value = 'new-password';ids['iot-ram'].onclick();
+ids['iot-password'].value = 'new-password';ids['iot-ram'].onclick();load(false, false, false, true);
 assert(ids['iot-write-message'].textContent.includes('Передавання'));
 const ram = calls.shift(); assert.strictEqual(ram.url, '/wr_iot_edit_ram.cgi');assert.strictEqual(ram.data.wr_iot_request_psk, 'new-password');
 ram.error();assert.strictEqual(calls.length, 0);assert(ids['iot-write-message'].textContent.includes('не підтверджено'));assert(ids['iot-ram'].disabled);assert.strictEqual(ram.data.wr_iot_request_psk, '');
@@ -48,7 +48,7 @@ for (const [field, value] of Object.entries({
     ssid:'<IoT>', gateway:'192.168.50.1', mask:'255.255.255.0',
     first:'192.168.50.20', last:'192.168.50.200', password:'fixture-password'
 })) ids['iot-' + field].value = value;
-ids['iot-ram'].onclick();
+ids['iot-ram'].onclick();load(false, false, false, true);
 const firstSave = calls.shift();
 assert.strictEqual(firstSave.data.key_action, 'replace');
 firstSave.success({accepted:true, id:'1'.repeat(32)});
@@ -59,7 +59,7 @@ assert.strictEqual(ids['iot-action'].value, 'keep');
 assert.strictEqual(ids['iot-password'].value, '');
 load();
 ids['iot-enabled'].checked = true;
-ids['iot-ram'].onclick();
+ids['iot-ram'].onclick();load(true, false, false, true);
 const enabledRam = calls.shift();
 assert.strictEqual(enabledRam.data.wr_iot_request_enable, '1');
 enabledRam.success({accepted: true, id: 'f'.repeat(32)});
@@ -68,7 +68,7 @@ load(true, true, false, true);
 assert(ids['iot-write-message'].textContent.includes('Збережено в RAM'));
 assert(ids['iot-enabled'].checked);
 ids['iot-ssid'].value = 'New SSID';
-ids['iot-ram'].onclick();
+ids['iot-ram'].onclick();load(true, true, false, true);
 calls.shift().success({accepted: true, id: 'a'.repeat(32)});
 calls.shift().success({id: 'a'.repeat(32), state: 'stored_in_ram'});
 load(true, true, false, true);
@@ -80,12 +80,12 @@ for (const [error, message] of [
     ['unavailable_or_busy', 'зайнята або недоступна']
 ]) {
     load();
-    ids['iot-ram'].onclick();
+    ids['iot-ram'].onclick();load(true, false, false, true);
     calls.shift().success({error});
     assert(ids['iot-write-message'].textContent.includes(message));
     assert.strictEqual(calls.length, 0);
 }
-load();ids['iot-ram'].onclick();const auto = calls.shift();assert.strictEqual(auto.url, '/wr_iot_edit_ram.cgi');
+load();ids['iot-ram'].onclick();load(true, false, false, true);const auto = calls.shift();assert.strictEqual(auto.url, '/wr_iot_edit_ram.cgi');
 auto.success({accepted: true, id: 'd'.repeat(32)});
 calls.shift().success({id: 'd'.repeat(32), state: 'recovery_required'});
 assert.strictEqual(calls.length, 0);assert.strictEqual(timers.length, 0);assert(ids['iot-message'].textContent.includes('не повторюється'));
@@ -106,29 +106,29 @@ load(true, true, false, true);
 assert.strictEqual(calls.length, 0);
 assert(ids['iot-write-message'].textContent.includes('змінився'));
 load();ids['iot-ssid'].value='Unsaved draft';ids['iot-action'].value='replace';ids['iot-password'].value='draft-password';
-ids['iot-on'].onclick();const on=calls.shift();assert.strictEqual(on.url,'/wr_iot_edit_runtime.cgi');
+ids['iot-on'].onclick();load(true, false, false, true);const on=calls.shift();assert.strictEqual(on.url,'/wr_iot_edit_runtime.cgi');
 assert.strictEqual(on.data.wr_iot_request_enable,'1');assert.strictEqual(on.data.wr_iot_request_ssid,'<IoT>');
 assert.strictEqual(on.data.key_action,'keep');assert.strictEqual(on.data.wr_iot_request_psk,'');
 on.success({accepted:true,id:'e'.repeat(32)});calls.shift().success({id:'e'.repeat(32),state:'applied'});
 assert(ids['iot-on'].disabled && ids['iot-message'].textContent.includes('виконано'));
 const recoveryId='0123456789abcdef0123456789abcdef';
-load();ids['iot-on'].onclick();calls.shift().success({accepted:true,id:recoveryId});
+load();ids['iot-on'].onclick();load(true, false, false, true);calls.shift().success({accepted:true,id:recoveryId});
 calls.shift().success({id:recoveryId,state:'recovery_required'});
 assert(ids['iot-message'].textContent.includes('відновлення'));
 assert(ids['iot-message'].textContent.includes(recoveryId));
 assert.strictEqual(calls.length,0);assert.strictEqual(timers.length,0);
 const unknownId='fedcba9876543210fedcba9876543210';
-load();ids['iot-on'].onclick();calls.shift().success({accepted:true,id:unknownId});
+load();ids['iot-on'].onclick();load(true, false, false, true);calls.shift().success({accepted:true,id:unknownId});
 calls.shift().success({id:unknownId,state:'unknown'});
 assert(ids['iot-message'].textContent.includes('невідомий статус'));
 assert(ids['iot-message'].textContent.includes(unknownId));
 assert.strictEqual(calls.length,0);assert.strictEqual(timers.length,0);
-load();ids['iot-on'].onclick();calls.shift().success({accepted:true,id:unknownId});
+load();ids['iot-on'].onclick();load(true, false, false, true);calls.shift().success({accepted:true,id:unknownId});
 calls.shift().error();
 assert(ids['iot-message'].textContent.includes('Не вдалося отримати статус'));
 assert(ids['iot-message'].textContent.includes(unknownId));
 assert.strictEqual(calls.length,0);assert.strictEqual(timers.length,0);
-load();ids['iot-off'].onclick();const off=calls.shift();assert.strictEqual(off.data.wr_iot_request_enable,'0');
+load();ids['iot-off'].onclick();load(true, false, false, true);const off=calls.shift();assert.strictEqual(off.data.wr_iot_request_enable,'0');
 off.success({accepted:true,id:'f'.repeat(32)});calls.shift().success({id:'f'.repeat(32),state:'stored_in_ram'});
 assert(ids['iot-message'].textContent.includes('не повторюється'));
 load(false);assert(ids['iot-on'].disabled&&ids['iot-off'].disabled);
