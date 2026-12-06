@@ -85,6 +85,21 @@ jobs:
         id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+      - name: Validate diagnostic TRX inputs before compilation
+        if: ${{ inputs.upload_iot_diagnostic_trx }}
+        env:
+          CANDIDATE_VARIANT: ${{ inputs.iot_candidate_variant }}
+          CANDIDATE_CHECKS: ${{ inputs.run_candidate_checks }}
+          EVIDENCE_ONLY: ${{ inputs.evidence_only }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          if [[ "$CANDIDATE_VARIANT" != peer82 || "$CANDIDATE_CHECKS" != true ||
+                "$EVIDENCE_ONLY" != true || "$SOURCE_SHA" != "$GITHUB_SHA" ||
+                "$GITHUB_REF" != refs/heads/codex/wr1200js-iot-wg2-test ]]; then
+            echo 'Diagnostic TRX requires peer82, candidate checks, evidence-only, and the exact IoT/WG2 test branch revision.' >&2
+            exit 1
+          fi
+
       - name: Validate optional candidate selection
         if: ${{ inputs.run_candidate_checks }}
         env:
