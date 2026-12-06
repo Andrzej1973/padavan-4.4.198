@@ -62,6 +62,8 @@ int wr_iot_start_runner_begin_reopen(struct wr_iot_start_runner *s,
 }
 static void runner_recover(struct wr_iot_start_runner *s)
 {
+ syslog(LOG_NOTICE,"IoT activation %s: rollback requested (runner=%d network=%d open=%d commit=%d)",
+        s->input.id,s->phase,s->network.phase,s->open.phase,s->commit.phase);
  s->network.phase=WR_IOT_NET_RECOVERY;
  if(s->open.phase==WR_IOT_OPEN_IDLE||s->open.phase==WR_IOT_OPEN_NOT_SUBMITTED)
   s->phase=WR_IOT_RUN_PRE_ROLLBACK;
