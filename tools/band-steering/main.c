@@ -130,6 +130,7 @@ int main(int argc, char **argv)
     struct sigaction action; struct wr_band_request check = {0};
     uint8_t bytes[80]; uint64_t now; size_t i;
     int lock_fd = -1, result = 1, quiesce = 0;
+    const char *startup_stage = "owner lock";
     runtime.command_fd = runtime.listener_fd = -1;
     wr_band_action_init(&runtime.observations);
     runtime.control.fd = -1; runtime.coordinator = &coordinator;
@@ -153,23 +154,32 @@ int main(int argc, char **argv)
     }
     if (runtime.routes[0].ifindex == runtime.routes[1].ifindex) return 2;
     lock_fd = owner_lock(); if (lock_fd < 0) { perror("owner lock"); goto done; }
+    startup_stage = "signal setup";
     memset(&action, 0, sizeof(action)); action.sa_handler = stop_signal; sigemptyset(&action.sa_mask);
     if (sigaction(SIGTERM, &action, NULL) || sigaction(SIGINT, &action, NULL)) { perror("signal setup"); goto done; }
+    startup_stage = "event listener";
     runtime.listener_fd = wr_band_listener_open();
     if (runtime.listener_fd < 0) { perror("event listener"); goto done; }
+    startup_stage = "command/clock setup";
     runtime.command_fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
     if (runtime.command_fd < 0 || clock_ms(NULL, &now)) { perror("command/clock setup"); goto done; }
+    startup_stage = "control endpoint";
     if (wr_band_control_open(&runtime.control, "/var/run/wr-band-steering/control")) {
         perror("control endpoint"); goto done;
     }
+    startup_stage = "coordinator initialization";
     if (wr_band_coordinator_init(&coordinator, radios, &policy, now, send_command, &runtime)) goto done;
+    startup_stage = "quiesce initialization";
     if (quiesce && wr_band_session_quiesce(&coordinator.session, now)) goto done;
+    startup_stage = NULL;
     result = wr_band_loop_run(&coordinator, &io, &runtime) ? 1 : 0;
     if (!result && !wr_band_session_off_confirmed(&coordinator.session)) {
         result = 3;
         fprintf(stderr, "Session completed without both OFF acknowledgements; radio OFF is unverified.\n");
     } else if (result) fprintf(stderr, "Steering failed; disable was best effort and radio OFF is unverified.\n");
 done:
+    if (startup_stage)
+        syslog(LOG_ERR, "Band Steering: daemon startup failed at %s", startup_stage);
     wr_action_channel_close(&runtime.observations.channel);
     wr_band_control_close(&runtime.control);
     if (runtime.command_fd >= 0) close(runtime.command_fd);

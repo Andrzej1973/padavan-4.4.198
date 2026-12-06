@@ -108,7 +108,7 @@ int wr_band_child_start_verified(pid_t *owned_pid, const char *radio2g,
 {
     uint64_t start, now;
     struct timespec delay = {0, 20000000};
-    if (!timeout_ms || timeout_ms > 10000) { errno = EINVAL; return -1; }
+    if (!timeout_ms || timeout_ms > WR_BAND_START_TIMEOUT_MS) { errno = EINVAL; return -1; }
     if (milliseconds(&start) || wr_band_child_spawn(owned_pid, radio2g, radio5g)) return -1;
     for (;;) {
         if (!wr_band_child_ready(*owned_pid)) return 0;

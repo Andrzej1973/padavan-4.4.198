@@ -22,6 +22,9 @@ int wr_band_child_ready(pid_t owned_pid);
 /* Spawn and await ACTIVE from the tracked child. On failure preserve its PID
  * and exit record for verified stop/cleanup. Caller must not alter profiles
  * until cleanup confirms OFF. Maximum time is timeout_ms plus one 2s query. */
+/* The daemon may spend 10 s querying both drivers and 5 s enabling them.
+ * Allow one 2 s control observation interval after those phases. */
+#define WR_BAND_START_TIMEOUT_MS 17000U
 int wr_band_child_start_verified(pid_t *, const char *, const char *, unsigned timeout_ms);
 /* Requires no existing owned child. Spawn fixed --quiesce and observe normal
  * exit0 (both OFF acknowledgements), without signalling the new process.

@@ -1,4 +1,6 @@
 #include "lifecycle.h"
+#include <errno.h>
+#include <syslog.h>
 int wr_band_lifecycle_apply(const struct wr_band_lifecycle_ops *ops, void *context,
                             int enabled, struct wr_band_apply_result *result)
 {
@@ -32,6 +34,10 @@ int wr_band_lifecycle_complete(const struct wr_band_lifecycle_ops *ops, void *co
         (radios_ready != 0 && radios_ready != 1) || (enabled && !ops->start_verified))
         return -1;
     if (!radios_ready || (enabled && ops->start_verified(context))) {
+        if (!radios_ready)
+            syslog(LOG_NOTICE, "Band Steering: radio initialization did not confirm both bands");
+        else
+            syslog(LOG_NOTICE, "Band Steering: daemon readiness check failed (errno=%d)", errno);
         result->state = WR_APPLY_START_ERROR;
         result->off_confirmed = !ops->quiesce_verified(context);
         return -1;
