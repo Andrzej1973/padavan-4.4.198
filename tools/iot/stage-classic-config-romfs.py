@@ -37,6 +37,17 @@ def stage(romfs,metadata):
 '''
     payload={page:text.encode(),script:(here/'classic-config.js').read_bytes(),
              state:state_text.encode(),navigation:(here/'classic-navigation.js').read_bytes()}
+    labels=json.loads((here/'classic-config-labels.json').read_text(encoding='utf-8'))
+    for lang, entries in labels.items():
+        name=f'www/{lang}.dict'
+        if before.get(name,{}).get('type')!='file':
+            raise ValueError('Missing Classic dictionary: '+name)
+        original=(romfs/name).read_bytes()
+        if any((key+'=').encode() in original for key in entries):
+            raise ValueError('IoT dictionary keys already installed: '+name)
+        newline = bytes([10])
+        payload[name] = original.rstrip(newline) + newline + b''.join(
+            f'{key}={value}'.encode('utf-8') + newline for key, value in entries.items())
     for name,data in payload.items():(romfs/name).write_bytes(data)
     (romfs/script).chmod(0o644)
     (romfs/navigation).chmod(0o644)

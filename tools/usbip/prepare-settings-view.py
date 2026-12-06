@@ -19,7 +19,7 @@ text=text.replace(panel,'''<tr><th><#WRUSBIPSettingsTitle#></th><td>
  <table class="table"><tbody id="wr_usbip_settings_rows"></tbody></table>
  <button type="button" class="btn" id="wr_usbip_settings_add" onclick="wrUSBIPSettingsAdd()" disabled><#WRUSBIPSettingsAdd#></button>
  <button type="button" class="btn" onclick="wrUSBIPSettingsLoad()"><#WRUSBIPSettingsReload#></button>
- <label><input type="checkbox" id="wr_usbip_settings_ack"> <#WRUSBIPSettingsAck#></label>
+ <div class="wr-usbip-ack"><input type="checkbox" role="switch" id="wr_usbip_settings_ack"><label for="wr_usbip_settings_ack"><span aria-hidden="true"></span><#WRUSBIPSettingsAck#></label></div>
  <button type="button" class="btn" id="wr_usbip_settings_save" onclick="wrUSBIPSettingsSave()" disabled><#WRUSBIPSettingsSave#></button>
  <p id="wr_usbip_settings_result" role="status" aria-live="polite"><#WRUSBIPSettingsUnknown#></p>
  </td></tr>

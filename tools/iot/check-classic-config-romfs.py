@@ -16,6 +16,8 @@ with tempfile.TemporaryDirectory(prefix='wr-classic-romfs-') as directory:
     original_state=(Path(sys.argv[1]).read_bytes() if len(sys.argv)>1 else
                     b'function show_banner() {}\n// id="wifi2_b" id="wifi5_b" id="wifi2_b_g" id="wifi5_b_g"\n')
     state.write_bytes(original_state);state.chmod(0o640)
+    for lang in ('EN','UK','RU'):
+        (root/f'www/{lang}.dict').write_text('Existing=keep'+chr(10))
     (root/'www/unrelated').write_text('keep')
     content=bytes(range(256))*8193
     (root/'www/large-unrelated').write_bytes(content)
@@ -37,7 +39,7 @@ with tempfile.TemporaryDirectory(prefix='wr-classic-romfs-') as directory:
     result=stage(root,metadata)
     assert result['classic_configuration_staged'] and result['activation_control']
     assert result['classic_navigation_staged']
-    assert set(result['sha256'])=={'www/Advanced_IoT_Content.asp','www/classic-iot-config.js','www/state.js','www/classic-iot-navigation.js'}
+    assert set(result['sha256'])=={'www/Advanced_IoT_Content.asp','www/classic-iot-config.js','www/state.js','www/classic-iot-navigation.js','www/EN.dict','www/UK.dict','www/RU.dict'}
     assert state.read_bytes().startswith(original_state) and state.stat().st_mode&0o777==0o640
     assert state.read_text().count("s.src = '/classic-iot-navigation.js'")==1
     assert (root/'www/classic-iot-navigation.js').read_bytes()==(here/'classic-navigation.js').read_bytes()
@@ -46,7 +48,7 @@ with tempfile.TemporaryDirectory(prefix='wr-classic-romfs-') as directory:
     assert (root/'www/classic-iot-config.js').read_bytes()==(here/'classic-config.js').read_bytes()
     assert 'wrIotConfig.init()' in page.read_text()
     assert page.read_text().count('WPA2-Personal (PSK), AES (CCMP)') == 1
-    assert '<label for="iot-action">Пароль</label>' in page.read_text()
+    assert '<label for="iot-action"><#AiDisk_Password#></label>' in page.read_text()
     assert '<p style="padding-left: 15px;"><a class="btn" href="/index.asp">' in page.read_text()
     before=snapshot(root)
     try:stage(root,metadata)
@@ -55,6 +57,8 @@ with tempfile.TemporaryDirectory(prefix='wr-classic-romfs-') as directory:
     assert snapshot(root)==before
     (root/'www/classic-iot-config.js').unlink();page.unlink()
     (root/'www/classic-iot-navigation.js').unlink();state.write_bytes(original_state)
+    for lang in ('EN','UK','RU'):
+        (root/f'www/{lang}.dict').write_text('Existing=keep'+chr(10))
     result=stage(root,metadata)
     assert page.is_file() and (root/'www/unrelated').read_text()=='keep'
     assert page.stat().st_mode&0o777==0o644

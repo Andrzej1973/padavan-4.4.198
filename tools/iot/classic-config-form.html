@@ -1,7 +1,7 @@
 <div class="iot-config-body" style="padding: 0 15px 15px;">
-<div class="alert alert-info">Бажані налаштування IoT 2,4 ГГц. Збереження не означає активацію Wi-Fi, DHCP або ізоляції. </div>
-<div id="iot-message" role="status" aria-live="polite">Завантаження налаштувань…</div>
-<button type="button" id="iot-refresh" class="btn">Прочитати налаштування</button>
+<div class="alert alert-info"><#WR_IOT_FORM_Intro#> </div>
+<div id="iot-message" role="status" aria-live="polite"><#WR_IOT_FORM_Loading#></div>
+<button type="button" id="iot-refresh" class="btn"><#WR_IOT_FORM_Read#></button>
 <style>
 .iot-enable-control { position: relative; }
 .iot-enable-control input { position: absolute; opacity: 0; margin: 0; }
@@ -12,19 +12,53 @@
     filter: hue-rotate(-75deg) saturate(1.15); }
 #iot-enabled:focus-visible + label .iot-enable-switch { outline: 2px solid #005580; outline-offset: 2px; }
 </style>
-<div class="control-group iot-enable-control"><input type="checkbox" role="switch" id="iot-enabled"><label for="iot-enabled"><span class="iot-enable-switch" aria-hidden="true"></span>Бажаний стан IoT: увімкнено</label></div>
-<div class="control-group"><label for="iot-ssid">Назва мережі (SSID)</label><input id="iot-ssid" maxlength="32" autocomplete="off"></div>
-<div class="control-group"><strong>Захист мережі</strong><div>WPA2-Personal (PSK), AES (CCMP)</div><div class="help-block">Режим захисту заданий профілем IoT. Канал і ширину каналу мережа бере з налаштувань основного радіо 2,4 ГГц.</div></div>
-<div class="control-group"><label for="iot-action">Пароль</label><select id="iot-action"><option value="keep">Залишити поточний</option><option value="replace">Встановити новий</option></select><input type="password" id="iot-password" maxlength="64" autocomplete="new-password" aria-label="Новий пароль"></div>
-<div class="control-group"><label for="iot-gateway">IPv4 шлюзу IoT</label><input id="iot-gateway" maxlength="15" inputmode="decimal"></div>
-<div class="control-group"><label for="iot-mask">Маска підмережі</label><input id="iot-mask" maxlength="15" inputmode="decimal"></div>
-<div class="control-group"><label for="iot-first">Початок DHCP</label><input id="iot-first" maxlength="15" inputmode="decimal"></div>
-<div class="control-group"><label for="iot-last">Кінець DHCP</label><input id="iot-last" maxlength="15" inputmode="decimal"></div>
-<p>Щоб зберегти профіль після перезавантаження, натисніть «Записати» у верхній панелі.</p>
+<div class="control-group iot-enable-control"><input type="checkbox" role="switch" id="iot-enabled"><label for="iot-enabled"><span class="iot-enable-switch" aria-hidden="true"></span><#WR_IOT_FORM_Enabled#></label></div>
+<div class="control-group"><label for="iot-ssid"><#WR_IOT_FORM_SSID#></label><input id="iot-ssid" maxlength="32" autocomplete="off"></div>
+<div class="control-group"><strong><#WR_IOT_FORM_Security#></strong><div>WPA2-Personal (PSK), AES (CCMP)</div><div class="help-block"><#WR_IOT_FORM_Radio#></div></div>
+<div class="control-group"><label for="iot-action"><#AiDisk_Password#></label><select id="iot-action"><option value="keep"><#WR_IOT_FORM_Keep#></option><option value="replace"><#WR_IOT_FORM_Replace#></option></select><input type="password" id="iot-password" maxlength="64" autocomplete="new-password" aria-label="<#ModAccountPassword#>"></div>
+<div class="control-group"><label for="iot-gateway"><#WR_IOT_FORM_Gateway#></label><input id="iot-gateway" maxlength="15" inputmode="decimal"></div>
+<div class="control-group"><label for="iot-mask"><#WR_IOT_FORM_Mask#></label><input id="iot-mask" maxlength="15" inputmode="decimal"></div>
+<div class="control-group"><label for="iot-first"><#WR_IOT_FORM_First#></label><input id="iot-first" maxlength="15" inputmode="decimal"></div>
+<div class="control-group"><label for="iot-last"><#WR_IOT_FORM_Last#></label><input id="iot-last" maxlength="15" inputmode="decimal"></div>
+<p><#WR_IOT_FORM_Flash#></p>
 <div id="iot-write-message" role="status" aria-live="polite"></div>
-<button type="button" id="iot-ram" class="btn btn-primary" disabled>Застосувати</button>
+<button type="button" id="iot-ram" class="btn btn-primary" disabled><#CTL_apply#></button>
 <hr>
-<p>Перемкнути збережений профіль зараз, без збереження нового бажаного стану. Якщо профіль ще не завантажено, запит буде відхилено без перезапуску Wi-Fi.</p>
-<button type="button" id="iot-on" class="btn" disabled>Увімкнути збережений профіль зараз</button>
-<button type="button" id="iot-off" class="btn" disabled>Вимкнути IoT зараз</button>
+<p><#WR_IOT_FORM_Runtime#></p>
+<button type="button" id="iot-on" class="btn" disabled><#WR_IOT_FORM_On#></button>
+<button type="button" id="iot-off" class="btn" disabled><#WR_IOT_FORM_Off#></button>
+</div>
+<div hidden aria-hidden="true">
+<span id="iot-label-WR_IOT_FORM_Message01"><#WR_IOT_FORM_Message01#></span>
+<span id="iot-label-WR_IOT_FORM_Message02"><#WR_IOT_FORM_Message02#></span>
+<span id="iot-label-WR_IOT_FORM_Message03"><#WR_IOT_FORM_Message03#></span>
+<span id="iot-label-WR_IOT_FORM_Message04"><#WR_IOT_FORM_Message04#></span>
+<span id="iot-label-WR_IOT_FORM_Message05"><#WR_IOT_FORM_Message05#></span>
+<span id="iot-label-WR_IOT_FORM_Message06"><#WR_IOT_FORM_Message06#></span>
+<span id="iot-label-WR_IOT_FORM_Message07"><#WR_IOT_FORM_Message07#></span>
+<span id="iot-label-WR_IOT_FORM_Message08"><#WR_IOT_FORM_Message08#></span>
+<span id="iot-label-WR_IOT_FORM_Message09"><#WR_IOT_FORM_Message09#></span>
+<span id="iot-label-WR_IOT_FORM_Message10"><#WR_IOT_FORM_Message10#></span>
+<span id="iot-label-WR_IOT_FORM_Message11"><#WR_IOT_FORM_Message11#></span>
+<span id="iot-label-WR_IOT_FORM_Message12"><#WR_IOT_FORM_Message12#></span>
+<span id="iot-label-WR_IOT_FORM_Message13"><#WR_IOT_FORM_Message13#></span>
+<span id="iot-label-WR_IOT_FORM_Message14"><#WR_IOT_FORM_Message14#></span>
+<span id="iot-label-WR_IOT_FORM_Message15"><#WR_IOT_FORM_Message15#></span>
+<span id="iot-label-WR_IOT_FORM_Message16"><#WR_IOT_FORM_Message16#></span>
+<span id="iot-label-WR_IOT_FORM_Message17"><#WR_IOT_FORM_Message17#></span>
+<span id="iot-label-WR_IOT_FORM_Message18"><#WR_IOT_FORM_Message18#></span>
+<span id="iot-label-WR_IOT_FORM_Message19"><#WR_IOT_FORM_Message19#></span>
+<span id="iot-label-WR_IOT_FORM_Message20"><#WR_IOT_FORM_Message20#></span>
+<span id="iot-label-WR_IOT_FORM_Message21"><#WR_IOT_FORM_Message21#></span>
+<span id="iot-label-WR_IOT_FORM_Message22"><#WR_IOT_FORM_Message22#></span>
+<span id="iot-label-WR_IOT_FORM_Message23"><#WR_IOT_FORM_Message23#></span>
+<span id="iot-label-WR_IOT_FORM_Message24"><#WR_IOT_FORM_Message24#></span>
+<span id="iot-label-WR_IOT_FORM_Message25"><#WR_IOT_FORM_Message25#></span>
+<span id="iot-label-WR_IOT_FORM_Message26"><#WR_IOT_FORM_Message26#></span>
+<span id="iot-label-WR_IOT_FORM_Message27"><#WR_IOT_FORM_Message27#></span>
+<span id="iot-label-WR_IOT_FORM_Message28"><#WR_IOT_FORM_Message28#></span>
+<span id="iot-label-WR_IOT_FORM_Message29"><#WR_IOT_FORM_Message29#></span>
+<span id="iot-label-WR_IOT_FORM_Message30"><#WR_IOT_FORM_Message30#></span>
+<span id="iot-label-WR_IOT_FORM_Message31"><#WR_IOT_FORM_Message31#></span>
+<span id="iot-label-WR_IOT_FORM_Message32"><#WR_IOT_FORM_Message32#></span>
 </div>

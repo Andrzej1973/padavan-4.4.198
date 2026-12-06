@@ -3,6 +3,11 @@
     var token = '', revision = '', busy = false, generation = 0, expires = 0, capturedAt = 0;
     var runtimeProfile = null, baseline = '';
     function element(id) { return root.document.getElementById(id); }
+    function label(key, fallback) {
+        var node = element('iot-label-' + key);
+        var value = node && node.textContent;
+        return value && value.indexOf('<#') !== 0 ? value : fallback;
+    }
     function message(text) {
         element('iot-message').textContent = text;
         element('iot-write-message').textContent = text;
@@ -20,22 +25,22 @@
             success: function (reply) { done(null, reply); },
             error: function () { done(new Error('request_failed')); }});
     }
-    function refresh(forFlash, resumeSave, expected) {
+    function refresh(forFlash, resumeSave, expected, resumeRuntime) {
         if (busy) { return; }
-        revision = ''; expires = 0; runtimeProfile = null; lock(true); message('Читання налаштувань…');
+        revision = ''; expires = 0; runtimeProfile = null; lock(true); message(label('WR_IOT_FORM_Message01', 'Читання налаштувань…'));
         root.jQuery.ajax({url: '/wr_iot_token.cgi', dataType: 'json', cache: false, timeout: 4000,
             success: function (reply) {
                 if (!reply || !/^[0-9a-f]{32}$/.test(reply.token)) {
-                    finish('Не вдалося отримати дозвіл на читання IoT.'); return;
+                    finish(label('WR_IOT_FORM_Message02', 'Не вдалося отримати дозвіл на читання IoT.')); return;
                 }
                 token = reply.token;
                 request('/wr_iot_view.cgi', {token: token}, function (error, view) {
-                    if (error) { finish('Не вдалося отримати відповідь на запит читання IoT.'); return; }
+                    if (error) { finish(label('WR_IOT_FORM_Message03', 'Не вдалося отримати відповідь на запит читання IoT.')); return; }
                     if (view && view.error === 'invalid_request') {
-                        finish('Сервер відхилив запит читання IoT.'); return;
+                        finish(label('WR_IOT_FORM_Message04', 'Сервер відхилив запит читання IoT.')); return;
                     }
                     if (view && view.error === 'unavailable_or_busy') {
-                        finish('Служба налаштувань IoT зайнята або недоступна.'); return;
+                        finish(label('WR_IOT_FORM_Message05', 'Служба налаштувань IoT зайнята або недоступна.')); return;
                     }
                     if (!view || !/^[0-9a-f]{32}$/.test(view.revision) ||
                         typeof view.configured !== 'boolean' || typeof view.enabled !== 'boolean' ||
@@ -43,12 +48,12 @@
                         ['ssid', 'gateway', 'mask', 'first', 'last'].some(function (key) {
                             return typeof view[key] !== 'string' || view[key].length > (key === 'ssid' ? 32 : 15);
                         }) || (!view.configured && (view.enabled || ['ssid', 'gateway', 'mask', 'first', 'last'].some(function (key) { return view[key] !== ''; })))) {
-                        finish('Сервер повернув некоректні дані IoT.'); return;
+                        finish(label('WR_IOT_FORM_Message06', 'Сервер повернув некоректні дані IoT.')); return;
                     }
                     var current = JSON.stringify([view.configured, view.enabled, view.key_present,
                         view.ssid, view.gateway, view.mask, view.first, view.last]);
-                    if (resumeSave && current !== baseline) {
-                        finish('Профіль IoT змінився. Перевірте актуальні налаштування перед записом.');
+                    if ((resumeSave || resumeRuntime !== undefined) && current !== baseline) {
+                        finish(label('WR_IOT_FORM_Message07', 'Профіль IoT змінився. Перевірте актуальні налаштування перед записом.'));
                         return;
                     }
                     baseline = current;
@@ -63,10 +68,15 @@
                         submit('ram');
                         return;
                     }
+                    if (resumeRuntime !== undefined) {
+                        lock(false);
+                        submit('runtime', resumeRuntime);
+                        return;
+                    }
                     if (forFlash) {
                         lock(false);
                         if (!runtimeProfile) {
-                            message('Спочатку збережіть профіль IoT.');
+                            message(label('WR_IOT_FORM_Message08', 'Спочатку збережіть профіль IoT.'));
                             return;
                         }
                         submit('save', runtimeProfile.enabled ? 1 : 0);
@@ -78,12 +88,12 @@
                     element('iot-password').value = '';
                     updateKey(); lock(false);
                     message(expected ?
-                        (current === expected ? 'Збережено в RAM і підтверджено повторним читанням.' :
-                            'Служба підтвердила запис, але повторне читання повернуло інші налаштування.') :
-                        'Налаштування завантажено.');
+                        (current === expected ? label('WR_IOT_FORM_Message09', 'Збережено в RAM і підтверджено повторним читанням.') :
+                            label('WR_IOT_FORM_Message10', 'Служба підтвердила запис, але повторне читання повернуло інші налаштування.')) :
+                        label('WR_IOT_FORM_Message11', 'Налаштування завантажено.'));
                 });
-            }, error: function () { finish('Не вдалося отримати відповідь на запит дозволу IoT.'); }});
-        function finish(reason) { lock(false); message(reason + ' Повторіть читання.'); }
+            }, error: function () { finish(label('WR_IOT_FORM_Message12', 'Не вдалося отримати відповідь на запит дозволу IoT.')); }});
+        function finish(reason) { lock(false); message(reason + ' ' + label('WR_IOT_FORM_Message13', 'Повторіть читання.')); }
     }
     function updateKey() {
         var keep = element('iot-action').value === 'keep';
@@ -94,7 +104,7 @@
         root.jQuery.ajax({url: '/wr_iot_result.cgi', data: {id: id}, dataType: 'json', cache: false, timeout: 4000,
             success: function (reply) {
                 if (serial !== generation) { return; }
-                if (!reply || reply.id !== id) { uncertain('Відповідь статусу не збігається із запитом', id); return; }
+                if (!reply || reply.id !== id) { uncertain(label('WR_IOT_FORM_Message14', 'Відповідь статусу не збігається із запитом'), id); return; }
                 if ((mode === 'runtime' && reply.state === 'applied') ||
                     (mode === 'ram' && reply.state === 'stored_in_ram') ||
                     (mode === 'save' && reply.state === 'saved_in_flash') || reply.state === 'rejected') {
@@ -103,24 +113,24 @@
                         refresh(false, false, expected);
                         return;
                     }
-                    message(reply.state === 'applied' ? 'Запит перемикання виконано.' : reply.state === 'saved_in_flash' ? 'Збережено у flash. Мережу не активовано цією дією.' :
-                        reply.state === 'stored_in_ram' ? 'Збережено в RAM. Після перезавантаження ці зміни можуть зникнути.' :
-                        'Запит відхилено. Прочитайте актуальні налаштування.');
+                    message(reply.state === 'applied' ? label('WR_IOT_FORM_Message15', 'Запит перемикання виконано.') : reply.state === 'saved_in_flash' ? label('WR_IOT_FORM_Message16', 'Збережено у flash. Мережу не активовано цією дією.') :
+                        reply.state === 'stored_in_ram' ? label('WR_IOT_FORM_Message17', 'Збережено в RAM. Після перезавантаження ці зміни можуть зникнути.') :
+                        label('WR_IOT_FORM_Message18', 'Запит відхилено. Прочитайте актуальні налаштування.'));
                 } else if ((reply.state === 'queued' || reply.state === 'running') && attempts < 30) {
                     root.setTimeout(function () { poll(id, serial, attempts + 1, mode, expected); }, 500);
                 } else if (reply.state === 'recovery_required' || reply.state === 'recovery') {
-                    uncertain('RC повідомила recovery_required; потрібне відновлення', id);
+                    uncertain(label('WR_IOT_FORM_Message19', 'RC повідомила recovery_required; потрібне відновлення'), id);
                 } else if (reply.state === 'unknown') {
-                    uncertain('Status CGI повернув невідомий статус', id);
+                    uncertain(label('WR_IOT_FORM_Message20', 'Status CGI повернув невідомий статус'), id);
                 } else if (reply.state === 'queued' || reply.state === 'running') {
-                    uncertain('Час очікування статусу вичерпано', id);
+                    uncertain(label('WR_IOT_FORM_Message21', 'Час очікування статусу вичерпано'), id);
                 } else {
-                    uncertain('Status CGI повернув неочікуваний стан', id);
+                    uncertain(label('WR_IOT_FORM_Message22', 'Status CGI повернув неочікуваний стан'), id);
                 }
-            }, error: function () { uncertain('Не вдалося отримати статус запиту', id); }});
+            }, error: function () { uncertain(label('WR_IOT_FORM_Message23', 'Не вдалося отримати статус запиту'), id); }});
         function uncertain(reason, requestId) {
             if (serial !== generation) { return; }
-            lock(false); message(reason + '. ID запиту: ' + requestId + '. Запит не повторюється автоматично.');
+            lock(false); message(reason + label('WR_IOT_FORM_Message24', '. ID запиту:') + ' ' + requestId + label('WR_IOT_FORM_Message25', '. Запит не повторюється автоматично.'));
         }
     }
     function submit(mode, enabled) {
@@ -128,8 +138,10 @@
         if (Date.now() < capturedAt || Date.now() >= expires) {
             if (mode === 'ram') {
                 refresh(false, true);
+            } else if (mode === 'runtime') {
+                refresh(false, false, null, enabled);
             } else {
-                revision = ''; lock(false); message('Прочитайте актуальні налаштування IoT.');
+                revision = ''; lock(false); message(label('WR_IOT_FORM_Message26', 'Прочитайте актуальні налаштування IoT.'));
             }
             return;
         }
@@ -152,21 +164,21 @@
             data.wr_iot_request_ssid, data.wr_iot_request_gateway, data.wr_iot_request_mask,
             data.wr_iot_request_start, data.wr_iot_request_end]) : null;
         revision = ''; generation++; var serial = generation;
-        lock(true); message('Передавання запиту…');
+        lock(true); message(label('WR_IOT_FORM_Message27', 'Передавання запиту…'));
         request(paths[mode], data, function (error, reply) {
             data.wr_iot_request_psk = '';
             if (mode !== 'save') { element('iot-password').value = ''; }
             if (!error && reply && (reply.error === 'invalid_request' || reply.error === 'unavailable_or_busy')) {
                 lock(false);
                 message(reply.error === 'invalid_request' ?
-                    'Сервер відхилив запит IoT. Перечитайте профіль і перевірте введені поля.' :
-                    'Служба запису IoT зайнята або недоступна. Запис не підтверджено.');
+                    label('WR_IOT_FORM_Message28', 'Сервер відхилив запит IoT. Перечитайте профіль і перевірте введені поля.') :
+                    label('WR_IOT_FORM_Message29', 'Служба запису IoT зайнята або недоступна. Запис не підтверджено.'));
                 return;
             }
             if (error || !reply || reply.accepted !== true || !/^[0-9a-f]{32}$/.test(reply.id)) {
-                lock(false); message('Прийняття запиту не підтверджено. Автоматичного повтору немає.'); return;
+                lock(false); message(label('WR_IOT_FORM_Message30', 'Прийняття запиту не підтверджено. Автоматичного повтору немає.')); return;
             }
-            message('Запит у черзі. Очікування результату…'); poll(reply.id, serial, 0, mode, expected);
+            message(label('WR_IOT_FORM_Message31', 'Запит у черзі. Очікування результату…')); poll(reply.id, serial, 0, mode, expected);
         });
     }
     root.wrIotConfig = {init: function () {
@@ -177,7 +189,7 @@
         if (commit) {
             commit.disabled = false;
             commit.onclick = function () {
-                if (!busy && root.confirm('Записати збережений профіль IoT у флеш-пам’ять?')) {
+                if (!busy && root.confirm(label('WR_IOT_FORM_Message32', 'Записати збережений профіль IoT у флеш-пам’ять?'))) {
                     refresh(true);
                 }
             };

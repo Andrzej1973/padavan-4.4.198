@@ -43,6 +43,20 @@ ids['iot-password'].value = 'new-password';ids['iot-ram'].onclick();
 assert(ids['iot-write-message'].textContent.includes('Передавання'));
 const ram = calls.shift(); assert.strictEqual(ram.url, '/wr_iot_edit_ram.cgi');assert.strictEqual(ram.data.wr_iot_request_psk, 'new-password');
 ram.error();assert.strictEqual(calls.length, 0);assert(ids['iot-write-message'].textContent.includes('не підтверджено'));assert(ids['iot-ram'].disabled);assert.strictEqual(ram.data.wr_iot_request_psk, '');
+load(false);
+for (const [field, value] of Object.entries({
+    ssid:'<IoT>', gateway:'192.168.50.1', mask:'255.255.255.0',
+    first:'192.168.50.20', last:'192.168.50.200', password:'fixture-password'
+})) ids['iot-' + field].value = value;
+ids['iot-ram'].onclick();
+const firstSave = calls.shift();
+assert.strictEqual(firstSave.data.key_action, 'replace');
+firstSave.success({accepted:true, id:'1'.repeat(32)});
+calls.shift().success({id:'1'.repeat(32), state:'stored_in_ram'});
+load(true, false, false, true);
+assert(ids['iot-message'].textContent.includes('підтверджено повторним читанням'));
+assert.strictEqual(ids['iot-action'].value, 'keep');
+assert.strictEqual(ids['iot-password'].value, '');
 load();
 ids['iot-enabled'].checked = true;
 ids['iot-ram'].onclick();
@@ -118,4 +132,21 @@ load();ids['iot-off'].onclick();const off=calls.shift();assert.strictEqual(off.d
 off.success({accepted:true,id:'f'.repeat(32)});calls.shift().success({id:'f'.repeat(32),state:'stored_in_ram'});
 assert(ids['iot-message'].textContent.includes('не повторюється'));
 load(false);assert(ids['iot-on'].disabled&&ids['iot-off'].disabled);
+load(true, true);
+now += 110000;
+ids['iot-on'].onclick();
+load(true, true, false, true);
+const renewedRuntime = calls.shift();
+assert.strictEqual(renewedRuntime.url, '/wr_iot_edit_runtime.cgi');
+assert.strictEqual(renewedRuntime.data.wr_iot_request_enable, '1');
+assert.strictEqual(calls.length, 0);
+renewedRuntime.error();
+
+load(true, true);
+now += 110000;
+ids['iot-on'].onclick();
+load(true, false, false, true);
+assert.strictEqual(calls.length, 0);
+assert(ids['iot-message'].textContent.includes('Профіль IoT змінився'));
+
 console.log('PASS Classic config DOM: explicit reads, text/value rendering, KEEP/REPLACE, RAM, flash and runtime paths, queue/result distinction, one-shot submit, no retry after uncertainty, secret field clearing; simulated network only');
