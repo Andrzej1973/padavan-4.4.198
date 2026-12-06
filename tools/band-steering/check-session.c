@@ -2,6 +2,22 @@
 #include <assert.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdarg.h>
+#include <syslog.h>
+
+static char status_log[128];
+static void capture_syslog(int priority, const char *format, ...)
+{
+    assert(priority == LOG_NOTICE);
+    va_list args;
+    va_start(args, format);
+    vsnprintf(status_log, sizeof(status_log), format, args);
+    va_end(args);
+}
+#define syslog capture_syslog
+#include "session.c"
+#undef syslog
+
 struct fixture { int query[2], enable[2], disable[2], heartbeat[2], fail_enable; };
 static const struct wr_band_radio_config radios[2] = {
     {WR_MT76X3, "ra0", 2}, {WR_MT76X2, "rai0", 1}
@@ -86,6 +102,7 @@ int main(void)
             ready(&s, 0, now);
     }
     assert(wr_band_session_tick(&s, active_end + 16000) == -1);
+    assert(!strcmp(status_log, "Band Steering: radio rai0 status expired after 16000 ms"));
     assert(s.phase == WR_FAILED && f.disable[0] == 1 && f.disable[1] == 1);
 
     start(&s, &f);
