@@ -52,7 +52,7 @@ subprocess.run([sys.executable, str(here / 'prepare-discovery-status.py'),
 html = page.read_text(encoding='utf-8')
 image_verifier = (here / 'verify-discovery-status-image.py').read_text(encoding='utf-8')
 for marker in ('required_page', 'backend_markers',
-               'id="wrVlmcsd_status_row"', 'id="wrWatchdog_status_row"',
+               'id="wrVlmcsd_status_row"', 'wrWatchdog_status_row',
                'WRVLMCSObservedNote', 'WRWDGObservedNote',
                'watchdog_cpu', '/sys/module/rt_timer_wdg', 'MT7621',
                "('EN.dict', 'UK.dict', 'RU.dict')"):

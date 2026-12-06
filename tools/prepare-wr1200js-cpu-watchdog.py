@@ -66,6 +66,20 @@ def transform_page(page_text: str) -> str:
     return page_text
 
 
+def remove_observer(page_text: str) -> str:
+    row = re.compile(r'<tr id="wrWatchdog_status_row">[\s\S]*?</tr>\n?')
+    if len(row.findall(page_text)) != 1:
+        raise SystemExit("Expected exactly one CPU watchdog status row")
+    page_text = row.sub("", page_text)
+    for marker in (
+        "\twrDiscoveryRender('watchdog', <% wr_watchdog_module_state(); %>);\n",
+        "function wrWatchdogRefresh() { wrDiscoveryRefresh('watchdog'); }\n",
+        "wrWatchdogRefresh();",
+    ):
+        page_text = replace_once(page_text, marker, "", "CPU watchdog observer")
+    return page_text
+
+
 def prepare(source: Path) -> None:
     user = source / "trunk/user"
     board_mk = source / "trunk/configs/boards/WR1200JS/board.mk"
@@ -79,6 +93,8 @@ def prepare(source: Path) -> None:
     service_text = transform_services(services.read_text(encoding="utf-8"))
     defaults_text = transform_defaults(defaults.read_text(encoding="utf-8"))
     page_text = transform_page(page.read_text(encoding="utf-8"))
+
+    page_text = remove_observer(page_text)
 
     services.write_text(service_text, encoding="utf-8", newline="\n")
     defaults.write_text(defaults_text, encoding="utf-8", newline="\n")

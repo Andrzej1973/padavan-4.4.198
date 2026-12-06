@@ -42,7 +42,7 @@ expression=r'''
  for(const mode of ['ram','save']){
   load(true,false,mode==='ram');assert(id('ssid').value==='<img src=x>'&&!document.querySelector('img'),'SSID remains text');
   assert(id('password').disabled,'KEEP hides key');
-  if(mode==='save') load(true,true); else id('ram').click();const c=calls.shift();assert(c.url==='/wr_iot_edit_'+mode+'.cgi'&&c.type==='POST','endpoint mode');
+  if(mode==='save') load(true,true); else {id('ram').click();load(true,false,true);}const c=calls.shift();assert(c.url==='/wr_iot_edit_'+mode+'.cgi'&&c.type==='POST','endpoint mode');
   assert(c.data.wr_iot_request_psk===''&&c.data.revision==='b'.repeat(32)&&c.data.key_action==='keep','KEEP request');
   (mode==='save'?document.getElementById('commit_btn'):id('ram')).click();assert(calls.length===0,'disabled button cannot resubmit');
   c.success({accepted:true,id:'c'.repeat(32)});const poll=calls.shift();assert(poll.url==='/wr_iot_result.cgi','queued status only');
@@ -51,7 +51,7 @@ expression=r'''
   assert(id('password').value===''&&id('ram').disabled===(mode==='save')&&!id('refresh').disabled,'terminal readback and secret cleared');results.push(mode);
  }
  load(false);assert(id('action').value==='replace'&&!id('password').disabled,'first configuration requires key');
- id('password').value='fixture-password';id('ram').click();const replace=calls.shift();
+ id('password').value='fixture-password';id('ram').click();load(false,false,true);const replace=calls.shift();
  assert(replace.data.wr_iot_request_psk==='fixture-password','replacement intent');replace.error();
  assert(replace.data.wr_iot_request_psk===''&&id('password').value===''&&!calls.length,'uncertain submission wipes key and never retries');
  load(true,true);calls.shift().success({accepted:true,id:'d'.repeat(32)});
@@ -59,7 +59,7 @@ expression=r'''
  assert(!calls.length&&id('message').textContent.includes('не повторюється'),'unknown result never replays');
  for(const [button,enabled] of [['on','1'],['off','0']]){
   load();id('ssid').value='Unsaved draft';id('action').value='replace';id('password').value='draft-password';
-  id(button).click();const c=calls.shift();
+  id(button).click();load(true,false,true);const c=calls.shift();
   assert(c.url==='/wr_iot_edit_runtime.cgi'&&c.data.wr_iot_request_enable===enabled,'runtime endpoint');
   assert(c.data.wr_iot_request_ssid==='<img src=x>'&&c.data.key_action==='keep'&&c.data.wr_iot_request_psk==='','runtime uses captured view, not unsaved draft/key');
   c.success({accepted:true,id:'e'.repeat(32)});calls.shift().success({id:'e'.repeat(32),state:'applied'});

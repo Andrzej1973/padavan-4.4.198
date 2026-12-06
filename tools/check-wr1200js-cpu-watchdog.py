@@ -32,14 +32,21 @@ page = prep.transform_page('''\tinit_itoggle('watchdog_cpu');
     <th width="50%"><a class="help_tooltip" href="#"><#TweaksWdg#></a></th>
     <td><div id="watchdog_cpu_on_of"><input name="watchdog_cpu"></div></td>
 </tr>
-<tr id="wrWatchdog_status_row"><td>observer retained</td></tr>
+<tr id="wrWatchdog_status_row"><td>watchdog observer</td></tr>
+<tr id="wrVlmcsd_status_row"><td>KMS observer</td></tr>
+	wrDiscoveryRender('watchdog', <% wr_watchdog_module_state(); %>);
+function wrWatchdogRefresh() { wrDiscoveryRefresh('watchdog'); }
+window.setInterval(function(){wrVlmcsdRefresh();wrWatchdogRefresh();},30000);
 ''')
 assert "init_itoggle('watchdog_cpu')" not in page
 assert "watchdog_cpu_on_of" not in page and "name=\"watchdog_cpu\"" not in page
-assert "wrWatchdog_status_row" in page
+page = prep.remove_observer(page)
+assert "wrWatchdog_status_row" not in page
+assert "wrWatchdogRefresh" not in page and "wr_watchdog_module_state" not in page
+assert "wrVlmcsd_status_row" in page and "wrVlmcsdRefresh();},30000)" in page
 
 nav = load("services_nav", root / "services-nav/prepare-unified-nav.py")
 assert nav.service_excluded("WRServicesNavWatchdog", {"watchdog_cpu"})
 assert not nav.service_excluded("WRServicesNavCron", {"watchdog_cpu"})
 assert not nav.service_excluded("WRServicesNavWatchdog", set())
-print("PASS WR1200JS CPU watchdog control removal, inert legacy lifecycle, factory-off default, retained status, and board-scoped navigation")
+print("PASS WR1200JS CPU watchdog control removal, inert legacy lifecycle, factory-off default, removed watchdog observer, and board-scoped navigation")

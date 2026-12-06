@@ -15,13 +15,15 @@ required_page = (
     'id="wrVlmcsd_process_status"', 'function wrVlmcsdRefresh()',
     'onclick="wrVlmcsdRefresh()"',
     "wrDiscoveryRender('vlmcsd', <% wr_vlmcsd_process_state(); %>);",
-    'id="wrWatchdog_status_row"', 'id="wrWatchdog_process_status"',
-    'function wrWatchdogRefresh()', 'onclick="wrWatchdogRefresh()"',
-    "wrDiscoveryRender('watchdog', <% wr_watchdog_module_state(); %>);",
     'wr_vlmcsd_process_state', 'wrVlmcsdRefresh();',
-    'wrVlmcsdRefresh();wrWatchdogRefresh();},30000)', 'document.hidden',
+    'wrVlmcsdRefresh();},30000)', 'document.hidden',
     '}, 45000)', 'WRVLMCSNoObservation',
 )
+if any(marker in page for marker in (
+    'wrWatchdog_status_row', 'wrWatchdogRefresh', 'watchdog_cpu_on_of',
+)):
+    raise SystemExit('Unsupported WR1200JS CPU watchdog controls present in final ROMFS')
+
 missing = [marker for marker in required_page if marker not in page]
 if missing:
     raise SystemExit('Discovery/KMS status page markers missing: ' + ', '.join(missing))
@@ -50,4 +52,4 @@ for filename in ('EN.dict', 'UK.dict', 'RU.dict'):
     if not all(term in note for term in ('watchdog_cpu', 'rt_timer_wdg', 'MT7621')):
         raise SystemExit(f'Watchdog note is incomplete or untranslated: {filename}:WRWDGObservedNote')
 
-print('PASS final ROMFS KMS/watchdog status rows, handlers and EN/UK/RU help; activation and hardware-timer operation remain unverified')
+print('PASS final ROMFS KMS status row, handlers and EN/UK/RU help; unsupported watchdog row absent')
