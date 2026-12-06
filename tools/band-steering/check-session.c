@@ -64,7 +64,29 @@ int main(void)
     assert(s.phase == WR_ENABLING);
     enabled(&s, 0, 1, 13500);
     assert(s.phase == WR_ACTIVE && !f.disable[0] && !f.disable[1]);
-    assert(!wr_band_session_tick(&s, 13600));
+    /* One virtual day: reply only to status queries, with no client events. */
+    const uint64_t active_start = 13600, active_end = active_start + 86400000;
+    for (uint64_t now = active_start; now <= active_end; now += 1000) {
+        int queries = f.query[0];
+        assert(!wr_band_session_tick(&s, now) && s.phase == WR_ACTIVE);
+        if (f.query[0] != queries) {
+            assert(f.query[0] == f.query[1]);
+            ready(&s, 0, now);
+            ready(&s, 1, now);
+        }
+    }
+    assert(f.enable[0] == 1 && f.enable[1] == 1);
+    assert(!f.disable[0] && !f.disable[1] && f.heartbeat[0] > 42000);
+
+    /* With client activity still absent, stop replying only on 5 GHz. */
+    for (uint64_t now = active_end + 1000; now <= active_end + 15000; now += 1000) {
+        int queries = f.query[0];
+        assert(!wr_band_session_tick(&s, now) && s.phase == WR_ACTIVE);
+        if (f.query[0] != queries)
+            ready(&s, 0, now);
+    }
+    assert(wr_band_session_tick(&s, active_end + 16000) == -1);
+    assert(s.phase == WR_FAILED && f.disable[0] == 1 && f.disable[1] == 1);
 
     start(&s, &f);
     assert(f.enable[0] == 1 && f.enable[1] == 1 && f.heartbeat[0] == 1 && !f.heartbeat[1]);

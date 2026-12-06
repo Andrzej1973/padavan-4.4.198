@@ -21,13 +21,35 @@ int wr_iot_driver_initial_idle_read(const unsigned char *nonce,struct wr_iot_idl
 }
 int wr_iot_request_snapshot_take(struct wr_iot_request_snapshot *s){takes++;if(fault==3)return 0;s->active=1;s->token=1;s->owner=getpid();depth++;return 1;}
 int wr_iot_request_snapshot_finish(struct wr_iot_request_snapshot *s){assert(s->active&&depth);finishes++;if(fault==9||fault==10)return 0;memset(s,0,sizeof(*s));depth--;return 1;}
+#include <stdarg.h>
+#include <syslog.h>
+static const char *admission_reason;
+static void capture_admission_log(int priority,const char *format,...)
+{
+ assert(priority==LOG_NOTICE&&!strcmp(format,"IoT initial admission: %s"));
+ va_list args;
+ va_start(args,format);
+ admission_reason=va_arg(args,const char *);
+ va_end(args);
+}
+#define syslog capture_admission_log
 #include "start-admission.c"
+#undef syslog
 int main(void){
  unsigned char nonce[16]={1};
+ const char *expected[]={
+  NULL,NULL,"first driver read failed","startup snapshot unavailable",
+  "second driver read failed","driver observation changed or did not advance",
+  "driver observation changed or did not advance",
+  "driver observation changed or did not advance","shutdown pending"
+ };
  for(fault=0;fault<9;fault++){
+  admission_reason=NULL;
   struct wr_iot_start_admission s={0};depth=reads=takes=finishes=0;
   wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=0;
   assert(wr_iot_start_admission_begin(&s,nonce)==(fault==0));
+  if(expected[fault])assert(admission_reason&&!strcmp(admission_reason,expected[fault]));
+  else assert(!admission_reason);
   if(!fault){assert(s.admitted&&depth==1&&s.idle.serial==2);assert(!wr_iot_start_admission_begin(&s,nonce));assert(wr_iot_start_admission_cancel(&s)&&!depth);}
   else assert(!depth&&!s.snapshot.active&&!s.admitted);
  }

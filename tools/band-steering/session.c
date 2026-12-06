@@ -1,5 +1,7 @@
 #include "session.h"
+#include <inttypes.h>
 #include <string.h>
+#include <syslog.h>
 static int command(struct wr_band_session *s, size_t radio, enum wr_band_command code, int enabled)
 {
     struct wr_band_request r;
@@ -82,7 +84,14 @@ int wr_band_session_tick(struct wr_band_session *s, uint64_t now)
         }
     }
     if (s->phase == WR_ACTIVE) {
-        for (i = 0; i < 2; ++i) if (now - s->last_status[i] > 15000) { wr_band_session_fault(s); return -1; }
+        for (i = 0; i < 2; ++i) {
+            uint64_t age = now - s->last_status[i];
+            if (age <= 15000) continue;
+            syslog(LOG_NOTICE, "Band Steering: radio %.15s status expired after %" PRIu64 " ms",
+                   s->radios[i].name, age);
+            wr_band_session_fault(s);
+            return -1;
+        }
     }
     if ((s->phase == WR_QUERYING || s->phase == WR_ACTIVE) && now >= s->next_query) {
         for (i = 0; i < 2; ++i) if (command(s, i, WR_QUERY, 0) < 0) { wr_band_session_fault(s); return -1; }

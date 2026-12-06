@@ -1,3 +1,4 @@
+#include <syslog.h>
 #include <string.h>
 #include <unistd.h>
 #include "request-stage.h"
@@ -11,19 +12,30 @@ int wr_iot_start_admission_begin(struct wr_iot_start_admission *s,const unsigned
  if(!s||s->reopened||s->mutation_started||s->staged||s->admitted||s->snapshot.active||s->snapshot.token||
     !wr_iot_rc_shutdown.active||wr_iot_rc_shutdown.pending)return 0;
  guard=wr_iot_service_guard_enter(1);if(guard!=1)return 0;
- if(!wr_iot_driver_initial_idle_read(nonce,&before)||
-    wr_iot_rc_shutdown.pending||!wr_iot_request_snapshot_take(&s->snapshot)){
-  wr_iot_service_guard_leave(guard);return 0;
- }
+ const char *reason="first driver read failed";
+ if(!wr_iot_driver_initial_idle_read(nonce,&before))goto failed;
+ reason="shutdown pending";
+ if(wr_iot_rc_shutdown.pending)goto failed;
+ reason="startup snapshot unavailable";
+ if(!wr_iot_request_snapshot_take(&s->snapshot))goto failed;
  /* Snapshot retains its own nested guard after the outer temporary hold.
   * No setter has run, so failure can discard only this read-only capture. */
- if(wr_iot_rc_shutdown.pending||!wr_iot_driver_initial_idle_read(nonce,&after)||
-    before.epoch!=after.epoch||before.generation!=after.generation||
-    !before.serial||after.serial<=before.serial||wr_iot_rc_shutdown.pending){
-  (void)wr_iot_request_snapshot_finish(&s->snapshot);
-  wr_iot_service_guard_leave(guard);return 0;
- }
+ reason="shutdown pending";
+ if(wr_iot_rc_shutdown.pending)goto discard;
+ reason="second driver read failed";
+ if(!wr_iot_driver_initial_idle_read(nonce,&after))goto discard;
+ reason="driver observation changed or did not advance";
+ if(before.epoch!=after.epoch||before.generation!=after.generation||
+    !before.serial||after.serial<=before.serial)goto discard;
+ reason="shutdown pending";
+ if(wr_iot_rc_shutdown.pending)goto discard;
  s->idle=after;s->admitted=1;wr_iot_service_guard_leave(guard);return 1;
+discard:
+ (void)wr_iot_request_snapshot_finish(&s->snapshot);
+failed:
+ wr_iot_service_guard_leave(guard);
+ syslog(LOG_NOTICE,"IoT initial admission: %s",reason);
+ return 0;
 }
 int wr_iot_start_admission_cancel(struct wr_iot_start_admission *s)
 {
