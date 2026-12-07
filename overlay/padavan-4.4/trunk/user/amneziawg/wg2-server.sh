@@ -554,7 +554,7 @@ case "${1:-}" in
             exit 1
         fi
         ;;
-    add-peer|edit-peer)
+    add-peer|edit-peer|generate-peer)
         if [ "$1" = edit-peer ]; then
             [ "$#" -eq 6 ] || exit 2
             target=$6
@@ -566,6 +566,12 @@ case "${1:-}" in
             target=
         fi
         valid_address "$2" && valid_address "$3/32" || exit 2
+        client_private=
+        if [ "$1" = generate-peer ]; then
+            client_private=$(/usr/bin/wg-standard genkey) || exit 1
+            client_public=$(printf '%s\n' "$client_private" | /usr/bin/wg-standard pubkey) || exit 1
+            set -- "$1" "$2" "$3" "$client_public" "${5:-}"
+        fi
         case "$4" in *=) key_body=${4%=} ;; *) exit 2 ;; esac
         [ "${#key_body}" -eq 43 ] || exit 2
         case "$key_body" in *[!A-Za-z0-9+/]*) exit 2 ;; esac
@@ -576,14 +582,16 @@ case "${1:-}" in
         list_peers "$2" >/dev/null || exit 1
         temporary=$(mktemp "${config}.XXXXXX") || exit 1
         trap 'rm -f -- "$temporary"' EXIT
-        awk -v target="$target" -v pub="$4" -v ip="$3/32" -v name="$name" '
+        printf '%s\n' "$client_private" | awk -v target="$target" -v pub="$4" -v ip="$3/32" -v name="$name" '
+            BEGIN { if ((getline managed < "/dev/stdin") != 1) exit 1 }
             function flush(    i) {
                 if (matched) {
                     edited++
                     for (i = 1; i <= count; i++) {
                         if (i == key_line) print "PublicKey=" pub
                         else if (i == ip_line) print "AllowedIPs=" ip
-                        else if (lines[i] !~ /^# Padavan WG2 name: /) print lines[i]
+                        else if (lines[i] !~ /^# Padavan WG2 name: / &&
+                                 (pub == target || lines[i] !~ /^# Padavan WG2 client key: /)) print lines[i]
                     }
                     if (name != "") print "# Padavan WG2 name: " name
                 } else {
@@ -611,6 +619,7 @@ case "${1:-}" in
                 if (target != "" && edited != 1) exit 1
                 if (target == "") {
                     print "\n[Peer]\nPublicKey=" pub "\nAllowedIPs=" ip
+                    if (managed != "") print "# Padavan WG2 client key: " managed
                     if (name != "") print "# Padavan WG2 name: " name
                 }
             }
@@ -661,6 +670,22 @@ case "${1:-}" in
         [ "$#" -eq 1 ] || exit 2
         read_config_port || exit 1
         if [ "$1" = list-peer-accounts ]; then list_peers "" "$config" 1; else list_peers; fi
+        ;;
+    peer-export-key)
+        [ "$#" -eq 2 ] || exit 2
+        read_config_port || exit 1
+        list_peers >/dev/null || exit 1
+        client_private=$(awk -v target="$2" '
+            function finish() { if (peer && public == target && count == 1) print private }
+            /^\[/ { finish(); peer = $0 == "[Peer]"; public = private = ""; count = 0 }
+            peer && /^PublicKey=/ { public = substr($0, 11) }
+            peer && /^# Padavan WG2 client key: / { private = substr($0, length("# Padavan WG2 client key: ") + 1); count++ }
+            END { finish() }
+        ' "$config") || exit 1
+        [ "${#client_private}" -eq 44 ] || exit 1
+        derived=$(printf '%s\n' "$client_private" | /usr/bin/wg-standard pubkey) || exit 1
+        [ "$derived" = "$2" ] || exit 1
+        printf '%s\n' "$client_private"
         ;;
     peer-export-info)
         [ "$#" -eq 3 ] || exit 2

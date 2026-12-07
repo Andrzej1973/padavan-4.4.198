@@ -405,7 +405,7 @@ function updateWg2Peer(remove){
 		return;
 	if ((!remove && !/^[A-Za-z0-9_. -]{0,32}$/.test(name)) ||
 	    (!remove && !/^([0-9]{1,3}\.){3}[0-9]{1,3}$/.test(address)) ||
-	    !/^[A-Za-z0-9+/]{43}=$/.test(key)) {
+	    ((remove || original || key || !name) && !/^[A-Za-z0-9+/]{43}=$/.test(key))) {
 		result.textContent = '<#WG2PeerRejected#>';
 		return;
 	}
@@ -473,7 +473,29 @@ function listWg2Peers(){
                 selectWg2SavedPeer(select);
                 document.getElementById('wg2_peer_address').focus();
             };
-            row.insertCell(-1).appendChild(choose);
+            var actions = row.insertCell(-1);
+            actions.appendChild(choose);
+            [{label: 'QR', showQr: true}, {label: '.conf', showQr: false}].forEach(function(action){
+                var button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn';
+                button.textContent = action.label;
+                button.onclick = function(){
+                    if (document.getElementById('wg2_peer_public_key').value !== option.value) {
+                        select.value = option.value;
+                        selectWg2SavedPeer(select);
+                    }
+                    var privateInput = document.getElementById('wg2_client_private');
+                    if (privateInput.disabled) {
+                        document.getElementById('wg2_export_status').textContent = '<#WG2ExportFailed#>';
+                        if (!privateInput.disabled) privateInput.focus();
+                        return;
+                    }
+                    exportWg2Client(action.showQr);
+                };
+                actions.appendChild(document.createTextNode(' '));
+                actions.appendChild(button);
+            });
         });
         select.disabled = select.options.length === 1;
         output.textContent = select.disabled ? '<#Nodata#>' : '';
@@ -538,6 +560,25 @@ function exportWg2Client(showQr){
 	qr.textContent = '';
 	privateInput.value = '';
 	output.textContent = '<#WG2ExportFailed#>';
+	if (wg2ExportAvailable && !privateKey && keyPattern.test(peer)) {
+		output.textContent = '<#WG2Busy#>';
+		$j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:5000,
+			data:{action_mode:' WG2PeerExportKey ', wg2_peer_public_key:peer}})
+		.done(function(key){
+			if (attempt !== wg2ExportGeneration) return;
+			if (!keyPattern.test(key)) {
+				output.textContent = '<#WG2ExportFailed#>';
+				privateInput.focus();
+				return;
+			}
+			privateInput.value = key;
+			exportWg2Client(showQr);
+		})
+		.fail(function(){
+			if (attempt === wg2ExportGeneration) output.textContent = '<#WG2ExportFailed#>';
+		});
+		return;
+	}
 	if (!wg2ExportAvailable || !keyPattern.test(privateKey) ||
 	    !keyPattern.test(peer) || !host || host.length > 253 ||
 	    !validWg2ClientDns(dns) ||
@@ -1267,6 +1308,10 @@ function export_client_ovpn(cn){
 }
 
 function export_client_wg(num){
+	if (window.location.protocol !== 'https:') {
+		alert('<#WG2ExportFailed#>');
+		return false;
+	}
 	const blob = new Blob([$('wg_client_config' + num).innerHTML], { type: 'application/octet-stream' });
 	const url = URL.createObjectURL(blob);
 
@@ -1282,6 +1327,10 @@ function export_client_wg(num){
 }
 
 function export_client_wg_qr(num){
+	if (window.location.protocol !== 'https:') {
+		alert('<#WG2ExportFailed#>');
+		return false;
+	}
 	if (!login_safe())
 		return false;
 	if (!ACLList[num][0]) return

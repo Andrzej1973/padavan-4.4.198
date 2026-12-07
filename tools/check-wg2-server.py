@@ -179,6 +179,15 @@ exit "$result"
     run("remove-peer", "E" * 43 + "=", expected=1)
     assert config.read_bytes() == before_remove
     run("remove-peer", peer_key)
+    managed_public = "B" * 43 + "="
+    managed_private = "A" * 43 + "="
+    run("generate-peer", "192.168.31.1/24", "192.168.31.2", "", "Managed")
+    assert managed_private not in run("list-peer-accounts").stdout
+    assert run("peer-export-key", managed_public).stdout.strip() == managed_private
+    run("edit-peer", "192.168.31.1/24", "192.168.31.2", managed_public, "Renamed", managed_public)
+    assert run("peer-export-key", managed_public).stdout.strip() == managed_private
+    run("remove-peer", managed_public)
+    assert not run("peer-export-key", managed_public, expected=1).stdout
     assert run("list-peers").stdout == f"192.168.31.3/32\t{other_key}\n"
     assert config.stat().st_mode & 0o777 == 0o600
 

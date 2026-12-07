@@ -89,11 +89,11 @@
 
 		if (!get_login_safe() || get_ap_mode())
 			return 0;
-		if (strlen(peer) > 15 || strlen(key) != 44 || strlen(name) > 32 ||
+		if (strlen(peer) > 15 || (strlen(key) != 44 && (edit || *key || !*name)) || strlen(name) > 32 ||
 		    (edit && strlen(original) != 44) ||
 		    (edit ? eval("/usr/bin/wg2-server.sh", "edit-peer",
 		                 nvram_safe_get("wg2_address"), peer, key, name, original)
-		          : eval("/usr/bin/wg2-server.sh", "add-peer",
+		          : eval("/usr/bin/wg2-server.sh", *key ? "add-peer" : "generate-peer",
 		                 nvram_safe_get("wg2_address"), peer, key, name)) != 0)
 			websWrite(wp, "peer_rejected");
 		else if (nvram_match("nvram_manual", "0") &&
@@ -117,6 +117,32 @@
 			websWrite(wp, "save_failed");
 		else
 			websWrite(wp, "saved");
+		return 0;
+	}
+	else if (!strcmp(value, " WG2PeerExportKey "))
+	{
+#if defined(SUPPORT_HTTPS)
+		extern int http_is_ssl;
+		const char *key = websGetVar(wp, "wg2_peer_public_key", "");
+		char command[128], reply[46] = {0};
+		FILE *fp;
+		size_t length;
+
+		if (!http_is_ssl || !get_login_safe() || get_ap_mode() ||
+		    strlen(key) != 44 || key[43] != '=' ||
+		    strspn(key, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/") != 43)
+			return 0;
+		snprintf(command, sizeof(command), "/usr/bin/wg2-server.sh peer-export-key '%s'", key);
+		fp = popen(command, "r");
+		if (!fp)
+			return 0;
+		length = fread(reply, 1, sizeof(reply), fp);
+		if (pclose(fp) == 0 && length == 45 && reply[44] == '\n' && reply[43] == '=' &&
+		    strspn(reply, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/") == 43) {
+			reply[44] = 0;
+			websWrite(wp, "%s", reply);
+		}
+#endif
 		return 0;
 	}
 	else if (!strcmp(value, " WG2PeerExportInfo "))
@@ -289,8 +315,13 @@
 		char *common_name = websGetVar(wp, "common_name", "");
 		char directory[] = "/tmp/wr-vpn-export-XXXXXX";
 		char path[sizeof(directory) + sizeof("/client.conf")];
-		if (!get_login_safe() || !*common_name)
+#if defined(SUPPORT_HTTPS)
+		extern int http_is_ssl;
+		if (!http_is_ssl || !get_login_safe() || !*common_name)
 			return 0;
+#else
+		return 0;
+#endif
 		if (!mkdtemp(directory))
 			return 0;
 		snprintf(path, sizeof(path), "%s/client.conf", directory);
