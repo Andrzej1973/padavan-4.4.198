@@ -159,5 +159,7 @@ jobs:
             mi-mini-mt7612e-modinfo.txt
             mi-mini-mt7612e-autoload.txt
             kernel-source/trunk/linux-4.4.x/mi-mini-vmlinux-symbols.txt
+            kernel-source/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7620a-mi-mini-wmac-probe.dtb
+            kernel-source/trunk/linux-4.4.x/mi-mini-probe.decoded.dts
             toolchain.sha256
             kernel-source/trunk/linux-4.4.x/.config

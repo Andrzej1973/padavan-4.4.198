@@ -30,6 +30,8 @@ if [ "${4:-false}" = true ]; then
         --disable USBIP_VHCI_HCD --disable USBIP_DEBUG
 fi
 make ARCH=mips CROSS_COMPILE="$cross" olddefconfig
+grep -qx CONFIG_BUILTIN_DTB=y .config || { echo "Mi Mini DTB embedding is not enabled" >&2; exit 1; }
+grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7620a-mi-mini-wmac-probe"' .config || { echo "Mi Mini DTB name is missing" >&2; exit 1; }
 grep -qx CONFIG_MTD_SPLIT_UIMAGE_FW=y .config
 grep -qx CONFIG_SPI_RT2880=y .config
 grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7620a-mi-mini-wmac-probe"' .config
@@ -63,6 +65,14 @@ if grep -qx 'CONFIG_SOC_MT7621=y' .config; then
     exit 1
 fi
 make ARCH=mips CROSS_COMPILE="$cross" prepare
+make ARCH=mips CROSS_COMPILE="$cross" -j2 dtbs
+dtb=arch/mips/boot/dts/ralink/mt7620a-mi-mini-wmac-probe.dtb
+test -s "$dtb"
+scripts/dtc/dtc -I dtb -O dts "$dtb" > mi-mini-probe.decoded.dts
+grep -q "ralink,rt2880-spi" mi-mini-probe.decoded.dts
+grep -q "mtk,mtkmips-pinmux" mi-mini-probe.decoded.dts
+grep -q "resets = <.* 0x12>;" mi-mini-probe.decoded.dts
+grep -q "status = "disabled";" mi-mini-probe.decoded.dts
 make ARCH=mips CROSS_COMPILE="$cross" V=1 -j2 \
     drivers/net/wireless/mediatek/mi-mini/ drivers/net/wireless/mediatek/mt76x2_ap/ \
     drivers/net/wireless/wifi_utility/mt_wifi_mtd.o
@@ -83,4 +93,10 @@ for symbol in mi_mini_factory_read mi_mini_factory_write mi_mini_radio_attach mi
         exit 1
     }
 done
+dtb_start=$(awk '$3 == "__dtb_start" {print "0x" $1}' mi-mini-vmlinux-symbols.txt)
+dtb_end=$(awk '$3 == "__dtb_end" {print "0x" $1}' mi-mini-vmlinux-symbols.txt)
+test -n "$dtb_start" && test -n "$dtb_end"
+dtb_bytes=$((dtb_end - dtb_start))
+test "$dtb_bytes" -gt 40
+echo "Embedded Mi Mini DTB bytes: $dtb_bytes"
 echo 'Isolated vmlinux linked with the candidate; no board boot or firmware-image validation.'

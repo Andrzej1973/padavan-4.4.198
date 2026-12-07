@@ -1,6 +1,7 @@
 config MI_MINI_RADIO
 	bool "Experimental MI-MINI MT7620 built-in radio candidate"
 	depends on SOC_MT7620 && OF
+	select BUILTIN_DTB
 	select RT2860V2_AP
 	select WIRELESS_EXT
 	select WEXT_SPY

@@ -1,3 +1,15 @@
+## Mi Mini embedded DTB finding and corrected probe gate
+
+CI probe #20 set RALINK_BUILTIN_DTB_NAME but the captured vmlinux symbols showed
+__dtb_start == __dtb_end. MT7620 Kconfig did not select BUILTIN_DTB, so that run
+did not prove the DTB was embedded.
+
+The experimental MI_MINI_RADIO option now selects BUILTIN_DTB. The probe checks
+the config values, builds dtbs, validates the selected DTB contains SPI, pinmux
+and reset declarations while leaving SPI/WMAC disabled, and requires a
+non-empty embedded DTB range in linked vmlinux. Flash binding and device boot
+remain unverified.
+
 # Mi Mini port status
 
 ## Current owner priority — 2026-11-21
