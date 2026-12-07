@@ -391,12 +391,13 @@ def prepare_split_tunnels(www: Path) -> None:
                         '#row_vpnc_wg th,#row_vpnc_wg td{vertical-align:middle}')
             if not server and not awg:
                 css += '#tbl_vpnc_amnezia{display:none!important}'
+            if not server:
                 peer = '<th><#VPNC_Peer#></th>'
                 start = text.index('id="row_vpnc_wg"')
                 end = text.index('</table>', start)
                 first = text[start:end]
                 if first.count(peer) != 1:
-                    raise SystemExit("WireGuard client endpoint row changed")
+                    raise SystemExit("VPN client endpoint row changed")
                 first = first.replace(peer,
                     '<th colspan="2" style="background-color:#E3E3E3"><#VPNC_VPNS#></th>'
                     '</tr><tr>' + peer, 1)
