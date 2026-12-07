@@ -6,6 +6,7 @@ BOOLEAN wr_iot_ap_release_after_join(RTMP_ADAPTER *pAd,
  ULONG flags=0,owner_flags=0;
  int ready,already;
  unsigned int refusal=1;
+ struct wr_iot_mcu_sender_owner owner_at_refusal={0};
  if(!pAd||!ticket||in_atomic()||irqs_disabled())return FALSE;
  RTMP_IRQ_LOCK(&pAd->wr_iot_transition_lock,flags);
  ready=ticket->operation==WR_RADIO_CLOSE&&!ticket->reset_kind&&ticket->serial&&
@@ -32,6 +33,8 @@ BOOLEAN wr_iot_ap_release_after_join(RTMP_ADAPTER *pAd,
        (pAd->wr_iot_mcu_sender_owner.release_claimed ?
         !pAd->wr_iot_mcu_sender_owner.messages :
         wr_iot_mcu_sender_release_claim(&pAd->wr_iot_mcu_sender_owner));
+ if(!ready&&refusal==3)
+  owner_at_refusal=pAd->wr_iot_mcu_sender_owner;
  RTMP_SPIN_UNLOCK_IRQRESTORE(&pAd->wr_iot_mcu_sender_lock,&owner_flags);
  RTMP_IRQ_UNLOCK(&pAd->wr_iot_transition_lock,flags);
  if(!ready){
@@ -39,6 +42,13 @@ BOOLEAN wr_iot_ap_release_after_join(RTMP_ADAPTER *pAd,
    "MT7603 AP release refused: transition %lu guard %s\n",
    (unsigned long)ticket->serial,refusal==1?"ticket-or-irq":
    refusal==2?"tasklet-join":"mcu-owner");
+  if(refusal==3)
+   printk_ratelimited(KERN_WARNING
+    "MT7603 AP release MCU owner: serial=%lu close_serial=%lu closed=%u off_done=%u off_active=%u inflight=%u radio_active=%u messages=%u release_claimed=%u uncertain=%u poisoned=%u\n",
+    (unsigned long)ticket->serial,owner_at_refusal.close_serial,
+    owner_at_refusal.closed,owner_at_refusal.off_done,owner_at_refusal.off_active,
+    owner_at_refusal.inflight,owner_at_refusal.radio_active,owner_at_refusal.messages,
+    owner_at_refusal.release_claimed,owner_at_refusal.uncertain,owner_at_refusal.poisoned);
   return FALSE;
  }
  /* A zero message count alone is a snapshot. The claim above excludes
