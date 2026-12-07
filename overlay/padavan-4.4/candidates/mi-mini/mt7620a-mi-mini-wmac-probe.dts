@@ -6,13 +6,31 @@
 	model = "Xiaomi Mi WiFi Mini R1CM (WMAC probe)";
 	compatible = "xiaomi,miwifi-mini", "ralink,mt7620a-soc";
 
-	/* WMAC probe only. Flash, clock/reset and pinctrl need board integration. */
+	/* Probe only. Keep the SPI and WMAC consumers disabled. */
+	resetc: reset-controller {
+		compatible = "ralink,rt2880-reset";
+		#reset-cells = <1>;
+	};
+
+	pinctrl {
+		compatible = "mtk,mtkmips-pinmux";
+
+		spi_pins: spi {
+			spi-mux {
+				mtk,group = "spi";
+				mtk,function = "spi";
+			};
+		};
+	};
 
 	/* Padavan layout candidate. Keep SPI disabled until board binding is tested. */
 	palmbus@10000000 {
 		spi@b00 {
 			compatible = "ralink,rt2880-spi";
 			reg = <0xb00 0x40>;
+			resets = <&resetc 18>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&spi_pins>;
 			#address-cells = <1>;
 			#size-cells = <0>;
 			status = "disabled";
