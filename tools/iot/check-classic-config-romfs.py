@@ -46,7 +46,11 @@ with tempfile.TemporaryDirectory(prefix='wr-classic-romfs-') as directory:
     assert (root/'www/classic-iot-navigation.js').stat().st_mode&0o777==0o644
     assert (root/'www/unrelated').read_text()=='keep'
     assert (root/'www/classic-iot-config.js').read_bytes()==(here/'classic-config.js').read_bytes()
-    assert 'wrIotConfig.init()' in page.read_text()
+    initializer = page.read_text().split('function initial() {', 1)[1].split('</script>', 1)[0]
+    assert 'try {' in initializer
+    assert initializer.index('try {') < initializer.index('show_banner(1);')
+    assert initializer.index('show_footer();') < initializer.index('} finally {')
+    assert initializer.index('} finally {') < initializer.index('wrIotConfig.init();')
     assert page.read_text().count('WPA2-Personal (PSK), AES (CCMP)') == 1
     assert '<label for="iot-action"><#AiDisk_Password#></label>' in page.read_text()
     assert '<p style="padding-left: 15px;"><a class="btn" href="/index.asp">' in page.read_text()
