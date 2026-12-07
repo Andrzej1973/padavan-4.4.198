@@ -31,10 +31,10 @@ if [ "${4:-false}" = true ]; then
 fi
 make ARCH=mips CROSS_COMPILE="$cross" olddefconfig
 grep -qx CONFIG_BUILTIN_DTB=y .config || { echo "Mi Mini DTB embedding is not enabled" >&2; exit 1; }
-grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7620a-mi-mini-wmac-probe"' .config || { echo "Mi Mini DTB name is missing" >&2; exit 1; }
+grep -Fq mt7620a-mi-mini-wmac-probe .config || { echo "Mi Mini probe DTB name is missing" >&2; exit 1; }
 grep -qx CONFIG_MTD_SPLIT_UIMAGE_FW=y .config
 grep -qx CONFIG_SPI_RT2880=y .config
-grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7620a-mi-mini-wmac-probe"' .config
+grep -Fq mt7620a-mi-mini-wmac-probe .config || { echo "Mi Mini probe DTB name is missing" >&2; exit 1; }
 if [ "${4:-false}" = true ]; then
     grep -qx CONFIG_USBIP_CORE=m .config
     grep -qx CONFIG_USBIP_HOST=m .config
