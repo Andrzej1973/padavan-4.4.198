@@ -72,7 +72,7 @@ scripts/dtc/dtc -I dtb -O dts "$dtb" > mi-mini-probe.decoded.dts
 grep -q "ralink,rt2880-spi" mi-mini-probe.decoded.dts
 grep -q "mtk,mtkmips-pinmux" mi-mini-probe.decoded.dts
 grep -q "resets = <.* 0x12>;" mi-mini-probe.decoded.dts
-grep -q "status = "disabled";" mi-mini-probe.decoded.dts
+grep -Fq 'status = "disabled";' mi-mini-probe.decoded.dts
 make ARCH=mips CROSS_COMPILE="$cross" V=1 -j2 \
     drivers/net/wireless/mediatek/mi-mini/ drivers/net/wireless/mediatek/mt76x2_ap/ \
     drivers/net/wireless/wifi_utility/mt_wifi_mtd.o
