@@ -59,8 +59,6 @@ if [ "$#" -eq 1 ]; then
     printf '\nIoT configuration and activation stages for request %s\n' "$1"
     if [ -r /tmp/syslog.log ]; then
         cat /tmp/syslog.log
-    elif command -v logread >/dev/null 2>&1; then
-        logread
     else
         printf '%s\n' 'System log unavailable' >&2
     fi | awk -v request="$1" '
