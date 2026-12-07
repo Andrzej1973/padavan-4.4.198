@@ -53,7 +53,7 @@ for interface in wg1 wg2; do
 done
 
 printf '\nRecent MT7603 transitions\n'
-dmesg | grep -E 'MT7603 (checked radio-off: result|checked CLOSE post-ACK:|AP release refused:|close completion refused:|main close stopped at stage)' | tail -n 24
+dmesg | grep -E 'MT7603 (checked radio-off: result|checked CLOSE post-ACK:|AP release refused:|AP release MCU owner:|close completion refused:|main close stopped at stage|main recovery )' | tail -n 24
 
 if [ "$#" -eq 1 ]; then
     printf '\nIoT activation stages for request %s\n' "$1"

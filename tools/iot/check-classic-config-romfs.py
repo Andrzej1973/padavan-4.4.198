@@ -45,7 +45,10 @@ with tempfile.TemporaryDirectory(prefix='wr-classic-romfs-') as directory:
     assert (root/'www/classic-iot-navigation.js').read_bytes()==(here/'classic-navigation.js').read_bytes()
     assert (root/'www/classic-iot-navigation.js').stat().st_mode&0o777==0o644
     assert (root/'www/unrelated').read_text()=='keep'
-    assert (root/'www/classic-iot-config.js').read_bytes()==(here/'classic-config.js').read_bytes()
+    config_script = (root/'www/classic-iot-config.js').read_bytes()
+    assert config_script.isascii()
+    assert config_script == (here/'classic-config.js').read_text(encoding='utf-8').encode(
+        'ascii', errors='backslashreplace')
     initializer = page.read_text().split('function initial() {', 1)[1].split('</script>', 1)[0]
     assert 'try {' in initializer
     assert initializer.index('try {') < initializer.index('show_banner(1);')

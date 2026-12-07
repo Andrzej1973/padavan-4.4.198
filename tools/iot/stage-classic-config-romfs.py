@@ -46,7 +46,9 @@ def stage(romfs,metadata):
  document.getElementsByTagName('head')[0].appendChild(s);
 }());
 '''
-    payload={page:text.encode(),script:(here/'classic-config.js').read_bytes(),
+    # Keep localized fallback strings independent of the HTTP charset.
+    config_script=(here/'classic-config.js').read_text(encoding='utf-8')
+    payload={page:text.encode(),script:config_script.encode('ascii', errors='backslashreplace'),
              state:state_text.encode(),navigation:(here/'classic-navigation.js').read_bytes()}
     labels=json.loads((here/'classic-config-labels.json').read_text(encoding='utf-8'))
     for lang, entries in labels.items():
