@@ -13,9 +13,9 @@ config MI_MINI_RADIO
 	  Requires the checked Factory helper in built-in wifi_utility and the
 	  board radio node. IRQ, reset/clock and EEPROM runtime checks are pending.
 
-if MI_MINI_RADIO
 config MI_MINI_RADIO_RAM_MB
 	int "Board RAM in MiB for legacy radio ring sizing"
+	depends on MI_MINI_RADIO
 	range 16 256
 	default 128
 	help
@@ -24,4 +24,3 @@ config MI_MINI_RADIO_RAM_MB
 	  detection or prove the identity of the user's physical router.
 
 source "drivers/net/wireless/mediatek/mi-mini/rt2860v2-ap.Kconfig"
-endif

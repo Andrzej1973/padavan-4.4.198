@@ -1,3 +1,12 @@
+## Mi Mini Kconfig nesting correction
+
+CI #22 reached Kconfig and failed because an if MI_MINI_RADIO block in
+mi-mini/Kconfig surrounded a sourced Kconfig file. The pinned 4.4 parser
+reported the source-file boundary as mismatched if/endif and endchoice.
+The candidate Kconfig now keeps the source at top level and makes only the
+Mi Mini RAM selector depend on MI_MINI_RADIO. The manifest hash is refreshed.
+The DTB embedding checks remain enabled for the next probe.
+
 ## Mi Mini embedded DTB finding and corrected probe gate
 
 CI probe #20 set RALINK_BUILTIN_DTB_NAME but the captured vmlinux symbols showed
