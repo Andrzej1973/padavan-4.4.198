@@ -56,7 +56,7 @@ printf '\nRecent MT7603 transitions\n'
 dmesg | grep -E 'MT7603 (checked radio-off: result|checked CLOSE post-ACK:|AP release refused:|AP release MCU owner:|close completion refused:|main close stopped at stage|main recovery )' | tail -n 24
 
 if [ "$#" -eq 1 ]; then
-    printf '\nIoT activation stages for request %s\n' "$1"
+    printf '\nIoT configuration and activation stages for request %s\n' "$1"
     if [ -r /tmp/syslog.log ]; then
         cat /tmp/syslog.log
     elif command -v logread >/dev/null 2>&1; then
@@ -64,9 +64,13 @@ if [ "$#" -eq 1 ]; then
     else
         printf '%s\n' 'System log unavailable' >&2
     fi | awk -v request="$1" '
-        BEGIN { marker = "IoT activation " request ": " }
+        BEGIN {
+            activation = "IoT activation " request ": "
+            configuration = "IoT configuration " request ": "
+        }
         {
-            offset = index($0, marker)
+            offset = index($0, activation)
+            if (!offset) offset = index($0, configuration)
             if (offset) print substr($0, offset)
         }
     ' | tail -n 24

@@ -6,7 +6,8 @@
     function label(key, fallback) {
         var node = element('iot-label-' + key);
         var value = node && node.textContent;
-        return value && value.indexOf('<#') !== 0 ? value : fallback;
+        // Avoid emitting a translation opener in the served JavaScript.
+        return value && value.indexOf('\x3c#') !== 0 ? value : fallback;
     }
     function message(text) {
         element('iot-message').textContent = text;

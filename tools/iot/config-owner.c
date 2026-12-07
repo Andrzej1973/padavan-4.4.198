@@ -1,4 +1,5 @@
 #include <string.h>
+#include <syslog.h>
 #include <unistd.h>
 #include "config-owner.h"
 #include "control-record.h"
@@ -53,6 +54,7 @@ enum wr_iot_config_phase wr_iot_config_owner_step(struct wr_iot_config_owner *ow
  const char *id,unsigned long long created,int cancel)
 {
  enum wr_iot_saved_store_phase phase;
+ const char *reason="backend changed before RAM write";
  if(!identity(owner,id,created)||owner->busy||!held(owner))return WR_IOT_CONFIG_RECOVERY;
  owner->busy=1;
  if(!wr_iot_rc_config_backend_current(&owner->backend))goto recovery;
@@ -60,15 +62,22 @@ enum wr_iot_config_phase wr_iot_config_owner_step(struct wr_iot_config_owner *ow
  if((cancel||wr_iot_rc_shutdown.pending)&&wr_iot_saved_store_cancel(&owner->store)){
   owner->phase=WR_IOT_CONFIG_REJECTED;goto done;
  }
+ reason="RAM write cancelled before SET";
  if((cancel||wr_iot_rc_shutdown.pending)&&!owner->store.attempted)goto recovery;
  phase=wr_iot_saved_store_step(&owner->store);
  if(phase==WR_IOT_SAVED_NO_SPACE&&wr_iot_saved_store_cancel(&owner->store)){
   owner->phase=WR_IOT_CONFIG_REJECTED;goto done;
  }
+ reason="RAM record readback not confirmed";
  if(phase!=WR_IOT_SAVED_RAM_READY)goto recovery;
+ reason="backend changed after RAM write";
  if(!wr_iot_rc_config_backend_current(&owner->backend))goto recovery;
  owner->phase=WR_IOT_CONFIG_RAM_READY;goto done;
- recovery:owner->phase=WR_IOT_CONFIG_RECOVERY;
+ recovery:
+ if(owner->phase!=WR_IOT_CONFIG_RECOVERY)
+  syslog(LOG_NOTICE,"IoT configuration %s: %s (store phase=%d attempted=%d)",
+         id,reason,(int)owner->store.phase,owner->store.attempted);
+ owner->phase=WR_IOT_CONFIG_RECOVERY;
  done:owner->busy=0;return owner->phase;
 }
 int wr_iot_config_owner_observed(struct wr_iot_config_owner *owner,const char *id,

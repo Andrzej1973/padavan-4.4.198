@@ -47,6 +47,7 @@ with tempfile.TemporaryDirectory(prefix='wr-classic-romfs-') as directory:
     assert (root/'www/unrelated').read_text()=='keep'
     config_script = (root/'www/classic-iot-config.js').read_bytes()
     assert config_script.isascii()
+    assert b'<#' not in config_script and b'<%' not in config_script
     assert config_script == (here/'classic-config.js').read_text(encoding='utf-8').encode(
         'ascii', errors='backslashreplace')
     initializer = page.read_text().split('function initial() {', 1)[1].split('</script>', 1)[0]

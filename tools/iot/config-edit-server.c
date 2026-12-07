@@ -30,7 +30,7 @@ static pid_t installed;
 int wr_iot_rc_edit_backend_ready(void){return installed==getpid();}
 static struct {
  pid_t owner;char id[33];unsigned long long created;
- enum wr_iot_operation target;int attempted,rejected,complete,owns_lease;
+ enum wr_iot_operation target;int attempted,rejected,complete,owns_lease,terminal_refusal_logged;
 } transaction;
 static int identity(const char *id,unsigned long long created)
 {
@@ -102,7 +102,14 @@ static int terminal(const struct wr_iot_control_result *result)
   transaction.target==WR_IOT_OPERATION_RUNTIME?(result->state==WR_IOT_RESULT_REJECTED||
    (result->state==WR_IOT_RESULT_APPLIED&&wr_iot_rc_backend_applied_route(result->id,result->created))):
   transaction.target==WR_IOT_OPERATION_CONFIG?wr_iot_rc_config_terminal_ready(result):wr_iot_rc_save_terminal_ready(result);
- if(!ready)return 0;
+ if(!ready){
+  if(transaction.target==WR_IOT_OPERATION_CONFIG&&!transaction.terminal_refusal_logged){
+   syslog(LOG_NOTICE,"IoT configuration %s: terminal confirmation refused (result=%d)",
+          result->id,(int)result->state);
+   transaction.terminal_refusal_logged=1;
+  }
+  return 0;
+ }
  if(transaction.owns_lease){
   if(!wr_iot_config_edit_lease_release(&lease))return 0;
   transaction.owns_lease=0;
