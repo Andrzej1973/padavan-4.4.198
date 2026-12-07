@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as directory:
     )
     mocks = {
         "stat": "echo 600:0",
-        "nvram": 'case "$*" in "get wan_nat_x") printf "%s\n" "${WG2_NAT:-1}";; "get vpns_wg_port") printf "%s\n" "$WG1_PORT";; "get wg2_access") printf "%s\n" "${WG2_ACCESS:-internet}";; "get wg2_port") printf "%s\n" "${WG2_PORT:-}";; "get sshd_enable") printf "%s\n" "${WG2_SSHD:-2}";; "get wg2_mtu") printf "%s\n" "${WG2_MTU:-}";; esac',
+        "nvram": 'case "$*" in "get wan_nat_x") printf "%s\n" "${WG2_NAT:-1}";; "get vpns_wg_port") printf "%s\n" "$WG1_PORT";; "get wg2_access") printf "%s\n" "${WG2_ACCESS:-internet}";; "get wg2_port") printf "%s\n" "${WG2_PORT:-}";; "get sshd_enable") printf "%s\n" "${WG2_SSHD:-2}";; "get http_proto") printf "%s\n" "${WG2_HTTP_PROTO:-0}";; "get http_lanport") printf "%s\n" "${WG2_HTTP_PORT:-8080}";; "get https_lport") printf "%s\n" "${WG2_HTTPS_PORT:-8443}";; "get wg2_mtu") printf "%s\n" "${WG2_MTU:-}";; esac',
         "iptables-restore": '''
 [ "$*" = "-n" ] && cat > "$ROOT/firewall" || exit 1
 if [ "$CHECK_REFRESH_LOCK" = 1 ]; then
@@ -247,6 +247,24 @@ exit "$result"
         assert ("-A WR_WG2_INPUT -i wg2 -p tcp --dport 22 -j ACCEPT" in rules) == lan
         assert ("-A WR_WG2_FORWARD -j DROP" in rules) != internet
         assert any(line.startswith("-A WR_WG2_SNAT -s ") for line in rules) == internet
+    http_rule = "-A WR_WG2_INPUT -i wg2 -p tcp --dport 8080 -j ACCEPT"
+    https_rule = "-A WR_WG2_INPUT -i wg2 -p tcp --dport 8443 -j ACCEPT"
+    for access, protocol, http, https in (
+        ("lan", "0", True, False), ("full", "1", False, True),
+        ("full", "2", True, True), ("internet", "2", False, False),
+        ("none", "2", False, False),
+    ):
+        run("refresh-firewall", WG2_ACCESS=access, WG2_HTTP_PROTO=protocol)
+        rules = (root / "firewall").read_text().splitlines()
+        assert (http_rule in rules) == http
+        assert (https_rule in rules) == https
+    run("refresh-firewall", WG2_ACCESS="full", WG2_HTTP_PROTO="2",
+        WG2_HTTP_PORT="65536", WG2_HTTPS_PORT="8443 --jump ACCEPT")
+    rules = (root / "firewall").read_text().splitlines()
+    assert [rule for rule in rules if rule.startswith("-A WR_WG2_INPUT -i wg2 -p tcp ")] == [
+        "-A WR_WG2_INPUT -i wg2 -p tcp --dport 22 -j ACCEPT",
+    ]
+
     run("refresh-firewall", WG2_ACCESS="full", WG2_NAT="0")
     rules = (root / "firewall").read_text()
     assert "-A WR_WG2_FORWARD -j DROP" in rules and "-A WR_WG2_SNAT -s" not in rules

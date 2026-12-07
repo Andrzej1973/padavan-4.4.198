@@ -304,7 +304,7 @@ active_ipv4()
 
 refresh_firewall()
 {
-    local access internet=0
+    local access internet=0 web_proto web_port web_key
     access=$(nvram get wg2_access) || access=
     case "$access" in
         internet|full) [ "$(nvram get wan_nat_x)" != 1 ] || internet=1 ;;
@@ -336,6 +336,18 @@ refresh_firewall()
         fi
         if [ -n "$port" ] && { [ "$access" = full ] || [ "$access" = lan ]; }; then
             printf '%s\n' '-A WR_WG2_LAN -j ACCEPT'
+            web_proto=$(nvram get http_proto)
+            for web_key in http_lanport https_lport; do
+                case "$web_proto:$web_key" in
+                    0:http_lanport|1:https_lport|2:*) ;;
+                    *) continue ;;
+                esac
+                web_port=$(nvram get "$web_key")
+                case "$web_port" in ''|0*|*[!0-9]*) continue ;; esac
+                if [ "${#web_port}" -le 5 ] && [ "$web_port" -le 65535 ]; then
+                    printf -- '-A WR_WG2_INPUT -i wg2 -p tcp --dport %s -j ACCEPT\n' "$web_port"
+                fi
+            done
             case "$(nvram get sshd_enable || true)" in
                 1|2) printf '%s\n' '-A WR_WG2_INPUT -i wg2 -p tcp --dport 22 -j ACCEPT' ;;
             esac

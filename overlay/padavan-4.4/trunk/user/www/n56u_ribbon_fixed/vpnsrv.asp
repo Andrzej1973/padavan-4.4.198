@@ -185,6 +185,7 @@ function updateWg2AddressSummary(){
     var valid = match && Number(match[2]) >= 1 && Number(match[2]) <= 32 &&
         match[1].split('.').every(function(part){return Number(part) <= 255;});
     var network = '—';
+    var pool = [];
     if (valid) {
         var prefix = Number(match[2]);
         network = match[1].split('.').map(function(part, index){
@@ -192,9 +193,26 @@ function updateWg2AddressSummary(){
             var block = Math.pow(2, 8 - bits);
             return Math.floor(Number(part) / block) * block;
         }).join('.');
+        if (prefix < 31) {
+            var toNumber = function(ip) {
+                return ip.split('.').reduce(function(value, part) { return value * 256 + Number(part); }, 0);
+            };
+            var toAddress = function(value) {
+                return [24, 16, 8, 0].map(function(bits) { return (value >>> bits) & 255; }).join('.');
+            };
+            var start = toNumber(network) + 1;
+            var end = start + Math.pow(2, 32 - prefix) - 3;
+            var server = toNumber(match[1]);
+            [[start, server - 1], [server + 1, end]].forEach(function(range) {
+                var first = Math.max(start, range[0]);
+                var last = Math.min(end, range[1]);
+                if (first <= last) pool.push(toAddress(first) + (first < last ? ' ~ ' + toAddress(last) : ''));
+            });
+        }
     }
     document.getElementById('wg2_network').textContent = network;
     document.getElementById('wg2_server_ip').textContent = valid ? match[1] : '—';
+    document.getElementById('wg2_client_pool').textContent = pool.join(', ') || '—';
 }
 
 function refreshWg2Status(){
@@ -1605,6 +1623,7 @@ function getHash(){
                                 <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_CTun#></th></tr>
                                 <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_PInfo#></th></tr>
                                 <tr><th width="50%" scope="row"><#VPNS_VAddr#></th><td id="wg2_server_ip"></td></tr>
+                                <tr><th scope="row"><#VPNS_VPool#></th><td id="wg2_client_pool"></td></tr>
                                 <tr><th width="50%" scope="row"><#VPNS_Accnt#></th><td><button type="button" class="btn btn-link" onclick="document.querySelector('#wg2_tabs [aria-controls=wg2_accounts]').click();"><#WG2PeerAddress#></button></td></tr>
                                 <tr><td colspan="2" style="text-align:center"><button id="wg2_apply" type="button" class="btn btn-primary" disabled
                                         onclick="applyWg2Settings();"><#CTL_apply#></button> <button type="button" class="btn" onclick="resetWg2Settings();"><#CTL_Cancel#></button> <span id="wg2_apply_result" role="status"></span></td></tr></table>
