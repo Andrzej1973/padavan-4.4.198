@@ -57,7 +57,13 @@ dmesg | grep -E 'MT7603 (checked radio-off: result|checked CLOSE post-ACK:|AP re
 
 if [ "$#" -eq 1 ]; then
     printf '\nIoT activation stages for request %s\n' "$1"
-    logread | awk -v request="$1" '
+    if [ -r /tmp/syslog.log ]; then
+        cat /tmp/syslog.log
+    elif command -v logread >/dev/null 2>&1; then
+        logread
+    else
+        printf '%s\n' 'System log unavailable' >&2
+    fi | awk -v request="$1" '
         BEGIN { marker = "IoT activation " request ": " }
         {
             offset = index($0, marker)
