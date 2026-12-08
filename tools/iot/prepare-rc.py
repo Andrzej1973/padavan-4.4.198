@@ -780,6 +780,25 @@ for name,marker,result,arguments in [('ipt_filter_rules','\t// maclist chain','r
  body=firewall[begin:end]
  if body.count(marker)!=1:raise SystemExit('Firewall rule insertion anchor changed: '+name)
  hook='#if defined(BOARD_WR1200JS)\n\tif(!wr_iot_firewall_quarantine(fp,'+arguments+')){fclose(fp);logmessage("IoT Wi-Fi","Firewall quarantine write failed");'+result+'}\n#endif\n'
+ if name=='ipt_filter_rules' and '-I %s 1 -i wg2' in body:
+  # Emit WG2 dispatch immediately after IoT rules, before general forwarding.
+  # Preserve the effective order of the former head insertions.
+  vpn_anchor="\t\t/* Accept VPN server client's outbound traffic */"
+  vpn_end=body.index(vpn_anchor)
+  vpn_start=body.rindex('#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)',0,vpn_end)
+  vpn=body[vpn_start:vpn_end]
+  drop_start=vpn.index('\t\tif (*wan_if)')
+  lan_start=vpn.index('\t\tfprintf(fp, "-I %s 1 -i wg2 -o br0')
+  drop=vpn[drop_start:lan_start]
+  lan_end=vpn.index('\n',lan_start)+1
+  lan=vpn[lan_start:lan_end]
+  end_if=vpn.rindex('#endif')
+  if vpn.count('-I %s 1 -i wg2')!=4:
+   raise SystemExit('WG2 forwarding insertion changed')
+  ordered=vpn[:drop_start]+vpn[lan_end:end_if]+lan+drop+vpn[end_if:]
+  ordered=ordered.replace('-I %s 1 -i wg2','-A %s -i wg2').replace(', dtype', ', "FORWARD"')
+  body=body[:vpn_start]+body[vpn_end:]
+  hook+=ordered
  body=body.replace(marker,hook+marker,1);firewall=firewall[:begin]+body+firewall[end:]
 anchor='\t\t/* masquerade WAN connection for LAN clients */'
 if firewall.count(anchor)!=1:raise SystemExit('WAN NAT insertion anchor changed')
