@@ -553,6 +553,7 @@ function exportWg2Client(showQr){
 	var qr = document.getElementById('wg2_export_qr');
 	var keyPattern = /^[A-Za-z0-9+/]{43}=$/;
 	var attempt = ++wg2ExportGeneration;
+	document.getElementById('wg2_export_hide').hidden = true;
 	qr.textContent = '';
 	privateInput.value = '';
 	output.textContent = '<#WG2ExportFailed#>';
@@ -611,6 +612,7 @@ function exportWg2Client(showQr){
 		if (showQr) {
 			new WRWifiQRCode(qr, {text:payload, width:256, height:256});
 			qr.removeAttribute('title');
+			document.getElementById('wg2_export_hide').hidden = false;
 		} else {
 			var url = URL.createObjectURL(new Blob([payload], {type:'text/plain;charset=utf-8'}));
 			var link = document.createElement('a');
@@ -635,6 +637,7 @@ function exportWg2Client(showQr){
 var wg2ExportGeneration = 0;
 function clearWg2Export(){
 	wg2ExportGeneration++;
+	document.getElementById('wg2_export_hide').hidden = true;
 	document.getElementById('wg2_export_qr').textContent = '';
 	document.getElementById('wg2_export_status').textContent = '';
 }
@@ -1666,7 +1669,7 @@ function getHash(){
                                 <tr><th width="50%" scope="row"><label for="wg2_address"><#WG2TunnelAddress#></label></th><td><input id="wg2_address" type="text" maxlength="15" disabled oninput="updateWg2AddressSummary();"></td></tr>
                                 <tr><th scope="row"><label for="wg2_prefix"><#IPConnection_x_ExternalSubnetMask_itemname#></label></th><td><select id="wg2_prefix" disabled onchange="updateWg2AddressSummary();"><option value="1">1 (128.0.0.0)</option><option value="2">2 (192.0.0.0)</option><option value="3">3 (224.0.0.0)</option><option value="4">4 (240.0.0.0)</option><option value="5">5 (248.0.0.0)</option><option value="6">6 (252.0.0.0)</option><option value="7">7 (254.0.0.0)</option><option value="8">8 (255.0.0.0)</option><option value="9">9 (255.128.0.0)</option><option value="10">10 (255.192.0.0)</option><option value="11">11 (255.224.0.0)</option><option value="12">12 (255.240.0.0)</option><option value="13">13 (255.248.0.0)</option><option value="14">14 (255.252.0.0)</option><option value="15">15 (255.254.0.0)</option><option value="16">16 (255.255.0.0)</option><option value="17">17 (255.255.128.0)</option><option value="18">18 (255.255.192.0)</option><option value="19">19 (255.255.224.0)</option><option value="20">20 (255.255.240.0)</option><option value="21">21 (255.255.248.0)</option><option value="22">22 (255.255.252.0)</option><option value="23">23 (255.255.254.0)</option><option value="24">24 (255.255.255.0)</option><option value="25">25 (255.255.255.128)</option><option value="26">26 (255.255.255.192)</option><option value="27">27 (255.255.255.224)</option><option value="28">28 (255.255.255.240)</option><option value="29">29 (255.255.255.248)</option><option value="30">30 (255.255.255.252)</option><option value="31">31 (255.255.255.254)</option><option value="32">32 (255.255.255.255)</option></select></td></tr>
                                 <tr><th scope="row"><#WG2NetworkAddress#></th><td id="wg2_network"></td></tr>
-                                <tr><th scope="row"><label for="wg2_access"><#WG2AllowLan#> / <#WG2AllowInternet#></label></th><td><select id="wg2_access" class="input" disabled><option value="full"><#WG2AllowLan#> + <#WG2AllowInternet#></option><option value="lan"><#WG2AllowLan#></option><option value="internet"><#WG2AllowInternet#></option><option value="none"><#checkbox_No#></option></select></td></tr>
+                                <tr><th scope="row"><label for="wg2_access"><#VPNS_ACtl#></label></th><td><select id="wg2_access" class="input" disabled><option value="full"><#VPNS_ACtl_Item1#></option><option value="lan"><#VPNS_ACtl_Item3#></option><option value="internet"><#VPNS_ACtl_Item4#></option><option value="none"><#checkbox_No#></option></select></td></tr>
                                 <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_PInfo#></th></tr>
                                 <tr><th width="50%" scope="row"><#VPNS_VAddr#></th><td id="wg2_server_ip"></td></tr>
                                 <tr><th scope="row"><#VPNS_VPool#></th><td id="wg2_client_pool"></td></tr>
@@ -1690,7 +1693,7 @@ function getHash(){
                                         onclick="listWg2Peers();"><#WG2ListPeers#></button> <select id="wg2_saved_peer" aria-label="<#WG2ListPeers#>" onchange="selectWg2SavedPeer(this);" disabled><option value="">---</option></select> <span id="wg2_peer_list" role="status"></span></td></tr>
                                 <tr><th colspan="2" style="background-color:#E3E3E3">VPN QR / .conf</th></tr>
                                 <tr><th width="50%" scope="row"><#WG2FullTunnel#></th><td><button type="button" class="wg2-toggle" id="wg2_full_tunnel" role="switch" aria-checked="false" aria-label="<#WG2FullTunnel#>" onclick="toggleWg2Option(this);"><span class="wg2-on" aria-hidden="true">ON</span><span class="wg2-off" aria-hidden="true">OFF</span></button></td></tr>
-                                <tr><th width="50%" scope="row"><label for="wg2_client_private"><#WG2ClientPrivate#></label></th><td><input id="wg2_client_private" oninput="clearWg2Export();" type="password" maxlength="44" autocomplete="off" disabled> <button id="wg2_export_download" type="button" class="btn" disabled onclick="exportWg2Client(false);">.conf</button> <button id="wg2_export_show_qr" type="button" class="btn" disabled onclick="exportWg2Client(true);">QR</button> <button type="button" class="btn" onclick="hideWg2Export();"><#WRVPNQRHide#></button> <span id="wg2_export_status" role="status"></span> <div id="wg2_export_qr" style="background:white;padding:16px;display:inline-block"></div></td></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_client_private"><#WG2ClientPrivate#></label></th><td><input id="wg2_client_private" oninput="clearWg2Export();" type="password" maxlength="44" autocomplete="off" disabled> <button id="wg2_export_download" type="button" class="btn" disabled onclick="exportWg2Client(false);">.conf</button> <button id="wg2_export_show_qr" type="button" class="btn" disabled onclick="exportWg2Client(true);">QR</button> <button id="wg2_export_hide" type="button" class="btn" hidden onclick="hideWg2Export();"><#WRVPNQRHide#></button> <span id="wg2_export_status" role="status"></span> <div id="wg2_export_qr" style="background:white;padding:16px;display:inline-block"></div></td></tr>
 
                             </table>
                             </div>

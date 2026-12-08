@@ -16,7 +16,7 @@ if text.count(anchor)!=1:raise SystemExit('VPN initial anchor changed')
 text=text.replace(anchor,anchor+'\n window.setTimeout(wrVPNQrCapture,0);',1)
 anchor='<select name="vpns_type"'
 i=text.index('</tr>',text.index(anchor))+len('</tr>')
-text=text[:i]+'<tr><td colspan="2"><p id="wr_vpn_qr_message" role="status"></p><button type="button" class="btn" onclick="wrVPNQrReset();wrVPNQrMessage(\'\');"><#WRVPNQRHide#></button></td></tr>'+text[i:]
+text=text[:i]+'<tr><td colspan="2"><p id="wr_vpn_qr_message" role="status"></p><button id="wr_vpn_qr_hide" type="button" class="btn" hidden onclick="wrVPNQrReset();wrVPNQrMessage(\'\');"><#WRVPNQRHide#></button></td></tr>'+text[i:]
 changes=[(page,text)]
 for name,values in [
  ('EN.footer',['Apply settings and reload before exporting a changed profile.','Reading the saved client configuration…','QR unavailable: export failed, invalid configuration or QR capacity exceeded.','Private client configuration: the QR and file contain the private key. Hide after importing.','Hide VPN QR and configuration']),
