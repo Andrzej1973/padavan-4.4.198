@@ -309,9 +309,16 @@ void wr_band_wifi_refresh_exit_status(void)
 }
 int wr_band_wifi_prepare_boot(void)
 {
-    wr_wifi_boot_steering = nvram_match("wr_bs_enable", "1") &&
-        get_enabled_radio_rt() && get_enabled_radio_wl() &&
-        wr_band_profile_from_settings(1, wr_wifi_setting, NULL) == WR_PROFILE_COMPATIBLE;
+    int requested = nvram_match("wr_bs_enable", "1");
+    int radio2g = !!get_enabled_radio_rt();
+    int radio5g = !!get_enabled_radio_wl();
+    int profile = WR_PROFILE_DISABLED;
+    if (requested && radio2g && radio5g)
+        profile = wr_band_profile_from_settings(1, wr_wifi_setting, NULL);
+    wr_wifi_boot_steering = requested && radio2g && radio5g &&
+        profile == WR_PROFILE_COMPATIBLE;
+    logmessage("Band Steering", "Boot profile decision: requested=%d radio2g=%d radio5g=%d profile=%d steering=%d",
+               requested, radio2g, radio5g, profile, wr_wifi_boot_steering);
     if (!wr_band_generate_profiles(wr_wifi_boot_steering))
         return 0;
     if (!wr_wifi_boot_steering)
