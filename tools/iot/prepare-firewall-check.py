@@ -62,7 +62,9 @@ body+='\n'+s[start:end]
 prefix = r'''
 #define _GNU_SOURCE
 #define USE_IPV6 1
+#include <syslog.h>
 #include "firewall.h"
+#include "policy-check.h"
 #include "route-snapshot.h"
 #include "dns-config.h"
 #include <assert.h>
@@ -138,6 +140,26 @@ static void check(int allow,const char *wan,int expected){
  if(expected==1){assert(!strstr(text,"-j ACCEPT"));assert(strstr(text,"-A FORWARD -o ra2 -j DROP"));}
  else {assert(strstr(text,"-A INPUT -i ra2 -j DROP\n-A FORWARD -i ra2 -j DROP\n-A FORWARD -o ra2 -j DROP\n-A INPUT -i br-iot"));assert(strstr(text,"--dport 53 -j ACCEPT"));assert(strstr(text,"--dport 67 -j ACCEPT"));assert(strstr(text,"--dst-range 192.168.1.0-192.168.1.255 -j DROP"));assert(!strstr(text,"--dport 22"));}
 }
+static void check_active_readback(void){
+ struct wr_iot_firewall rules;
+ char snapshot[16384];
+ char *first_rule;
+ int length;
+ FILE *fp=tmpfile();
+ assert(fp&&wr_iot_active_filter_plan(&rules,"br0","eth2.2"));
+ assert(fputs("*filter\n",fp)>=0);
+ assert(wr_iot_firewall_quarantine(fp,1,"br0","eth2.2"));
+ assert(fputs("COMMIT\n",fp)>=0&&!fflush(fp));
+ rewind(fp);
+ length=(int)fread(snapshot,1,sizeof(snapshot)-1,fp);
+ assert(length>0&&!ferror(fp)&&!fclose(fp));
+ snapshot[length]=0;
+ assert(wr_iot_policy_snapshot(snapshot,(size_t)length,rules.ipv4));
+ first_rule=strchr(snapshot,'\n')+1;
+ assert(!strncmp(first_rule,"-A INPUT -i ra2 -j DROP\n",strlen("-A INPUT -i ra2 -j DROP\n")));
+ memmove(first_rule,strchr(first_rule,'\n')+1,strlen(strchr(first_rule,'\n')+1)+1);
+ assert(!wr_iot_policy_snapshot(snapshot,strlen(snapshot),rules.ipv4));
+}
 static void check_nat(const char *wan,int expected){
  char text[1024];size_t n;FILE *fp=tmpfile();assert(fp);
  assert(wr_iot_nat_policy(fp,wan));assert(!fflush(fp));rewind(fp);
@@ -146,6 +168,7 @@ static void check_nat(const char *wan,int expected){
  assert(!strcmp(text,"-A POSTROUTING -s 192.168.50.0/255.255.255.0 -o eth2.2 -j MASQUERADE\n"));
 }
 int main(void){
+ check_active_readback();
  apply_allowed=0;assert(wr_iot_active_filter_observed_current());
  assert(observed_calls==1&&!apply_calls&&address_calls==2);
  address_ready=0;assert(!wr_iot_active_filter_observed_current());address_ready=1;

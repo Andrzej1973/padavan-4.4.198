@@ -720,6 +720,15 @@ static int wr_iot_active_filter_plan(struct wr_iot_firewall *rules,const char *l
      !wr_iot_inventory_interfaces(&inventory,1)||
      !wr_iot_route_snapshot_owned(&inventory,index,subnet.network,subnet.mask)||
      !wr_iot_firewall_plan(rules,1,lan,wan,values[0],values[1],values[2],values[3],inventory.ranges,inventory.count))return 0;
+  /* Readback and the builder must agree on the complete IPv4 prefix. */
+  {
+   static const char direct_drop[]="-A INPUT -i ra2 -j DROP\n"
+      "-A FORWARD -i ra2 -j DROP\n-A FORWARD -o ra2 -j DROP\n";
+   size_t length=strlen(rules->ipv4);
+   if(length+sizeof(direct_drop)>sizeof(rules->ipv4))return 0;
+   memmove(rules->ipv4+sizeof(direct_drop)-1,rules->ipv4,length+1);
+   memcpy(rules->ipv4,direct_drop,sizeof(direct_drop)-1);
+  }
   return 1;
  }
  return 0;
@@ -737,9 +746,7 @@ static int wr_iot_firewall_quarantine(FILE *fp,int allow_policy,const char *lan,
  /* Keep an unbridged ra2 path blocked after the br-iot allow policy is
   * installed too. Routed IoT packets use br-iot as their ingress device. */
  if(allow_policy&&wr_iot_active_filter_plan(&rules,lan,wan))
-  return fputs("-A INPUT -i ra2 -j DROP\n"
-               "-A FORWARD -i ra2 -j DROP\n"
-               "-A FORWARD -o ra2 -j DROP\n",fp)>=0 && fputs(rules.ipv4,fp)>=0;
+  return fputs(rules.ipv4,fp)>=0;
  return fputs("-A INPUT -i br-iot -j DROP\n"
               "-A FORWARD -i br-iot -j DROP\n"
               "-A FORWARD -o br-iot -j DROP\n"

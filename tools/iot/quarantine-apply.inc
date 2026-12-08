@@ -1,5 +1,6 @@
 /* Installed after the actual firewall builder. No radio/bridge is opened. */
 #if defined(BOARD_WR1200JS)
+#include <syslog.h>
 #include "wr-iot/quarantine.h"
 int wr_iot_active_filter_ready(const char *lan,const char *wan)
 {
@@ -80,24 +81,37 @@ int wr_iot_active_filter_ready_current(void)
 int wr_iot_active_filter_apply_current(void)
 {
  char before[16],after[16];
- if(!wr_iot_policy_current_wan(before) ||
-    !wr_iot_active_filter_apply(IFNAME_BR,before))return 0;
- return wr_iot_policy_current_wan(after) && !strcmp(before,after) &&
-        wr_iot_active_filter_ready(IFNAME_BR,after);
+ if(!wr_iot_policy_current_wan(before)){
+  syslog(LOG_NOTICE,"IoT active policy: WAN interface unavailable before apply");
+  return 0;
+ }
+ if(!wr_iot_active_filter_apply(IFNAME_BR,before))return 0;
+ if(!wr_iot_policy_current_wan(after) || strcmp(before,after)){
+  syslog(LOG_NOTICE,"IoT active policy: WAN interface changed during apply");
+  return 0;
+ }
+ return wr_iot_active_filter_ready(IFNAME_BR,after);
 }
 int wr_iot_policy_enable_current(void)
 {
  char gateway[16];const char *value;size_t n;
  if(!nvram_match("wr_iot_network_t","1") ||
     !nvram_match("wr_iot_firewall_t","0") ||
-    !wr_iot_policy_can_apply())return 0;
+    !wr_iot_policy_can_apply()){
+  syslog(LOG_NOTICE,"IoT phase 6: active policy prerequisites unavailable");
+  return 0;
+ }
  value=nvram_safe_get("wr_iot_gateway_t");n=strlen(value);
  if(n>=sizeof(gateway))return 0;
  memcpy(gateway,value,n+1);
- if(!wr_iot_network_services_ready(gateway))return 0;
+ if(!wr_iot_network_services_ready(gateway)){
+  syslog(LOG_NOTICE,"IoT phase 6: DHCP/DNS readiness check failed");
+  return 0;
+ }
  if(!nvram_set_int_temp("wr_iot_firewall_t",1) &&
     nvram_match("wr_iot_firewall_t","1") &&
     wr_iot_active_filter_apply_current())return 1;
+ syslog(LOG_NOTICE,"IoT phase 6: firewall gate or active policy verification failed");
  /* Close the permission gate even after a partially successful setter or
   * firewall reload. This best effort never substitutes for full recovery. */
  if(!nvram_set_int_temp("wr_iot_firewall_t",0) &&
