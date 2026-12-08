@@ -57,11 +57,12 @@ var wg2SettingsLoaded = false;
 var wg2ProfileReady = false;
 
 function selectWg2Section(button, section){
-    var buttons = document.querySelectorAll('#wg2_tabs button');
+    var buttons = document.querySelectorAll('#wg2_tabs a');
     for (var i = 0; i < buttons.length; i++) {
         var active = buttons[i] === button;
         buttons[i].parentNode.className = active ? 'active' : '';
-        buttons[i].setAttribute('aria-pressed', String(active));
+        if (active) buttons[i].setAttribute('aria-current', 'true');
+        else buttons[i].removeAttribute('aria-current');
         document.getElementById(buttons[i].getAttribute('aria-controls')).hidden = !active;
     }
     if (section === 'wg2_connected') refreshWg2Peers();
@@ -163,19 +164,15 @@ function resetWg2Settings(){
 
 function copyWg2PublicKey(){
     var output = document.getElementById('wg2_public_key');
-    if (!/^[A-Za-z0-9+/]{43}=$/.test(output.textContent)) return;
+    if (!/^[A-Za-z0-9+/]{43}=$/.test(output.value)) return;
     if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(output.textContent).catch(selectKey);
+        navigator.clipboard.writeText(output.value).catch(selectKey);
     } else {
         selectKey();
     }
     function selectKey(){
-        var range = document.createRange();
-        range.selectNodeContents(output);
-        var selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-        if (document.execCommand('copy')) selection.removeAllRanges();
+        output.select();
+        document.execCommand('copy');
     }
 }
 
@@ -257,10 +254,9 @@ function refreshWg2Status(){
 			document.getElementById('wg2_endpoint').value = typeof value.endpoint === 'string' ? value.endpoint : '';
 			wg2SavedClientDns = typeof value.dns === 'string' && validWg2ClientDns(value.dns) ? value.dns : '';
 			document.getElementById('wg2_dns').value = wg2SavedClientDns;
-			document.getElementById('wg2_allow_lan').setAttribute('aria-checked', String(value.access === 'full' || value.access === 'lan'));
-			document.getElementById('wg2_allow_internet').setAttribute('aria-checked', String(value.access === 'full' || value.access === 'internet'));
-			document.getElementById('wg2_allow_lan').disabled = false;
-			document.getElementById('wg2_allow_internet').disabled = false;
+			var accessInput = document.getElementById('wg2_access');
+			accessInput.value = ['full', 'lan', 'internet', 'none'].indexOf(value.access) >= 0 ? value.access : 'none';
+			accessInput.disabled = false;
 			wg2SettingsLoaded = true;
 		}
 	})
@@ -309,9 +305,7 @@ function applyWg2Settings(){
 		data:{action_mode:' ApplyWG2Server ',
 			wg2_enable:enabled ? '1' : '0',
 			wg2_address:address, wg2_port:document.getElementById('wg2_port').value.trim(), wg2_mtu:document.getElementById('wg2_mtu').value,
-			wg2_endpoint:document.getElementById('wg2_endpoint').value.trim(), wg2_access:wg2OptionEnabled('wg2_allow_lan') ?
-			    (wg2OptionEnabled('wg2_allow_internet') ? 'full' : 'lan') :
-			    (wg2OptionEnabled('wg2_allow_internet') ? 'internet' : 'none'), wg2_client_dns:dns}})
+			wg2_endpoint:document.getElementById('wg2_endpoint').value.trim(), wg2_access:document.getElementById('wg2_access').value, wg2_client_dns:dns}})
 	.done(function(value){
 		reload = value === 'applied' || value === 'restored' || value === 'restore_failed';
 		result.textContent = value === 'applied' ? '<#WG2Applied#>' :
@@ -380,15 +374,17 @@ function rotateWg2Key(){
 function readWg2PublicKey(){
 	var button = document.getElementById('wg2_read_key');
 	var output = document.getElementById('wg2_public_key');
+	var status = document.getElementById('wg2_public_key_status');
 	button.disabled = true;
-	output.textContent = '';
+	status.textContent = '';
+	output.value = '';
 	$j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:5000,
 		data:{action_mode:' WG2ServerPublicKey '}})
 	.done(function(value){
-		output.textContent = /^[A-Za-z0-9+/]{43}=$/.test(value) ?
-			value : '<#WG2Unverified#>';
+		if (/^[A-Za-z0-9+/]{43}=$/.test(value)) output.value = value;
+		else status.textContent = '<#WG2Unverified#>';
 	})
-	.fail(function(){output.textContent = '<#WG2Unverified#>';})
+	.fail(function(){status.textContent = '<#WG2Unverified#>';})
 	.always(function(){button.disabled = false;});
 }
 
@@ -1646,30 +1642,31 @@ function getHash(){
 
                         <div id="wg2_server_panel" style="display:none">
                             <ul id="wg2_tabs" class="nav nav-tabs">
-                                <li class="active"><button type="button" class="btn btn-link" aria-pressed="true" aria-controls="wg2_settings" onclick="selectWg2Section(this,'wg2_settings');"><#Settings#></button></li>
-                                <li><button type="button" class="btn btn-link" aria-pressed="false" aria-controls="wg2_accounts" onclick="selectWg2Section(this,'wg2_accounts');"><#VPNS_Accnt#></button></li>
-                                <li><button type="button" class="btn btn-link" aria-pressed="false" aria-controls="wg2_connected" onclick="selectWg2Section(this,'wg2_connected');"><#ConClients#></button></li>
+                                <li class="active"><a href="#wg2_settings" aria-controls="wg2_settings" aria-current="true" onclick="selectWg2Section(this,'wg2_settings');return false;"><#Settings#></a></li>
+                                <li><a href="#wg2_accounts" aria-controls="wg2_accounts" onclick="selectWg2Section(this,'wg2_accounts');return false;"><#VPNS_Accnt#></a></li>
+                                <li><a href="#wg2_connected" aria-controls="wg2_connected" onclick="selectWg2Section(this,'wg2_connected');return false;"><#ConClients#></a></li>
                             </ul>
                             <table class="table" id="wg2_settings">
                                 <tr><th width="50%" scope="row"><#VPNS_Enable#></th><td><button type="button" class="wg2-toggle wg2-classic-switch" id="wg2_enable" role="switch" aria-checked="false" aria-label="<#VPNS_Enable#>" disabled onclick="toggleWg2Option(this);"><span class="wg2-on" aria-hidden="true">ON</span><span class="wg2-off" aria-hidden="true">OFF</span></button></td></tr>
-                                <tr><th width="50%" scope="row">WireGuard (wg2)</th><td><span id="wg2_server_status" role="status"></span> <button id="wg2_status_refresh" type="button" class="btn"
-                                    onclick="refreshWg2Status();"><#WG2Refresh#></button></td></tr>
-                                <tr><th width="50%" scope="row"><#WG2LastHandshake#></th><td><span id="wg2_last_handshake"></span></td></tr>
+                                <tr><td colspan="2">
+                                    <div>WireGuard (wg2) · <span id="wg2_server_status" role="status"></span></div>
+                                    <div><#WG2LastHandshake#>: <span id="wg2_last_handshake"></span></div>
+                                    <button id="wg2_status_refresh" type="button" class="btn" onclick="refreshWg2Status();"><#WG2Refresh#></button>
+                                </td></tr>
                                 <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_Base#></th></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_port"><#OVPN_Port#> (UDP)</label></th><td><input id="wg2_port" type="text" inputmode="numeric" maxlength="5" value="51821"> <span>[1..65535]</span> <button id="wg2_init" type="button" class="btn"
                                         onclick="initWg2Profile();"><#WG2Init#></button></td></tr>
-                                <tr><th width="50%" scope="row"><label for="wg2_address"><#WG2TunnelAddress#></label></th><td><input id="wg2_address" type="text" maxlength="15" disabled oninput="updateWg2AddressSummary();"></td></tr>
-                                <tr><th scope="row"><label for="wg2_prefix"><#IPConnection_x_ExternalSubnetMask_itemname#></label></th><td><select id="wg2_prefix" disabled onchange="updateWg2AddressSummary();"><option value="1">1 (128.0.0.0)</option><option value="2">2 (192.0.0.0)</option><option value="3">3 (224.0.0.0)</option><option value="4">4 (240.0.0.0)</option><option value="5">5 (248.0.0.0)</option><option value="6">6 (252.0.0.0)</option><option value="7">7 (254.0.0.0)</option><option value="8">8 (255.0.0.0)</option><option value="9">9 (255.128.0.0)</option><option value="10">10 (255.192.0.0)</option><option value="11">11 (255.224.0.0)</option><option value="12">12 (255.240.0.0)</option><option value="13">13 (255.248.0.0)</option><option value="14">14 (255.252.0.0)</option><option value="15">15 (255.254.0.0)</option><option value="16">16 (255.255.0.0)</option><option value="17">17 (255.255.128.0)</option><option value="18">18 (255.255.192.0)</option><option value="19">19 (255.255.224.0)</option><option value="20">20 (255.255.240.0)</option><option value="21">21 (255.255.248.0)</option><option value="22">22 (255.255.252.0)</option><option value="23">23 (255.255.254.0)</option><option value="24">24 (255.255.255.0)</option><option value="25">25 (255.255.255.128)</option><option value="26">26 (255.255.255.192)</option><option value="27">27 (255.255.255.224)</option><option value="28">28 (255.255.255.240)</option><option value="29">29 (255.255.255.248)</option><option value="30">30 (255.255.255.252)</option><option value="31">31 (255.255.255.254)</option><option value="32">32 (255.255.255.255)</option></select></td></tr>
-                                <tr><th scope="row"><#WG2NetworkAddress#></th><td id="wg2_network"></td></tr>
-                                <tr><th scope="row"><#WG2AllowLan#></th><td><button type="button" class="wg2-toggle wg2-classic-switch" id="wg2_allow_lan" role="switch" aria-checked="false" aria-label="<#WG2AllowLan#>" disabled onclick="toggleWg2Option(this);"><span class="wg2-on" aria-hidden="true">ON</span><span class="wg2-off" aria-hidden="true">OFF</span></button></td></tr>
-                                <tr><th scope="row"><#WG2AllowInternet#></th><td><button type="button" class="wg2-toggle wg2-classic-switch" id="wg2_allow_internet" role="switch" aria-checked="false" aria-label="<#WG2AllowInternet#>" disabled onclick="toggleWg2Option(this);"><span class="wg2-on" aria-hidden="true">ON</span><span class="wg2-off" aria-hidden="true">OFF</span></button></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_dns"><#WG2ClientExportDns#></label></th><td><input id="wg2_dns" type="text" maxlength="66" placeholder="8.8.8.8, 1.1.1.1" oninput="clearWg2Export();"></td></tr>
                                 <tr><th width="50%" scope="row"><#WG_Private_key#></th><td><button id="wg2_rotate_key" type="button" class="btn" onclick="rotateWg2Key();"><#CTL_refresh#></button></td></tr>
                                 <tr><th width="50%" scope="row"><#WG_Public_key#></th><td><button id="wg2_read_key" type="button" class="btn"
-                                        onclick="readWg2PublicKey();"><#WG2ReadKey#></button> <code id="wg2_public_key" role="status" style="overflow-wrap:anywhere"></code> <button type="button" class="btn" onclick="copyWg2PublicKey();"><#CTL_copy#></button></td></tr>
+                                        onclick="readWg2PublicKey();"><#WG2ReadKey#></button> <input id="wg2_public_key" type="text" class="input" readonly aria-label="<#WG_Public_key#>"> <span id="wg2_public_key_status" role="status"></span> <button type="button" class="btn" onclick="copyWg2PublicKey();"><#CTL_copy#></button></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_mtu">MTU</label></th><td><input id="wg2_mtu" type="number" min="1000" max="1420" value="1420"> <span>[1000..1420]</span></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_endpoint"><#WG2ExportEndpoint#></label></th><td><input id="wg2_endpoint" type="text" maxlength="253" oninput="clearWg2Export();"></td></tr>
                                 <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_CTun#></th></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_address"><#WG2TunnelAddress#></label></th><td><input id="wg2_address" type="text" maxlength="15" disabled oninput="updateWg2AddressSummary();"></td></tr>
+                                <tr><th scope="row"><label for="wg2_prefix"><#IPConnection_x_ExternalSubnetMask_itemname#></label></th><td><select id="wg2_prefix" disabled onchange="updateWg2AddressSummary();"><option value="1">1 (128.0.0.0)</option><option value="2">2 (192.0.0.0)</option><option value="3">3 (224.0.0.0)</option><option value="4">4 (240.0.0.0)</option><option value="5">5 (248.0.0.0)</option><option value="6">6 (252.0.0.0)</option><option value="7">7 (254.0.0.0)</option><option value="8">8 (255.0.0.0)</option><option value="9">9 (255.128.0.0)</option><option value="10">10 (255.192.0.0)</option><option value="11">11 (255.224.0.0)</option><option value="12">12 (255.240.0.0)</option><option value="13">13 (255.248.0.0)</option><option value="14">14 (255.252.0.0)</option><option value="15">15 (255.254.0.0)</option><option value="16">16 (255.255.0.0)</option><option value="17">17 (255.255.128.0)</option><option value="18">18 (255.255.192.0)</option><option value="19">19 (255.255.224.0)</option><option value="20">20 (255.255.240.0)</option><option value="21">21 (255.255.248.0)</option><option value="22">22 (255.255.252.0)</option><option value="23">23 (255.255.254.0)</option><option value="24">24 (255.255.255.0)</option><option value="25">25 (255.255.255.128)</option><option value="26">26 (255.255.255.192)</option><option value="27">27 (255.255.255.224)</option><option value="28">28 (255.255.255.240)</option><option value="29">29 (255.255.255.248)</option><option value="30">30 (255.255.255.252)</option><option value="31">31 (255.255.255.254)</option><option value="32">32 (255.255.255.255)</option></select></td></tr>
+                                <tr><th scope="row"><#WG2NetworkAddress#></th><td id="wg2_network"></td></tr>
+                                <tr><th scope="row"><label for="wg2_access"><#WG2AllowLan#> / <#WG2AllowInternet#></label></th><td><select id="wg2_access" class="input" disabled><option value="full"><#WG2AllowLan#> + <#WG2AllowInternet#></option><option value="lan"><#WG2AllowLan#></option><option value="internet"><#WG2AllowInternet#></option><option value="none"><#checkbox_No#></option></select></td></tr>
                                 <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_PInfo#></th></tr>
                                 <tr><th width="50%" scope="row"><#VPNS_VAddr#></th><td id="wg2_server_ip"></td></tr>
                                 <tr><th scope="row"><#VPNS_VPool#></th><td id="wg2_client_pool"></td></tr>
