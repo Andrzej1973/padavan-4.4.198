@@ -5,7 +5,7 @@ here=Path(__file__).resolve().parent
 shared=here.parent/'band-steering'
 with tempfile.TemporaryDirectory(prefix='wr-edit-pin-') as directory:
  root=Path(directory)
- (root/'rc.h').write_text('int nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\nstatic inline int nvram_unset(const char *key){(void)key;__builtin_trap();}\n')
+ (root/'rc.h').write_text('int nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\n#ifndef WR_TEST_NVRAM_UNSET\n#define WR_TEST_NVRAM_UNSET\nstatic inline int nvram_unset(const char *key){(void)key;__builtin_trap();}\n#endif\n')
  (root/'wr-band-settings-snapshot.h').write_bytes((shared/'settings-snapshot.h').read_bytes())
  for prepared in (0,1):
   binary=root/('check'+str(prepared))

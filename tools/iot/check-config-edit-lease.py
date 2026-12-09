@@ -65,7 +65,7 @@ int main(void)
 '''
 with tempfile.TemporaryDirectory(prefix='wr-edit-lease-') as directory:
  root=Path(directory);source=root/'check.c';source.write_text(prefix+body)
- (root/'rc.h').write_text('int nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\nstatic inline int nvram_unset(const char *key){(void)key;__builtin_trap();}\n')
+ (root/'rc.h').write_text('int nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\n#ifndef WR_TEST_NVRAM_UNSET\n#define WR_TEST_NVRAM_UNSET\nstatic inline int nvram_unset(const char *key){(void)key;__builtin_trap();}\n#endif\n')
  (root/'wr-band-settings-snapshot.h').write_bytes((shared/'settings-snapshot.h').read_bytes())
  binary=root/'check'
  subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2',

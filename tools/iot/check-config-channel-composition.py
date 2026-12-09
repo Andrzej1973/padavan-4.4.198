@@ -83,7 +83,7 @@ with tempfile.TemporaryDirectory(prefix="wr-config-channel-") as directory:
     root = Path(directory)
     subprocess.run([sys.executable, str(here / "prepare-request-stage-check.py"), directory], check=True)
     with (root / "rc.h").open("a") as f:
-        f.write("\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\nstatic inline int nvram_unset(const char *key){(void)key;__builtin_trap();}\n")
+        f.write("\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\nint nvram_unset(const char *);\n")
     (root / "wr-band-settings-snapshot.h").write_bytes((shared / "settings-snapshot.h").read_bytes())
     unit = root / "check.c"
     unit.write_text(setup["ns"]["prefix"] + '\n#include "check-reopen-unused.h"\n' + body)

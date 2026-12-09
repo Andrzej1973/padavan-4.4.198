@@ -448,7 +448,7 @@ elif '--reload-sequence-only' in sys.argv:
 elif '--handoff-only' in sys.argv:
  units=[('disabled-backend-handoff',handoff),('disabled-rebind-handoff',rebind_handoff)]
 with tempfile.TemporaryDirectory(prefix='wr-on-owner-desired-') as d:
- root=Path(d);(root/'rc.h').write_text('const char *nvram_safe_get(const char *);\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\nstatic inline int nvram_unset(const char *key){(void)key;__builtin_trap();}\n')
+ root=Path(d);(root/'rc.h').write_text('const char *nvram_safe_get(const char *);\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\n#ifndef WR_TEST_NVRAM_UNSET\n#define WR_TEST_NVRAM_UNSET\nstatic inline int nvram_unset(const char *key){(void)key;__builtin_trap();}\n#endif\n')
  (root/'wr-band-settings-snapshot.h').write_bytes((here.parent/'band-steering/settings-snapshot.h').read_bytes())
  if prove_legacy:
   current=(here/'radio-on-disabled.c').read_text()

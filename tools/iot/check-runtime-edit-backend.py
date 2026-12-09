@@ -82,7 +82,7 @@ int main(void){
 with tempfile.TemporaryDirectory(prefix='wr-runtime-edit-backend-') as directory:
  root=Path(directory)
  subprocess.run([sys.executable,str(here/'prepare-request-stage-check.py'),directory],check=True)
- with (root/'rc.h').open('a') as f:f.write('\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\nstatic inline int nvram_unset(const char *key){(void)key;__builtin_trap();}\n')
+ with (root/'rc.h').open('a') as f:f.write('\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\n#ifndef WR_TEST_NVRAM_UNSET\n#define WR_TEST_NVRAM_UNSET\nstatic inline int nvram_unset(const char *key){(void)key;__builtin_trap();}\n#endif\n')
  shared=here.parent/'band-steering'
  (root/'wr-band-settings-snapshot.h').write_bytes((shared/'settings-snapshot.h').read_bytes())
  unit=root/'check.c';unit.write_text(ns['ns']['prefix']+'\n#include "check-reopen-unused.h"\n'+body)
