@@ -47,6 +47,7 @@ static inline int wr_device_json_string(struct wr_device_json_buffer *out,const 
 static inline const char *wr_device_radio_role(const struct wr_device_radio_evidence *radio){
  unsigned int band;int index=-1;
  if(!radio->band_mask||radio->band_mask>3)return "unknown";
+ if(radio->band_mask==1&&radio->ap_index[0]==2)return "iot";
  for(band=0;band<2;band++)if(radio->band_mask&(1U<<band)){
   if(radio->ap_index[band]>1)return "unknown";
   if(index>=0&&index!=radio->ap_index[band])return "unknown";

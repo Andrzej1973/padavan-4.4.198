@@ -11,6 +11,50 @@ static int wr_device_radio_ioctl(const char *interface, int command,
     (void)context;
     return wl_ioctl(interface, command, request);
 }
+extern int wr_device_iot_station_ip(const char *,char [16]);
+int wr_device_print_iot_status(webs_t wp)
+{
+    struct wr_radio_snapshot radio;
+    struct iwreq request;
+    char ssid[33] = {0};
+    FILE *carrier = fopen("/sys/class/net/ra2/carrier", "r");
+    int online = carrier && fgetc(carrier) == '1';
+    int bridged = access("/sys/class/net/br-iot/brif/ra2", F_OK) == 0;
+    int ret;
+    size_t i;
+    if (carrier) fclose(carrier);
+    if (!if_nametoindex("ra2")) return 0;
+    ret = websWrite(wp, "\nIoT (ra2)\t: %s\n", online ? "UP" : "DOWN");
+    ret += websWrite(wp, "Bridge\t\t: %s\n", bridged ? "br-iot" : "-");
+    if (!online || !bridged) return ret;
+    memset(&request, 0, sizeof(request));
+    request.u.essid.pointer = ssid;
+    request.u.essid.length = sizeof(ssid) - 1;
+    if (wl_ioctl("ra2", SIOCGIWESSID, &request) >= 0 && ssid[0]) {
+        ret += websWrite(wp, "SSID\t\t: ");
+        for (i = 0; i < sizeof(ssid) - 1 && ssid[i]; i++) {
+            unsigned char ch = (unsigned char)ssid[i];
+            if (ch >= 32 && ch <= 126)
+                ret += websWrite(wp, "&#%u;", (unsigned int)ch);
+        }
+        ret += websWrite(wp, "\n");
+    }
+    if (!wr_radio_query(IFNAME_2G_MAIN, nvram_wlan_get_int(0, "stream_rx"),
+                        wr_device_radio_ioctl, NULL, &radio))
+        return ret + websWrite(wp, "IoT Stations List: unavailable\n");
+    ret += websWrite(wp, "IoT Stations List\n");
+    for (i = 0; i < radio.count; i++) {
+        const struct wr_radio_client *client = &radio.clients[i];
+        char mac[18], ip[16];
+        if (client->ap_index != 2) continue;
+        snprintf(mac, sizeof(mac), "%02X:%02X:%02X:%02X:%02X:%02X",
+                 client->mac[0], client->mac[1], client->mac[2],
+                 client->mac[3], client->mac[4], client->mac[5]);
+        ret += websWrite(wp, "%s\t%s\n", mac,
+                         wr_device_iot_station_ip(mac,ip) ? ip : "-");
+    }
+    return ret;
+}
 void wr_device_collect_rssi(struct wr_rssi_collector *collector,unsigned long long now)
 {
  const char *interfaces[2]={IFNAME_2G_MAIN,IFNAME_5G_MAIN};

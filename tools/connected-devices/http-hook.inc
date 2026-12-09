@@ -1,5 +1,7 @@
 #if defined(BOARD_WR1200JS)
 #include <sys/time.h>
+#include <arpa/inet.h>
+#include <strings.h>
 #include "wr-devices/source-collector.h"
 #include "wr-devices/snapshot-cache.h"
 #include "wr-devices/snapshot-json.h"
@@ -27,12 +29,37 @@ static struct wr_roam_history wr_device_http_history;
 static char wr_device_http_json[131072];
 static struct wr_device_source_paths wr_device_http_paths={WR_DEVICE_SOURCE_PATH,WR_DEVICE_LOCK_PATH};
 extern int wr_device_collect_radio(struct wr_device_snapshot *networkmap);
+static void wr_device_iot_addresses(struct wr_device_snapshot *snapshot)
+{
+ FILE *arp=fopen("/proc/net/arp","r");
+ char line[256];
+ unsigned int lines=0,i;
+ for(i=0;i<snapshot->count;i++)
+  if(!strcmp(wr_device_radio_role(&snapshot->records[i].radio),"iot"))
+   snapshot->records[i].ip[0]=0;
+ if(!arp)return;
+ while(lines++<512&&fgets(line,sizeof(line),arp)){
+  char ip[16],mac[18],device[16];
+  unsigned int flags;
+  struct in_addr binary;
+  if(sscanf(line,"%15s %*x %x %17s %*s %15s",ip,&flags,mac,device)!=4||
+     !(flags&2)||strcmp(device,"br-iot")||inet_pton(AF_INET,ip,&binary)!=1)continue;
+  for(i=0;i<snapshot->count;i++){
+   struct wr_device_record *record=&snapshot->records[i];
+   if(!strcmp(wr_device_radio_role(&record->radio),"iot")&&
+      !strcasecmp(record->mac,mac)&&!record->ip[0])
+    strcpy(record->ip,ip);
+  }
+ }
+ fclose(arp);
+}
 static int wr_device_http_collect(struct wr_device_snapshot *snapshot,void *context)
 {
  wr_device_http_failure_stage="networkmap";
  if(!wr_device_networkmap_collect(snapshot,context))return 0;
  wr_device_http_failure_stage="radio";
  if(!wr_device_collect_radio(snapshot))return 0;
+ wr_device_iot_addresses(snapshot);
  wr_device_http_failure_stage="none";
  return 1;
 }
@@ -50,6 +77,20 @@ static enum wr_device_cache_state wr_device_http_update(void)
   wr_roam_observe(&wr_device_http_history,&wr_device_http_cache.snapshot,wr_device_http_cache.collected_at,1);
  else wr_roam_observe(&wr_device_http_history,NULL,now,0);
  return state;
+}
+int wr_device_iot_station_ip(const char *mac,char ip[16])
+{
+ unsigned int i;
+ if(wr_device_http_update()!=WR_DEVICE_CURRENT)return 0;
+ for(i=0;i<wr_device_http_cache.snapshot.count;i++){
+  const struct wr_device_record *record=&wr_device_http_cache.snapshot.records[i];
+  if(!strcmp(record->mac,mac)&&record->ip[0]&&
+     !strcmp(wr_device_radio_role(&record->radio),"iot")){
+   memcpy(ip,record->ip,sizeof(record->ip));
+   return 1;
+  }
+ }
+ return 0;
 }
 void wr_device_background_close(void){wr_action_runtime_close(&wr_device_http_actions);}
 void wr_device_background_tick(void){

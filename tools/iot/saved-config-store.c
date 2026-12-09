@@ -70,50 +70,59 @@ static void release(struct wr_iot_saved_store *store)
  int token=store->token;
  wr_iot_saved_wipe(store,sizeof(*store));wr_iot_service_guard_leave(token);
 }
-int wr_iot_saved_store_begin(struct wr_iot_saved_store *store,const char *id,
- unsigned long long created,const struct wr_iot_saved_config *config)
+static int begin(struct wr_iot_saved_store *store,const char *id,
+ unsigned long long created,const struct wr_iot_saved_config *config,int deleting)
 {
  struct wr_iot_saved_store candidate={0};int ok=0,fits=0;
  if(!store||store->owner||store->self||store->token||store->phase||
-    !id||!wr_iot_control_id(id)||!created||!config||!admitted()||
+    !id||!wr_iot_control_id(id)||!created||(!config&&!deleting)||!admitted()||
     wr_iot_rc_shutdown.pending)return 0;
- if(!wr_iot_saved_config_encode(candidate.desired,sizeof(candidate.desired),config))goto done;
+ if(!deleting&&!wr_iot_saved_config_encode(candidate.desired,sizeof(candidate.desired),config))goto done;
  candidate.token=wr_iot_service_guard_enter(1);if(candidate.token!=1)goto done;
  if(!admitted()||wr_iot_rc_shutdown.pending||
-    !read_record_budget(candidate.prior,&candidate.prior_present,candidate.desired,&fits))goto done;
- if(!fits&&(!candidate.prior_present||strcmp(candidate.prior,candidate.desired)))goto done;
+    !read_record_budget(candidate.prior,&candidate.prior_present,deleting?NULL:candidate.desired,&fits))goto done;
+ if(!deleting&&!fits&&(!candidate.prior_present||strcmp(candidate.prior,candidate.desired)))goto done;
  candidate.owner=getpid();candidate.self=(uintptr_t)store;
  memcpy(candidate.id,id,sizeof(candidate.id));candidate.created=created;
  candidate.phase=WR_IOT_SAVED_PREPARED;*store=candidate;candidate.token=0;ok=1;
  done:if(candidate.token==1)wr_iot_service_guard_leave(candidate.token);
  wr_iot_saved_wipe(&candidate,sizeof(candidate));return ok;
 }
+int wr_iot_saved_store_begin(struct wr_iot_saved_store *store,const char *id,
+ unsigned long long created,const struct wr_iot_saved_config *config)
+{return begin(store,id,created,config,0);}
+int wr_iot_saved_store_begin_delete(struct wr_iot_saved_store *store,const char *id,
+ unsigned long long created)
+{return begin(store,id,created,NULL,1);}
+static int same_desired(const struct wr_iot_saved_store *store,const char *record,int present)
+{return store->desired[0]?present&&!strcmp(record,store->desired):!present;}
 enum wr_iot_saved_store_phase wr_iot_saved_store_step(struct wr_iot_saved_store *store)
 {
  char record[WR_IOT_SAVED_CONFIG_MAX]={0};int present=0,result,fits=0;
  enum wr_iot_saved_store_phase phase=WR_IOT_SAVED_UNCERTAIN;
  if(!owned(store))return phase;
- if(!read_record_budget(record,&present,store->desired,&fits))goto done;
+ if(!read_record_budget(record,&present,store->desired[0]?store->desired:NULL,&fits))goto done;
  if(store->phase==WR_IOT_SAVED_CONFLICT||store->phase==WR_IOT_SAVED_NO_SPACE){phase=store->phase;goto done;}
  if(store->attempted||store->phase==WR_IOT_SAVED_RAM_READY){
-  if(present&&!strcmp(record,store->desired))store->phase=WR_IOT_SAVED_RAM_READY;
+  if(same_desired(store,record,present))store->phase=WR_IOT_SAVED_RAM_READY;
   else if(!same_prior(store,record,present))store->phase=WR_IOT_SAVED_CONFLICT;
   phase=store->phase;goto done;
  }
  if(!same_prior(store,record,present)){
   phase=store->phase=WR_IOT_SAVED_CONFLICT;goto done;
  }
- if(present&&!strcmp(record,store->desired)){
+ if(same_desired(store,record,present)){
   phase=store->phase=WR_IOT_SAVED_RAM_READY;goto done;
  }
- if(!fits){phase=store->phase=WR_IOT_SAVED_NO_SPACE;goto done;}
+ if(store->desired[0]&&!fits){phase=store->phase=WR_IOT_SAVED_NO_SPACE;goto done;}
  if(wr_iot_rc_shutdown.pending)goto done; /* No new SET during cancellation. */
  store->attempted=1;store->phase=WR_IOT_SAVED_UNCERTAIN;
- result=nvram_set(WR_IOT_SAVED_CONFIG_KEY,store->desired);
+ result=store->desired[0]?nvram_set(WR_IOT_SAVED_CONFIG_KEY,store->desired):
+                         nvram_unset(WR_IOT_SAVED_CONFIG_KEY);
  /* SET is attempted once. An error can follow a completed mutation; later
   * steps only observe it and never replay SET or restore foreign data. */
  if(!read_record(record,&present))goto done;
- if(!present||strcmp(record,store->desired)){
+ if(!same_desired(store,record,present)){
   if(!same_prior(store,record,present))store->phase=WR_IOT_SAVED_CONFLICT;
  }else if(result==0)store->phase=WR_IOT_SAVED_RAM_READY;
  phase=store->phase;
@@ -125,7 +134,7 @@ static int end(struct wr_iot_saved_store *store,int cancel)
  if(!owned(store))return 0;
  if(!cancel&&store->phase!=WR_IOT_SAVED_RAM_READY)return 0;
  if(!read_record(record,&present))goto done;
- if(cancel?!same_prior(store,record,present):(!present||strcmp(record,store->desired)))goto done;
+ if(cancel?!same_prior(store,record,present):!same_desired(store,record,present))goto done;
  release(store);ok=1;
  done:wr_iot_saved_wipe(record,sizeof(record));return ok;
 }
@@ -136,7 +145,7 @@ int wr_iot_saved_record_current(const char *expected)
  char record[WR_IOT_SAVED_CONFIG_MAX]={0};int present=0,fd,ok=0;
  if(!expected||!memchr(expected,0,WR_IOT_SAVED_CONFIG_MAX))return 0;
  fd=wr_iot_service_guard_dup();if(fd<0||close(fd))return 0;
- ok=read_record(record,&present)&&present&&!strcmp(record,expected);
+ ok=read_record(record,&present)&&(expected[0]?present&&!strcmp(record,expected):!present);
  wr_iot_saved_wipe(record,sizeof(record));return ok;
 }
 

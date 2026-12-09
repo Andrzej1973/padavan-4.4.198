@@ -5,7 +5,7 @@
 #ifndef WR_IOT_CONFIG_EDIT_H
 #define WR_IOT_CONFIG_EDIT_H
 #include "saved-config.h"
-enum wr_iot_config_key_action {WR_IOT_CONFIG_KEY_KEEP=1,WR_IOT_CONFIG_KEY_REPLACE=2};
+enum wr_iot_config_key_action {WR_IOT_CONFIG_KEY_KEEP=1,WR_IOT_CONFIG_KEY_REPLACE=2,WR_IOT_CONFIG_KEY_DELETE=3};
 static inline int wr_iot_config_edit_resolve(struct wr_iot_saved_config *out,
  const struct wr_iot_saved_config *fields,enum wr_iot_config_key_action action,
  const char *expected,size_t expected_length,const char *captured,size_t captured_length)

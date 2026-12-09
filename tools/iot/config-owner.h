@@ -22,6 +22,7 @@ int wr_iot_config_owner_begin(struct wr_iot_config_owner *,const char *,
  * the server until terminal result publication/cleanup has succeeded. */
 int wr_iot_config_owner_begin_admitted(struct wr_iot_config_owner *,const char *,
  unsigned long long,const struct wr_iot_saved_config *);
+int wr_iot_config_owner_begin_delete_admitted(struct wr_iot_config_owner *,const char *,unsigned long long);
 enum wr_iot_config_phase wr_iot_config_owner_step(struct wr_iot_config_owner *,
  const char *,unsigned long long,int cancel);
 /* Read-only status. Never calls step or invokes SET. */

@@ -615,6 +615,12 @@ def verify(www: Path, config: set[str], *, image: bool = False,
             text = (www / route).read_text(encoding="utf-8")
             if text.count(tunnel_tabs(route)) != 1:
                 raise SystemExit(f"Missing split tunnel tabs: {route}")
+        if image:
+            clients = (www / "device-map/clients.asp").read_text(encoding="utf-8")
+            required = ("appendTunnelClients(table1);", "/wr_devices.json",
+                        " WG2PeerEndpoints ", "/vpn_clients.asp")
+            if any(clients.count(marker) != 1 for marker in required):
+                raise SystemExit("Classic Network Map is missing an IoT or VPN client integration")
     for key in KEYS:
         for lang in ("EN.footer", "UK.dict", "RU.dict"):
             # EN.footer is a source fragment; the image build concatenates it
@@ -668,6 +674,100 @@ def main() -> None:
         inject(www / name, nav, service_tabs(config, name))
     if split_tunnels(www, config):
         prepare_split_tunnels(www)
+        page = www / "device-map/clients.asp"
+        contents = page.read_text(encoding="utf-8")
+        anchor = 'table2.style.display = hasBlocked ? "inline" : "none";'
+        if contents.count(anchor) != 1:
+            raise SystemExit("Classic client table anchor changed")
+        contents = contents.replace(anchor, """appendTunnelClients(table1);
+	"""+anchor, 1)
+        anchor = "function show_clients(){"
+        if contents.count(anchor) != 1:
+            raise SystemExit("Classic client renderer anchor changed")
+        contents = contents.replace(anchor, r"""
+var tunnelClientGeneration = 0;
+function appendTunnelClients(table) {
+    var generation = ++tunnelClientGeneration;
+    var now = Math.floor(Date.now() / 1000);
+    function endpointIP(value) {
+        if (typeof value !== 'string') return '';
+        var ipv6 = /^\[([a-fA-F0-9:.]+)\]:\d{1,5}$/.exec(value);
+        if (ipv6) return ipv6[1];
+        var ipv4 = /^(\d{1,3}(?:\.\d{1,3}){3}):\d{1,5}$/.exec(value);
+        return ipv4 && ipv4[1].split('.').every(function (part) { return Number(part) <= 255; }) ? ipv4[1] : '';
+    }
+    function add(label, address, stamp, endpoint) {
+        if (generation !== tunnelClientGeneration || !/^[0-9]{1,12}$/.test(String(stamp)) ||
+            Number(stamp) <= 0 || Number(stamp) > now || now - Number(stamp) > 300 ||
+            typeof address !== 'string' || !/^\d{1,3}(?:\.\d{1,3}){3}\/32$/.test(address)) return;
+        var ip = address.slice(0, -3);
+        if (ip.split('.').some(function (part) { return Number(part) > 255; })) return;
+        appendRow(label, ip, endpointIP(endpoint));
+    }
+    function appendRow(label, ip, peerAddress) {
+        if (generation !== tunnelClientGeneration) return;
+        var empty = table.querySelector('.wr-map-empty');
+        if (empty) empty.parentNode.removeChild(empty);
+        var row = table.insertRow(-1);
+        for (var i = 0; i < 6; i++) row.insertCell(-1);
+        row.cells[0].textContent = label;
+        row.cells[2].textContent = ip;
+        row.cells[3].textContent = peerAddress;
+    }
+    function read(action) {
+        return $j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:4000,
+            data:{action_mode:action}});
+    }
+    function fields(value) {
+        if (typeof value !== 'string' || value.indexOf('ok\n') !== 0) return [];
+        return value.slice(3).trim().split('\n').map(function (row) { return row.split('\t'); });
+    }
+    $j.ajax({url:'/vpn_clients.asp', dataType:'text', timeout:4000}).done(function (value) {
+        var peers;
+        try { peers = JSON.parse(value.trim().replace(/;$/, '')); } catch (error) { return; }
+        if (Array.isArray(peers)) peers.forEach(function (peer) {
+            if (Array.isArray(peer)) add('AmneziaWG', peer[0], peer[3], peer[1]);
+        });
+    });
+    $j.ajax({url:'/wr_devices.json', dataType:'json', cache:false, timeout:4000}).done(function (snapshot) {
+        if (!snapshot || snapshot.cacheState !== 'current' || !Array.isArray(snapshot.devices)) return;
+        var displayed = Object.create(null);
+        snapshot.devices.forEach(function (device) {
+            if (!device || device.networkRole !== 'iot' || device.presence !== 'associated' ||
+                !/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(device.mac) ||
+                typeof device.ip !== 'string' || displayed[device.mac]) return;
+            displayed[device.mac] = true;
+            appendRow('IoT (2.4 GHz)', device.ip, device.mac);
+        });
+    });
+    read(' ListWG2Peers ').done(function (value) {
+        var peers = fields(value);
+        if (!peers.some(function (pair) { return pair.length === 2; })) return;
+        read(' WG2PeerHandshakes ').done(function (reply) {
+            var stamps = Object.create(null);
+            fields(reply).forEach(function (pair) {
+                if (pair.length === 2) stamps[pair[0]] = pair[1];
+            });
+            function render(reply) {
+                var endpoints = Object.create(null);
+                fields(reply).forEach(function (pair) {
+                    if (pair.length === 2) endpoints[pair[0]] = pair[1];
+                });
+                peers.forEach(function (pair) {
+                    if (pair.length === 2) add('WireGuard', pair[0], stamps[pair[1]], endpoints[pair[1]]);
+                });
+            }
+            read(' WG2PeerEndpoints ').done(render).fail(function () { render(''); });
+        });
+    });
+}
+"""+anchor, 1)
+        anchor = '$j("#Clients_table tbody").append(NDRow);'
+        if contents.count(anchor) != 1:
+            raise SystemExit("Classic client empty row anchor changed")
+        contents = contents.replace(anchor, '$j("#Clients_table tbody").append($j(NDRow).addClass("wr-map-empty"));', 1)
+        page.write_text(contents, encoding="utf-8")
+
     dictionary_root = args.source / "trunk/user/www/dict"
     translations = {
         "EN.footer": 0,

@@ -22,7 +22,9 @@ static inline int wr_iot_config_edit_resolve_pin(const struct wr_iot_generation_
 {
  struct wr_iot_saved_config verified={0};char record[WR_IOT_SAVED_CONFIG_MAX]={0};int ok=0;
  if(!out||!fields||!wr_iot_generation_config_current(pin,id,created))goto done;
- if(pin->present){
+ if(action==WR_IOT_CONFIG_KEY_DELETE){
+  ok=pin->present;
+ }else if(pin->present){
   ok=wr_iot_config_edit_resolve(&verified,fields,action,pin->record,strlen(pin->record),
                                pin->record,strlen(pin->record));
  }else if(action==WR_IOT_CONFIG_KEY_REPLACE){

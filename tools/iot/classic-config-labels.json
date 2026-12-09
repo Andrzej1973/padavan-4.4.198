@@ -48,7 +48,10 @@
     "WR_IOT_FORM_Message04": "Read request rejected.",
     "WR_IOT_FORM_Message03": "No response to the read request.",
     "WR_IOT_FORM_Message02": "Could not obtain read permission.",
-    "WR_IOT_FORM_Message01": "Reading settings…"
+    "WR_IOT_FORM_Message01": "Reading settings…",
+    "WR_IOT_FORM_Delete": "Delete IoT profile",
+    "WR_IOT_FORM_DeleteConfirm": "Delete the saved IoT profile? Turn off the network first.",
+    "WR_IOT_FORM_Deleted": "IoT profile deleted from RAM. The old profile may return after reboot. Enter new settings."
   },
   "UK": {
     "WR_IOT_FORM_Intro": "Бажані налаштування IoT 2,4 ГГц. Збереження не означає активацію Wi-Fi, DHCP або ізоляції.",
@@ -99,7 +102,10 @@
     "WR_IOT_FORM_Message04": "Сервер відхилив запит читання IoT.",
     "WR_IOT_FORM_Message03": "Не вдалося отримати відповідь на запит читання IoT.",
     "WR_IOT_FORM_Message02": "Не вдалося отримати дозвіл на читання IoT.",
-    "WR_IOT_FORM_Message01": "Читання налаштувань…"
+    "WR_IOT_FORM_Message01": "Читання налаштувань…",
+    "WR_IOT_FORM_Delete": "Видалити профіль IoT",
+    "WR_IOT_FORM_DeleteConfirm": "Видалити збережений профіль IoT? Спочатку вимкніть мережу.",
+    "WR_IOT_FORM_Deleted": "Профіль IoT видалено з RAM. Після перезавантаження старий профіль може повернутися. Введіть нові налаштування."
   },
   "RU": {
     "WR_IOT_FORM_Intro": "Желаемые настройки IoT 2,4 ГГц. Сохранение не включает Wi-Fi, DHCP или изоляцию.",
@@ -150,6 +156,9 @@
     "WR_IOT_FORM_Message04": "Запрос чтения отклонён.",
     "WR_IOT_FORM_Message03": "Нет ответа на запрос чтения.",
     "WR_IOT_FORM_Message02": "Не удалось получить разрешение на чтение.",
-    "WR_IOT_FORM_Message01": "Чтение настроек…"
+    "WR_IOT_FORM_Message01": "Чтение настроек…",
+    "WR_IOT_FORM_Delete": "Удалить профиль IoT",
+    "WR_IOT_FORM_DeleteConfirm": "Удалить сохранённый профиль IoT? Сначала выключите сеть.",
+    "WR_IOT_FORM_Deleted": "Профиль IoT удалён из RAM. После перезагрузки старый профиль может вернуться. Введите новые настройки."
   }
 }

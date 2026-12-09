@@ -3,7 +3,7 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 const ids = {};
-['on','off','message','write-message','refresh','ram','enabled','ssid','gateway','mask','first','last','action','password'].forEach(name => {
+['on','off','message','write-message','refresh','ram','delete','enabled','ssid','gateway','mask','first','last','action','password'].forEach(name => {
     ids['iot-' + name] = {value: name === 'action' ? 'keep' : '', checked: false, disabled: false, textContent: ''};
 });
 ids.commit_btn = {};
@@ -149,4 +149,20 @@ load(true, false, false, true);
 assert.strictEqual(calls.length, 0);
 assert(ids['iot-message'].textContent.includes('Профіль IoT змінився'));
 
+load();
+assert(!ids['iot-delete'].disabled);
+ids['iot-delete'].onclick();
+load(true, false, false, true);
+const deletion = calls.shift();
+assert.strictEqual(deletion.url, '/wr_iot_edit_ram.cgi');
+assert.strictEqual(deletion.data.key_action, 'delete');
+assert.strictEqual(deletion.data.wr_iot_request_ssid, '');
+assert.strictEqual(deletion.data.wr_iot_request_psk, '');
+deletion.success({accepted: true, id: 'a'.repeat(32)});
+calls.shift().success({id: 'a'.repeat(32), state: 'stored_in_ram'});
+load(false, false, false, true);
+assert.strictEqual(ids['iot-ssid'].value, '');
+assert.strictEqual(ids['iot-action'].value, 'replace');
+assert(ids['iot-delete'].disabled && !ids['iot-ram'].disabled);
+assert(ids['iot-write-message'].textContent.includes('видалено з RAM'));
 console.log('PASS Classic config DOM: explicit reads, text/value rendering, KEEP/REPLACE, RAM, flash and runtime paths, queue/result distinction, one-shot submit, no retry after uncertainty, secret field clearing; simulated network only');

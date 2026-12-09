@@ -39,6 +39,7 @@ static inline int wr_iot_http_edit_request_read(struct wr_iot_config_edit_record
  else goto done;
  if(!strcmp(action,"keep"))candidate.action=WR_IOT_CONFIG_KEY_KEEP;
  else if(!strcmp(action,"replace"))candidate.action=WR_IOT_CONFIG_KEY_REPLACE;
+ else if(!strcmp(action,"delete"))candidate.action=WR_IOT_CONFIG_KEY_DELETE;
  else goto done;
  memset(candidate.id,'0',32);candidate.created=1;candidate.mode=mode;
  if(!wr_iot_config_edit_record_valid(&candidate))goto done;

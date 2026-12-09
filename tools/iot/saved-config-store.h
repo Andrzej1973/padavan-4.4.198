@@ -23,6 +23,8 @@ struct wr_iot_saved_store {
 };
 int wr_iot_saved_store_begin(struct wr_iot_saved_store *,const char *,
  unsigned long long,const struct wr_iot_saved_config *);
+/* Caller must separately prove that the profile is inactive. */
+int wr_iot_saved_store_begin_delete(struct wr_iot_saved_store *,const char *,unsigned long long);
 enum wr_iot_saved_store_phase wr_iot_saved_store_step(struct wr_iot_saved_store *);
 /* Both functions reobserve the actual record; neither commits flash or ends
  * shutdown admission. Uncertain or foreign state retains the same owner. */

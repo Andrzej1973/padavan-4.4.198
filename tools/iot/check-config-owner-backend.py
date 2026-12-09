@@ -32,6 +32,7 @@ int nvram_getall(char *out,int capacity,int temporary){
  if(cfg_present)snprintf(out,(size_t)capacity,"%s=%s",WR_IOT_SAVED_CONFIG_KEY,cfg_record);
  return 0;
 }
+int nvram_unset(const char *key){assert(depth>=2&&!strcmp(key,WR_IOT_SAVED_CONFIG_KEY));cfg_writes++;cfg_present=0;return 0;}
 int nvram_set(const char *key,const char *value){
  assert(depth>=2&&!strcmp(key,WR_IOT_SAVED_CONFIG_KEY));
  cfg_writes++;strcpy(cfg_record,value);cfg_present=1;return 0;
@@ -59,6 +60,23 @@ body = body.replace(anchor, anchor + r'''
   assert(wr_iot_rc_config_backend_capture(&baseline));
   assert(baseline.kind==WR_IOT_CONFIG_BACKEND_ROLLED_BACK&&baseline.created==10);
   assert(wr_iot_rc_config_backend_current(&baseline));
+  {
+   struct wr_iot_config_owner deletion={0};
+   struct wr_iot_saved_config saved={.profile={.enabled=0,.ssid="Delete me",
+    .password="test-password",.gateway="192.168.60.1",.mask="255.255.255.0",
+    .first="192.168.60.20",.last="192.168.60.200"}};
+   const char *delete_id="cccccccccccccccccccccccccccccccc";
+   assert(wr_iot_saved_config_encode(cfg_record,sizeof(cfg_record),&saved));
+   cfg_present=1;
+   assert(wr_iot_config_owner_begin_delete_admitted(&deletion,delete_id,11));
+   assert(cfg_present&&!cfg_writes);
+   assert(wr_iot_config_owner_step(&deletion,delete_id,11,0)==WR_IOT_CONFIG_RAM_READY);
+   assert(!cfg_present&&cfg_writes==1);
+   assert(wr_iot_config_owner_finish(&deletion,delete_id,11));
+   assert(wr_iot_config_owner_observed(&deletion,delete_id,11));
+   assert(wr_iot_config_owner_retire(&deletion));
+   cfg_writes=0;
+  }
   backend.start.admission.snapshot.active=1;
   assert(!wr_iot_rc_config_backend_current(&baseline));
   backend.start.admission.snapshot.active=0;
@@ -78,6 +96,10 @@ exercise = r'''
   const char *config_id="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
   struct wr_iot_request loaded=backend.start.input.request;
   assert(wr_iot_rc_shutdown.normal_route_armed);
+  wr_iot_rc_shutdown.active=1;
+  assert(!wr_iot_config_owner_begin_delete_admitted(&config_owner,config_id,18));
+  assert(!cfg_writes&&!depth);
+  wr_iot_rc_shutdown.active=0;
   wr_iot_rc_shutdown.normal_route_armed=0;
   assert(!wr_iot_config_owner_begin(&config_owner,config_id,20,&desired)&&!depth&&!cfg_writes);
   assert(!wr_iot_rc_shutdown.active&&!config_owner.owner);
@@ -147,7 +169,7 @@ with tempfile.TemporaryDirectory(prefix="wr-config-backend-") as directory:
     root = Path(directory)
     subprocess.run([sys.executable, str(here / "prepare-request-stage-check.py"), directory], check=True)
     with (root / "rc.h").open("a") as f:
-        f.write("\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\n")
+        f.write("\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\nint nvram_unset(const char *);\n")
     (root / "wr-band-settings-snapshot.h").write_bytes((shared / "settings-snapshot.h").read_bytes())
     unit = root / "check.c"
     unit.write_text(ns["prefix"] + '\n#include "check-reopen-unused.h"\n' + body)

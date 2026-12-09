@@ -25,6 +25,7 @@ unsigned long long WR_IOT_EDIT_CLOCK(void);
 #else
 int WR_IOT_EDIT_ENTROPY(void *,unsigned char *,unsigned int);
 #endif
+extern enum wr_iot_result_state wr_iot_rc_config_delete(const char *,unsigned long long);
 static struct wr_iot_config_edit_lease lease;
 static pid_t installed;
 int wr_iot_rc_edit_backend_ready(void){return installed==getpid();}
@@ -80,12 +81,16 @@ static enum wr_iot_result_state execute(const struct wr_iot_control_request *req
  if(transaction.target==WR_IOT_OPERATION_RUNTIME&&
     (!lease.pin.present||!wr_iot_config_runtime_request(&converted.request,&config,lease.pin.record)))goto done;
  transaction.attempted=1;transaction.rejected=0;
- result=transaction.target==WR_IOT_OPERATION_RUNTIME?wr_iot_activation_execute(&converted):
+ result=request->edit.action==WR_IOT_CONFIG_KEY_DELETE?wr_iot_rc_config_delete(request->id,request->created):
+  transaction.target==WR_IOT_OPERATION_RUNTIME?wr_iot_activation_execute(&converted):
   transaction.target==WR_IOT_OPERATION_CONFIG?wr_iot_rc_config_execute(&converted):wr_iot_rc_save_execute(&converted);
  done:if(token==1)wr_iot_service_guard_leave(token);
  if(transaction.target==WR_IOT_OPERATION_RUNTIME&&result==WR_IOT_RESULT_REJECTED)
   syslog(LOG_NOTICE,"IoT activation %s: %s",request->id,
          transaction.attempted?"runtime backend rejected request":reason);
+ if(transaction.target==WR_IOT_OPERATION_CONFIG&&result==WR_IOT_RESULT_REJECTED)
+  syslog(LOG_NOTICE,"IoT configuration %s: %s",request->id,
+         transaction.attempted?"RAM configuration backend rejected request":reason);
  wr_iot_saved_wipe(&config,sizeof(config));wr_iot_saved_wipe(&converted,sizeof(converted));return result;
 }
 static enum wr_iot_result_state progress(const char *id,unsigned long long created)

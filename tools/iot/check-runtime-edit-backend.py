@@ -13,6 +13,7 @@ assert body.count('#include "control-server.c"')==1
 body=body.replace('#include "control-server.c"','#include "config-edit-server.h"\n#include "control-server.c"')
 body+=r'''
 #include "config-save-server.h"
+enum wr_iot_result_state wr_iot_rc_config_delete(const char *id,unsigned long long created){(void)id;(void)created;assert(0);return WR_IOT_RESULT_RECOVERY;}
 enum wr_iot_result_state wr_iot_rc_save_execute(const struct wr_iot_control_request*r){(void)r;assert(0);return WR_IOT_RESULT_RECOVERY;}
 enum wr_iot_result_state wr_iot_rc_save_continue(const char*id,unsigned long long t){(void)id;(void)t;assert(0);return WR_IOT_RESULT_RECOVERY;}
 int wr_iot_rc_save_terminal_ready(const struct wr_iot_control_result*r){(void)r;assert(0);return 0;}
@@ -81,7 +82,7 @@ int main(void){
 with tempfile.TemporaryDirectory(prefix='wr-runtime-edit-backend-') as directory:
  root=Path(directory)
  subprocess.run([sys.executable,str(here/'prepare-request-stage-check.py'),directory],check=True)
- with (root/'rc.h').open('a') as f:f.write('\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\n')
+ with (root/'rc.h').open('a') as f:f.write('\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\nstatic inline int nvram_unset(const char *key){(void)key;__builtin_trap();}\n')
  shared=here.parent/'band-steering'
  (root/'wr-band-settings-snapshot.h').write_bytes((shared/'settings-snapshot.h').read_bytes())
  unit=root/'check.c';unit.write_text(ns['ns']['prefix']+'\n#include "check-reopen-unused.h"\n'+body)

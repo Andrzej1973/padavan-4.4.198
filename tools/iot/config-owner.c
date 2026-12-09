@@ -20,16 +20,21 @@ static int held(const struct wr_iot_config_owner *owner)
  fd=wr_iot_service_guard_dup();return fd>=0&&close(fd)==0;
 }
 static int begin(struct wr_iot_config_owner *owner,const char *id,
- unsigned long long created,const struct wr_iot_saved_config *config,int admitted)
+ unsigned long long created,const struct wr_iot_saved_config *config,int admitted,int deleting)
 {
  int token,pending;struct wr_iot_config_backend baseline={0};
  if(!owner||owner->owner||owner->self||owner->token||owner->admitted||owner->phase||
     owner->busy||owner->owns_admission||owner->store.owner||owner->store.self||owner->store.token||owner->store.phase||
-    !id||!wr_iot_control_id(id)||!created||!config||
+    !id||!wr_iot_control_id(id)||!created||(!config&&!deleting)||
     wr_iot_rc_shutdown.radio_on_owned||wr_iot_rc_shutdown.radio_off_owned||
     (admitted?wr_iot_rc_shutdown.active!=1:!wr_iot_rc_shutdown_begin()))return 0;
  token=wr_iot_service_guard_enter(1);
- if(token!=1||!wr_iot_rc_config_backend_capture(&baseline)){
+ if(token!=1||!wr_iot_rc_config_backend_capture(&baseline)||
+    (deleting&&baseline.kind!=WR_IOT_CONFIG_BACKEND_IDLE&&
+     baseline.kind!=WR_IOT_CONFIG_BACKEND_INITIAL_OFF&&
+     baseline.kind!=WR_IOT_CONFIG_BACKEND_OFF&&
+     baseline.kind!=WR_IOT_CONFIG_BACKEND_REBIND_OFF&&
+     baseline.kind!=WR_IOT_CONFIG_BACKEND_ROLLED_BACK)){
   if(token==1)wr_iot_service_guard_leave(token);
   pending=admitted?0:wr_iot_rc_shutdown_end();
   if(pending)raise(pending);
@@ -41,15 +46,19 @@ static int begin(struct wr_iot_config_owner *owner,const char *id,
  owner->owns_admission=!admitted;
  memcpy(owner->id,id,sizeof(owner->id));owner->created=created;owner->backend=baseline;
  owner->phase=WR_IOT_CONFIG_REJECTED;
- if(wr_iot_saved_store_begin(&owner->store,id,created,config))owner->phase=WR_IOT_CONFIG_WRITING;
+ if(deleting?wr_iot_saved_store_begin_delete(&owner->store,id,created):
+             wr_iot_saved_store_begin(&owner->store,id,created,config))owner->phase=WR_IOT_CONFIG_WRITING;
  return 1;
 }
 int wr_iot_config_owner_begin(struct wr_iot_config_owner *owner,const char *id,
  unsigned long long created,const struct wr_iot_saved_config *config)
-{return begin(owner,id,created,config,0);}
+{return begin(owner,id,created,config,0,0);}
 int wr_iot_config_owner_begin_admitted(struct wr_iot_config_owner *owner,const char *id,
  unsigned long long created,const struct wr_iot_saved_config *config)
-{return begin(owner,id,created,config,1);}
+{return begin(owner,id,created,config,1,0);}
+int wr_iot_config_owner_begin_delete_admitted(struct wr_iot_config_owner *owner,
+ const char *id,unsigned long long created)
+{return begin(owner,id,created,NULL,1,1);}
 enum wr_iot_config_phase wr_iot_config_owner_step(struct wr_iot_config_owner *owner,
  const char *id,unsigned long long created,int cancel)
 {

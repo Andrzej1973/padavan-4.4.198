@@ -112,7 +112,7 @@ int main(int argc,char **argv){
 '''
 with tempfile.TemporaryDirectory(prefix='wr-cold-config-revision-') as directory:
  root=Path(directory)
- (root/'rc.h').write_text('const char *nvram_safe_get(const char *);\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\n')
+ (root/'rc.h').write_text('const char *nvram_safe_get(const char *);\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\nstatic inline int nvram_unset(const char *key){(void)key;__builtin_trap();}\n')
  (root/'wr-band-settings-snapshot.h').write_bytes((here.parent/'band-steering/settings-snapshot.h').read_bytes())
  (root/'check.c').write_text(body)
  producer=ast.parse((here/'prepare-rc.py').read_text())

@@ -24,8 +24,12 @@ static inline int wr_iot_config_edit_record_valid(const struct wr_iot_config_edi
     !memchr(profile->gateway,0,sizeof(profile->gateway))||
     !memchr(profile->mask,0,sizeof(profile->mask))||
     !memchr(profile->first,0,sizeof(profile->first))||
-    !memchr(profile->last,0,sizeof(profile->last))||
-    !wr_shared_wifi_text(profile->ssid,1,32)||
+    !memchr(profile->last,0,sizeof(profile->last)))return 0;
+ if(record->action==WR_IOT_CONFIG_KEY_DELETE)
+  return record->mode==WR_IOT_EDIT_RAM&&!profile->enabled&&!profile->ssid[0]&&
+         !profile->password[0]&&!profile->gateway[0]&&!profile->mask[0]&&
+         !profile->first[0]&&!profile->last[0];
+ if(!wr_shared_wifi_text(profile->ssid,1,32)||
     !wr_iot_subnet_plan(&subnet,profile->gateway,profile->mask,profile->first,profile->last,NULL,0))return 0;
  if(record->action==WR_IOT_CONFIG_KEY_REPLACE)return wr_shared_wifi_psk(profile->password);
  if(record->action!=WR_IOT_CONFIG_KEY_KEEP)return 0;
@@ -58,6 +62,7 @@ static inline int wr_iot_config_edit_record_decode(struct wr_iot_config_edit_rec
  else goto done;
  if(!strcmp(lines[5],"keep"))candidate.action=WR_IOT_CONFIG_KEY_KEEP;
  else if(!strcmp(lines[5],"replace"))candidate.action=WR_IOT_CONFIG_KEY_REPLACE;
+ else if(!strcmp(lines[5],"delete"))candidate.action=WR_IOT_CONFIG_KEY_DELETE;
  else goto done;
  if(!strcmp(lines[6],"0"))candidate.fields.profile.enabled=0;
  else if(!strcmp(lines[6],"1"))candidate.fields.profile.enabled=1;
@@ -91,7 +96,7 @@ static inline int wr_iot_config_edit_record_encode(char *out,size_t capacity,
  head=snprintf(buffer,sizeof(buffer),"WR-IOT-EDIT-1\n%s\n%llu\n%s\n%s\n%s\n%d\n",
   record->id,record->created,record->revision,
   record->mode==WR_IOT_EDIT_RAM?"ram":record->mode==WR_IOT_EDIT_AUTO?"auto":record->mode==WR_IOT_EDIT_EXPLICIT?"explicit":"runtime",
-  record->action==WR_IOT_CONFIG_KEY_KEEP?"keep":"replace",record->fields.profile.enabled);
+  record->action==WR_IOT_CONFIG_KEY_KEEP?"keep":record->action==WR_IOT_CONFIG_KEY_DELETE?"delete":"replace",record->fields.profile.enabled);
  if(head<=0||(size_t)head>=sizeof(buffer))goto done;
  used=(size_t)head;
  for(field=0;field<6;field++){

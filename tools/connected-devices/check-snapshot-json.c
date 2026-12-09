@@ -15,6 +15,15 @@ int main(int argc,char **argv){size_t length=99;unsigned int i;
  assert(wr_device_snapshot_json(&snapshot,"fixture",2,buffer,sizeof(buffer),&length));
  assert(strstr(buffer,"\"presence\":\"associated\"") && strstr(buffer,"\"rssi\":-60") && strstr(buffer,"\"rssi\":null"));
  assert(!strcmp(wr_device_radio_role(&snapshot.records[0].radio),"primary"));
+ {
+  struct wr_device_radio_evidence iot={0};
+  iot.band_mask=1;iot.ap_index[0]=2;
+  assert(!strcmp(wr_device_radio_role(&iot),"iot"));
+  iot.band_mask=2;iot.ap_index[1]=2;
+  assert(!strcmp(wr_device_radio_role(&iot),"unknown"));
+  iot.band_mask=3;
+  assert(!strcmp(wr_device_radio_role(&iot),"unknown"));
+ }
  snapshot.records[0].radio.ap_index[0]=1; snapshot.records[0].radio.ap_index[1]=1;
  assert(!strcmp(wr_device_radio_role(&snapshot.records[0].radio),"guest"));
  snapshot.records[0].radio.ap_index[1]=0;

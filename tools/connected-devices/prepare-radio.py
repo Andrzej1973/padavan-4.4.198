@@ -46,6 +46,16 @@ part = part.replace(entry,
     '\t\t\t\tbreak;\n' + entry, 1)
 driver_text = driver_text[:begin] + part + driver_text[end:]
 code = (local / 'radio-hook.inc').read_text(encoding='utf-8')
+status = 'return print_radio_status(wp, 0);'
+if s.count(status) != 1:
+    raise SystemExit('Classic 2.4 GHz status anchor changed')
+s = s.replace(status, '''#if defined(BOARD_WR1200JS)
+	extern int wr_device_print_iot_status(webs_t);
+	int ret = print_radio_status(wp, 0);
+	return ret + wr_device_print_iot_status(wp);
+#else
+	return print_radio_status(wp, 0);
+#endif''', 1)
 headers = http / 'wr-devices'
 headers.mkdir(exist_ok=True)
 for name in ('networkmap.h', 'radio-table.h', 'radio-query.h', 'radio-merge.h'):

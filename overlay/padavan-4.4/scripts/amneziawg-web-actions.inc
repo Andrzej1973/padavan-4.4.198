@@ -174,7 +174,7 @@
 		return 0;
 	}
 	else if (!strcmp(value, " ListWG2Peers ") || !strcmp(value, " ListWG2PeerAccounts ") ||
-	         !strcmp(value, " WG2PeerHandshakes "))
+	         !strcmp(value, " WG2PeerHandshakes ") || !strcmp(value, " WG2PeerEndpoints "))
 	{
 		FILE *fp;
 		char peers[4096];
@@ -185,6 +185,7 @@
 			return 0;
 		fp = popen(!strcmp(value, " ListWG2Peers ") ? "/usr/bin/wg2-server.sh list-peers" :
 		           !strcmp(value, " ListWG2PeerAccounts ") ? "/usr/bin/wg2-server.sh list-peer-accounts" :
+		           !strcmp(value, " WG2PeerEndpoints ") ? "/usr/bin/wg-standard show wg2 endpoints" :
 		           "/usr/bin/wg2-server.sh peer-handshakes", "r");
 		if (!fp)
 			return 0;

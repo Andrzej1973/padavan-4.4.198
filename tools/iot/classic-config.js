@@ -18,6 +18,8 @@
         ['iot-refresh', 'iot-ram'].forEach(function (id) {
             element(id).disabled = value || (id !== 'iot-refresh' && !revision);
         });
+        var remove = element('iot-delete');
+        if (remove) remove.disabled = value || !revision || !runtimeProfile;
         ['iot-on','iot-off'].forEach(function (id) { element(id).disabled = value || !revision || !runtimeProfile; });
     }
     function request(url, data, done) {
@@ -26,7 +28,7 @@
             success: function (reply) { done(null, reply); },
             error: function () { done(new Error('request_failed')); }});
     }
-    function refresh(forFlash, resumeSave, expected, resumeRuntime) {
+    function refresh(forFlash, resumeSave, expected, resumeRuntime, resumeDelete) {
         if (busy) { return; }
         revision = ''; runtimeProfile = null; lock(true); message(label('WR_IOT_FORM_Message01', 'Читання налаштувань…'));
         root.jQuery.ajax({url: '/wr_iot_token.cgi', dataType: 'json', cache: false, timeout: 4000,
@@ -53,7 +55,7 @@
                     }
                     var current = JSON.stringify([view.configured, view.enabled, view.key_present,
                         view.ssid, view.gateway, view.mask, view.first, view.last]);
-                    if ((resumeSave || resumeRuntime !== undefined) && current !== baseline) {
+                    if ((resumeSave || resumeDelete || resumeRuntime !== undefined) && current !== baseline) {
                         finish(label('WR_IOT_FORM_Message07', 'Профіль IoT змінився. Перевірте актуальні налаштування перед записом.'));
                         return;
                     }
@@ -62,6 +64,11 @@
                     if (view.configured) {
                         runtimeProfile = {enabled: view.enabled};
                         ['ssid','gateway','mask','first','last'].forEach(function (key) { runtimeProfile[key] = view[key]; });
+                    }
+                    if (resumeDelete) {
+                        lock(false);
+                        submit('delete', undefined, true);
+                        return;
                     }
                     if (resumeSave) {
                         lock(false);
@@ -88,7 +95,9 @@
                     element('iot-password').value = '';
                     updateKey(); lock(false);
                     message(expected ?
-                        (current === expected ? label('WR_IOT_FORM_Message09', 'Збережено в RAM і підтверджено повторним читанням.') :
+                        (current === expected ?
+                            (view.configured ? label('WR_IOT_FORM_Message09', 'Збережено в RAM і підтверджено повторним читанням.') :
+                                label('WR_IOT_FORM_Deleted', 'Профіль IoT видалено з RAM. Після перезавантаження старий профіль може повернутися. Введіть нові налаштування.')) :
                             label('WR_IOT_FORM_Message10', 'Служба підтвердила запис, але повторне читання повернуло інші налаштування.')) :
                         label('WR_IOT_FORM_Message11', 'Налаштування завантажено.'));
                 });
@@ -106,10 +115,10 @@
                 if (serial !== generation) { return; }
                 if (!reply || reply.id !== id) { uncertain(label('WR_IOT_FORM_Message14', 'Відповідь статусу не збігається із запитом'), id); return; }
                 if ((mode === 'runtime' && reply.state === 'applied') ||
-                    (mode === 'ram' && reply.state === 'stored_in_ram') ||
+                    ((mode === 'ram' || mode === 'delete') && reply.state === 'stored_in_ram') ||
                     (mode === 'save' && reply.state === 'saved_in_flash') || reply.state === 'rejected') {
                     lock(false);
-                    if (mode === 'ram' && reply.state === 'stored_in_ram') {
+                    if ((mode === 'ram' || mode === 'delete') && reply.state === 'stored_in_ram') {
                         refresh(false, false, expected);
                         return;
                     }
@@ -140,7 +149,7 @@
             if (mode === 'runtime') { refresh(false, false, null, enabled); }
             return;
         }
-        var paths = {ram: '/wr_iot_edit_ram.cgi', save: '/wr_iot_edit_save.cgi', runtime: '/wr_iot_edit_runtime.cgi'};
+        var paths = {delete: '/wr_iot_edit_ram.cgi', ram: '/wr_iot_edit_ram.cgi', save: '/wr_iot_edit_save.cgi', runtime: '/wr_iot_edit_runtime.cgi'};
         if (!paths[mode]) { return; }
         if ((mode === 'runtime' || mode === 'save') && (!runtimeProfile || (enabled !== 0 && enabled !== 1))) { return; }
         var data = {token: token, revision: revision, key_action: element('iot-action').value,
@@ -155,7 +164,13 @@
             data.wr_iot_request_mask = runtimeProfile.mask; data.wr_iot_request_start = runtimeProfile.first;
             data.wr_iot_request_end = runtimeProfile.last;
         }
-        var expected = mode === 'ram' ? JSON.stringify([true, data.wr_iot_request_enable === '1', true,
+        if (mode === 'delete') {
+            data.key_action = 'delete'; data.wr_iot_request_enable = '0';
+            ['ssid','psk','gateway','mask','start','end'].forEach(function (key) {
+                data['wr_iot_request_' + key] = '';
+            });
+        }
+        var expected = mode === 'delete' ? JSON.stringify([false, false, false, '', '', '', '', '']) : mode === 'ram' ? JSON.stringify([true, data.wr_iot_request_enable === '1', true,
             data.wr_iot_request_ssid, data.wr_iot_request_gateway, data.wr_iot_request_mask,
             data.wr_iot_request_start, data.wr_iot_request_end]) : null;
         revision = ''; generation++; var serial = generation;
@@ -180,6 +195,13 @@
         element('iot-refresh').onclick = function () { refresh(false); };
         element('iot-action').onchange = updateKey;
         element('iot-ram').onclick = function () { submit('ram'); };
+        var remove = element('iot-delete');
+        if (remove) remove.onclick = function () {
+            if (!busy && revision && runtimeProfile &&
+                root.confirm(label('WR_IOT_FORM_DeleteConfirm', 'Видалити збережений профіль IoT? Спочатку вимкніть мережу.'))) {
+                refresh(false, false, null, undefined, true);
+            }
+        };
         var commit = element('commit_btn');
         if (commit) {
             commit.disabled = false;

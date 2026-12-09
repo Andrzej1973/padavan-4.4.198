@@ -9,6 +9,11 @@ source_text=(here/'check-save-route.py').read_text()
 namespace={'__file__':str(here/'check-save-route.py')}
 exec(compile(source_text[:source_text.index('with tempfile.TemporaryDirectory(')],'<actual Save route actors>','exec'),namespace)
 body=namespace['body'].split('int main(int argc,char **argv)')[0]
+body=body.replace("out->kind=WR_IOT_CONFIG_BACKEND_ACTIVE;",
+                  "out->kind=m->manual==2?WR_IOT_CONFIG_BACKEND_OFF:WR_IOT_CONFIG_BACKEND_ACTIVE;")
+body=body.replace("before->kind==WR_IOT_CONFIG_BACKEND_ACTIVE",
+                  "before->kind==(m->manual==2?WR_IOT_CONFIG_BACKEND_OFF:WR_IOT_CONFIG_BACKEND_ACTIVE)")
+
 for declaration in (
  'enum wr_iot_result_state wr_iot_rc_config_execute(const struct wr_iot_control_request *r){(void)r;assert(0);return WR_IOT_RESULT_RECOVERY;}\n',
  'enum wr_iot_result_state wr_iot_rc_config_continue(const char *id,unsigned long long t){(void)id;(void)t;assert(0);return WR_IOT_RESULT_RECOVERY;}\n',
@@ -57,6 +62,11 @@ static unsigned char entropy_counter=0x5a;
 unsigned long long fixture_edit_clock(void){return edit_now;}
 int fixture_edit_entropy(void *context,unsigned char *bytes,unsigned int length)
 {assert(!context&&length==32);memset(bytes,entropy_counter++,length);return 32;}
+int nvram_unset(const char *key)
+{
+ assert(!strcmp(key,WR_IOT_SAVED_CONFIG_KEY)&&m->present);
+ m->present=0;m->writes++;return 0;
+}
 int main(int argc,char **argv)
 {
  struct sigaction action={0};struct wr_iot_config_view view;
@@ -66,19 +76,19 @@ int main(int argc,char **argv)
  (void)id;(void)drain;
  m=mmap(NULL,sizeof(*m),PROT_READ|PROT_WRITE,MAP_SHARED|MAP_ANONYMOUS,-1,0);assert(m!=MAP_FAILED);
  action.sa_handler=reaper;sigemptyset(&action.sa_mask);assert(!sigaction(SIGCHLD,&action,NULL));reset();
- wr_iot_rc_shutdown.active=0;m->allow=1;m->manual=mode==2;m->unknown=mode==4;
+ wr_iot_rc_shutdown.active=0;m->allow=1;m->manual=mode>=16?2:mode==2;m->unknown=mode==4;
  m->present=mode!=6;assert(wr_iot_saved_config_encode(m->record,sizeof(m->record),&config));
  assert(wr_iot_rc_save_backend_install()&&wr_iot_rc_edit_backend_install());
  assert(!wr_iot_rc_edit_backend_install());
  assert(wr_iot_rc_edit_view(30,&view,revision)&&view.key_present==(mode!=6)&&!view.enabled);
  if(mode==7)assert(wr_iot_rc_edit_view(30,&view,new_revision));
  memset(request.id,'a'+mode%6,32);request.created=wr_iot_control_now();
- request.edit.mode=mode>=8?WR_IOT_EDIT_RUNTIME:mode==0||mode==6||mode==7?WR_IOT_EDIT_RAM:mode==2?WR_IOT_EDIT_AUTO:WR_IOT_EDIT_EXPLICIT;
+ request.edit.mode=mode>=8&&mode<16?WR_IOT_EDIT_RUNTIME:mode==0||mode==6||mode==7||mode>=16?WR_IOT_EDIT_RAM:mode==2?WR_IOT_EDIT_AUTO:WR_IOT_EDIT_EXPLICIT;
  request.operation=WR_IOT_OPERATION_CONFIG_EDIT_RAM+request.edit.mode;
  memcpy(request.edit.id,request.id,33);request.edit.created=request.created;
  memcpy(request.edit.revision,revision,33);request.edit.action=mode==6?WR_IOT_CONFIG_KEY_REPLACE:WR_IOT_CONFIG_KEY_KEEP;
  request.edit.fields=config;strcpy(request.edit.fields.profile.ssid,"Edited IoT");
- if(mode>=8){request.edit.fields=config;request.edit.fields.profile.enabled=mode==8||mode==13;}
+ if(mode>=8&&mode<16){request.edit.fields=config;request.edit.fields.profile.enabled=mode==8||mode==13;}
  if(mode==10)strcpy(request.edit.fields.profile.ssid,"Different");
  if(mode==11)strcpy(request.edit.fields.profile.first,"192.168.50.21");
  if(mode==6){
@@ -86,6 +96,10 @@ int main(int argc,char **argv)
   strcpy(request.edit.fields.profile.password,"replacement-key");
  }
  else memset(request.edit.fields.profile.password,0,sizeof(request.edit.fields.profile.password));
+ if(mode>=16){
+  memset(&request.edit.fields,0,sizeof(request.edit.fields));
+  request.edit.action=WR_IOT_CONFIG_KEY_DELETE;
+ }
  /* Feed the actual HTTP form parser into the actual client/queue/RC path.
   * The server supplies mode; neither body identity nor caller transaction
   * fields may acquire ownership. Authentication itself remains an SDK actor. */
@@ -95,9 +109,9 @@ int main(int argc,char **argv)
   "wr_iot_request_enable=%d&wr_iot_request_ssid=%s&wr_iot_request_psk=%s&"
   "wr_iot_request_gateway=%s&wr_iot_request_mask=%s&wr_iot_request_start=%s&"
   "wr_iot_request_end=%s&token=%s&revision=%s&key_action=%s",
-  request.edit.fields.profile.enabled,mode==10?"Different":mode>=8?"Save+test+IoT":"Edited+IoT",
+  request.edit.fields.profile.enabled,mode>=16?"":mode==10?"Different":mode>=8&&mode<16?"Save+test+IoT":"Edited+IoT",
   mode==6?"replacement-key":"",request.edit.fields.profile.gateway,request.edit.fields.profile.mask,
-  request.edit.fields.profile.first,request.edit.fields.profile.last,csrf,revision,mode==6?"replace":"keep");
+  request.edit.fields.profile.first,request.edit.fields.profile.last,csrf,revision,mode>=16?"delete":mode==6?"replace":"keep");
  assert(length>0&&(size_t)length<sizeof(form));
  memset(&parsed,0x5a,sizeof(parsed));untouched=parsed;
  assert(!wr_iot_http_edit_request_read(&parsed,0,"POST","application/x-www-form-urlencoded",csrf,form,(size_t)length,request.edit.mode));
@@ -114,6 +128,12 @@ int main(int argc,char **argv)
  SAME_FIELD(ssid);SAME_FIELD(password);SAME_FIELD(gateway);SAME_FIELD(mask);SAME_FIELD(first);SAME_FIELD(last);
 #undef SAME_FIELD
  if(mode==3)strcpy(m->record,"foreign");
+ if(mode==17){
+  struct wr_iot_saved_config replacement=config;
+  strcpy(replacement.profile.ssid,"New IoT revision");
+  assert(wr_iot_saved_config_encode(m->record,sizeof(m->record),&replacement));
+ }
+
  if(mode==5||mode==12)edit_now=40;
  if(mode==13)runtime_terminal=0;
  if(mode==14)runtime_reply=WR_IOT_RESULT_STORED_RAM;
@@ -129,7 +149,18 @@ int main(int argc,char **argv)
  wr_iot_saved_wipe(&parsed,sizeof(parsed));wr_iot_saved_wipe(form,sizeof(form));
  before=reaped;
  assert(wr_iot_rc_dispatch());
- if(mode>=8){
+ if(mode==17){
+  struct wr_iot_saved_config current={0};
+  assert(!wr_iot_rc_pending()&&m->present&&!m->writes&&!m->commits);
+  assert(wr_iot_saved_config_decode(&current,m->record,strlen(m->record)));
+  assert(!strcmp(current.profile.ssid,"New IoT revision"));
+  assert(wr_iot_mailbox_open(&mailbox,WR_IOT_CONTROL_DIRECTORY,0)&&wr_iot_mailbox_result(&mailbox,&result));
+  wr_iot_mailbox_close(&mailbox);
+  assert(result.state==WR_IOT_RESULT_REJECTED);
+  goto cleanup;
+ }
+
+ if(mode>=8&&mode<16){
   int refused=mode==10||mode==11||mode==12;
   if(!refused){
    assert(wr_iot_rc_pending()&&runtime_executes==1&&!runtime_progresses);
@@ -172,7 +203,8 @@ int main(int argc,char **argv)
   }
   if(mode==1||mode==4)wait_reap(before);
   assert(m->writes==1&&m->commits==((mode==1||mode==4)?1:0));
-  {
+  if(mode==16)assert(!m->present);
+  else {
    struct wr_iot_saved_config stored={0};
    assert(wr_iot_saved_config_decode(&stored,m->record,strlen(m->record)));
    assert(!strcmp(stored.profile.password,mode==6?"replacement-key":"password123")&&!strcmp(stored.profile.ssid,"Edited IoT"));
@@ -196,7 +228,7 @@ int main(int argc,char **argv)
    assert(!wr_iot_http_length&&!wr_iot_http_body[0]);
    puts(revision);
    puts(reply);
-   strcpy(m->record,"foreign");assert(!wr_iot_rc_status(request.id,&result));
+   m->present=1;strcpy(m->record,"foreign");assert(!wr_iot_rc_status(request.id,&result));
   }
  }
  cleanup:
@@ -209,7 +241,7 @@ int main(int argc,char **argv)
 with tempfile.TemporaryDirectory(prefix='wr-edit-route-') as directory:
  root=Path(directory);source=root/'check.c';binary=root/'check'
  source.write_text('#include <stdlib.h>\n#include "config-edit-server.h"\n'+body)
- (root/'rc.h').write_text('int nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\n')
+ (root/'rc.h').write_text('int nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\nint nvram_unset(const char *);\n')
  (root/'wr-band-settings-snapshot.h').write_bytes((shared/'settings-snapshot.h').read_bytes())
  units=('control-client','control-mailbox','control-server','config-edit-server','config-server','config-save-server','config-save-owner','config-owner','saved-config-store','flash-worker','flash-save-attempt','service-guard')
  subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-Wno-unused-function','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie',
@@ -219,14 +251,18 @@ with tempfile.TemporaryDirectory(prefix='wr-edit-route-') as directory:
   '-DWR_IOT_SERVICE_LOCK_PATH="'+str(root/'service.lock')+'"','-DWR_IOT_CONTROL_DIRECTORY="'+str(root/'queue')+'"',
   '-DWR_IOT_NOTIFY()=((void)0)','-I'+str(root),'-I'+str(here),str(source),
   *[str(here/(unit+'.c')) for unit in units],str(shared/'settings-snapshot.c'),'-o',str(binary)],check=True)
- for mode in range(16):
+ for mode in range(18):
   run = subprocess.run([str(binary),str(mode)],check=True,timeout=25,
                        stdout=subprocess.PIPE,text=True)
-  if mode in (0,1,2,6,7):
+  if mode in (0,1,2,6,7,16):
    previous, response = run.stdout.splitlines()
    view = json.loads(response)
    revision = view.pop('revision')
    assert re.fullmatch(r'[0-9a-f]{32}', revision) and revision != previous
+   if mode == 16:
+    assert view == dict(configured=False, enabled=False, key_present=False,
+                        ssid='', gateway='', mask='', first='', last='')
+    continue
    assert view == dict(configured=True, enabled=(mode==6), key_present=True,
                        ssid='Edited IoT', gateway='192.168.50.1',
                        mask='255.255.255.0', first='192.168.50.20',
