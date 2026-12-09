@@ -850,6 +850,33 @@ make=make.replace('wr-iot-network.o','wr-iot-network.o wr-iot-quarantine.o\nLDFL
 m.write_text(make,encoding='utf-8')
 report['quarantine_readback_object_linked']=True
 firewall=path.read_text(encoding='utf-8')
+# Correct the narrowly recognized legacy rule after the saved hooks run.
+wg2_hook_anchor = '\t\tdoSystem("%s update", opt_iptables_script);\n'
+if firewall.count(wg2_hook_anchor) != 1:
+ raise SystemExit('Post-firewall hook anchor changed')
+wg2_order = (local/'wg2-input-order.awk').read_text(encoding='utf-8')
+if "'" in wg2_order or '%' in wg2_order:
+ raise SystemExit('Unexpected quoting in fixed WG2 rule order program')
+wg2_command = (
+ "snapshot=$(/bin/iptables-save -t filter) || exit 1; "
+ "changes=$(printf '%s\\n' \"$snapshot\" | awk -v port=\"$1\" '" + wg2_order +
+ "') || exit 1; if [ -n \"$changes\" ]; then "
+ "printf '%s\\n' \"$changes\" | /bin/iptables-restore -n; fi"
+)
+wg2_hook = (
+ '#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
+ '\tif (nvram_match("http_proto", "0") || nvram_match("http_proto", "2")) {\n'
+ '\t\tint port = nvram_get_int("http_lanport");\n'
+ '\t\tif (port > 0 && port <= 65535) {\n'
+ '\t\t\tchar port_arg[6];\n'
+ '\t\t\tsnprintf(port_arg, sizeof(port_arg), "%u", (unsigned)port);\n'
+ '\t\t\tif (eval("/bin/sh", "-c", ' +
+ json.dumps(wg2_command) + ', "wg2-input-order", port_arg))\n'
+ '\t\t\t\tlogmessage("IoT Wi-Fi", "WG2 INPUT order correction failed");\n'
+ '\t\t}\n'
+ '\t}\n#endif\n'
+)
+firewall = firewall.replace(wg2_hook_anchor, wg2_hook_anchor + wg2_hook, 1)
 if 'int wr_iot_quarantine_apply(void)' in firewall:raise SystemExit('Quarantine apply already installed')
 firewall+='\n'+(local/'quarantine-apply.inc').read_text(encoding='utf-8')
 path.write_text(firewall,encoding='utf-8')

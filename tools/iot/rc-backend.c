@@ -490,6 +490,18 @@ int wr_iot_rc_config_backend_capture(struct wr_iot_config_backend *out)
    candidate.kind=WR_IOT_CONFIG_BACKEND_IDLE;*out=candidate;return 1;
   }
   if(backend.owner!=getpid())return 0;
+  if(backend.phase==WR_IOT_OWNER_REJECTED &&
+     backend.start.phase==WR_IOT_RUN_REJECTED &&
+     !backend.start.prior_closed.valid &&
+     !backend.start.admission.snapshot.active &&
+     !backend.start.admission.snapshot.token &&
+     !if_nametoindex("br-iot") && wr_iot_request_initial_off_current() &&
+     wr_iot_bss_is_down() && wr_iot_dns_activation_recovery_state()==0){
+   candidate.kind=WR_IOT_CONFIG_BACKEND_ROLLED_BACK;
+   memcpy(candidate.id,backend.start.input.id,sizeof(candidate.id));
+   candidate.created=backend.start.input.created;
+   *out=candidate;return 1;
+  }
   if(backend.phase==WR_IOT_OWNER_ACTIVE){
    candidate.kind=WR_IOT_CONFIG_BACKEND_ACTIVE;active=1;memcpy(result.id,backend.start.input.id,sizeof(result.id));
    result.created=backend.start.input.created;

@@ -51,7 +51,21 @@ body = body.replace(anchor, anchor + r'''
   before=baseline;backend.busy=1;
   assert(!wr_iot_rc_config_backend_capture(&baseline)&&!memcmp(&baseline,&before,sizeof(baseline)));
   backend.busy=0;assert(wr_iot_rc_config_backend_current(&baseline));
-  wr_iot_service_guard_leave(token);wr_iot_rc_shutdown.active=0;
+  backend.owner=getpid();backend.phase=WR_IOT_OWNER_REJECTED;
+  backend.start.phase=WR_IOT_RUN_REJECTED;
+  memcpy(backend.start.input.id,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",33);
+  backend.start.input.created=10;
+  values[10].value[0]=0;values[11].value[0]=0;bss_down=1;
+  assert(wr_iot_rc_config_backend_capture(&baseline));
+  assert(baseline.kind==WR_IOT_CONFIG_BACKEND_ROLLED_BACK&&baseline.created==10);
+  assert(wr_iot_rc_config_backend_current(&baseline));
+  backend.start.admission.snapshot.active=1;
+  assert(!wr_iot_rc_config_backend_current(&baseline));
+  backend.start.admission.snapshot.active=0;
+  backend.start.phase=WR_IOT_RUN_PRE_ROLLBACK;
+  assert(!wr_iot_rc_config_backend_current(&baseline));
+  memset(&backend,0,sizeof(backend));
+  wr_iot_service_guard_leave(token);wr_iot_rc_shutdown.active=0;reset();
  }
 ''', 1)
 anchor = " terminal(on.id);assert(!wr_iot_rc_continue());"

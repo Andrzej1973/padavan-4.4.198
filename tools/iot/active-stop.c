@@ -1,3 +1,4 @@
+#include <syslog.h>
 #include <string.h>
 #include <unistd.h>
 #include "active-stop.h"
@@ -24,6 +25,8 @@ enum wr_iot_result_state wr_iot_active_stop_continue(struct wr_iot_active_stop *
  const char *id,unsigned long long created)
 {
  int done=0;
+ enum wr_iot_stop_phase before;
+ int close_before;
  if(!s||!id||!created||s->owner!=getpid()||s->busy||!s->active||
     !wr_iot_control_id(id)||strcmp(id,s->id)||created!=s->created||
     s->active->owner!=getpid()||s->active->busy||!wr_iot_rc_shutdown.active)
@@ -33,6 +36,8 @@ enum wr_iot_result_state wr_iot_active_stop_continue(struct wr_iot_active_stop *
     !s->active->admission.snapshot.active||s->active->admission.snapshot.token!=1)
   return WR_IOT_RESULT_RECOVERY;
  s->busy=s->active->busy=1;
+ before=s->stop.phase;
+ close_before=(int)s->stop.close.phase;
  if(s->stop.phase==WR_IOT_STOP_IDLE)
   (void)wr_iot_precreated_stop_begin(&s->stop,&s->active->open.attempt);
  else if(wr_iot_precreated_stop_step(&s->stop)){
@@ -47,5 +52,8 @@ enum wr_iot_result_state wr_iot_active_stop_continue(struct wr_iot_active_stop *
   }
  }
  s->busy=s->active->busy=0;
+ if(s->stop.phase!=before||(int)s->stop.close.phase!=close_before)
+  syslog(LOG_NOTICE,"IoT OFF %s: phase %d -> %d, driver CLOSE phase %d -> %d",
+         id,(int)before,(int)s->stop.phase,close_before,(int)s->stop.close.phase);
  return done?WR_IOT_RESULT_APPLIED:WR_IOT_RESULT_RECOVERY;
 }
