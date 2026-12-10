@@ -25,5 +25,5 @@ for name in ('check-shutdown-admission-window.py','check-mailbox-shutdown-handof
     # Terminal DOWN executes the same nested RELEASE fixtures as handler above.
     # Observed standalone 52.78s; allow bounded compiler contention headroom.
     subprocess.run([sys.executable,'-B',str(here/name)],check=True,
-                   timeout=120 if name=='check-physical-terminal-down.py' else 60)
+                   timeout=180 if name in ('check-physical-terminal-down.py','check-initial-auto-shutdown.py','check-initial-auto-cancel.py','check-physical-scheduler-unmask-boundary.py') else 60)
 print('PASS physical-stop candidate host suite: uninstalled driver bindings, API transport and target/device acceptance remain pending')

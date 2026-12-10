@@ -314,6 +314,7 @@ if 'wr_radio_snapshot = &snapshot;' in helper:
         'assert(!strcmp(wr_radio_wlan_get(0,"ssid"),"fixture")); '
         'assert(wr_radio_wlan_get_int(0,"guest_enable")==1); '
         'assert(wr_radio_get_int("mlme_radio_rt")==1);')
+    test=test.replace('int main(void)\n{','int main(void)\n{\n (void)&wr_radio_wlan_get_int;\n (void)&wr_radio_get_int;',1)
     test=test.replace('static void restart_wifi_wl(int on,int reload) {',
         'static void restart_wifi_wl(int on,int reload) { '
         'assert(wr_radio_snapshot==bound_snapshot && wr_radio_snapshot); '
