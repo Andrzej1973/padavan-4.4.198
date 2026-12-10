@@ -11,7 +11,8 @@ assert code.count(old)==1
 code=code.replace(old,'')
 old='#include "restart-scheduler.c"'
 assert code.count(old)==1
-code=code.replace(old,'''static int entropy_ready;
+code=code.replace(old,'''unsigned char resume_id[16]={7};
+static int entropy_ready;
 static int auto_entropy(void*b,unsigned n,unsigned f){assert(n==32&&f==1);memset(b,7,n);return entropy_ready?32:-1;}
 #define WR_IOT_GETRANDOM(b,n,f) auto_entropy(b,n,f)
 #include "restart-scheduler.c"''')
@@ -24,6 +25,7 @@ code=code.replace(old,'''assert(!resume.owner&&!resume_steps&&steps==2&&wr_iot_r
  assert(resume_steps==1&&steps==2);''')
 with tempfile.TemporaryDirectory(prefix='wr-rc-resume-auto-') as d:
  p=Path(d)/'test.c';p.write_text(code);b=Path(d)/'test'
- subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+str(here),str(p),str(here/'control-mailbox.c'),str(here/'status-endpoint.c'),str(here/'status-channel.c'),'-o',str(b)],check=True)
+ (p.parent/'wr-band-wifi-lifecycle.h').write_text('#include <stdint.h>\nint wr_band_wifi_boot_pending(void);\nint wr_band_wifi_startup(void);\nvoid wr_band_wifi_restart_finished(uint64_t,int);\n')
+ subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+d,'-I'+str(here),str(p),str(here/'control-mailbox.c'),str(here/'status-endpoint.c'),str(here/'status-channel.c'),'-o',str(b)],check=True)
  subprocess.run([str(b)],check=True,timeout=15)
 print('PASS actual RC/scheduler RELEASE-to-fresh-begin: entropy refusal holds ordinary path, next tick begins once, later tick advances resume; physical priority/status/signal wake retained; physical/resume owner actors injected')
