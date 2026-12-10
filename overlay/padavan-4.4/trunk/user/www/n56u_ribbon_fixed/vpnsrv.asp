@@ -608,7 +608,9 @@ function exportWg2Client(showQr){
 		var payload = '[Interface]\nPrivateKey = ' + privateKey + '\nAddress = ' + fields[0] +
 			(dns ? '\nDNS = ' + dns : '') +
 			'\n\n[Peer]\nPublicKey = ' + fields[1] + '\nEndpoint = ' + host + ':' + fields[2] +
-			'\nAllowedIPs = ' + (fullTunnel ? '0.0.0.0/0' : fields[3]) + '\nPersistentKeepalive = 25\n';
+			'\nAllowedIPs = ' + (fullTunnel ? '0.0.0.0/0' : fields[3] +
+				(/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(lan_ipaddr_x) &&
+				 lan_ipaddr_x + '/32' !== fields[3] ? ', ' + lan_ipaddr_x + '/32' : '')) + '\nPersistentKeepalive = 25\n';
 		if (showQr) {
 			new WRWifiQRCode(qr, {text:payload, width:256, height:256});
 			qr.removeAttribute('title');
