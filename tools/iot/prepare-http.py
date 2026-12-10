@@ -101,6 +101,15 @@ for name in header_names:
     (headers/name).write_bytes((local/name).read_bytes())
 (root/'shared-wifi').mkdir(exist_ok=True)
 validation.write_bytes(expected)
+# Candidate-only device map and interface status, when the WR hooks are staged.
+radio_path = root / 'ralink.c'
+if 'wr_device_iot_addresses' in web:
+    radio = radio_path.read_text(encoding='utf-8')
+    if 'wr_device_print_iot_status' not in radio:
+        raise SystemExit('IoT device status hooks must be staged together')
+    enable_status = '#define WR_DEVICE_IOT_STATUS 1\n'
+    radio_path.write_text(enable_status + radio, encoding='utf-8')
+    web = enable_status + web
 main_path.write_text(main,encoding='utf-8')
 web_path.write_text(web,encoding='utf-8')
 print('Prepared authenticated IoT CGI candidate; RC transport/result backend still required')

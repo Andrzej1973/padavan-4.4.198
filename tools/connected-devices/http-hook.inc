@@ -29,6 +29,7 @@ static struct wr_roam_history wr_device_http_history;
 static char wr_device_http_json[131072];
 static struct wr_device_source_paths wr_device_http_paths={WR_DEVICE_SOURCE_PATH,WR_DEVICE_LOCK_PATH};
 extern int wr_device_collect_radio(struct wr_device_snapshot *networkmap);
+#ifdef WR_DEVICE_IOT_STATUS
 static void wr_device_iot_addresses(struct wr_device_snapshot *snapshot)
 {
  FILE *arp=fopen("/proc/net/arp","r");
@@ -53,13 +54,16 @@ static void wr_device_iot_addresses(struct wr_device_snapshot *snapshot)
  }
  fclose(arp);
 }
+#endif
 static int wr_device_http_collect(struct wr_device_snapshot *snapshot,void *context)
 {
  wr_device_http_failure_stage="networkmap";
  if(!wr_device_networkmap_collect(snapshot,context))return 0;
  wr_device_http_failure_stage="radio";
  if(!wr_device_collect_radio(snapshot))return 0;
+#ifdef WR_DEVICE_IOT_STATUS
  wr_device_iot_addresses(snapshot);
+#endif
  wr_device_http_failure_stage="none";
  return 1;
 }
@@ -78,6 +82,7 @@ static enum wr_device_cache_state wr_device_http_update(void)
  else wr_roam_observe(&wr_device_http_history,NULL,now,0);
  return state;
 }
+#ifdef WR_DEVICE_IOT_STATUS
 int wr_device_iot_station_ip(const char *mac,char ip[16])
 {
  unsigned int i;
@@ -92,6 +97,7 @@ int wr_device_iot_station_ip(const char *mac,char ip[16])
  }
  return 0;
 }
+#endif
 void wr_device_background_close(void){wr_action_runtime_close(&wr_device_http_actions);}
 void wr_device_background_tick(void){
  unsigned long long now=(unsigned long long)uptime()*1000;

@@ -49,7 +49,7 @@ code = (local / 'radio-hook.inc').read_text(encoding='utf-8')
 status = 'return print_radio_status(wp, 0);'
 if s.count(status) != 1:
     raise SystemExit('Classic 2.4 GHz status anchor changed')
-s = s.replace(status, '''#if defined(BOARD_WR1200JS)
+s = s.replace(status, '''#if defined(BOARD_WR1200JS) && defined(WR_DEVICE_IOT_STATUS)
 	extern int wr_device_print_iot_status(webs_t);
 	int ret = print_radio_status(wp, 0);
 	return ret + wr_device_print_iot_status(wp);

@@ -11,6 +11,7 @@ static int wr_device_radio_ioctl(const char *interface, int command,
     (void)context;
     return wl_ioctl(interface, command, request);
 }
+#ifdef WR_DEVICE_IOT_STATUS
 extern int wr_device_iot_station_ip(const char *,char [16]);
 int wr_device_print_iot_status(webs_t wp)
 {
@@ -55,6 +56,7 @@ int wr_device_print_iot_status(webs_t wp)
     }
     return ret;
 }
+#endif
 void wr_device_collect_rssi(struct wr_rssi_collector *collector,unsigned long long now)
 {
  const char *interfaces[2]={IFNAME_2G_MAIN,IFNAME_5G_MAIN};

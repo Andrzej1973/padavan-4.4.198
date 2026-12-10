@@ -92,7 +92,7 @@
                     element('iot-enabled').checked = view.enabled;
                     ['ssid', 'gateway', 'mask', 'first', 'last'].forEach(function (key) { element('iot-' + key).value = view[key]; });
                     element('iot-action').value = view.key_present ? 'keep' : 'replace';
-                    element('iot-password').value = '';
+                    element('iot-password').value = ''; element('iot-password').type = 'password';
                     updateKey(); lock(false);
                     message(expected ?
                         (current === expected ?
@@ -107,7 +107,7 @@
     function updateKey() {
         var keep = element('iot-action').value === 'keep';
         element('iot-password').disabled = keep;
-        if (keep) { element('iot-password').value = ''; }
+        if (keep) { element('iot-password').value = ''; element('iot-password').type = 'password'; }
     }
     function poll(id, serial, attempts, mode, expected) {
         root.jQuery.ajax({url: '/wr_iot_result.cgi', data: {id: id}, dataType: 'json', cache: false, timeout: 4000,
@@ -177,7 +177,7 @@
         lock(true); message(label('WR_IOT_FORM_Message27', 'Передавання запиту…'));
         request(paths[mode], data, function (error, reply) {
             data.wr_iot_request_psk = '';
-            if (mode !== 'save') { element('iot-password').value = ''; }
+            if (mode !== 'save') { element('iot-password').value = ''; element('iot-password').type = 'password'; }
             if (!error && reply && (reply.error === 'invalid_request' || reply.error === 'unavailable_or_busy')) {
                 lock(false);
                 message(reply.error === 'invalid_request' ?
