@@ -95,12 +95,6 @@ for name in header_names:
         raise SystemExit('Refusing linked IoT HTTP header: ' + name)
     if destination.exists() and destination.read_bytes() != (local/name).read_bytes():
         raise SystemExit('Existing IoT HTTP header differs; preserve it: ' + name)
-# All collision checks precede the first write to the source tree.
-headers.mkdir(exist_ok=True)
-for name in header_names:
-    (headers/name).write_bytes((local/name).read_bytes())
-(root/'shared-wifi').mkdir(exist_ok=True)
-validation.write_bytes(expected)
 # Candidate-only device map and interface status, when the WR hooks are staged.
 radio_path = root / 'ralink.c'
 if 'wr_device_iot_addresses' in web:
@@ -108,8 +102,16 @@ if 'wr_device_iot_addresses' in web:
     if 'wr_device_print_iot_status' not in radio:
         raise SystemExit('IoT device status hooks must be staged together')
     enable_status = '#define WR_DEVICE_IOT_STATUS 1\n'
-    radio_path.write_text(enable_status + radio, encoding='utf-8')
+    radio = enable_status + radio
     web = enable_status + web
+# All collision checks precede the first write to the source tree.
+headers.mkdir(exist_ok=True)
+for name in header_names:
+    (headers/name).write_bytes((local/name).read_bytes())
+(root/'shared-wifi').mkdir(exist_ok=True)
+validation.write_bytes(expected)
+if 'wr_device_iot_addresses' in web:
+    radio_path.write_text(radio, encoding='utf-8')
 main_path.write_text(main,encoding='utf-8')
 web_path.write_text(web,encoding='utf-8')
 print('Prepared authenticated IoT CGI candidate; RC transport/result backend still required')

@@ -39,10 +39,14 @@ timers.shift()(); calls.shift().success({id: 'c'.repeat(32), state: 'saved_in_fl
 assert(ids['iot-ram'].disabled && !ids['iot-refresh'].disabled && ids['iot-message'].textContent.includes('flash'));
 assert.strictEqual(ids['iot-password'].value, 'unwanted');
 load(false); assert.strictEqual(ids['iot-action'].value, 'replace'); assert(!ids['iot-password'].disabled);
-ids['iot-password'].value = 'new-password';ids['iot-ram'].onclick();load(false, false, false, true);
+ids['iot-password'].value = 'new-password';
+ids['iot-password'].type = 'text';
+ids['iot-ram'].onclick();
+load(false, false, false, true);
 assert(ids['iot-write-message'].textContent.includes('Передавання'));
 const ram = calls.shift(); assert.strictEqual(ram.url, '/wr_iot_edit_ram.cgi');assert.strictEqual(ram.data.wr_iot_request_psk, 'new-password');
 ram.error();assert.strictEqual(calls.length, 0);assert(ids['iot-write-message'].textContent.includes('не підтверджено'));assert(ids['iot-ram'].disabled);assert.strictEqual(ram.data.wr_iot_request_psk, '');
+assert.strictEqual(ids['iot-password'].type, 'password');
 load(false);
 for (const [field, value] of Object.entries({
     ssid:'<IoT>', gateway:'192.168.50.1', mask:'255.255.255.0',
