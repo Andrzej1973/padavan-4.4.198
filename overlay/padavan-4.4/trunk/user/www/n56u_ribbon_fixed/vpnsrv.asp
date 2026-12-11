@@ -26,12 +26,6 @@ var $j = jQuery.noConflict();
 
 $j(document).ready(function() {
 	init_itoggle('vpns_enable', change_vpns_enabled);
-
-	$j("#tab_vpns_cfg, #tab_vpns_ssl, #tab_vpns_acl, #tab_vpns_cli").click(function(){
-		var newHash = $j(this).attr('href').toLowerCase();
-		showTab(newHash);
-		return false;
-	});
 });
 
 </script>
@@ -701,8 +695,18 @@ function initial(){
 
 	var dedicatedWg2 = window.location.pathname === '/wireguard-server.asp';
 	var wg2Visible = window.getComputedStyle(document.getElementById('wg2_server_panel')).display !== 'none';
-	if (!dedicatedWg2 && !(wg2Visible && /^#wg2_(settings|accounts|connected)$/.test(window.location.hash)))
-		showTab(getHash());
+	if (!dedicatedWg2) {
+		var selectLegacyHash = function(){
+			if (wg2Visible && /^#wg2_(settings|accounts|connected)$/.test(window.location.hash)) {
+				clearTimeout(id_update_client_info);
+				clientInfoGeneration++;
+			} else {
+				showTab(getHash());
+			}
+		};
+		selectLegacyHash();
+		window.addEventListener('hashchange', selectLegacyHash);
+	}
 	if (wg2Visible) {
 		selectWg2Hash();
 		window.addEventListener('hashchange', selectWg2Hash);
@@ -1530,12 +1534,16 @@ function createBodyTable(){
 }
 
 var id_update_client_info = 0;
-function update_client_info(){
-	clearTimeout(id_update_client_info);
+var clientInfoGeneration = 0;
+function update_client_info(generation){
+	if (generation !== clientInfoGeneration)
+		return;
 	$j.get('/vpn_clients.asp', function(response){
+		if (generation !== clientInfoGeneration)
+			return;
 		vpn_clients = eval(response);
 		createBodyTable();
-		id_update_client_info = setTimeout("update_client_info()", 3000);
+		id_update_client_info = setTimeout(function(){update_client_info(generation);}, 3000);
 	});
 }
 
@@ -1544,21 +1552,22 @@ function showTab(curHash){
 	var obj = $('tab_vpns_'+curHash.slice(1));
 	if (obj == null || obj.style.display == 'none')
 		curHash = '#cfg';
-	if(curHash == ('#'+arrHashes[3])){
-		update_client_info();
-	} else
-		clearTimeout(id_update_client_info);
+	clearTimeout(id_update_client_info);
+	var generation = ++clientInfoGeneration;
+	if (curHash === '#cli')
+		update_client_info(generation);
 
 	for(var i = 0; i < arrHashes.length; i++){
 		if(curHash == ('#'+arrHashes[i])){
 			$j('#tab_vpns_'+arrHashes[i]).parents('li').addClass('active');
+			$j('#tab_vpns_'+arrHashes[i]).attr('aria-current', 'true');
 			$j('#wnd_vpns_'+arrHashes[i]).show();
 		}else{
 			$j('#wnd_vpns_'+arrHashes[i]).hide();
 			$j('#tab_vpns_'+arrHashes[i]).parents('li').removeClass('active');
+			$j('#tab_vpns_'+arrHashes[i]).removeAttr('aria-current');
 		}
 	}
-	window.location.hash = curHash;
 }
 
 function getHash(){
