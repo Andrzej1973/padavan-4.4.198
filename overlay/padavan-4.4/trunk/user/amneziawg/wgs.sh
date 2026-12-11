@@ -34,12 +34,19 @@ else
 fi
 
 IF_PRIVATE=$(nvram get vpns_wg_private)
+wg_commit_if_auto()
+{
+    if [ "$(nvram get nvram_manual)" = 0 ]; then
+        nvram commit
+    fi
+}
+
 if [ ! "$IF_PRIVATE" ]; then
     [ "$1" != "export" ] || exit 1
     IF_PRIVATE="$($WG genkey)"
     nvram set vpns_wg_private="$IF_PRIVATE"
     nvram set vpns_wg_public="$(echo $IF_PRIVATE | $WG pubkey)"
-    nvram commit
+    wg_commit_if_auto
 fi
 
 EXPORT_CONF="/tmp/client-wg.conf"
@@ -192,7 +199,7 @@ wg_setconf()
                 echo "$peers")
     done
 
-    [ "$nvram_modified" ] && nvram commit
+    [ "$nvram_modified" ] && wg_commit_if_auto
 
     cat > "/tmp/${IF_NAME}.conf.$$" <<EOF
 [Interface]
@@ -303,7 +310,7 @@ wg_addclient()
     nvram set vpns_rnet_x$max=""
     nvram set vpns_rmsk_x$max=""
     nvram set vpns_num_x=$((max+1))
-    nvram commit
+    wg_commit_if_auto
 
     wg_setconf || return
 
