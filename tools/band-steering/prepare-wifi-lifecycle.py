@@ -106,6 +106,7 @@ static pid_t wr_wifi_last_owner_pid;
 static int wr_wifi_applying;
 static int wr_wifi_shutting_down;
 static time_t wr_wifi_retry_after;
+static int wr_wifi_recovery_pending;
 static int wr_wifi_last_status;
 static int wr_wifi_boot_steering;
 static volatile sig_atomic_t wr_wifi_exit_pending;
@@ -199,6 +200,7 @@ int wr_band_apply_wifi_settings(int enabled, int radio2g, int radio5g,
         if (result) { result->state = WR_APPLY_REJECTED; result->off_confirmed = 0; }
         return -1;
     }
+    wr_wifi_recovery_pending = 0;
     wr_wifi_boot_pending = 0;
     wr_wifi_applying = 1;
     status = wr_band_service_apply(&wr_wifi_owner, IFNAME_2G_MAIN, IFNAME_5G_MAIN,
@@ -244,6 +246,7 @@ int wr_band_handle_wifi_restart(int band, int radio_on)
 int wr_band_wifi_shutdown(void)
 {
     int status;
+    wr_wifi_recovery_pending = 0;
     wr_wifi_shutting_down = 1;
     /* No work when steering has never been requested or owned. This is not
      * a driver OFF observation and does not publish OFF confirmation. */
@@ -264,6 +267,45 @@ int wr_band_wifi_child_exit(pid_t pid, int status)
     wr_wifi_exit_pending = WIFEXITED(status) && WEXITSTATUS(status) == 0 ? 1 : 2;
     return 1;
 }
+static void wr_wifi_recover_after_exit(void)
+{
+    int confirmed;
+    if (!wr_wifi_shutting_down && !wr_wifi_applying && !wr_wifi_owner.pending_result &&
+        nvram_match("wr_bs_enable", "1") &&
+        nvram_match("wr_bs_boot_profiles_ready", "1") &&
+        get_enabled_radio_rt() && get_enabled_radio_wl() &&
+        is_radio_allowed_rt() && is_radio_allowed_wl() &&
+        is_interface_up(IFNAME_2G_MAIN) && is_interface_up(IFNAME_5G_MAIN)) {
+        struct timespec now;
+        if (clock_gettime(CLOCK_MONOTONIC, &now)) {
+            logmessage("Band Steering", "Crash recovery skipped: monotonic clock unavailable");
+            return;
+        }
+        if (now.tv_sec < wr_wifi_retry_after) {
+            if (!wr_wifi_recovery_pending)
+                logmessage("Band Steering", "Crash recovery deferred: retry cooldown (%ld seconds remaining)",
+                       (long)(wr_wifi_retry_after - now.tv_sec));
+            wr_wifi_recovery_pending = 1;
+            return;
+        }
+        wr_wifi_recovery_pending = 0;
+        if (wr_band_profile_from_settings(1, wr_wifi_setting, NULL) != WR_PROFILE_COMPATIBLE)
+            return;
+        /* Throttle repeated crashes. Recovery leaves both Wi-Fi radios up. */
+        wr_wifi_retry_after = now.tv_sec + 60;
+        if (wr_band_service_quiesce(&wr_wifi_owner, IFNAME_2G_MAIN, IFNAME_5G_MAIN)) {
+            logmessage("Band Steering", "Recovery skipped: driver OFF unverified");
+            return;
+        }
+        confirmed = !wr_band_service_start(&wr_wifi_owner, IFNAME_2G_MAIN, IFNAME_5G_MAIN);
+        if (wr_wifi_owner.pid > 1) wr_wifi_last_owner_pid = wr_wifi_owner.pid;
+        nvram_set_int_temp("wr_bs_apply_state", confirmed ? WR_APPLY_RUNNING : WR_APPLY_START_ERROR);
+        nvram_set_int_temp("wr_bs_off_confirmed", 0);
+        logmessage("Band Steering", "Crash recovery: %s", confirmed ? "running" : "start failed");
+    } else {
+        wr_wifi_recovery_pending = 0;
+    }
+}
 void wr_band_wifi_refresh_exit_status(void)
 {
     sigset_t mask, previous;
@@ -283,29 +325,7 @@ void wr_band_wifi_refresh_exit_status(void)
                confirmed, confirmed, exit_code, exit_signal);
     wr_wifi_last_owner_pid = 0;
     /* Keep ownership until child-owner consumes the cached wait status. */
-    if (!confirmed && !wr_wifi_shutting_down && !wr_wifi_owner.pending_result &&
-        nvram_match("wr_bs_enable", "1") &&
-        nvram_match("wr_bs_boot_profiles_ready", "1") &&
-        get_enabled_radio_rt() && get_enabled_radio_wl() &&
-        is_radio_allowed_rt() && is_radio_allowed_wl() &&
-        is_interface_up(IFNAME_2G_MAIN) && is_interface_up(IFNAME_5G_MAIN)) {
-        struct timespec now;
-        if (clock_gettime(CLOCK_MONOTONIC, &now) || now.tv_sec < wr_wifi_retry_after)
-            return;
-        if (wr_band_profile_from_settings(1, wr_wifi_setting, NULL) != WR_PROFILE_COMPATIBLE)
-            return;
-        /* Throttle repeated crashes. Recovery leaves both Wi-Fi radios up. */
-        wr_wifi_retry_after = now.tv_sec + 60;
-        if (wr_band_service_quiesce(&wr_wifi_owner, IFNAME_2G_MAIN, IFNAME_5G_MAIN)) {
-            logmessage("Band Steering", "Recovery skipped: driver OFF unverified");
-            return;
-        }
-        confirmed = !wr_band_service_start(&wr_wifi_owner, IFNAME_2G_MAIN, IFNAME_5G_MAIN);
-        if (wr_wifi_owner.pid > 1) wr_wifi_last_owner_pid = wr_wifi_owner.pid;
-        nvram_set_int_temp("wr_bs_apply_state", confirmed ? WR_APPLY_RUNNING : WR_APPLY_START_ERROR);
-        nvram_set_int_temp("wr_bs_off_confirmed", 0);
-        logmessage("Band Steering", "Crash recovery: %s", confirmed ? "running" : "start failed");
-    }
+    if (!confirmed) wr_wifi_recover_after_exit();
 }
 int wr_band_wifi_prepare_boot(void)
 {
@@ -313,6 +333,7 @@ int wr_band_wifi_prepare_boot(void)
     int radio2g = !!get_enabled_radio_rt();
     int radio5g = !!get_enabled_radio_wl();
     int profile = WR_PROFILE_DISABLED;
+    wr_wifi_recovery_pending = 0;
     if (requested && radio2g && radio5g)
         profile = wr_band_profile_from_settings(1, wr_wifi_setting, NULL);
     wr_wifi_boot_steering = requested && radio2g && radio5g &&
@@ -334,6 +355,10 @@ int wr_band_wifi_prepare_boot(void)
 int wr_band_wifi_startup(void)
 {
     int status;
+    if (wr_wifi_recovery_pending) {
+        wr_wifi_recover_after_exit();
+        return 0;
+    }
     wr_wifi_boot_pending = 0;
     if (!nvram_match("wr_bs_enable", "1")) return 0;
     nvram_set_int_temp("wr_bs_off_confirmed", 0);
@@ -357,7 +382,9 @@ int wr_band_wifi_startup(void)
 }
 int wr_band_wifi_boot_pending(void)
 {
-    return wr_wifi_boot_pending && !wr_wifi_shutting_down && !wr_wifi_owner.pid &&
+    return ((wr_wifi_boot_pending && !wr_wifi_owner.pid) ||
+            (wr_wifi_recovery_pending && !wr_wifi_last_owner_pid)) &&
+           !wr_wifi_shutting_down && !wr_wifi_owner.pending_result &&
            !wr_wifi_applying && nvram_match("wr_bs_enable", "1") &&
            nvram_match("wr_bs_boot_profiles_ready", "1");
 }
