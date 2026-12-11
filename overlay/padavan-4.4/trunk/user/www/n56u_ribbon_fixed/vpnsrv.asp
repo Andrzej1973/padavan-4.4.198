@@ -56,6 +56,17 @@ var vpn_clients = [];
 var wg2SettingsLoaded = false;
 var wg2ProfileReady = false;
 
+function selectWg2Hash(){
+    var links = document.querySelectorAll('#wg2_tabs a');
+    for (var i = 0; i < links.length; i++) {
+        if (links[i].getAttribute('href') === window.location.hash) {
+            selectWg2Section(links[i], links[i].getAttribute('aria-controls'));
+            return;
+        }
+    }
+    selectWg2Section(links[0], 'wg2_settings');
+}
+
 function selectWg2Section(button, section){
     var buttons = document.querySelectorAll('#wg2_tabs a');
     for (var i = 0; i < buttons.length; i++) {
@@ -688,7 +699,14 @@ function initial(){
 
 	change_vpns_enabled();
 
-	showTab(getHash());
+	var dedicatedWg2 = window.location.pathname === '/wireguard-server.asp';
+	var wg2Visible = window.getComputedStyle(document.getElementById('wg2_server_panel')).display !== 'none';
+	if (!dedicatedWg2 && !(wg2Visible && /^#wg2_(settings|accounts|connected)$/.test(window.location.hash)))
+		showTab(getHash());
+	if (wg2Visible) {
+		selectWg2Hash();
+		window.addEventListener('hashchange', selectWg2Hash);
+	}
 
 	load_body();
 }
@@ -1663,9 +1681,9 @@ function getHash(){
 
                         <div id="wg2_server_panel" style="display:none">
                             <ul id="wg2_tabs" class="nav nav-tabs">
-                                <li class="active"><a href="#wg2_settings" aria-controls="wg2_settings" aria-current="true" onclick="selectWg2Section(this,'wg2_settings');return false;"><#Settings#></a></li>
-                                <li><a href="#wg2_accounts" aria-controls="wg2_accounts" onclick="selectWg2Section(this,'wg2_accounts');return false;"><#VPNS_Accnt#></a></li>
-                                <li><a href="#wg2_connected" aria-controls="wg2_connected" onclick="selectWg2Section(this,'wg2_connected');return false;"><#ConClients#></a></li>
+                                <li class="active"><a href="#wg2_settings" aria-controls="wg2_settings" aria-current="true"><#Settings#></a></li>
+                                <li><a href="#wg2_accounts" aria-controls="wg2_accounts"><#VPNS_Accnt#></a></li>
+                                <li><a href="#wg2_connected" aria-controls="wg2_connected"><#ConClients#></a></li>
                             </ul>
                             <table class="table vpn-server-settings" id="wg2_settings">
                                 <colgroup><col><col></colgroup>

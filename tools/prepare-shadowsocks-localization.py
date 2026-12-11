@@ -351,6 +351,8 @@ if args.verify_image:
     page = (www / 'Shadowsocks.asp').read_text(encoding='utf-8')
     if 'bootstrap-table-zh-CN.min.js' in page or "return '<#SSLocNoMatchingNodes#>'" not in page:
         raise SystemExit('Shadowsocks node table must use the active WebUI language')
+    if page.count('id="btn_reconnect"') != 1 or 'class="btn btn-good"' in page:
+        raise SystemExit('Shadowsocks action buttons diverge from Classic markup')
     visible_source = re.sub(r'<!--.*?-->', '', page, flags=re.DOTALL)
     visible_source = re.sub(
         r'(?is)<script\b[^>]*>.*?</script>',
@@ -375,6 +377,16 @@ for old, new in REPLACEMENTS:
     if count < 1:
         raise SystemExit(f'Shadowsocks localization anchor missing: {old[:80]}')
     page = page.replace(old, new)
+
+# Only the connect action keeps the legacy reconnect identifier.
+for label in ("SSLocRefreshButton", "SSLocRefreshPage"):
+    old = f'id="btn_reconnect" class="btn btn-info" value="<#{label}#>"'
+    if page.count(old) != 1:
+        raise SystemExit(f'Shadowsocks refresh action anchor changed: {label}')
+    page = page.replace(old, f'class="btn" value="<#{label}#>"')
+if page.count('id="btn_reconnect"') != 1 or page.count('class="btn btn-good"') != 1:
+    raise SystemExit('Shadowsocks connect or script status button anchor changed')
+page = page.replace('class="btn btn-good"', 'class="btn"')
 
 # Translate only the inherited comments in the factory rule lists.
 rule_comments = {
