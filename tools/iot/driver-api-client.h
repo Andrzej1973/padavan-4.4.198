@@ -39,6 +39,9 @@ enum wr_iot_driver_submit_result wr_iot_driver_open_requested_tracked(
  * and unique request nonce. Returned serial is observation identity, never a
  * CLOSE token, loaded-key acceptance or permission surviving this read. */
 int wr_iot_driver_initial_idle_read(const unsigned char *,struct wr_iot_idle_result *);
+/* Same initial-only read. Sets retryable_busy only for ioctl EBUSY, which
+ * the paired driver contract defines as a pre-admission refusal. */
+int wr_iot_driver_initial_idle_read_ex(const unsigned char *,struct wr_iot_idle_result *,int *retryable_busy);
 /* Match refusal against the original attempted identity, not a fresh query. */
 int wr_iot_driver_attempt_refused(const struct wr_iot_driver_attempt *);
 /* Current configuration-only CLOSED bound to retained successful ON identity.

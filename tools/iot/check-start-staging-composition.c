@@ -5,10 +5,21 @@
 #include "start-admission.h"
 #include "rc-shutdown-admission.h"
 struct wr_iot_rc_shutdown_admission wr_iot_rc_shutdown;
-static unsigned idle_reads;
+static unsigned idle_reads,idle_busy_remaining;
 int wr_iot_driver_initial_idle_read(const unsigned char *nonce,struct wr_iot_idle_result *out){
  assert(depth&&nonce&&nonce[0]==1);
  *out=(struct wr_iot_idle_result){1,2,++idle_reads};return 1;
+}
+int wr_iot_driver_initial_idle_read_ex(const unsigned char *nonce,struct wr_iot_idle_result *out,int *retryable_busy){
+ if(retryable_busy)*retryable_busy=0;
+ if(idle_busy_remaining){
+  assert(depth&&nonce&&nonce[0]==1);
+  idle_busy_remaining--;idle_reads++;
+  if(retryable_busy)*retryable_busy=1;
+  if(out)memset(out,0,sizeof(*out));
+  return 0;
+ }
+ return wr_iot_driver_initial_idle_read(nonce,out);
 }
 static const char *candidate_read(void *context,const char *key){
  (void)context;
@@ -21,7 +32,7 @@ int main(void){
  assert(existing_snapshot_checks()==0);
  unsigned char nonce[16]={1};
  for(int failure=0;failure<=16;failure++){
-  struct wr_iot_start_admission owner={0};reset();idle_reads=0;
+  struct wr_iot_start_admission owner={0};reset();idle_reads=idle_busy_remaining=0;
   wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=0;
   assert(wr_iot_start_admission_begin(&owner,nonce)&&depth==1&&!writes);
   char baseline[9][128];for(unsigned i=0;i<9;i++)strcpy(baseline[i],values[7+i].value);

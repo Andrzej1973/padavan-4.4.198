@@ -11,8 +11,11 @@ enum wr_iot_start_runner_phase {
  WR_IOT_RUN_IDLE,WR_IOT_RUN_STAGE,WR_IOT_RUN_NETWORK,WR_IOT_RUN_OPEN,
  WR_IOT_RUN_COMMIT,WR_IOT_RUN_COMMITTED_OFF,WR_IOT_RUN_CLOSE,WR_IOT_RUN_PRE_ROLLBACK,
  WR_IOT_RUN_CLOSED_ROLLBACK,WR_IOT_RUN_UNCERTAIN,
- WR_IOT_RUN_ACTIVE,WR_IOT_RUN_REJECTED,WR_IOT_RUN_STOPPING,WR_IOT_RUN_STOPPED
+ WR_IOT_RUN_ACTIVE,WR_IOT_RUN_REJECTED,WR_IOT_RUN_STOPPING,WR_IOT_RUN_STOPPED,
+ WR_IOT_RUN_ADMISSION_RETRY
 };
+#define WR_IOT_START_ADMISSION_RETRY_TICKS 5U
+#define WR_IOT_START_ADMISSION_MAX_ATTEMPTS 24U
 struct wr_iot_start_runner {
  pid_t owner;
  int busy;
@@ -27,6 +30,7 @@ struct wr_iot_start_runner {
  struct wr_iot_start_network_rollback rollback;
  struct wr_iot_start_commit commit;
  struct wr_iot_precreated_stop stop;
+ unsigned int admission_retry_ticks,admission_attempts;
 };
 /* Initialize once with a claimed, validated ON request and current mode.
  * Copies only after bounded string validation; never reinitialize a live owner. */

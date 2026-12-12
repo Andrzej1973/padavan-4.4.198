@@ -425,13 +425,13 @@ function updateWg2Peer(remove){
 	.always(function(){button.disabled = apply.disabled = refresh.disabled = false;});
 }
 
+var wg2PeerListLoading = false;
 function listWg2Peers(){
-    var button = document.getElementById('wg2_peer_list_button');
     var output = document.getElementById('wg2_peer_list');
     var rows = document.getElementById('wg2_saved_rows');
-    if (button.disabled) return;
+    if (wg2PeerListLoading) return;
+    wg2PeerListLoading = true;
     rows.textContent = '';
-    button.disabled = true;
     output.textContent = '<#WG2Busy#>';
     $j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:5000,
         data:{action_mode:' ListWG2PeerAccounts '}})
@@ -445,7 +445,6 @@ function listWg2Peers(){
             if ((peer.length !== 2 && peer.length !== 3) || !/^\d{1,3}(?:\.\d{1,3}){3}\/32$/.test(peer[0]) ||
                 !/^[A-Za-z0-9+/]{43}=$/.test(peer[1])) return;
             var row = rows.insertRow(-1);
-            row.insertCell(-1).textContent = String(rows.rows.length);
             row.insertCell(-1).textContent = peer[2] || '—';
             var keyCell = row.insertCell(-1);
             keyCell.textContent = peer[1].slice(0, 10) + '…';
@@ -484,7 +483,7 @@ function listWg2Peers(){
         output.textContent = !rows.rows.length ? '<#Nodata#>' : '';
     })
     .fail(function(){output.textContent = '<#WG2Unverified#>';})
-    .always(function(){button.disabled = false;});
+    .always(function(){wg2PeerListLoading = false;});
 }
 
 function selectWg2SavedPeer(peer){
@@ -1607,6 +1606,16 @@ function getHash(){
     margin-bottom:0;
 }
 #wg2_settings label { display:inline; margin:0; }
+#wg2_accounts .wg2-peer-table { width:100%; table-layout:fixed; }
+#wg2_accounts .wg2-peer-table > colgroup > col:nth-child(1) { width:18%; }
+#wg2_accounts .wg2-peer-table > colgroup > col:nth-child(2) { width:32%; }
+#wg2_accounts .wg2-peer-table > colgroup > col:nth-child(3) { width:20%; }
+#wg2_accounts .wg2-peer-table > colgroup > col:nth-child(4) { width:30%; }
+#wg2_accounts .wg2-peer-table input:not([type="hidden"]) { width:100%; min-width:0; }
+#wg2_accounts .wg2-peer-table .wg2-peer-actions { white-space:normal; }
+#wg2_accounts .wg2-peer-table .wg2-peer-actions .btn { margin:2px 2px 2px 0; }
+#wg2_accounts .wg2-peer-table .help-block { margin:4px 0 0; font-size:11px; }
+#wg2_accounts .wg2-peer-list-status:not(:empty) { display:block; margin:4px 0 8px; }
 #wg2_settings .wg2-key-controls { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 #wg2_settings .vpn-field-hint { color:#888; white-space:nowrap; }
 </style>
@@ -1702,21 +1711,27 @@ function getHash(){
                                 <tr><td colspan="2" class="vpn-settings-actions"><button id="wg2_apply" type="button" class="btn btn-primary" disabled
                                         onclick="applyWg2Settings();"><#CTL_apply#></button> <span id="wg2_apply_result" role="status"></span></td></tr></table>
                             <div id="wg2_accounts" hidden>
-                              <table class="table">
+                              <div class="alert alert-info" style="margin:10px;"><#WG2AccessScope#></div>
+                              <span id="wg2_peer_list" class="wg2-peer-list-status" role="status"></span>
+                              <div style="overflow-x:auto">
+                              <table class="table table-bordered wg2-peer-table">
                                 <caption><#WG2ListPeers#></caption>
-                                <thead><tr><th scope="col">№</th><th scope="col"><#WG2PeerName#></th><th scope="col"><#WG2PeerKey#></th><th scope="col"><#WG2PeerAddress#></th><th scope="col"><#WG2PeerActions#></th></tr></thead>
+                                <colgroup><col><col><col><col></colgroup>
+                                <thead><tr><th scope="col"><#WG2PeerName#></th><th scope="col"><#WG2PeerKey#></th><th scope="col"><#WG2PeerAddress#></th><th scope="col"><#WG2PeerActions#></th></tr></thead>
+                                <tbody id="wg2_peer_form">
+                                  <tr>
+                                    <td><input id="wg2_peer_name" type="text" maxlength="32" aria-label="<#WG2PeerName#>"><input id="wg2_peer_original_key" type="hidden"></td>
+                                    <td><input id="wg2_peer_public_key" oninput="clearWg2Export();" type="text" maxlength="44" spellcheck="false" aria-label="<#WG2PeerKey#>" aria-describedby="wg2_peer_key_hint"><p class="help-block" id="wg2_peer_key_hint"><#WG2PeerKeyHint#></p></td>
+                                    <td><input id="wg2_peer_address" type="text" maxlength="18" aria-label="<#WG2PeerAddress#>"></td>
+                                    <td class="wg2-peer-actions"><button id="wg2_peer_add" type="button" class="btn"
+                                        onclick="updateWg2Peer(false);"><i class="icon icon-plus" aria-hidden="true"></i> <span id="wg2_peer_submit_label"><#CTL_add#></span></button> <button id="wg2_peer_remove" type="button" class="btn" disabled
+                                        onclick="updateWg2Peer(true);"><#WG2PeerRemove#></button> <button type="button" class="btn" onclick="resetWg2PeerEditor();"><#CTL_Cancel#></button><span id="wg2_peer_result" role="status"></span></td>
+                                  </tr>
+                                </tbody>
                                 <tbody id="wg2_saved_rows"></tbody>
                               </table>
-                              <table class="table"><tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_Accnt#></th></tr>
-                                <tr><th width="50%" scope="row"><label for="wg2_peer_name"><#WG2PeerName#></label></th>
-                                    <td><input id="wg2_peer_name" type="text" maxlength="32"><input id="wg2_peer_original_key" type="hidden"></td></tr>
-                                <tr><th width="50%" scope="row"><label for="wg2_peer_address"><#WG2PeerAddress#></label></th><td><input id="wg2_peer_address" type="text" maxlength="18"></td></tr>
-                                <tr><th width="50%" scope="row"><label for="wg2_peer_public_key"><#WG2PeerKey#></label></th><td><input id="wg2_peer_public_key" oninput="clearWg2Export();" type="text" maxlength="44" spellcheck="false" aria-describedby="wg2_peer_key_hint"> <button id="wg2_peer_add" type="button" class="btn"
-                                        onclick="updateWg2Peer(false);"><span id="wg2_peer_submit_label"><#CTL_add#></span></button> <button id="wg2_peer_remove" type="button" class="btn" disabled
-                                        onclick="updateWg2Peer(true);"><#WG2PeerRemove#></button> <button type="button" class="btn" onclick="resetWg2PeerEditor();"><#CTL_Cancel#></button> <span id="wg2_peer_result" role="status"></span><p class="help-block" id="wg2_peer_key_hint"><#WG2PeerKeyHint#></p></td></tr>
-                                <tr><th width="50%" scope="row"><#WG2ListPeers#></th><td><button id="wg2_peer_list_button" type="button" class="btn"
-                                        onclick="listWg2Peers();"><#WG2ListPeers#></button> <span id="wg2_peer_list" role="status"></span></td></tr>
-                                <tr><th colspan="2" style="background-color:#E3E3E3">VPN QR / .conf</th></tr>
+                              </div>
+                              <table class="table"><tr><th colspan="2" style="background-color:#E3E3E3">VPN QR / .conf</th></tr>
                                 <tr><th width="50%" scope="row"><#WG2FullTunnel#></th><td><button type="button" class="wg2-toggle wg2-classic-switch" id="wg2_full_tunnel" role="switch" aria-checked="false" aria-label="<#WG2FullTunnel#>" onclick="toggleWg2Option(this);"><span class="wg2-on" aria-hidden="true">ON</span><span class="wg2-off" aria-hidden="true">OFF</span></button></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_client_private"><#WG2ClientPrivate#></label></th><td><input id="wg2_client_private" oninput="clearWg2Export();" type="password" maxlength="44" autocomplete="off" disabled> <button id="wg2_export_download" type="button" class="btn" disabled onclick="exportWg2Client(false);">.conf</button> <button id="wg2_export_show_qr" type="button" class="btn" disabled onclick="exportWg2Client(true);">QR</button> <button id="wg2_export_hide" type="button" class="btn" hidden onclick="hideWg2Export();"><#WRVPNQRHide#></button> <span id="wg2_export_status" role="status"></span> <div id="wg2_export_qr" style="background:white;padding:16px;display:inline-block"></div></td></tr>
 

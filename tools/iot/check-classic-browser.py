@@ -22,7 +22,9 @@ html='''<!doctype html><meta charset="utf-8"><title>Classic IoT browser fixture<
 <div id="subMenu"></div><div><div id="tabMenu"></div></div>
 '''+(here/'classic-config-form.html').read_text()+'''
 <script>window.testErrors=[];window.addEventListener('error',e=>testErrors.push(e.message));
-window.confirm=()=>true;window.calls=[];window.jQuery={ajax:c=>calls.push(c)};</script>
+window.confirm=()=>true;window.calls=[];window.timers=[];
+window.setTimeout=(fn,delay)=>{if(!delay){fn();return 0;}timers.push(fn);return timers.length;};
+window.jQuery={ajax:c=>calls.push(c)};</script>
 <script>'''+(here/'classic-config.js').read_text()+'''</script><script>
 wrIotConfig.init();</script><script>'''+(here/'classic-navigation.js').read_text()+'''</script>'''
 expression=r'''
@@ -56,14 +58,28 @@ expression=r'''
  assert(replace.data.wr_iot_request_psk===''&&id('password').value===''&&!calls.length,'uncertain submission wipes key and never retries');
  load(true,true);calls.shift().success({accepted:true,id:'d'.repeat(32)});
  calls.shift().success({id:'d'.repeat(32),state:'recovery_required'});
- assert(!calls.length&&id('message').textContent.includes('не повторюється'),'unknown result never replays');
+ assert(!calls.length&&timers.length===1&&id('message').textContent.includes('RC ще перевіряє'),
+        'recovery status keeps waiting on the same request');
+ timers.shift()();let recoveryPoll=calls.shift();
+ assert(recoveryPoll.url==='/wr_iot_result.cgi'&&recoveryPoll.data.id==='d'.repeat(32),'recovery polls same request ID');
+ recoveryPoll.success({id:'d'.repeat(32),state:'saved_in_flash'});
+ assert(id('message').textContent.includes('flash')&&!calls.length&&!timers.length,'same request reaches flash result');
  load();assert(!id('on')&&!id('off')&&id('settings').hidden,'single switch and Apply only');
  id('enabled').click();assert(!id('settings').hidden,'ON reveals settings');
  id('ram').click();load(true,false,true);const toggle=calls.shift();
  assert(toggle.url==='/wr_iot_edit_runtime.cgi'&&toggle.data.wr_iot_request_enable==='1','Apply sends runtime ON');
  toggle.success({accepted:true,id:'e'.repeat(32)});
  calls.shift().success({id:'e'.repeat(32),state:'recovery_required'});
- assert(!calls.length,'uncertain toggle does not save or replay');
+ assert(!calls.length&&timers.length===1,'recovery toggle remains pending without resubmitting');
+ timers.shift()();recoveryPoll=calls.shift();
+ assert(recoveryPoll.url==='/wr_iot_result.cgi'&&recoveryPoll.data.id==='e'.repeat(32),'toggle polls same request ID');
+ recoveryPoll.success({id:'e'.repeat(32),state:'applied'});
+ load(true,false,true);
+ const savedToggle=calls.shift();
+ assert(savedToggle.url==='/wr_iot_edit_ram.cgi'&&savedToggle.data.wr_iot_request_enable==='1',
+        'confirmed runtime toggle stores desired state once');
+ savedToggle.success({error:'invalid_request'});
+ assert(!calls.length&&!timers.length,'no repeated runtime submission');
  const clock=Date.now;load();id('ssid').value='Draft retained';
  Date.now=()=>clock()+110001;id('ram').click();load(true,false,true);Date.now=clock;
  const renewed=calls.shift();

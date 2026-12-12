@@ -133,14 +133,21 @@
                     message(reply.state === 'applied' ? label('WR_IOT_FORM_Message15', 'Запит перемикання виконано.') : reply.state === 'saved_in_flash' ? label('WR_IOT_FORM_Message16', 'Збережено у flash. Мережу не активовано цією дією.') :
                         reply.state === 'stored_in_ram' ? label('WR_IOT_FORM_Message17', 'Збережено в RAM. Після перезавантаження ці зміни можуть зникнути.') :
                         label('WR_IOT_FORM_Message18', 'Запит відхилено. Прочитайте актуальні налаштування.'));
-                } else if ((reply.state === 'queued' || reply.state === 'running') && attempts < 30) {
-                    root.setTimeout(function () { poll(id, serial, attempts + 1, mode, expected); }, 500);
-                } else if (reply.state === 'recovery_required' || reply.state === 'recovery') {
-                    uncertain(label('WR_IOT_FORM_Message19', 'RC повідомила recovery_required; потрібне відновлення'), id);
+                } else if (reply.state === 'queued' || reply.state === 'running' ||
+                    reply.state === 'recovery_required' || reply.state === 'recovery') {
+                    if (attempts < 120) {
+                        if (reply.state === 'recovery_required' || reply.state === 'recovery') {
+                            message(label('WR_IOT_FORM_Message33',
+                                'RC ще перевіряє початковий стан драйвера. Очікую результат цього запиту; його не буде надіслано повторно.'));
+                        }
+                        root.setTimeout(function () { poll(id, serial, attempts + 1, mode, expected); }, 500);
+                    } else if (reply.state === 'recovery_required' || reply.state === 'recovery') {
+                        uncertain(label('WR_IOT_FORM_Message19', 'RC повідомила recovery_required; потрібне відновлення'), id);
+                    } else {
+                        uncertain(label('WR_IOT_FORM_Message21', 'Час очікування статусу вичерпано'), id);
+                    }
                 } else if (reply.state === 'unknown') {
                     uncertain(label('WR_IOT_FORM_Message20', 'Status CGI повернув невідомий статус'), id);
-                } else if (reply.state === 'queued' || reply.state === 'running') {
-                    uncertain(label('WR_IOT_FORM_Message21', 'Час очікування статусу вичерпано'), id);
                 } else {
                     uncertain(label('WR_IOT_FORM_Message22', 'Status CGI повернув неочікуваний стан'), id);
                 }

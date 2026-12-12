@@ -10,7 +10,7 @@ body=r'''
 #include <syslog.h>
 static char failed_id[33];
 static int failed_phase, failure_logs, staging_logs;
-static char staging_id[33];
+static char staging_id[33], staging_cancellation[16];
 void capture_network_syslog(int priority,const char *format,...)
 {
  if(!strcmp(format,"IoT activation %s: staging failed before OPEN (admission cancellation=%s)")){
@@ -18,7 +18,7 @@ void capture_network_syslog(int priority,const char *format,...)
   assert(priority==LOG_NOTICE);
   va_start(args,format);
   snprintf(staging_id,sizeof(staging_id),"%s",va_arg(args,const char *));
-  assert(!strcmp(va_arg(args,const char *),"confirmed"));
+  snprintf(staging_cancellation,sizeof(staging_cancellation),"%s",va_arg(args,const char *));
   va_end(args);
   staging_logs++;
   return;
@@ -44,12 +44,62 @@ int main(void){
  struct wr_iot_control_request input={.id="01010101010101010101010101010101",.created=1,.request={.enabled=1,.ssid="IoT",.password="password123",.gateway="192.168.50.1",.mask="255.255.255.0",.first="192.168.50.20",.last="192.168.50.200"}};
  {
   struct wr_iot_start_runner s={0};
-  reset();idle_reads=0;wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=0;
+  reset();idle_reads=idle_busy_remaining=0;wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=0;
   assert(wr_iot_start_runner_begin(&s,&input,1,1,0));
   wr_iot_rc_shutdown.pending=SIGTERM;
   assert(wr_iot_start_runner_step(&s)==WR_IOT_RESULT_REJECTED);
   assert(staging_logs==1&&!strcmp(staging_id,input.id));
+  assert(!strcmp(staging_cancellation,"confirmed"));
   assert(!depth&&!s.admission.snapshot.active&&s.open.phase==WR_IOT_OPEN_IDLE);
+ }
+ {
+  struct wr_iot_start_runner s={0};
+  reset();idle_reads=0;wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=0;
+  assert(wr_iot_start_runner_begin(&s,&input,1,1,0));
+  s.admission.snapshot.owner=getpid()+1;
+  assert(wr_iot_start_runner_step(&s)==WR_IOT_RESULT_RECOVERY);
+  assert(staging_logs==2&&!strcmp(staging_id,input.id));
+  assert(!strcmp(staging_cancellation,"unconfirmed"));
+  assert(depth==1&&s.admission.snapshot.active&&s.open.phase==WR_IOT_OPEN_IDLE);
+  s.admission.snapshot.owner=getpid();
+  assert(wr_iot_start_admission_cancel(&s.admission)&&!depth);
+ }
+ {
+  struct wr_iot_start_runner s={0};char baseline[9][128];
+  reset();idle_reads=idle_busy_remaining=0;failure_logs=0;
+  wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=0;
+  for(unsigned i=0;i<9;i++)strcpy(baseline[i],values[7+i].value);
+  idle_busy_remaining=2;
+  assert(wr_iot_start_runner_begin(&s,&input,1,1,0));
+  assert(s.phase==WR_IOT_RUN_ADMISSION_RETRY&&idle_reads==1&&depth==0&&!writes);
+  for(unsigned i=0;i<WR_IOT_START_ADMISSION_RETRY_TICKS;i++)
+   assert(wr_iot_start_runner_step(&s)==WR_IOT_RESULT_RECOVERY);
+  assert(s.phase==WR_IOT_RUN_ADMISSION_RETRY&&idle_reads==2&&depth==0&&!writes);
+  for(unsigned i=0;i<WR_IOT_START_ADMISSION_RETRY_TICKS;i++)
+   assert(wr_iot_start_runner_continue(&s,input.id,input.created)==WR_IOT_RESULT_RECOVERY);
+  assert(s.phase==WR_IOT_RUN_STAGE&&idle_reads==4&&depth==1&&s.admission.snapshot.active&&!writes);
+  assert(wr_iot_start_runner_continue(&s,input.id,input.created)==WR_IOT_RESULT_RECOVERY);
+  assert(s.phase==WR_IOT_RUN_NETWORK&&s.admission.staged&&writes>0&&s.open.phase==WR_IOT_OPEN_IDLE);
+  assert(wr_iot_start_runner_continue(&s,input.id,input.created)==WR_IOT_RESULT_RECOVERY);
+  assert(failure_logs==1&&s.open.phase==WR_IOT_OPEN_IDLE);
+  enum wr_iot_result_state result=WR_IOT_RESULT_RECOVERY;
+  for(unsigned i=0;i<20&&result==WR_IOT_RESULT_RECOVERY;i++)
+   result=wr_iot_start_runner_continue(&s,input.id,input.created);
+  assert(result==WR_IOT_RESULT_REJECTED&&!depth&&!s.admission.snapshot.active&&s.open.phase==WR_IOT_OPEN_IDLE);
+  for(unsigned i=0;i<9;i++)assert(!strcmp(baseline[i],values[7+i].value));
+ }
+ {
+  struct wr_iot_start_runner s={0};
+  reset();idle_reads=idle_busy_remaining=0;failure_logs=0;
+  wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=0;
+  idle_busy_remaining=WR_IOT_START_ADMISSION_MAX_ATTEMPTS;
+  assert(wr_iot_start_runner_begin(&s,&input,1,1,0));
+  for(unsigned i=0;i<WR_IOT_START_ADMISSION_MAX_ATTEMPTS*
+                        WR_IOT_START_ADMISSION_RETRY_TICKS;i++)
+   (void)wr_iot_start_runner_continue(&s,input.id,input.created);
+  assert(s.phase==WR_IOT_RUN_REJECTED&&idle_reads==WR_IOT_START_ADMISSION_MAX_ATTEMPTS&&
+         idle_busy_remaining==0&&!depth&&!s.admission.snapshot.active&&
+         !s.admission.mutation_started&&s.open.phase==WR_IOT_OPEN_IDLE&&!writes);
  }
  for(int failure=0;failure<=16;failure++){
   struct wr_iot_start_runner s={0};reset();idle_reads=0;rollback_dns=0;abort_calls=0;
@@ -72,7 +122,7 @@ int main(void){
  }
  for(int phase=WR_IOT_NET_QUARANTINE;phase<=WR_IOT_NET_READY;phase++){
   struct wr_iot_start_runner s={0};
-  reset();idle_reads=0;rollback_dns=0;abort_calls=0;
+  reset();idle_reads=idle_busy_remaining=0;rollback_dns=0;abort_calls=0;
   wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=0;
   failure_logs=0;
   assert(wr_iot_start_runner_begin(&s,&input,1,1,0));
@@ -88,7 +138,7 @@ int main(void){
    result=wr_iot_start_runner_continue(&s,input.id,input.created);
   assert(result==WR_IOT_RESULT_REJECTED&&!depth&&!s.admission.snapshot.active);
  }
- puts("PASS actual startup runner/admission/stage/snapshot/pre-OPEN rollback:16 setter faults plus network refusal restore exact baseline, no OPEN or DNS abort, pending shutdown retained; network/driver hooks injected");
+ puts("PASS actual startup runner: transient EBUSY admission retried under the same request, bounded retry exhaustion, shutdown cancellation, 16 setter faults and pre-OPEN rollback; no duplicate OPEN or DNS abort");
 }
 '''
 with tempfile.TemporaryDirectory(prefix='iot-runner-compose-') as d:

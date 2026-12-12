@@ -7,7 +7,8 @@
 #include "rc-shutdown-admission.h"
 struct wr_iot_rc_shutdown_admission wr_iot_rc_shutdown;
 static int fault,opens,pre_rolls,closes,post_rolls,commits,normal_off;
-int wr_iot_start_admission_begin(struct wr_iot_start_admission *s,const unsigned char *n){assert(n[0]==0x11);s->admitted=s->snapshot.active=s->snapshot.token=1;s->snapshot.owner=getpid();s->idle=(struct wr_iot_idle_result){1,2,1};return 1;}
+int wr_iot_start_admission_begin_ex(struct wr_iot_start_admission *s,const unsigned char *n,int *retryable_busy){assert(n[0]==0x11);if(retryable_busy)*retryable_busy=0;s->admitted=s->snapshot.active=s->snapshot.token=1;s->snapshot.owner=getpid();s->idle=(struct wr_iot_idle_result){1,2,1};return 1;}
+int wr_iot_start_admission_begin(struct wr_iot_start_admission *s,const unsigned char *n){return wr_iot_start_admission_begin_ex(s,n,NULL);}
 int wr_iot_start_admission_stage(struct wr_iot_start_admission *s,const unsigned char*n,const char*(*read)(void*,const char*),void*c,int router,int radio,int mode){assert(n&&read&&router==1&&radio==1&&!mode);assert(!strcmp(read(c,"wr_iot_ssid"),"IoT"));if(fault==1)return 0;s->mutation_started=1;if(fault==2)return 0;s->staged=1;return 1;}
 int wr_iot_start_admission_cancel(struct wr_iot_start_admission*s){s->snapshot.active=0;return 1;}
 int wr_iot_start_network_step(struct wr_iot_start_network*n,struct wr_iot_start_admission*s,const struct wr_iot_request*r,const unsigned char*nonce){assert(s->staged&&r->enabled&&nonce);n->phase=fault==3?WR_IOT_NET_RECOVERY:WR_IOT_NET_READY;return fault!=3;}
