@@ -20,7 +20,6 @@
         });
         var remove = element('iot-delete');
         if (remove) remove.disabled = value || !revision || !runtimeProfile;
-        ['iot-on','iot-off'].forEach(function (id) { element(id).disabled = value || !revision || !runtimeProfile; });
     }
     function request(url, data, done) {
         root.jQuery.ajax({url: url, type: 'POST', data: data, dataType: 'json', timeout: 4000,
@@ -107,7 +106,6 @@
     function updateVisibility() {
         var enabled = element('iot-enabled').checked;
         element('iot-settings').hidden = !enabled;
-        element('iot-runtime-actions').hidden = !enabled;
         if (!enabled) { element('iot-password').type = 'password'; }
     }
     function updateKey() {
@@ -233,8 +231,6 @@
                 }
             };
         }
-        element('iot-on').onclick = function () { submit('runtime', 1); };
-        element('iot-off').onclick = function () { submit('runtime', 0); };
         lock(false); updateKey(); updateVisibility(); refresh(false);
     }};
 }(window));

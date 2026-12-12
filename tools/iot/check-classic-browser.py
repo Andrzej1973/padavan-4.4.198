@@ -57,21 +57,20 @@ expression=r'''
  load(true,true);calls.shift().success({accepted:true,id:'d'.repeat(32)});
  calls.shift().success({id:'d'.repeat(32),state:'recovery_required'});
  assert(!calls.length&&id('message').textContent.includes('не повторюється'),'unknown result never replays');
- for(const [button,enabled] of [['on','1'],['off','0']]){
-  load();id('ssid').value='Unsaved draft';id('action').value='replace';id('password').value='draft-password';
-  id(button).click();load(true,false,true);const c=calls.shift();
-  assert(c.url==='/wr_iot_edit_runtime.cgi'&&c.data.wr_iot_request_enable===enabled,'runtime endpoint');
-  assert(c.data.wr_iot_request_ssid==='<img src=x>'&&c.data.key_action==='keep'&&c.data.wr_iot_request_psk==='','runtime uses captured view, not unsaved draft/key');
-  c.success({accepted:true,id:'e'.repeat(32)});calls.shift().success({id:'e'.repeat(32),state:'applied'});
-  assert(id(button).disabled&&id('message').textContent.includes('виконано'),'runtime terminal distinct from persistence');
- }
+ load();assert(!id('on')&&!id('off')&&id('settings').hidden,'single switch and Apply only');
+ id('enabled').click();assert(!id('settings').hidden,'ON reveals settings');
+ id('ram').click();load(true,false,true);const toggle=calls.shift();
+ assert(toggle.url==='/wr_iot_edit_runtime.cgi'&&toggle.data.wr_iot_request_enable==='1','Apply sends runtime ON');
+ toggle.success({accepted:true,id:'e'.repeat(32)});
+ calls.shift().success({id:'e'.repeat(32),state:'recovery_required'});
+ assert(!calls.length,'uncertain toggle does not save or replay');
  const clock=Date.now;load();id('ssid').value='Draft retained';
  Date.now=()=>clock()+110001;id('ram').click();load(true,false,true);Date.now=clock;
  const renewed=calls.shift();
  assert(renewed.url==='/wr_iot_edit_ram.cgi'&&renewed.data.wr_iot_request_ssid==='Draft retained','renewed lease saves draft');
  renewed.error();
  assert(!testErrors.length,'no page errors');
- return {browser:navigator.userAgent,modes:results,runtimeModes:['on','off'],navigation:true,secretWiped:true,automaticRetry:false,expiryRenewed:true,pageErrors:testErrors,
+ return {browser:navigator.userAgent,modes:results,runtimeModes:['on'],navigation:true,secretWiped:true,automaticRetry:false,expiryRenewed:true,pageErrors:testErrors,
          scope:'Real Edge DOM with actual form/config/navigation assets; AJAX and SDK frame are fixtures, no native HTTP/RC or device acceptance'};
 })()
 '''

@@ -3,7 +3,7 @@
 <div id="iot-message" role="status" aria-live="polite"><#WR_IOT_FORM_Loading#></div>
 <button type="button" id="iot-refresh" class="btn"><#WR_IOT_FORM_Read#></button>
 <style>
-#iot-settings[hidden], #iot-runtime-actions[hidden] { display:none!important; }
+#iot-settings[hidden] { display:none!important; }
 .iot-apply-actions { text-align:center; padding:16px 0; }
 #iot-ram { width:219px; max-width:100%; }
 .iot-config-body .iot-field {
@@ -45,12 +45,6 @@
 </div>
 <div id="iot-write-message" role="status" aria-live="polite"></div>
 <div class="iot-apply-actions"><button type="button" id="iot-ram" class="btn btn-primary" disabled><#CTL_apply#></button></div>
-<div id="iot-runtime-actions" hidden>
-<hr>
-<p><#WR_IOT_FORM_Runtime#></p>
-<button type="button" id="iot-on" class="btn" disabled><#WR_IOT_FORM_On#></button>
-<button type="button" id="iot-off" class="btn" disabled><#WR_IOT_FORM_Off#></button>
-</div>
 </div>
 <div hidden aria-hidden="true">
 <span id="iot-label-WR_IOT_FORM_Message01"><#WR_IOT_FORM_Message01#></span>
