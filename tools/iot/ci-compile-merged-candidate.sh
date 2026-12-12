@@ -589,6 +589,22 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
     --bind-main --install-endpoint
   experiment="$candidate/physical-initial"
   python3 -B tools/iot/prepare-close-refusal-diagnostics.py "$experiment"
+  # Preserve the final CLOSE source separately from the earlier merged snapshot.
+  python3 - "$experiment" "$results/final-close-source" <<'PY_CAPTURE_CLOSE'
+import hashlib, json, sys
+from pathlib import Path
+
+source, output = map(Path, sys.argv[1:])
+manifest = json.loads(source.with_suffix(".manifest.json").read_text())
+name = "hw_ctrl/cmm_asic_mt.c"
+data = (source / name).read_bytes()
+checksum = hashlib.sha256(data).hexdigest()
+if checksum != manifest["candidate_driver_sha256"][name]:
+    raise SystemExit("Final MT7603 CLOSE source does not match the candidate manifest")
+output.mkdir()
+(output / "cmm_asic_mt.c").write_bytes(data)
+(output / "cmm_asic_mt.c.sha256").write_text(f"{checksum}  cmm_asic_mt.c\n")
+PY_CAPTURE_CLOSE
   cp "$experiment/initial-storage-manifest.json" "$results/initial-physical-staging.json"
   cp "$experiment.manifest.json" "$results/ra2-no-host-source-manifest.json"
   python3 tools/iot/check-ra2-beacon-no-host-status.py "$driver/mac/mt_mac.c" \
