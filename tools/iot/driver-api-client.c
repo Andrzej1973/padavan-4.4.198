@@ -222,7 +222,13 @@ static enum wr_iot_driver_close_submit_result wr_iot_driver_close_exchange(
  if(fd<0)return WR_IOT_DRIVER_CLOSE_NOT_SUBMITTED;
  memcpy(request.ifr_name,"ra2",4);request.ifr_data=(char *)wire;
  result=ioctl(fd,WR_IOT_DRIVER_IOCTL_CLOSED_CONFIG,&request);
- saved_error=errno;closed=close(fd);
+ saved_error=result<0?errno:0;closed=close(fd);
+ if(operation==WR_IOT_DRIVER_CLOSE_DEFER_REQUEST_OPCODE){
+  int close_error=closed<0?errno:0;
+  if(result||closed)
+   syslog(LOG_NOTICE,"IoT driver CLOSE submit: ioctl=%d errno=%d socket_close=%d errno=%d",
+          result,saved_error,closed,close_error);
+ }
  if(closed)return WR_IOT_DRIVER_CLOSE_UNCERTAIN;
  if(!result)return WR_IOT_DRIVER_CLOSE_CALL_COMPLETED;
  /* Paired driver contract: request EBUSY is exclusively pre-admission;
