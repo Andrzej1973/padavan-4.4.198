@@ -93,7 +93,7 @@
                     ['ssid', 'gateway', 'mask', 'first', 'last'].forEach(function (key) { element('iot-' + key).value = view[key]; });
                     element('iot-action').value = view.key_present ? 'keep' : 'replace';
                     element('iot-password').value = ''; element('iot-password').type = 'password';
-                    updateKey(); lock(false);
+                    updateKey(); updateVisibility(); lock(false);
                     message(expected ?
                         (current === expected ?
                             (view.configured ? label('WR_IOT_FORM_Message09', 'Збережено в RAM і підтверджено повторним читанням.') :
@@ -103,6 +103,12 @@
                 });
             }, error: function () { finish(label('WR_IOT_FORM_Message12', 'Не вдалося отримати відповідь на запит дозволу IoT.')); }});
         function finish(reason) { lock(false); message(reason + ' ' + label('WR_IOT_FORM_Message13', 'Повторіть читання.')); }
+    }
+    function updateVisibility() {
+        var enabled = element('iot-enabled').checked;
+        element('iot-settings').hidden = !enabled;
+        element('iot-runtime-actions').hidden = !enabled;
+        if (!enabled) { element('iot-password').type = 'password'; }
     }
     function updateKey() {
         var keep = element('iot-action').value === 'keep';
@@ -200,6 +206,7 @@
     root.wrIotConfig = {init: function () {
         element('iot-refresh').onclick = function () { refresh(false); };
         element('iot-action').onchange = updateKey;
+        element('iot-enabled').onchange = updateVisibility;
         element('iot-ram').onclick = function () {
             var enabled = element('iot-enabled').checked;
             var toggleOnly = runtimeProfile && enabled !== runtimeProfile.enabled &&
@@ -228,6 +235,6 @@
         }
         element('iot-on').onclick = function () { submit('runtime', 1); };
         element('iot-off').onclick = function () { submit('runtime', 0); };
-        lock(false); updateKey(); refresh(false);
+        lock(false); updateKey(); updateVisibility(); refresh(false);
     }};
 }(window));

@@ -3,6 +3,9 @@
 <div id="iot-message" role="status" aria-live="polite"><#WR_IOT_FORM_Loading#></div>
 <button type="button" id="iot-refresh" class="btn"><#WR_IOT_FORM_Read#></button>
 <style>
+#iot-settings[hidden], #iot-runtime-actions[hidden] { display:none!important; }
+.iot-apply-actions { text-align:center; padding:16px 0; }
+#iot-ram { width:219px; max-width:100%; }
 .iot-config-body .iot-field {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -30,6 +33,7 @@
 #iot-enabled:focus-visible + label .iot-enable-switch { outline: 2px solid #005580; outline-offset: 2px; }
 </style>
 <div class="control-group iot-enable-control"><input type="checkbox" role="switch" id="iot-enabled"><label for="iot-enabled"><span class="iot-enable-switch" aria-hidden="true"></span><#WR_IOT_FORM_Enabled#></label></div>
+<div id="iot-settings" hidden>
 <div class="control-group iot-field"><label for="iot-ssid"><#WR_IOT_FORM_SSID#></label><input id="iot-ssid" maxlength="32" autocomplete="off"></div>
 <div class="control-group"><strong><#WR_IOT_FORM_Security#></strong><div>WPA2-Personal (PSK), AES (CCMP)</div><div class="help-block"><#WR_IOT_FORM_Radio#></div></div>
 <div class="control-group iot-field"><label for="iot-action"><#AiDisk_Password#></label><div class="iot-password-controls"><select id="iot-action"><option value="keep"><#WR_IOT_FORM_Keep#></option><option value="replace"><#WR_IOT_FORM_Replace#></option></select><input type="password" id="iot-password" maxlength="64" autocomplete="new-password" aria-label="<#ModAccountPassword#>"><button class="btn" type="button" aria-label="<#ModAccountPassword#>" onclick="passwordShowHide('iot-password')"><i class="icon-eye-close" aria-hidden="true"></i></button></div></div>
@@ -38,12 +42,15 @@
 <div class="control-group iot-field"><label for="iot-first"><#WR_IOT_FORM_First#></label><input id="iot-first" maxlength="15" inputmode="decimal"></div>
 <div class="control-group iot-field"><label for="iot-last"><#WR_IOT_FORM_Last#></label><input id="iot-last" maxlength="15" inputmode="decimal"></div>
 <p><#WR_IOT_FORM_Flash#></p>
+</div>
 <div id="iot-write-message" role="status" aria-live="polite"></div>
-<button type="button" id="iot-ram" class="btn btn-primary" disabled><#CTL_apply#></button>
+<div class="iot-apply-actions"><button type="button" id="iot-ram" class="btn btn-primary" disabled><#CTL_apply#></button></div>
+<div id="iot-runtime-actions" hidden>
 <hr>
 <p><#WR_IOT_FORM_Runtime#></p>
 <button type="button" id="iot-on" class="btn" disabled><#WR_IOT_FORM_On#></button>
 <button type="button" id="iot-off" class="btn" disabled><#WR_IOT_FORM_Off#></button>
+</div>
 </div>
 <div hidden aria-hidden="true">
 <span id="iot-label-WR_IOT_FORM_Message01"><#WR_IOT_FORM_Message01#></span>

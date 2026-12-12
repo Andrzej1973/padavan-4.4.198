@@ -3,7 +3,7 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 const ids = {};
-['on','off','message','write-message','refresh','ram','delete','enabled','ssid','gateway','mask','first','last','action','password'].forEach(name => {
+['settings','runtime-actions','on','off','message','write-message','refresh','ram','delete','enabled','ssid','gateway','mask','first','last','action','password'].forEach(name => {
     ids['iot-' + name] = {value: name === 'action' ? 'keep' : '', checked: false, disabled: false, textContent: ''};
 });
 ids.commit_btn = {};
@@ -78,7 +78,11 @@ toggleStore.success({accepted: true, id: 'f'.repeat(32)});
 calls.shift().success({id: 'f'.repeat(32), state: 'stored_in_ram'});
 load(true, true, false, true);
 assert(ids['iot-write-message'].textContent.includes('Збережено в RAM'));
+assert(!ids['iot-settings'].hidden && !ids['iot-runtime-actions'].hidden);
 ids['iot-enabled'].checked = false;
+ids['iot-enabled'].onchange();
+assert(ids['iot-settings'].hidden && ids['iot-runtime-actions'].hidden);
+assert(!ids['iot-ram'].disabled);
 ids['iot-ram'].onclick();load(true, true, false, true);
 const disabledRuntime = calls.shift();
 assert.strictEqual(disabledRuntime.url, '/wr_iot_edit_runtime.cgi');
