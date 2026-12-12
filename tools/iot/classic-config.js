@@ -1,7 +1,7 @@
 (function (root) {
     'use strict';
     var token = '', revision = '', busy = false, generation = 0;
-    var runtimeProfile = null, baseline = '';
+    var runtimeProfile = null, baseline = '', recoveryId = '';
     function element(id) { return root.document.getElementById(id); }
     function label(key, fallback) {
         var node = element('iot-label-' + key);
@@ -42,6 +42,11 @@
                         finish(label('WR_IOT_FORM_Message04', 'Сервер відхилив запит читання IoT.')); return;
                     }
                     if (view && view.error === 'unavailable_or_busy') {
+                        if (recoveryId) {
+                            finish(label('WR_IOT_FORM_Message19', 'Потрібне відновлення IoT. Застосування заблоковане.') +
+                                label('WR_IOT_FORM_Message24', '. ID запиту:') + ' ' + recoveryId);
+                            return;
+                        }
                         finish(label('WR_IOT_FORM_Message05', 'Служба налаштувань IoT зайнята або недоступна.')); return;
                     }
                     if (!view || !/^[0-9a-f]{32}$/.test(view.revision) ||
@@ -59,6 +64,7 @@
                         return;
                     }
                     baseline = current;
+                    recoveryId = '';
                     revision = view.revision;
                     if (view.configured) {
                         runtimeProfile = {enabled: view.enabled};
@@ -142,6 +148,8 @@
                         }
                         root.setTimeout(function () { poll(id, serial, attempts + 1, mode, expected); }, 500);
                     } else if (reply.state === 'recovery_required' || reply.state === 'recovery') {
+                        revision = '';
+                        recoveryId = id;
                         uncertain(label('WR_IOT_FORM_Message19', 'RC повідомила recovery_required; потрібне відновлення'), id);
                     } else {
                         uncertain(label('WR_IOT_FORM_Message21', 'Час очікування статусу вичерпано'), id);

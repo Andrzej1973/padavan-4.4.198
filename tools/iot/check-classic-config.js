@@ -152,7 +152,14 @@ persistedToggle.success({error:'invalid_request'});
 assert.strictEqual(calls.length,0);assert.strictEqual(timers.length,0);
 assert(!ids['iot-message'].textContent.includes(recoveryId));
 const timeoutId='f0e1d2c3b4a5968778695a4b3c2d1e0f';
-load();ids['iot-enabled'].checked = !ids['iot-enabled'].checked; ids['iot-ram'].onclick();load(true, false, false, true);calls.shift().success({accepted:true,id:timeoutId});
+load(true, true);
+ids['iot-enabled'].checked = false;
+ids['iot-ram'].onclick();
+load(true, true, false, true);
+const pendingOff = calls.shift();
+assert.strictEqual(pendingOff.url, '/wr_iot_edit_runtime.cgi');
+assert.strictEqual(pendingOff.data.wr_iot_request_enable, '0');
+pendingOff.success({accepted:true,id:timeoutId});
 calls.shift().success({id:timeoutId,state:'recovery_required'});
 for (let i=0;i<120;i++) {
     assert.strictEqual(timers.length,1);
@@ -163,7 +170,26 @@ for (let i=0;i<120;i++) {
 }
 assert(ids['iot-message'].textContent.includes('відновлення'));
 assert(ids['iot-message'].textContent.includes(timeoutId));
+assert(ids['iot-ram'].disabled);
+ids['iot-refresh'].onclick();
+calls.shift().success({token:'a'.repeat(32)});
+calls.shift().success({error:'unavailable_or_busy'});
+assert(ids['iot-message'].textContent.includes(timeoutId));
+assert(ids['iot-ram'].disabled);
+ids['iot-enabled'].checked = true;
+ids['iot-ram'].onclick();
 assert.strictEqual(calls.length,0);assert.strictEqual(timers.length,0);
+// Model the first successful profile read after the server finishes recovery.
+load(true, false);
+assert(!ids['iot-ram'].disabled);
+ids['iot-enabled'].checked = true;
+ids['iot-ram'].onclick();
+load(true, false, false, true);
+const recoveredOn = calls.shift();
+assert.strictEqual(recoveredOn.url, '/wr_iot_edit_runtime.cgi');
+assert.strictEqual(recoveredOn.data.wr_iot_request_enable, '1');
+assert.strictEqual(calls.length, 0);
+recoveredOn.success({error:'invalid_request'});
 const unknownId='fedcba9876543210fedcba9876543210';
 load();ids['iot-enabled'].checked = !ids['iot-enabled'].checked; ids['iot-ram'].onclick();load(true, false, false, true);calls.shift().success({accepted:true,id:unknownId});
 calls.shift().success({id:unknownId,state:'unknown'});
