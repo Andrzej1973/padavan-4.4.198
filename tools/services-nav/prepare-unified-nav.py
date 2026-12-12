@@ -320,6 +320,45 @@ def tunnel_tabs(current: str) -> str:
     return '<ul class="nav nav-tabs wr-tunnel-tabs">' + "".join(items) + '</ul>'
 
 
+def isolate_client_profiles(text: str) -> str:
+    settings = '<div class="round_bottom">'
+    profiles = '<div id="wr_vpn_profiles" class="well"'
+    if text.count(settings) != 1 or text.count(profiles) != 1:
+        raise SystemExit("VPN client content panel anchors changed")
+    text = text.replace(settings, settings + '<div id="wr_vpn_client_settings">', 1)
+    text = text.replace(profiles, '</div><div id="wr_vpn_profiles" hidden class="well"', 1)
+    script = """<style>
+#wr_vpn_client_settings[hidden], #wr_vpn_profiles[hidden],
+#wr_vpn_observation[hidden], #wr_vpn_client_settings #wr_vpn_observation { display:none!important; }
+</style>
+<script>
+(function(){
+    var settings=document.getElementById('wr_vpn_client_settings');
+    var profiles=document.getElementById('wr_vpn_profiles');
+    var status=document.getElementById('wr_vpn_observation');
+    status.hidden=true;
+    settings.parentNode.insertBefore(status, profiles);
+    function selectSection(){
+        var hash=location.hash;
+        var active=hash==='#wr_vpn_profiles'||hash==='#wr_vpn_observation'?hash:'#tbl_vpnc_config';
+        settings.hidden=active!=='#tbl_vpnc_config';
+        profiles.hidden=active!=='#wr_vpn_profiles';
+        status.hidden=active!=='#wr_vpn_observation';
+        document.querySelectorAll('.wr-vpn-client-sections a').forEach(function(link){
+            var selected=link.getAttribute('href')===active;
+            link.parentNode.classList.toggle('active', selected);
+            if(selected)link.setAttribute('aria-current','location');
+            else link.removeAttribute('aria-current');
+        });
+    }
+    window.addEventListener('hashchange',selectSection);
+    selectSection();
+})();
+</script>
+"""
+    return text.replace("</body>", script + "</body>", 1)
+
+
 def section_menu(entries: tuple[tuple[str, str], ...]) -> str:
     return '<ul class="nav nav-tabs">' + ''.join(
         f'<li><a href="#{fragment}"><#{label}#></a></li>'
@@ -405,7 +444,8 @@ def prepare_split_tunnels(www: Path) -> None:
             for selector, value in ((prefix + "_type", "3"),
                                     (prefix + "_wg_protocol", protocol),
                                     ("wr_vpn_create_protocol", protocol)):
-                pattern = rf'(<select\b[^>]*id="{selector}"[^>]*>)(.*?)(</select>)'
+                attrs = r'(?:<#.*?#>|<%.*?%>|[^>])*?'
+                pattern = rf'(<select\b{attrs}id="{selector}"{attrs}>)(.*?)(</select>)'
                 def pin_option(match):
                     option = re.search(rf'<option value="{value}".*?</option>', match[2], re.S)
                     if not option:
@@ -416,13 +456,16 @@ def prepare_split_tunnels(www: Path) -> None:
         if not server:
             sections = (
                 ("tbl_vpnc_config", "Settings"),
-                ("wr_vpn_create_id", "WRVPN_PROFILES_TITLE"),
+                ("wr_vpn_profiles", "WRVPN_PROFILES_TITLE"),
                 ("wr_vpn_observation", "WRServicesNavStatus"),
             )
             for fragment, _ in sections:
                 if text.count(f'id="{fragment}"') != 1:
                     raise SystemExit(f"VPN client section anchor changed: {fragment}")
-            text = text.replace(tunnel_tabs(route), tunnel_tabs(route) + section_menu(sections), 1)
+            menu = section_menu(sections).replace('class="nav nav-tabs"',
+                                                   'class="nav nav-tabs wr-vpn-client-sections"', 1)
+            text = text.replace(tunnel_tabs(route), tunnel_tabs(route) + menu, 1)
+            text = isolate_client_profiles(text)
             for old, new in (
                 ('<% wr_vpn_profile_rows(); %>', f'<% wr_vpn_profile_rows("0", "{protocol}"); %>'),
                 ("output: 'wr_vpn_profile_rows', arg0: page",

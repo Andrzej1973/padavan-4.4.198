@@ -161,12 +161,6 @@ function wg2AddressCidr(){
         document.getElementById('wg2_prefix').value;
 }
 
-function resetWg2Settings(){
-    if (document.getElementById('wg2_status_refresh').disabled) return;
-    wg2SettingsLoaded = false;
-    refreshWg2Status();
-}
-
 function copyWg2PublicKey(){
     var output = document.getElementById('wg2_public_key');
     if (!/^[A-Za-z0-9+/]{43}=$/.test(output.value)) return;
@@ -241,6 +235,9 @@ function refreshWg2Status(){
 			wg2ProfileReady = true;
 		}
 		document.getElementById('wg2_init').hidden = wg2ProfileReady;
+		document.getElementById('wg2_private_key_indicator').value = wg2ProfileReady ? '\u2022'.repeat(12) : '';
+		if (wg2ProfileReady && !document.getElementById('wg2_public_key').value)
+			readWg2PublicKey();
 		document.getElementById('wg2_last_handshake').textContent =
 			typeof value.handshake === 'number' && value.handshake > 0 ?
 				new Date(value.handshake * 1000).toLocaleString() :
@@ -377,7 +374,7 @@ function rotateWg2Key(){
 }
 
 function readWg2PublicKey(){
-	var button = document.getElementById('wg2_read_key');
+	var button = document.getElementById('wg2_copy_key');
 	var output = document.getElementById('wg2_public_key');
 	var status = document.getElementById('wg2_public_key_status');
 	button.disabled = true;
@@ -390,7 +387,7 @@ function readWg2PublicKey(){
 		else status.textContent = '<#WG2Unverified#>';
 	})
 	.fail(function(){status.textContent = '<#WG2Unverified#>';})
-	.always(function(){button.disabled = false;});
+	.always(function(){button.disabled = !output.value;});
 }
 
 function updateWg2Peer(remove){
@@ -1627,6 +1624,7 @@ function getHash(){
     margin-bottom:0;
 }
 #wg2_settings label { display:inline; margin:0; }
+#wg2_settings .wg2-key-controls { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 #wg2_settings .vpn-field-hint { color:#888; white-space:nowrap; }
 </style>
 </head>
@@ -1706,9 +1704,8 @@ function getHash(){
                                 <tr><th width="50%" scope="row"><label for="wg2_port"><#OVPN_Port#> (UDP)</label></th><td><input id="wg2_port" type="text" inputmode="numeric" maxlength="5" value="51821"> <span class="vpn-field-hint">[ 1..65535 ]</span> <button id="wg2_init" type="button" class="btn"
                                         onclick="initWg2Profile();"><#WG2Init#></button></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_dns"><#WG2ClientExportDns#></label></th><td><input id="wg2_dns" type="text" maxlength="66" placeholder="8.8.8.8, 1.1.1.1" oninput="clearWg2Export();"></td></tr>
-                                <tr><th width="50%" scope="row"><#WG_Private_key#></th><td><button id="wg2_rotate_key" type="button" class="btn btn-mini" onclick="rotateWg2Key();"><#CTL_refresh#></button></td></tr>
-                                <tr><th width="50%" scope="row"><#WG_Public_key#></th><td><button id="wg2_read_key" type="button" class="btn btn-mini"
-                                        onclick="readWg2PublicKey();"><#WG2ReadKey#></button> <input id="wg2_public_key" type="text" class="input" readonly aria-label="<#WG_Public_key#>"> <span id="wg2_public_key_status" role="status"></span> <button type="button" class="btn btn-mini" onclick="copyWg2PublicKey();"><#CTL_copy#></button></td></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_private_key_indicator"><#WG_Private_key#></label></th><td><div class="wg2-key-controls"><input id="wg2_private_key_indicator" type="text" readonly> <button id="wg2_rotate_key" type="button" class="btn btn-mini" onclick="rotateWg2Key();"><#CTL_refresh#></button></div></td></tr>
+                                <tr><th width="50%" scope="row"><label for="wg2_public_key"><#WG_Public_key#></label></th><td><div class="wg2-key-controls"><input id="wg2_public_key" type="text" class="input" readonly> <button id="wg2_copy_key" type="button" class="btn btn-mini" disabled onclick="copyWg2PublicKey();"><#CTL_copy#></button></div><span id="wg2_public_key_status" role="status"></span></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_mtu">MTU</label></th><td><input id="wg2_mtu" type="number" min="1000" max="1420" value="1420"> <span class="vpn-field-hint">[ 1000..1420 ]</span></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_endpoint"><#WG2ExportEndpoint#></label></th><td><input id="wg2_endpoint" type="text" maxlength="253" oninput="clearWg2Export();"></td></tr>
                                 <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_CTun#></th></tr>
@@ -1719,9 +1716,8 @@ function getHash(){
                                 <tr><th colspan="2" style="background-color:#E3E3E3"><#VPNS_PInfo#></th></tr>
                                 <tr><th width="50%" scope="row"><#VPNS_VAddr#></th><td id="wg2_server_ip"></td></tr>
                                 <tr><th scope="row"><#VPNS_VPool#></th><td id="wg2_client_pool"></td></tr>
-                                <tr><th width="50%" scope="row"><#VPNS_Accnt#></th><td><button type="button" class="btn btn-link" onclick="document.querySelector('#wg2_tabs [aria-controls=wg2_accounts]').click();"><#VPNS_Accnt#></button></td></tr>
                                 <tr><td colspan="2" class="vpn-settings-actions"><button id="wg2_apply" type="button" class="btn btn-primary" disabled
-                                        onclick="applyWg2Settings();"><#CTL_apply#></button> <button type="button" class="btn" onclick="resetWg2Settings();"><#CTL_Cancel#></button> <span id="wg2_apply_result" role="status"></span></td></tr></table>
+                                        onclick="applyWg2Settings();"><#CTL_apply#></button> <span id="wg2_apply_result" role="status"></span></td></tr></table>
                             <div id="wg2_accounts" hidden>
                               <table class="table">
                                 <caption><#WG2ListPeers#></caption>

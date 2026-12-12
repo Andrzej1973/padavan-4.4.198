@@ -28,7 +28,7 @@
             success: function (reply) { done(null, reply); },
             error: function () { done(new Error('request_failed')); }});
     }
-    function refresh(forFlash, resumeSave, expected, resumeRuntime, resumeDelete) {
+    function refresh(forFlash, resumeSave, expected, resumeRuntime, resumeDelete, storeAfterRuntime) {
         if (busy) { return; }
         revision = ''; runtimeProfile = null; lock(true); message(label('WR_IOT_FORM_Message01', 'Читання налаштувань…'));
         root.jQuery.ajax({url: '/wr_iot_token.cgi', dataType: 'json', cache: false, timeout: 4000,
@@ -72,12 +72,12 @@
                     }
                     if (resumeSave) {
                         lock(false);
-                        submit('ram', undefined, true);
+                        submit('ram', resumeSave.enabled, true);
                         return;
                     }
                     if (resumeRuntime !== undefined) {
                         lock(false);
-                        submit('runtime', resumeRuntime, true);
+                        submit(storeAfterRuntime ? 'toggle' : 'runtime', resumeRuntime, true);
                         return;
                     }
                     if (forFlash) {
@@ -114,10 +114,14 @@
             success: function (reply) {
                 if (serial !== generation) { return; }
                 if (!reply || reply.id !== id) { uncertain(label('WR_IOT_FORM_Message14', 'Відповідь статусу не збігається із запитом'), id); return; }
-                if ((mode === 'runtime' && reply.state === 'applied') ||
+                if (((mode === 'runtime' || mode === 'toggle') && reply.state === 'applied') ||
                     ((mode === 'ram' || mode === 'delete') && reply.state === 'stored_in_ram') ||
                     (mode === 'save' && reply.state === 'saved_in_flash') || reply.state === 'rejected') {
                     lock(false);
+                    if (mode === 'toggle' && reply.state === 'applied') {
+                        refresh(false, {enabled: expected});
+                        return;
+                    }
                     if ((mode === 'ram' || mode === 'delete') && reply.state === 'stored_in_ram') {
                         refresh(false, false, expected);
                         return;
@@ -145,20 +149,22 @@
     function submit(mode, enabled, fresh) {
         if (busy || !revision) { return; }
         if (!fresh) {
-            if (mode === 'ram') { refresh(false, true); }
-            if (mode === 'runtime') { refresh(false, false, null, enabled); }
+            if (mode === 'ram') { refresh(false, {}); }
+            if (mode === 'runtime' || mode === 'toggle') { refresh(false, false, null, enabled, false, mode === 'toggle'); }
             return;
         }
-        var paths = {delete: '/wr_iot_edit_ram.cgi', ram: '/wr_iot_edit_ram.cgi', save: '/wr_iot_edit_save.cgi', runtime: '/wr_iot_edit_runtime.cgi'};
+        var paths = {delete: '/wr_iot_edit_ram.cgi', ram: '/wr_iot_edit_ram.cgi', save: '/wr_iot_edit_save.cgi', runtime: '/wr_iot_edit_runtime.cgi', toggle: '/wr_iot_edit_runtime.cgi'};
         if (!paths[mode]) { return; }
-        if ((mode === 'runtime' || mode === 'save') && (!runtimeProfile || (enabled !== 0 && enabled !== 1))) { return; }
+        if ((mode === 'runtime' || mode === 'toggle' || mode === 'save' ||
+            (mode === 'ram' && enabled !== undefined)) && (!runtimeProfile || (enabled !== 0 && enabled !== 1))) { return; }
         var data = {token: token, revision: revision, key_action: element('iot-action').value,
             wr_iot_request_enable: element('iot-enabled').checked ? '1' : '0',
             wr_iot_request_ssid: element('iot-ssid').value,
             wr_iot_request_psk: element('iot-action').value === 'keep' ? '' : element('iot-password').value,
             wr_iot_request_gateway: element('iot-gateway').value, wr_iot_request_mask: element('iot-mask').value,
             wr_iot_request_start: element('iot-first').value, wr_iot_request_end: element('iot-last').value};
-        if (mode === 'runtime' || mode === 'save') {
+        if (mode === 'runtime' || mode === 'toggle' || mode === 'save' ||
+            (mode === 'ram' && enabled !== undefined)) {
             data.key_action = 'keep'; data.wr_iot_request_psk = ''; data.wr_iot_request_enable = String(enabled);
             data.wr_iot_request_ssid = runtimeProfile.ssid; data.wr_iot_request_gateway = runtimeProfile.gateway;
             data.wr_iot_request_mask = runtimeProfile.mask; data.wr_iot_request_start = runtimeProfile.first;
@@ -170,7 +176,7 @@
                 data['wr_iot_request_' + key] = '';
             });
         }
-        var expected = mode === 'delete' ? JSON.stringify([false, false, false, '', '', '', '', '']) : mode === 'ram' ? JSON.stringify([true, data.wr_iot_request_enable === '1', true,
+        var expected = mode === 'toggle' ? enabled : mode === 'delete' ? JSON.stringify([false, false, false, '', '', '', '', '']) : mode === 'ram' ? JSON.stringify([true, data.wr_iot_request_enable === '1', true,
             data.wr_iot_request_ssid, data.wr_iot_request_gateway, data.wr_iot_request_mask,
             data.wr_iot_request_start, data.wr_iot_request_end]) : null;
         revision = ''; generation++; var serial = generation;
@@ -194,7 +200,16 @@
     root.wrIotConfig = {init: function () {
         element('iot-refresh').onclick = function () { refresh(false); };
         element('iot-action').onchange = updateKey;
-        element('iot-ram').onclick = function () { submit('ram'); };
+        element('iot-ram').onclick = function () {
+            var enabled = element('iot-enabled').checked;
+            var toggleOnly = runtimeProfile && enabled !== runtimeProfile.enabled &&
+                element('iot-action').value === 'keep' &&
+                ['ssid', 'gateway', 'mask', 'first', 'last'].every(function (key) {
+                    return element('iot-' + key).value === runtimeProfile[key];
+                });
+            if (toggleOnly) { submit('toggle', enabled ? 1 : 0); }
+            else { submit('ram'); }
+        };
         var remove = element('iot-delete');
         if (remove) remove.onclick = function () {
             if (!busy && revision && runtimeProfile &&

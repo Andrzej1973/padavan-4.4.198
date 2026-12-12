@@ -81,11 +81,11 @@ main = main.replace(include_anchor,
                     "int wr_vpn_request_is_post(void) { return wr_vpn_method_post; }\n", 1)
 main_path.write_text(main, encoding="utf-8", newline="\n")
 
-footer_anchor = "    </form>"
-if html.count(footer_anchor) != 1:
-    raise RuntimeError("vpncli form anchor changed")
+panel_end = "\n                    </div>\n                </div>\n             </div>\n        </div>\n    </div>\n    </form>"
+if html.count(panel_end) != 1:
+    raise RuntimeError("vpncli Classic content panel anchor changed")
 section = (here / "web/vpn-profiles-page.html").read_text(encoding="utf-8")
-html = html.replace(footer_anchor, section + "\n" + footer_anchor, 1)
+html = html.replace(panel_end, "\n" + section + panel_end, 1)
 
 texts = {
     "EN.footer": (

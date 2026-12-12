@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory(prefix='wr-classic-romfs-') as directory:
     assert initializer.index('} finally {') < initializer.index('wrIotConfig.init();')
     assert page.read_text().count('WPA2-Personal (PSK), AES (CCMP)') == 1
     assert '<label for="iot-action"><#AiDisk_Password#></label>' in page.read_text()
-    assert '<p style="padding-left: 15px;"><a class="btn" href="/index.asp">' in page.read_text()
+    assert '<p style="padding-left: 15px;"><a class="btn" href="/index.asp">' not in page.read_text()
     before=snapshot(root)
     try:stage(root,metadata)
     except ValueError:pass
