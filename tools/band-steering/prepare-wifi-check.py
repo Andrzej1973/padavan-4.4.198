@@ -31,6 +31,14 @@ static void mark(int v);
 int wr_band_service_quiesce(struct wr_band_service_owner *owner,const char *a,const char *b)
 { assert(owner && !strcmp(a,IFNAME_2G_MAIN) && !strcmp(b,IFNAME_5G_MAIN)); mark(9); if(!stop_failed)owner->pid=0;return stop_failed; }
 static int recovery_starts;
+static time_t recovery_now = 100;
+static int recovery_clock_gettime(clockid_t clock, struct timespec *now)
+{
+ assert(clock == CLOCK_MONOTONIC);
+ *now = (struct timespec){.tv_sec = recovery_now};
+ return 0;
+}
+
 int wr_band_service_start(struct wr_band_service_owner *owner,const char *a,const char *b)
 { assert(!owner->pid && a && b); ++recovery_starts; if(active_failed)return active_failed; owner->pid=43; return 0; }
 static int nvram_match(const char *key,const char *value)
@@ -91,7 +99,9 @@ int wr_band_service_complete(struct wr_band_service_owner *owner,
  owner->pending_result=NULL;owner->pending_enabled=0;
  return status;
 }
+#define clock_gettime recovery_clock_gettime
 __HELPER__
+#undef clock_gettime
 int main(void)
 {
  struct wr_band_apply_result r;
@@ -226,6 +236,23 @@ int main(void)
  wr_band_wifi_refresh_exit_status();
  assert(recovery_starts==1 && last_state==WR_APPLY_OFF_UNVERIFIED);
  wr_wifi_owner.pid=0;
+#ifdef WR_TEST_OFF_RECHECK
+ for (int attempt=0; attempt<2; ++attempt) {
+  count=0; recovery_starts=0; recovery_now=200;
+  wr_wifi_retry_after=0; wr_wifi_recovery_pending=0; wr_wifi_last_owner_pid=0;
+  stop_failed=-1;
+  wr_wifi_recover_after_exit();
+  assert(count==4 && calls[3]==9 && !recovery_starts && wr_band_wifi_boot_pending());
+  recovery_now=259;
+  wr_band_wifi_startup();
+  assert(count==6 && !recovery_starts && wr_band_wifi_boot_pending());
+  recovery_now=260; stop_failed=attempt ? -1 : 0;
+  wr_band_wifi_startup();
+  assert(count==10 && calls[9]==9 && recovery_starts==!attempt && !wr_band_wifi_boot_pending());
+  wr_wifi_owner.pid=0;
+ }
+ stop_failed=0;
+#endif
  count=0;write_failed=-1;
  assert(wr_band_wifi_prepare_boot()==-1 && count==3 && calls[1]==3 && calls[2]==3);
  count=0;write_failed=0;steering_write_failed=1;
@@ -324,7 +351,7 @@ if 'wr_radio_snapshot = &snapshot;' in helper:
     test=test.replace('!bound_snapshot && !wr_wifi_applying',
                       '!wr_radio_snapshot && !bound_snapshot && !wr_wifi_applying')
 a.output.mkdir(parents=True,exist_ok=True)
-(a.output/'wifi-lifecycle-check.c').write_text(test.replace('__HELPER__',helper))
+(a.output/'wifi-lifecycle-check.c').write_text(test.replace('__HELPER__', ('#define WR_TEST_OFF_RECHECK 1\n' if 'WR_RECOVERY_RECHECK_OFF' in helper else '') + helper))
 for name in ['wr-band-service-owner.h','wr-band-profile-policy.h','wr-band-lifecycle.h','wr-band-lifecycle.c']:
     (a.output/name).write_bytes((rc/name).read_bytes())
 if snapshot_mode:
