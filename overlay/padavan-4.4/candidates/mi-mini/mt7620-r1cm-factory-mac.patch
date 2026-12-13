@@ -19,7 +19,7 @@
  	if (mac_addr)
  		ether_addr_copy(dev->dev_addr, mac_addr);
  
-@@ -1443,6 +1446,25 @@
+@@ -1443,6 +1446,47 @@
  	}
  }
  
@@ -42,10 +42,32 @@
 +	return 0;
 +}
 +
++static int r1cm_switch_ready(struct device *device)
++{
++	struct device_node *node;
++	struct platform_device *switch_dev;
++	bool ready;
++
++	node = of_parse_phandle(device->of_node, "mediatek,switch", 0);
++	if (!node)
++		return -EINVAL;
++	if (!of_device_is_available(node)) {
++		of_node_put(node);
++		return -ENODEV;
++	}
++	switch_dev = of_find_device_by_node(node);
++	of_node_put(node);
++	if (!switch_dev)
++		return -EPROBE_DEFER;
++	ready = platform_get_drvdata(switch_dev) != NULL;
++	put_device(&switch_dev->dev);
++	return ready ? 0 : -EPROBE_DEFER;
++}
++
  static int fe_probe(struct platform_device *pdev)
  {
  	struct resource *res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
-@@ -1452,6 +1474,17 @@
+@@ -1452,6 +1496,20 @@
  	struct fe_priv *priv;
  	struct clk *sysclk;
  	int err, napi_weight;
@@ -53,6 +75,9 @@
 +	bool r1cm = of_machine_is_compatible("xiaomi,miwifi-mini");
 +
 +	if (r1cm) {
++		err = r1cm_switch_ready(&pdev->dev);
++		if (err)
++			return err;
 +		err = r1cm_factory_mac(factory_mac);
 +		if (err) {
 +			if (err != -EPROBE_DEFER)
@@ -63,7 +88,7 @@
  
  	device_reset(&pdev->dev);
  
-@@ -1476,6 +1509,8 @@
+@@ -1476,6 +1534,8 @@
  		goto err_iounmap;
  	}
  
