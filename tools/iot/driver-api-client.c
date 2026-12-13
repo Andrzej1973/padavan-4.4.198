@@ -215,6 +215,7 @@ static enum wr_iot_driver_close_submit_result wr_iot_driver_close_exchange(
 {
  struct ifreq request={0};unsigned char wire[WR_IOT_DRIVER_CLOSE_REQUEST_BYTES];
  int fd,result,closed,saved_error;
+ static int progress_error=-1,release_error=-1;
  if(!wr_iot_driver_close_request_encode(wire,sizeof(wire),input))
   return WR_IOT_DRIVER_CLOSE_NOT_SUBMITTED;
  wire[4]=operation;
@@ -224,10 +225,21 @@ static enum wr_iot_driver_close_submit_result wr_iot_driver_close_exchange(
  result=ioctl(fd,WR_IOT_DRIVER_IOCTL_CLOSED_CONFIG,&request);
  saved_error=result<0?errno:0;closed=close(fd);
  if(operation==WR_IOT_DRIVER_CLOSE_DEFER_REQUEST_OPCODE){
+  progress_error=release_error=-1;
   int close_error=closed<0?errno:0;
   if(result||closed)
    syslog(LOG_NOTICE,"IoT driver CLOSE submit: ioctl=%d errno=%d socket_close=%d errno=%d",
           result,saved_error,closed,close_error);
+ }
+ if(operation==WR_IOT_DRIVER_CLOSE_PROGRESS_OPCODE||operation==WR_IOT_DRIVER_CLOSE_RELEASE_OPCODE){
+  int *previous=operation==WR_IOT_DRIVER_CLOSE_PROGRESS_OPCODE?&progress_error:&release_error;
+  int observed=closed?-2:result?saved_error:0;
+  if(observed!=*previous){
+   syslog(LOG_NOTICE,"IoT driver CLOSE %s: ioctl=%d errno=%d socket_close=%d",
+          operation==WR_IOT_DRIVER_CLOSE_PROGRESS_OPCODE?"progress":"release",
+          result,saved_error,closed);
+   *previous=observed;
+  }
  }
  if(closed)return WR_IOT_DRIVER_CLOSE_UNCERTAIN;
  if(!result)return WR_IOT_DRIVER_CLOSE_CALL_COMPLETED;

@@ -23,18 +23,24 @@ static int begin(struct wr_iot_config_owner *owner,const char *id,
  unsigned long long created,const struct wr_iot_saved_config *config,int admitted,int deleting)
 {
  int token,pending;struct wr_iot_config_backend baseline={0};
+ const char *reason=NULL;
  if(!owner||owner->owner||owner->self||owner->token||owner->admitted||owner->phase||
     owner->busy||owner->owns_admission||owner->store.owner||owner->store.self||owner->store.token||owner->store.phase||
     !id||!wr_iot_control_id(id)||!created||(!config&&!deleting)||
     wr_iot_rc_shutdown.radio_on_owned||wr_iot_rc_shutdown.radio_off_owned||
     (admitted?wr_iot_rc_shutdown.active!=1:!wr_iot_rc_shutdown_begin()))return 0;
  token=wr_iot_service_guard_enter(1);
- if(token!=1||!wr_iot_rc_config_backend_capture(&baseline)||
-    (deleting&&baseline.kind!=WR_IOT_CONFIG_BACKEND_IDLE&&
+ if(token!=1)reason="RAM write service guard unavailable";
+ else if(!wr_iot_rc_config_backend_capture(&baseline))
+  reason="RAM write could not confirm the current activation state";
+ else if(deleting&&baseline.kind!=WR_IOT_CONFIG_BACKEND_IDLE&&
      baseline.kind!=WR_IOT_CONFIG_BACKEND_INITIAL_OFF&&
      baseline.kind!=WR_IOT_CONFIG_BACKEND_OFF&&
      baseline.kind!=WR_IOT_CONFIG_BACKEND_REBIND_OFF&&
-     baseline.kind!=WR_IOT_CONFIG_BACKEND_ROLLED_BACK)){
+     baseline.kind!=WR_IOT_CONFIG_BACKEND_ROLLED_BACK)
+  reason="RAM delete requires an inactive network";
+ if(reason){
+  syslog(LOG_NOTICE,"IoT configuration %s: %s",id,reason);
   if(token==1)wr_iot_service_guard_leave(token);
   pending=admitted?0:wr_iot_rc_shutdown_end();
   if(pending)raise(pending);
@@ -48,6 +54,7 @@ static int begin(struct wr_iot_config_owner *owner,const char *id,
  owner->phase=WR_IOT_CONFIG_REJECTED;
  if(deleting?wr_iot_saved_store_begin_delete(&owner->store,id,created):
              wr_iot_saved_store_begin(&owner->store,id,created,config))owner->phase=WR_IOT_CONFIG_WRITING;
+ else syslog(LOG_NOTICE,"IoT configuration %s: RAM store refused preparation before SET",id);
  return 1;
 }
 int wr_iot_config_owner_begin(struct wr_iot_config_owner *owner,const char *id,
@@ -75,6 +82,7 @@ enum wr_iot_config_phase wr_iot_config_owner_step(struct wr_iot_config_owner *ow
  if((cancel||wr_iot_rc_shutdown.pending)&&!owner->store.attempted)goto recovery;
  phase=wr_iot_saved_store_step(&owner->store);
  if(phase==WR_IOT_SAVED_NO_SPACE&&wr_iot_saved_store_cancel(&owner->store)){
+  syslog(LOG_NOTICE,"IoT configuration %s: insufficient NVRAM space for RAM write",id);
   owner->phase=WR_IOT_CONFIG_REJECTED;goto done;
  }
  reason="RAM record readback not confirmed";

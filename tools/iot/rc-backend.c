@@ -1,4 +1,5 @@
 #include "initial-shutdown-owner.h"
+#include <syslog.h>
 #include "initial-off.h"
 #include <time.h>
 #include <net/if.h>
@@ -511,9 +512,16 @@ int wr_iot_rc_config_backend_capture(struct wr_iot_config_backend *out)
    candidate.kind=WR_IOT_CONFIG_BACKEND_INITIAL_OFF;memcpy(result.id,backend.initial_off.id,sizeof(result.id));result.created=backend.initial_off.created;
   }else return 0;
  }
- if(active&&!wr_iot_rc_shutdown.normal_route_armed)return 0;
+ if(active&&!wr_iot_rc_shutdown.normal_route_armed){
+  syslog(LOG_NOTICE,"IoT configuration: active network has no armed normal shutdown route");
+  return 0;
+ }
  result.state=WR_IOT_RESULT_APPLIED;
- if(!wr_iot_rc_backend_observed(&result))return 0;
+ if(!wr_iot_rc_backend_observed(&result)){
+  syslog(LOG_NOTICE,"IoT configuration: current activation readback refused (backend=%d)",
+         (int)candidate.kind);
+  return 0;
+ }
  memcpy(candidate.id,result.id,sizeof(candidate.id));candidate.created=result.created;
  *out=candidate;return 1;
 }

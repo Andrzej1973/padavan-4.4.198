@@ -1,5 +1,6 @@
 #include <stdio.h> /* Vendor rc.h/shared declarations use FILE. */
 #include <string.h>
+#include <syslog.h>
 #include <unistd.h>
 #include "rc.h"
 #include "control-record.h"
@@ -81,7 +82,10 @@ static int begin(struct wr_iot_saved_store *store,const char *id,
  candidate.token=wr_iot_service_guard_enter(1);if(candidate.token!=1)goto done;
  if(!admitted()||wr_iot_rc_shutdown.pending||
     !read_record_budget(candidate.prior,&candidate.prior_present,deleting?NULL:candidate.desired,&fits))goto done;
- if(!deleting&&!fits&&(!candidate.prior_present||strcmp(candidate.prior,candidate.desired)))goto done;
+ if(!deleting&&!fits&&(!candidate.prior_present||strcmp(candidate.prior,candidate.desired))){
+  syslog(LOG_NOTICE,"IoT configuration %s: insufficient NVRAM space during RAM write preparation",id);
+  goto done;
+ }
  candidate.owner=getpid();candidate.self=(uintptr_t)store;
  memcpy(candidate.id,id,sizeof(candidate.id));candidate.created=created;
  candidate.phase=WR_IOT_SAVED_PREPARED;*store=candidate;candidate.token=0;ok=1;
