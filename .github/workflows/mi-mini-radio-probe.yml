@@ -75,6 +75,12 @@ jobs:
           git -C radio-source fetch --filter=blob:none --depth=1 origin d2c5846299949c57a4e867284069900b561dd2a4
           git -C radio-source checkout --detach FETCH_HEAD
           test "$(git -C radio-source rev-parse HEAD)" = d2c5846299949c57a4e867284069900b561dd2a4
+      - name: Stage LEDE Ethernet sources for the MT7620 kernel
+        run: |
+          port="$PWD/overlay/padavan-4.4/candidates/mi-mini"
+          stage="$(mktemp -d "$RUNNER_TEMP/mimini-ethernet.XXXXXX")"
+          driver="$(python3 "$port/stage-mimini-lede-ethernet.py" "$stage/donor")"
+          cp -a "$driver/." kernel-source/trunk/linux-4.4.x/drivers/net/ethernet/mediatek/
       - name: Check manual Mi Mini APCLI integration against pinned RC
         run: |
           python3 -B overlay/padavan-4.4/candidates/mi-mini/prepare-mimini-apcli-policy.py kernel-source/trunk/user/rc/net_wifi.c /tmp/mi-mini-net-wifi.c
@@ -221,7 +227,9 @@ jobs:
             ccache --print-stats > mi-mini-ccache-romfs-counters.tsv 2>&1 || true
           }
           trap record_ccache_stats EXIT
-          make -C "$sdk" dep tools linux libc_only libs_only user_only romfs \
+          # Link the existing Classic ESW helpers for this diagnostic ROMFS.
+          # The kernel uses swconfig; Classic switch control still needs an adapter.
+          make -C "$sdk" CONFIG_RAETH_ESW=y dep tools linux libc_only libs_only user_only romfs \
             2>&1 | tee mi-mini-romfs-build.log
           for flag in '-DBOARD_2G_IN_SOC=1' '-DBOARD_5G_IN_SOC=0' \
             '-DBOARD_HAS_2G_RADIO=1' '-DBOARD_HAS_5G_RADIO=1' \
@@ -241,8 +249,8 @@ jobs:
           grep -qx 'CONFIG_MT76X2_AP=m' "$kernel_config"
           grep -qx 'CONFIG_NETFILTER=y' "$kernel_config"
           grep -qx 'CONFIG_NETFILTER_NETLINK=y' "$kernel_config"
-          grep -qx 'CONFIG_RAETH=y' "$kernel_config"
-          grep -qx 'CONFIG_RAETH_ESW_CONTROL=y' "$kernel_config"
+          grep -qx '# CONFIG_RAETH is not set' "$kernel_config"
+          grep -qx 'CONFIG_NET_MEDIATEK_GSW_MT7620=y' "$kernel_config"
           grep -qx 'CONFIG_USB=y' "$kernel_config"
           grep -qx 'CONFIG_USB_PRINTER=y' "$kernel_config"
           romfs="$sdk/romfs"
@@ -284,7 +292,7 @@ jobs:
             grep -qx 'CONFIG_CCACHE=y' "$sdk/.config"
             grep '^CONFIG_CCACHE=' "$sdk/.config"
             printf 'effective_kernel_config\n'
-            grep -E '^CONFIG_(SOC_MT7620|MI_MINI_RADIO|RT2860V2_AP_APCLI|RT_SECOND_IF_MT7612E|MT76X2_AP|NETFILTER_NETLINK|RAETH|RAETH_ESW_CONTROL|USB|USB_PRINTER)=' "$kernel_config"
+            grep -E '^CONFIG_(SOC_MT7620|MI_MINI_RADIO|RT2860V2_AP_APCLI|RT_SECOND_IF_MT7612E|MT76X2_AP|NETFILTER_NETLINK|SWCONFIG|NET_MEDIATEK_MT7620|NET_MEDIATEK_GSW_MT7620|USB|USB_PRINTER)=' "$kernel_config"
             printf 'required_file_sha256\n'
             (cd "$romfs" && sha256sum sbin/rc usr/sbin/httpd usr/sbin/p910nd usr/sbin/lpd www/index.asp www/Advanced_Printer_others.asp "$module_rel")
             printf 'stock_os1_layout=%s\n' "$stock_os1_status"

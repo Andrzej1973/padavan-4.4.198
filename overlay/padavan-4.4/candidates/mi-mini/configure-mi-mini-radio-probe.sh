@@ -14,7 +14,7 @@ bash scripts/config --disable SOC_RT305X --disable SOC_RT288X \
     --disable SOC_RT3883 --disable SOC_MT7621 --enable SOC_MT7620 \
     --enable OF --enable NET --enable IPV6 --enable WIRELESS --enable WLAN --enable USB --enable USB_PRINTER \
     --enable NETFILTER --enable NETFILTER_NETLINK \
-    --enable RAETH --enable RAETH_ESW_CONTROL \
+    --disable RAETH --enable SWCONFIG --enable NET_VENDOR_MEDIATEK --enable NET_MEDIATEK_MT7620 \
     --enable WL_MEDIATEK --enable WIFI_DRIVER --enable MI_MINI_RADIO \
     --set-val MI_MINI_RADIO_RAM_MB 128 --disable RT_MEMORY_OPTIMIZATION \
     --disable CC_OPTIMIZE_FOR_SIZE \
@@ -46,7 +46,7 @@ if [ "${3:-false}" = true ]; then
     grep -qx CONFIG_RT_DOT11K_RRM=y .config
     grep -qx CONFIG_RT_DOT11R_FT=y .config
 fi
-for key in SOC_MT7620 PCI GPIO_SYSFS USB USB_PRINTER NETFILTER NETFILTER_NETLINK RAETH RAETH_ESW_CONTROL MI_MINI_RADIO RT2860V2_AP RT2860V2_AP_WDS \
+for key in SOC_MT7620 PCI GPIO_SYSFS USB USB_PRINTER NETFILTER NETFILTER_NETLINK SWCONFIG NET_MEDIATEK_MT7620 NET_MEDIATEK_GSW_MT7620 MI_MINI_RADIO RT2860V2_AP RT2860V2_AP_WDS \
            RT2860V2_AP_MBSS RT2860V2_AP_APCLI \
            RT_SECOND_IF_MT7612E MODULES IPV6 MT76X2_AP_APCLI; do
     grep -qx "CONFIG_${key}=y" .config || {
