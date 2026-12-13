@@ -144,7 +144,7 @@
                     if (attempts < 120) {
                         if (reply.state === 'recovery_required' || reply.state === 'recovery') {
                             message(label('WR_IOT_FORM_Message33',
-                                'RC ще перевіряє початковий стан драйвера. Очікую результат цього запиту; його не буде надіслано повторно.'));
+                                'Очікуємо підтвердження поточного запиту від RC. Запит не буде надіслано повторно.'));
                         }
                         root.setTimeout(function () { poll(id, serial, attempts + 1, mode, expected); }, 500);
                     } else if (reply.state === 'recovery_required' || reply.state === 'recovery') {

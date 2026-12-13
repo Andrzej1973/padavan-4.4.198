@@ -210,17 +210,28 @@ readback=('        RTMP_IO_WRITE32(pAd, ARB_BCNQCR0, Value);\n'
           '        RTMP_IO_READ32(pAd, (bssid_reg_base + (BssId - 1) * (0x4)), &Readback);\n'
           '        if (Readback & (TBTT0_n_INT_EN | PRE_TBTT0_n_INT_EN)) {\n'
           '            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n'
+          '            printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: TBTT BSS=%d readback=%08x\\n", BssId, Readback);\n'
           '            return -1;\n'
           '        }\n'
           '        RTMP_IO_READ32(pAd, ARB_BCNQCR0, &Readback);\n'
           '        if (Readback & (0x1U << (BssId + 15))) {\n'
           '            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n'
+          '            printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: ARB_BCNQCR0 BSS=%d readback=%08x\\n", BssId, Readback);\n'
           '            return -1;\n'
           '        }\n'
           '    }\n\n    RTMP_SEM_UNLOCK(&pAd->BcnRingLock);')
 if old.count('UINT32 Value;')!=1 or old.count(anchor)!=1:
     raise SystemExit('Changed MBSS CR-disable readback anchor')
 new=new.replace(anchor,readback,1)
+index_refusal=('        BssId >= pAd->ApCfg.BssidNum) {\n'
+               '        return -1;')
+if new.count(index_refusal)!=1:
+    raise SystemExit('Changed MBSS CR-disable index guard')
+new=new.replace(index_refusal,
+    '        BssId >= pAd->ApCfg.BssidNum) {\n'
+    '        printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: invalid BSS=%d count=%u\\n",\n'
+    '                           BssId, (unsigned int)pAd->ApCfg.BssidNum);\n'
+    '        return -1;',1)
 text=text.replace(old,new,1)
 path.write_text(text,encoding='utf-8', newline='\r\n')
 for record in records:
