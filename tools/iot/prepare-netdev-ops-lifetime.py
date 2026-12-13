@@ -7,7 +7,7 @@ a=p.parse_args();src=a.source.resolve(strict=True);out=a.output.resolve()
 if out.exists() or src==out or src in out.parents or out in src.parents:p.error('new separate output required')
 pins={'os/linux/rt_linux.c':'11519eab5fe7640eed2dd50751cd31b3f22921439d961edda9e3e1097ca8d10e',
  'os/linux/pci_main_dev.c':'956be6cbf2e22e0d21e38c4be7f2806f5d642b333223da317fbf63b6845a062c',
- 'ap/ap_mbss.c':'aa1beab99db88dbc58ffd65482eb2169b98abf1869187d552c2992d832cb6d70',
+ 'ap/ap_mbss.c':'b94aabb68561989847bb7bfe430b9ae196f24ce1cde2d8027b070bf61fcb381b',
  'ap/ap_apcli.c':'46ea5e20990ad68fe563069dc831546116a55b523463029f933166bde880593f',
  'ap/ap_wds.c':'d49c3061063f3711a28a7e70dfe9ccca3c805b0a23ca941dbf1d4bcfc91cef99',
  'sniffer/sniffer_radiotap.c':'21d1d652f33ff35e80c87f405466d145c35cca210c46e2a989395c67d8c5770a'}

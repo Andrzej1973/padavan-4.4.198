@@ -22,9 +22,10 @@ static inline int wr_iot_mt7603_main_config_observed(PRTMP_ADAPTER ad){
     /* BSS 2 may already report netif_running inside its own ndo_open. */
     !ad->ApCfg.MBSSID[2].bcn_buf.bBcnSntReq){
   RTMP_IO_READ32(ad,ARB_BCNQCR0,&value);
-  /* Main queue uses bit 0; MBSS queue 2 uses bit (BssId + 15). */
-  observed=value!=0xffffffffU&&(value&1U)&&
-   !(value&(1U<<(2U+15U)));
+  /* Main queue uses bit 0. MBSS queue 2 (bit BssId + 15) may still read set
+   * after an earlier CR_DISABLE: the start register is OR-only in vendor and
+   * mainline. With bBcnSntReq clear nothing is queued for BSS 2. */
+  observed=value!=0xffffffffU&&(value&1U);
   if(RTMP_TEST_FLAG(ad,fRTMP_ADAPTER_HALT_IN_PROGRESS|
        fRTMP_ADAPTER_RESET_IN_PROGRESS|fRTMP_ADAPTER_NIC_NOT_EXIST|
        fRTMP_ADAPTER_RADIO_OFF|fRTMP_ADAPTER_DISABLE_DEQUEUEPACKET))observed=0;
