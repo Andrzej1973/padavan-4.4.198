@@ -10,6 +10,10 @@ on:
         description: Compile USB/IP server modules for Mi Mini
         type: boolean
         default: false
+      probe_romfs:
+        description: Build a diagnostic Mi Mini ROMFS and verify Classic printer files
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -21,7 +25,7 @@ jobs:
   compile-radio:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/mimini-radio-audit' }}
     runs-on: ubuntu-22.04
-    timeout-minutes: 40
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
@@ -46,7 +50,14 @@ jobs:
           git init kernel-source
           git -C kernel-source remote add origin https://github.com/vipshmily/padavan-4.4.git
           git -C kernel-source sparse-checkout init --cone
-          git -C kernel-source sparse-checkout set trunk/linux-4.4.x trunk/user/rc trunk/configs/boards
+          if [ "${{ inputs.probe_romfs }}" = true ]; then
+            git -C kernel-source sparse-checkout set \
+              trunk/linux-4.4.x trunk/configs trunk/tools trunk/vendors \
+              trunk/libc trunk/libs trunk/user
+          else
+            git -C kernel-source sparse-checkout set \
+              trunk/linux-4.4.x trunk/user/rc trunk/configs/boards
+          fi
           git -C kernel-source fetch --filter=blob:none --depth=1 origin c25283e915a2a00a763774dd255b14aff997285e
           git -C kernel-source checkout --detach FETCH_HEAD
           test "$(git -C kernel-source rev-parse HEAD)" = c25283e915a2a00a763774dd255b14aff997285e
@@ -147,6 +158,61 @@ jobs:
         run: |
           python3 -B overlay/padavan-4.4/candidates/mi-mini/stage-mi-mini-board.py             kernel-source kernel-source/trunk/linux-4.4.x/.config
           cmp kernel-source/trunk/linux-4.4.x/.config             kernel-source/trunk/configs/boards/MI-MINI/kernel-4.4.x.config
+      - name: Build and verify diagnostic Mi Mini ROMFS
+        if: inputs.probe_romfs
+        run: |
+          set -euo pipefail
+          compiler="$(find "$PWD/toolchain" -name mipsel-linux-uclibc-gcc -print -quit)"
+          test -x "$compiler"
+          sdk="$PWD/kernel-source/trunk"
+          test -s /tmp/mi-mini-net-wifi.c
+          cp /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
+          cp configs.build/mi-mini.config "$sdk/.config"
+          printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\n' \
+            "$(dirname "$(dirname "$compiler")")" >> "$sdk/.config"
+          grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' "$sdk/.config"
+          grep -qx 'CONFIG_FIRMWARE_INCLUDE_LPRD=y' "$sdk/.config"
+          make -C "$sdk" dep tools linux libc_only libs_only user_only romfs \
+            2>&1 | tee mi-mini-romfs-build.log
+          kernel_config="$sdk/linux-4.4.x/.config"
+          grep -qx 'CONFIG_SOC_MT7620=y' "$kernel_config"
+          grep -qx 'CONFIG_MI_MINI_RADIO=y' "$kernel_config"
+          grep -qx 'CONFIG_RT2860V2_AP_APCLI=y' "$kernel_config"
+          grep -qx 'CONFIG_RT_SECOND_IF_MT7612E=y' "$kernel_config"
+          grep -qx 'CONFIG_MT76X2_AP=m' "$kernel_config"
+          grep -qx 'CONFIG_USB=y' "$kernel_config"
+          grep -qx 'CONFIG_USB_PRINTER=y' "$kernel_config"
+          romfs="$sdk/romfs"
+          for file in sbin/rc usr/sbin/httpd usr/sbin/p910nd usr/sbin/lpd www/index.asp www/Advanced_Printer_others.asp; do
+            test -s "$romfs/$file"
+          done
+          module="$(find "$romfs/lib/modules" -type f -path '*/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko' -print -quit)"
+          test -s "$module"
+          module_rel="${module#"$romfs/"}"
+          {
+            printf 'repository_commit=%s\n' "$GITHUB_SHA"
+            printf 'sdk_commit=c25283e915a2a00a763774dd255b14aff997285e\n'
+            printf 'romfs_bytes='
+            du -sb "$romfs" | awk '{print $1}'
+            printf 'effective_kernel_config\n'
+            grep -E '^CONFIG_(SOC_MT7620|MI_MINI_RADIO|RT2860V2_AP_APCLI|RT_SECOND_IF_MT7612E|MT76X2_AP|USB|USB_PRINTER)=' "$kernel_config"
+            printf 'required_file_sha256\n'
+            (cd "$romfs" && sha256sum sbin/rc usr/sbin/httpd usr/sbin/p910nd usr/sbin/lpd www/index.asp www/Advanced_Printer_others.asp "$module_rel")
+          } > mi-mini-romfs-manifest.txt
+          tar -C "$sdk" -czf mi-mini-diagnostic-romfs.tar.gz romfs
+          sha256sum mi-mini-diagnostic-romfs.tar.gz >> mi-mini-romfs-manifest.txt
+      - name: Upload diagnostic Mi Mini ROMFS
+        if: always() && inputs.probe_romfs
+        uses: actions/upload-artifact@v7
+        with:
+          name: mi-mini-diagnostic-romfs
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            mi-mini-romfs-build.log
+            mi-mini-romfs-manifest.txt
+            mi-mini-diagnostic-romfs.tar.gz
+            kernel-source/trunk/linux-4.4.x/.config
       - name: Upload diagnostics only
         if: always()
         uses: actions/upload-artifact@v7
