@@ -51,7 +51,7 @@ jobs:
       - name: Install compiler prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod ccache squashfs-tools gettext
+          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod ccache squashfs-tools gettext autoconf automake autopoint libtool libtool-bin
       - name: Fetch pinned kernel and radio sources
         run: |
           git init kernel-source
@@ -228,6 +228,7 @@ jobs:
           }
           trap record_ccache_stats EXIT
           ccache --zero-stats
+          install -m 0644 overlay/padavan-4.4/trunk/user/ntfs-3g/Makefile "$sdk/user/ntfs-3g/Makefile"
           # Use the source checked against the pinned SDK earlier in this job.
           install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
