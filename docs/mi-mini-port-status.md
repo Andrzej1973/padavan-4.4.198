@@ -507,3 +507,21 @@ the timeout and verify VLAN membership, CPU tags and per-port PVID
 readback before exposing a working WAN/LAN selector. An apply failure
 can occur after partial hardware writes. Exercise recovery and check
 actual forwarding on every jack in both modes during physical acceptance.
+
+## CI packaging progress and failure monitor
+
+- [#33](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49158215074)
+  linked the kernel with the LEDE Ethernet sources and stopped in dosfstools
+  because the runner lacked the AM_ICONV macro from gettext.
+- [#34](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49159170650)
+  passed dosfstools and stopped because the ntfs-3g archive lacked a generated
+  configure script.
+- [#35](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49159807486)
+  built ntfs-3g, then stopped because the SDK lacked vendors/XIAOMI. Its
+  diagnostic upload contained build logs; TRX packaging did not finish.
+- [Agent build failure monitor](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49160356754)
+  ran automatically after #35 and explicitly reported run 49159807486.
+  The job completed successfully and uploaded its failure report.
+- [#36](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49160518528)
+  checks the Xiaomi packaging path at 12e0e2c1. Runtime acceptance remains
+  separate from this diagnostic build.
