@@ -143,6 +143,10 @@ jobs:
           modprobe --config /dev/null --dirname "$staging" --set-version "$release" \
             --resolve-alias "$modalias" > mi-mini-mt7612e-autoload.txt
           grep -qx 'mt76x2_ap' mi-mini-mt7612e-autoload.txt
+      - name: Stage Mi Mini SDK board profile
+        run: |
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/stage-mi-mini-board.py             kernel-source kernel-source/trunk/linux-4.4.x/.config
+          cmp kernel-source/trunk/linux-4.4.x/.config             kernel-source/trunk/configs/boards/MI-MINI/kernel-4.4.x.config
       - name: Upload diagnostics only
         if: always()
         uses: actions/upload-artifact@v7
