@@ -46,7 +46,7 @@ jobs:
           git init kernel-source
           git -C kernel-source remote add origin https://github.com/vipshmily/padavan-4.4.git
           git -C kernel-source sparse-checkout init --cone
-          git -C kernel-source sparse-checkout set trunk/linux-4.4.x trunk/user/rc
+          git -C kernel-source sparse-checkout set trunk/linux-4.4.x trunk/user/rc trunk/configs/boards
           git -C kernel-source fetch --filter=blob:none --depth=1 origin c25283e915a2a00a763774dd255b14aff997285e
           git -C kernel-source checkout --detach FETCH_HEAD
           test "$(git -C kernel-source rev-parse HEAD)" = c25283e915a2a00a763774dd255b14aff997285e
