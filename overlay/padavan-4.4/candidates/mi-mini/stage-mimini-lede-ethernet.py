@@ -37,6 +37,9 @@ def stage(destination):
     factory_patch = Path(__file__).with_name("mt7620-r1cm-factory-mac.patch").resolve()
     subprocess.run(["git", "apply", str(factory_patch)], cwd=source, env=env, check=True)
 
+    portmap_patch = Path(__file__).with_name("mt7620-r1cm-portmap.patch").resolve()
+    subprocess.run(["git", "apply", str(portmap_patch)], cwd=source, env=env, check=True)
+
     driver = source / "drivers/net/ethernet/mediatek"
     for name in ("Kconfig", "Makefile", "mtk_eth_soc.c", "gsw_mt7620.c", "soc_mt7620.c"):
         if not (driver / name).is_file():
