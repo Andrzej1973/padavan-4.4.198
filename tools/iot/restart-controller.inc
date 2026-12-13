@@ -21,6 +21,9 @@
 #ifndef WR_IOT_DHCP_GATEWAY
 #define WR_IOT_DHCP_GATEWAY wr_iot_dhcp_gateway
 #endif
+#ifndef WR_IOT_DHCP_SINGLE_INTERFACE
+#define WR_IOT_DHCP_SINGLE_INTERFACE() wr_iot_dns_config_dhcp_single_interface(WR_IOT_DNS_CONFIG_PATH)
+#endif
 #ifndef WR_IOT_CANDIDATE_READY
 static int wr_iot_restart_candidate_ready(void)
 {
@@ -77,8 +80,13 @@ static int wr_iot_restart_wait(int running)
 static int wr_iot_restart_service_wait(unsigned int port,int dhcp4,unsigned int dhcp_port,const char *gateway)
 {
  int i;
+ /* With one interface= dnsmasq binds its DHCPv4 socket to it, so the
+  * loopback DHCPINFORM cannot be answered (#1686 OFF, br0 only). There the
+  * receipt is dnsmasq owning the DHCP port (WR_IOT_SOCKET_READY) plus the
+  * DNS probe. With br-iot present the socket is unbound and the probe stays. */
+ int bound=dhcp4&&WR_IOT_DHCP_SINGLE_INTERFACE();
  for(i=0;i<20;i++){
-  if(is_dns_dhcpd_run()&&WR_IOT_SOCKET_READY(port,dhcp4,dhcp_port)&&(!port||WR_IOT_DNS_PROBE(port)||(gateway[0]&&WR_IOT_DNS_LAN_PROBE(gateway,port)))&&(!dhcp4||WR_IOT_DHCP_PROBE(gateway,dhcp_port)))return 1;
+  if(is_dns_dhcpd_run()&&WR_IOT_SOCKET_READY(port,dhcp4,dhcp_port)&&(!port||WR_IOT_DNS_PROBE(port)||(gateway[0]&&WR_IOT_DNS_LAN_PROBE(gateway,port)))&&(!dhcp4||bound||WR_IOT_DHCP_PROBE(gateway,dhcp_port)))return 1;
   usleep(50000);
  }
  return 0;

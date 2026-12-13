@@ -38,6 +38,7 @@ param(
         'iot-client-evidence',
         'iot-activation-log',
         'iot-config-diagnostics',
+        'iot-filter-snapshot',
         'temperature-paths',
         'txbf-log'
     )]
@@ -327,6 +328,27 @@ for interface in ra0 ra1 ra2; do
 done
 echo IOT_BRIDGE_MEMBERS
 /usr/sbin/brctl show 2>/dev/null
+'@
+    'iot-filter-snapshot' = @'
+echo IOT_FILTER_TIME
+date; cut -d' ' -f1 /proc/uptime
+echo IOT_FILTER_IPV4
+/bin/iptables-save -t filter 2>&1 | grep -E '^(\*|COMMIT|-A (INPUT|FORWARD) )' | head -n 120
+echo IOT_FILTER_IPV6
+/bin/ip6tables-save -t filter 2>&1 | grep -E '^(\*|COMMIT|-A (INPUT|FORWARD) )' | head -n 120
+echo IOT_BRIDGE_STATE
+cat /proc/sys/net/ipv6/conf/all/disable_ipv6 /proc/sys/net/ipv6/conf/br-iot/disable_ipv6 2>&1 | sed 's/^/disable_ipv6 /'
+printf 'br-iot ifalias=%s\n' "$(cat /sys/class/net/br-iot/ifalias 2>&1)"
+printf 'ra2 master=%s\n' "$(readlink /sys/class/net/ra2/master 2>&1)"
+ls /sys/class/net/br-iot/brif 2>&1 | sed 's/^/br-iot member /'
+ip -o link show br-iot 2>&1; ip -o link show ra2 2>&1
+echo IOT_ADDRESSES
+ip -o -4 addr show 2>&1 | awk '{print $2, $4}'
+echo IOT_ROUTES
+ip -4 route show table main 2>&1
+echo IOT_WAN_NAME
+printf 'wan0_ifname_t=%s\n' "$(nvram get wan0_ifname_t 2>/dev/null)"
+for key in wr_iot_gateway_t wr_iot_mask_t wr_iot_start_t wr_iot_end_t wr_iot_profile_t wr_iot_network_t wr_iot_firewall_t; do printf '%s=%s\n' "$key" "$(nvram get $key 2>/dev/null)"; done
 '@
     'iot-config-diagnostics' = @'
 echo IOT_DIAG_TIME

@@ -16,7 +16,9 @@
  * Config grammar uses ASCII whitespace and decimal digits, independent of locale. */
 static inline int wr_iot_dns_space(unsigned char c){return c==' '||(c>=9&&c<=13);}
 static inline int wr_iot_dns_digit(unsigned char c){return c>='0'&&c<='9';}
-struct wr_iot_dns_config_budget {unsigned int files;size_t bytes;int dhcp4;unsigned int dhcp_server;int owned_iot;};
+struct wr_iot_dns_config_budget {unsigned int files;size_t bytes;int dhcp4;unsigned int dhcp_server;int owned_iot;
+ /* interface= names other than lo, as dnsmasq whichdevice() sees them. */
+ unsigned int interfaces;int interface_wildcard;char interface[16];};
 static inline char *wr_iot_dns_trim(char *value){
  char *end;while(*value==' ')value++;
  end=value+strlen(value);while(end>value&&end[-1]==' ')*--end=0;
@@ -82,6 +84,22 @@ static inline int wr_iot_dns_config_dhcp_ports(char *value,unsigned int *server)
  }
  *server=(unsigned int)first;return 1;
 }
+/* Count distinct interface= names. A wildcard, like an unknown name in
+ * dnsmasq, means more interfaces may arrive, so no single DHCP binding.
+ * A name this reader cannot hold is treated the same way: it never fails
+ * the read, it only keeps the loopback DHCP probe required. */
+static inline void wr_iot_dns_config_interfaces(char *value,struct wr_iot_dns_config_budget *budget){
+ char *token,*save=NULL;size_t n;
+ for(token=strtok_r(value,",",&save);token;token=strtok_r(NULL,",",&save)){
+  wr_iot_dns_unhide(token);token=wr_iot_dns_trim(token);
+  n=strlen(token);
+  if(!n||n>=sizeof(budget->interface)||strchr(token,'*')){budget->interface_wildcard=1;continue;}
+  if(!strcmp(token,"lo"))continue;
+  if(budget->interfaces&&!strcmp(budget->interface,token))continue;
+  if(!budget->interfaces)memcpy(budget->interface,token,n+1);
+  budget->interfaces++;
+ }
+}
 static inline int wr_iot_dns_config_read(const char *,unsigned int,struct wr_iot_dns_config_budget *,unsigned int *);
 static inline int wr_iot_dns_config_dir(char *spec,unsigned int depth,struct wr_iot_dns_config_budget *budget,unsigned int *port){
  char *filters[8],*save=NULL,*directory,*token;char paths[8][512],temp[512];
@@ -144,13 +162,14 @@ static inline int wr_iot_dns_config_read(const char *path,unsigned int depth,str
   else if(!strcmp(key,"conf-script")){ok=0;break;}
   else if(!strcmp(key,"dhcp-alternate-port")){if(!wr_iot_dns_config_dhcp_ports(value,&budget->dhcp_server)){ok=0;break;}}
   else if(!strcmp(key,"dhcp-range")){if(wr_iot_dns_config_dhcp4(value))budget->dhcp4=1;}
+  else if(!strcmp(key,"interface"))wr_iot_dns_config_interfaces(value,budget);
  }
  if(ferror(fp))ok=0;
  if(fclose(fp))ok=0;
  return ok;
 }
 static inline int wr_iot_dns_config_services_at(const char *path,unsigned int *out,int *dhcp4,unsigned int *dhcp_server){
- struct wr_iot_dns_config_budget budget={0,0,0,67,0};unsigned int port=53;
+ struct wr_iot_dns_config_budget budget={.dhcp_server=67};unsigned int port=53;
  if(!path||!out||!wr_iot_dns_config_read(path,0,&budget,&port))return 0;
  *out=port;if(dhcp4)*dhcp4=budget.dhcp4;if(dhcp_server)*dhcp_server=budget.dhcp_server;return 1;
 }
@@ -160,10 +179,20 @@ static inline int wr_iot_dns_config_services(const char *path,unsigned int *out,
 static inline int wr_iot_dns_config_port(const char *path,unsigned int *out){
  return wr_iot_dns_config_services(path,out,NULL);
 }
+/* dnsmasq whichdevice()/bind_dhcp_devices(): with interface= naming exactly
+ * one interface, the DHCPv4 socket is SO_BINDTODEVICE'd to it. A DHCPINFORM
+ * sent over loopback then never reaches the handler (#1686 OFF: br0 only).
+ * Counting is approximate: a second name equal to an earlier non-first name
+ * is counted twice, which only keeps the loopback probe required. */
+static inline int wr_iot_dns_config_dhcp_single_interface(const char *path){
+ struct wr_iot_dns_config_budget budget={.dhcp_server=67};unsigned int port=53;
+ return path&&wr_iot_dns_config_read(path,0,&budget,&port)&&budget.dhcp4&&
+  budget.interfaces==1&&!budget.interface_wildcard;
+}
 /* Proves absence of the generated IoT markers across the bounded include
  * graph, not absence of arbitrary custom DHCP rules or daemon runtime state. */
 static inline int wr_iot_dns_config_without_owned_iot(const char *path){
- struct wr_iot_dns_config_budget budget={0,0,0,67,0};unsigned int port=53;
+ struct wr_iot_dns_config_budget budget={.dhcp_server=67};unsigned int port=53;
  return path&&wr_iot_dns_config_read(path,0,&budget,&port)&&!budget.owned_iot;
 }
 #endif

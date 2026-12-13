@@ -13,16 +13,28 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
-## Тимчасова роль — Claude Code, 2026-12-13, пакет 2 (активна)
+## Тимчасова роль — Claude Code, 2026-12-13, пакет 3 (активна)
+
+Після #1686 власник доручив Claude Code (Opus 5.5) наступний пакет з тим
+самим дозволом на push, PR, злиття і збірку: OFF ra2 застрягав на
+перезапуску dnsmasq, штатне перезавантаження чекало без межі, а зміна
+пароля IoT відхилялася через `active isolation filter`. Гілка
+`fix/wr1200js-iot-off-dns-reboot` від `codex/wr1200js-iot-wg2-test`
+`2a96330e`, Windows-копія, без запису у WSL-checkout. Діагностика роутера —
+лише погодженим read-only helper (новий режим `iot-filter-snapshot`).
+Деталі — `docs/iot/WR1200JS-OFF-DNS-REBOOT-FILTER.md`.
+
+## Тимчасова роль — Claude Code, 2026-12-13, пакет 2 (завершено)
 
 Власник прямо доручив Claude Code (Opus 5.5) роль виконавця для одного
 пакета, з дозволом на push, PR і збірку: прибрати з checked CLOSE ra2
 ворота `ARB_BCNQCR0` біт 17, які регістр запуску не може виконати, і
 замінити їх скиданням черги маяків ra2 через `ARB_BCNQCR1`. Робота
-ведеться у Windows-копії `D:\My projects\padavan-4.4.198` на гілці
+велася у Windows-копії `D:\My projects\padavan-4.4.198` на гілці
 `fix/mt7603-bcnq-flush-receipt` від `codex/wr1200js-iot-wg2-test`
-`324f488b`. У WSL-checkout нічого не записується. Доступу до роутера це
-доручення не дає. Деталі — `docs/iot/WR1200JS-BCNQ-FLUSH-RECEIPT.md`.
+`324f488b`, злито як `2a96330e` (PR #11), збірка #1686. На #1686 checked
+CLOSE ra2 уперше завершився (`ioctl=0`, без `CR_DISABLE`). Деталі —
+`docs/iot/WR1200JS-BCNQ-FLUSH-RECEIPT.md`.
 
 ## Тимчасова роль — Claude Code, 2026-12-13 (завершено, повернуто Sol)
 

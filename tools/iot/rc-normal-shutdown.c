@@ -95,6 +95,41 @@ int wr_iot_rc_normal_notification_begin(void)
 }
 void wr_iot_rc_normal_notification_end(void)
 {if(notification_owner==getpid())notification_owner=0;}
+/* A deferred reboot must not wait forever on a stuck IoT owner (#1686: OFF
+ * stopped in DNS recovery and the Web UI reboot never happened). Reboot
+ * resets the radio anyway. After this bound the original signal takes the
+ * stock path through the existing replay gate, without IoT OFF. PID1 process
+ * context only; it runs before the progress chain, which a pending mailbox
+ * continuation would otherwise starve. */
+#ifndef WR_IOT_RC_SHUTDOWN_DEFER_LIMIT
+#define WR_IOT_RC_SHUTDOWN_DEFER_LIMIT 60ULL
+#endif
+static unsigned long long deferred_since;
+int wr_iot_rc_normal_shutdown_deadline_step(void)
+{
+ int sig;unsigned long long now;
+ if(wr_iot_rc_shutdown.replay_signal){deferred_since=0;return 0;}
+ sig=requested()?(int)wr_iot_rc_shutdown.normal_route_requested:
+     wr_iot_rc_shutdown.active&&normal_signal(wr_iot_rc_shutdown.pending)?
+     (int)wr_iot_rc_shutdown.pending:0;
+ if(!sig){deferred_since=0;return 0;}
+ now=wr_iot_control_now();if(!now)return 0;
+ if(!deferred_since){deferred_since=now;return 0;}
+ if(now-deferred_since<WR_IOT_RC_SHUTDOWN_DEFER_LIMIT)return 0;
+ syslog(LOG_ERR,"MT7603 RC shutdown: IoT did not finish within %llu s "
+        "(active=%d pending=%d on_owned=%d off_owned=%d retained=%d); "
+        "continuing stock shutdown without IoT OFF",
+        WR_IOT_RC_SHUTDOWN_DEFER_LIMIT,(int)wr_iot_rc_shutdown.active,
+        (int)wr_iot_rc_shutdown.pending,(int)wr_iot_rc_shutdown.radio_on_owned,
+        (int)wr_iot_rc_shutdown.radio_off_owned,normal_shutdown.retained);
+ /* Same publication order as the physical release: close the gate on the
+  * exact original signal first, then open it and raise. */
+ wr_iot_rc_shutdown.replay_signal=sig;
+ wr_iot_rc_shutdown.replay_ready=1;
+ (void)wr_iot_rc_shutdown_replay_step();
+ deferred_since=0;
+ return 1;
+}
 static void normal_shutdown_retire(void *context)
 {
  (void)context;
