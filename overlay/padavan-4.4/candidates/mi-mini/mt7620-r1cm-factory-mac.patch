@@ -1,0 +1,74 @@
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+@@ -25,6 +25,7 @@
+ #include <linux/clk.h>
+ #include <linux/of_net.h>
+ #include <linux/of_mdio.h>
++#include <linux/mtd/mtd.h>
+ #include <linux/if_vlan.h>
+ #include <linux/reset.h>
+ #include <linux/tcp.h>
+@@ -1263,7 +1264,9 @@
+ 			return -ENODEV;
+ 		}
+ 
+-	mac_addr = of_get_mac_address(priv->device->of_node);
++	mac_addr = is_valid_ether_addr(dev->dev_addr) &&
++		   of_machine_is_compatible("xiaomi,miwifi-mini") ? NULL :
++		   of_get_mac_address(priv->device->of_node);
+ 	if (mac_addr)
+ 		ether_addr_copy(dev->dev_addr, mac_addr);
+ 
+@@ -1443,6 +1446,25 @@
+ 	}
+ }
+ 
++static int r1cm_factory_mac(u8 mac[ETH_ALEN])
++{
++	struct mtd_info *factory;
++	size_t length = 0;
++	int ret;
++
++	factory = get_mtd_device_nm("Factory");
++	if (IS_ERR(factory))
++		return PTR_ERR(factory) == -ENODEV ? -EPROBE_DEFER : PTR_ERR(factory);
++	ret = mtd_read(factory, 0x28, ETH_ALEN, &length, mac);
++	put_mtd_device(factory);
++
++	if (ret && !mtd_is_bitflip(ret))
++		return ret;
++	if (length != ETH_ALEN || !is_valid_ether_addr(mac))
++		return -EINVAL;
++	return 0;
++}
++
+ static int fe_probe(struct platform_device *pdev)
+ {
+ 	struct resource *res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
+@@ -1452,6 +1474,17 @@
+ 	struct fe_priv *priv;
+ 	struct clk *sysclk;
+ 	int err, napi_weight;
++	u8 factory_mac[ETH_ALEN];
++	bool r1cm = of_machine_is_compatible("xiaomi,miwifi-mini");
++
++	if (r1cm) {
++		err = r1cm_factory_mac(factory_mac);
++		if (err) {
++			if (err != -EPROBE_DEFER)
++				dev_err(&pdev->dev, "invalid or unreadable Factory MAC: %d\n", err);
++			return err;
++		}
++	}
+ 
+ 	device_reset(&pdev->dev);
+ 
+@@ -1476,6 +1509,8 @@
+ 		goto err_iounmap;
+ 	}
+ 
++	if (r1cm)
++		ether_addr_copy(netdev->dev_addr, factory_mac);
+ 	SET_NETDEV_DEV(netdev, &pdev->dev);
+ 	netdev->netdev_ops = &fe_netdev_ops;
+ 	netdev->base_addr = (unsigned long)fe_base;
