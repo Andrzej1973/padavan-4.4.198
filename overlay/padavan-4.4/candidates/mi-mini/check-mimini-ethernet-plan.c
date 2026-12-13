@@ -9,10 +9,10 @@ int main(void)
     unsigned selection;
 
     for (selection = 0; selection < 3; ++selection) {
-        assert(mimini_ethernet_plan(ports, selection, 0, &plan));
+        assert(r1cm_ethernet_plan(selection, 0, &plan));
         assert(plan.wan == (UINT32_C(1) << ports[selection]));
         assert(plan.lan == (UINT32_C(19) & ~plan.wan));
-        assert(mimini_ethernet_plan(ports, selection, 1, &plan));
+        assert(r1cm_ethernet_plan(selection, 1, &plan));
         assert(plan.wan == 0 && plan.lan == 19);
     }
     assert(!mimini_ethernet_plan(ports, 3, 0, &plan));
