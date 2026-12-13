@@ -228,6 +228,11 @@ jobs:
           }
           trap record_ccache_stats EXIT
           ccache --zero-stats
+          # The board profile selects XIAOMI; MT7620 uses the SDK's Ralink packer.
+          install -d "$sdk/vendors/XIAOMI"
+          for file in Makefile config.arch; do
+            install -m 0644 "$sdk/vendors/Ralink/$file" "$sdk/vendors/XIAOMI/$file"
+          done
           install -m 0644 overlay/padavan-4.4/trunk/user/ntfs-3g/Makefile "$sdk/user/ntfs-3g/Makefile"
           # Use the source checked against the pinned SDK earlier in this job.
           install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
@@ -273,7 +278,7 @@ jobs:
           module="$(find "$romfs/lib/modules" -type f -path '*/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko' -print -quit)"
           test -s "$module"
           module_rel="${module#"$romfs/"}"
-          make -C "$sdk" image 2>&1 | tee -a mi-mini-romfs-build.log
+          make -C "$sdk" romfs.post image 2>&1 | tee -a mi-mini-romfs-build.log
           trx_source="$(find "$sdk/images" -maxdepth 1 -type f -name 'MI-MINI_*.trx' -print -quit)"
           test -n "$trx_source" && test -s "$trx_source"
           python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
