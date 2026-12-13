@@ -11,14 +11,27 @@ Windows USB/IP compatibility research, compatible board features, and a verified
 R1CM-sized TRX with ROMFS and SHA-256. CI evidence and physical acceptance remain
 separate. No router was flashed or changed in this work.
 
-CI #29 on `d6ad46210e8c5370fea68f90b6c72df5dee6afa6` failed while building the
-ROMFS user packages. `NETFILTER=y` but `NETFILTER_NETLINK` was absent from the
-effective kernel `.config`; upstream ipset-7.17 stopped at its explicit
-`NETFILTER_NETLINK must be enabled` error. The `mi-mini-radio-compile-probe`
-artifact for #29 confirms `CONFIG_NETFILTER=y` and no `CONFIG_NETFILTER_NETLINK`.
-The follow-up enables and asserts `CONFIG_NETFILTER_NETLINK=y`;
-the automatic Mi Mini push workflow will rerun the full ROMFS probe. No TRX was
-produced by #29.
+CI #29 on `d6ad46210e8c5370fea68f90b6c72df5dee6afa6` compiled and staged the
+kernel successfully, then failed while building IPSET for the ROMFS. Its
+`mi-mini-radio-compile-probe` artifact confirms `CONFIG_NETFILTER=y` but no
+`CONFIG_NETFILTER_NETLINK`; ipset-7.17 stopped at its explicit missing-netlink
+error. The follow-up now selects and asserts that kernel symbol while keeping
+IPSET enabled in the Mi Mini profile.
+
+Automatic CI #30 on `56a011754b1209d6d55daa5ef93a64b00cb40cee` exercised the
+new push trigger and got past IPSET, but failed compiling Classic HTTPD:
+`web_ex.c` referenced `has_switch_type` without declaring it. The exact compile
+command had neither `USE_MTK_ESW` nor `CONFIG_RALINK_MT7620`. In the pinned
+SDK, `web_ex.c` declares `has_switch_type` only in the switch-type preprocessor
+branches; the MT7620A branch assigns type 12 when both flags are present
+([pinned source](https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/user/httpd/web_ex.c#L2683-L2694)).
+The staging script now adds these flags to the temporary MI-MINI `board.mk`, and
+the workflow checks and uploads that staged profile.
+
+The prior workflow cached only the toolchain archive. The current follow-up adds
+ccache to both the diagnostic kernel and full ROMFS builds, persists its cache
+by toolchain key, and uploads hit/miss statistics. This setup is not yet verified
+by CI. Runs #29 and #30 produced no complete ROMFS or TRX.
 
 ## Mi Mini printing recipe gap
 

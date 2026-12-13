@@ -26,6 +26,15 @@ def main():
     donor = root / "reference/boards/nilabsent-padavan-ng/trunk/configs/boards"
     board = donor / "XIAOMI/MI-MINI"
     files = {name: (board / name).read_bytes() for name in ("board.h", "board.mk")}
+    board_mk = files["board.mk"].decode("utf-8")
+    if board_mk.count("CFLAGS += -DBOARD_MIMINI") != 1:
+        parser.error("Expected the retained Mi Mini board marker")
+    switch_flags = "CFLAGS += -DCONFIG_RALINK_MT7620 -DUSE_MTK_ESW"
+    if switch_flags not in board_mk:
+        if "USE_MTK_ESW" in board_mk or "CONFIG_RALINK_MT7620" in board_mk:
+            parser.error("Conflicting Mi Mini Ethernet switch flags")
+        board_mk = board_mk.rstrip() + "\n\n# Expose the MT7620A embedded switch type to Classic WebUI and RC.\n" + switch_flags + "\n"
+    files["board.mk"] = board_mk.encode("utf-8")
     files["partitions.config"] = (donor / "pt_ralink_16m.config").read_bytes()
     files["kernel-4.4.x.config"] = kernel.encode("utf-8")
 

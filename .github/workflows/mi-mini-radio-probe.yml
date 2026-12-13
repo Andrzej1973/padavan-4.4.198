@@ -29,6 +29,10 @@ jobs:
     if: ${{ github.ref == 'refs/heads/codex/mimini-radio-audit' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 120
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache-mimini
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 2G
     defaults:
       run:
         shell: bash
@@ -47,7 +51,7 @@ jobs:
       - name: Install compiler prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod
+          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod ccache
       - name: Fetch pinned kernel and radio sources
         run: |
           git init kernel-source
@@ -118,12 +122,35 @@ jobs:
           sha256sum toolchain.tar.xz > toolchain.sha256
           python3 tools/verify-source-archive.py mipsel-linux-uclibc-toolchain toolchain.tar.xz
           tar -xJf toolchain.tar.xz -C toolchain
+      - name: Restore Mi Mini compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ github.workspace }}/.ccache-mimini
+          key: mi-mini-ccache-v1-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            mi-mini-ccache-v1-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256-
       - name: Compile MT7620 radio and link isolated kernel
+        id: compile_radio
         run: |
           set -euo pipefail
+          mkdir -p "$CCACHE_DIR"
           compiler="$(find "$PWD/toolchain" -name mipsel-linux-uclibc-gcc -print -quit)"
-          test -n "$compiler"
-          cross="${compiler%gcc}"
+          test -x "$compiler"
+          toolchain_bin="$(dirname "$compiler")"
+          ccache_wrapper="$RUNNER_TEMP/mi-mini-ccache-wrapper"
+          mkdir -p "$ccache_wrapper"
+          ccache_bin="$(command -v ccache)"
+          ln -sfn "$ccache_bin" "$ccache_wrapper/mipsel-linux-uclibc-gcc"
+          ln -sfn "$ccache_bin" "$ccache_wrapper/mipsel-linux-uclibc-g++"
+          export PATH="$ccache_wrapper:$toolchain_bin:$PATH"
+          cross=mipsel-linux-uclibc-
+          test "$(command -v mipsel-linux-uclibc-gcc)" = "$ccache_wrapper/mipsel-linux-uclibc-gcc"
+          record_ccache_stats() {
+            ccache --show-stats > mi-mini-ccache-statistics.txt 2>&1 || true
+            ccache --print-stats > mi-mini-ccache-counters.tsv 2>&1 || true
+          }
+          trap record_ccache_stats EXIT
+          ccache --zero-stats
           bash overlay/padavan-4.4/candidates/mi-mini/configure-mi-mini-radio-probe.sh \
             "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "${{ inputs.probe_5g_kr }}" "${{ inputs.probe_usbip_host }}" 2>&1 | tee mi-mini-radio-compile.log
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mi-mini/rt2860v2_ap.o > mi-mini-radio-elf.txt
@@ -157,10 +184,13 @@ jobs:
           modprobe --config /dev/null --dirname "$staging" --set-version "$release" \
             --resolve-alias "$modalias" > mi-mini-mt7612e-autoload.txt
           grep -qx 'mt76x2_ap' mi-mini-mt7612e-autoload.txt
+          ccache --show-stats | tee mi-mini-ccache-kernel-statistics.txt
+          grep -Eq 'Misses:[[:space:]]*[1-9]' mi-mini-ccache-kernel-statistics.txt
       - name: Stage Mi Mini SDK board profile
         run: |
           python3 -B overlay/padavan-4.4/candidates/mi-mini/stage-mi-mini-board.py             kernel-source kernel-source/trunk/linux-4.4.x/.config
           cmp kernel-source/trunk/linux-4.4.x/.config             kernel-source/trunk/configs/boards/MI-MINI/kernel-4.4.x.config
+          grep -Fq -- '-DCONFIG_RALINK_MT7620 -DUSE_MTK_ESW' kernel-source/trunk/configs/boards/MI-MINI/board.mk
       - name: Build and verify diagnostic Mi Mini ROMFS
         if: ${{ inputs.probe_romfs || github.event_name == 'push' }}
         run: |
@@ -168,6 +198,7 @@ jobs:
           compiler="$(find "$PWD/toolchain" -name mipsel-linux-uclibc-gcc -print -quit)"
           test -x "$compiler"
           sdk="$PWD/kernel-source/trunk"
+          mkdir -p "$CCACHE_DIR"
           test -s /tmp/mi-mini-net-wifi.c
           cp /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
           python3 -B overlay/padavan-4.4/candidates/mi-mini/add-printer-web-help.py "$PWD/kernel-source"
@@ -176,8 +207,18 @@ jobs:
             "$(dirname "$(dirname "$compiler")")" >> "$sdk/.config"
           grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' "$sdk/.config"
           grep -qx 'CONFIG_FIRMWARE_INCLUDE_LPRD=y' "$sdk/.config"
+          record_ccache_stats() {
+            ccache --show-stats > mi-mini-ccache-romfs-statistics.txt 2>&1 || true
+            ccache --print-stats > mi-mini-ccache-romfs-counters.tsv 2>&1 || true
+          }
+          trap record_ccache_stats EXIT
           make -C "$sdk" dep tools linux libc_only libs_only user_only romfs \
             2>&1 | tee mi-mini-romfs-build.log
+          toolchain_root="$(dirname "$(dirname "$(find "$PWD/toolchain" -name mipsel-linux-uclibc-gcc -print -quit)")")"
+          test -L "$toolchain_root/lib/ccache/mipsel-linux-uclibc-gcc"
+          ccache --show-stats | tee mi-mini-ccache-romfs-statistics.txt
+          ccache --print-stats > mi-mini-ccache-romfs-counters.tsv
+          grep -Eq 'Misses:[[:space:]]*[1-9]' mi-mini-ccache-romfs-statistics.txt
           kernel_config="$sdk/linux-4.4.x/.config"
           grep -qx 'CONFIG_SOC_MT7620=y' "$kernel_config"
           grep -qx 'CONFIG_MI_MINI_RADIO=y' "$kernel_config"
@@ -201,8 +242,11 @@ jobs:
             printf 'sdk_commit=c25283e915a2a00a763774dd255b14aff997285e\n'
             printf 'romfs_bytes='
             du -sb "$romfs" | awk '{print $1}'
+            printf 'effective_root_config\n'
+            grep -qx 'CONFIG_CCACHE=y' "$sdk/.config"
+            grep '^CONFIG_CCACHE=' "$sdk/.config"
             printf 'effective_kernel_config\n'
-            grep -E '^CONFIG_(SOC_MT7620|MI_MINI_RADIO|RT2860V2_AP_APCLI|RT_SECOND_IF_MT7612E|MT76X2_AP|USB|USB_PRINTER)=' "$kernel_config"
+            grep -E '^CONFIG_(SOC_MT7620|MI_MINI_RADIO|RT2860V2_AP_APCLI|RT_SECOND_IF_MT7612E|MT76X2_AP|NETFILTER_NETLINK|USB|USB_PRINTER)=' "$kernel_config"
             printf 'required_file_sha256\n'
             (cd "$romfs" && sha256sum sbin/rc usr/sbin/httpd usr/sbin/p910nd usr/sbin/lpd www/index.asp www/Advanced_Printer_others.asp "$module_rel")
           } > mi-mini-romfs-manifest.txt
@@ -218,6 +262,11 @@ jobs:
           include-hidden-files: true
           path: |
             mi-mini-romfs-build.log
+            mi-mini-ccache-statistics.txt
+            mi-mini-ccache-counters.tsv
+            mi-mini-ccache-kernel-statistics.txt
+            mi-mini-ccache-romfs-statistics.txt
+            mi-mini-ccache-romfs-counters.tsv
             mi-mini-romfs-manifest.txt
             mi-mini-diagnostic-romfs.tar.gz
             kernel-source/trunk/.config
@@ -237,8 +286,19 @@ jobs:
             mi-mini-mt7612e-elf.txt
             mi-mini-mt7612e-modinfo.txt
             mi-mini-mt7612e-autoload.txt
+            mi-mini-ccache-statistics.txt
+            mi-mini-ccache-counters.tsv
+            mi-mini-ccache-kernel-statistics.txt
             kernel-source/trunk/linux-4.4.x/mi-mini-vmlinux-symbols.txt
             kernel-source/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7620a-mi-mini-wmac-probe.dtb
             kernel-source/trunk/linux-4.4.x/mi-mini-probe.decoded.dts
+            kernel-source/trunk/configs/boards/MI-MINI/board.mk
+            kernel-source/trunk/configs/boards/MI-MINI/kernel-4.4.x.config
             toolchain.sha256
             kernel-source/trunk/linux-4.4.x/.config
+      - name: Save Mi Mini compiler cache
+        if: always() && steps.compile_radio.outcome != 'skipped'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ github.workspace }}/.ccache-mimini
+          key: mi-mini-ccache-v1-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256-${{ github.run_id }}-${{ github.run_attempt }}
