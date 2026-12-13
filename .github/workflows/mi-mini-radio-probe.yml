@@ -246,6 +246,10 @@ jobs:
           grep -qx 'CONFIG_USB=y' "$kernel_config"
           grep -qx 'CONFIG_USB_PRINTER=y' "$kernel_config"
           romfs="$sdk/romfs"
+          board_overlay="$PWD/overlay/padavan-4.4/candidates/mi-mini"
+          install -d "$romfs/usr/bin"
+          "$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os "$board_overlay/mimini-apcli-status.c" -o "$romfs/usr/bin/mimini-apcli-status"
+          "$toolchain_root/bin/mipsel-linux-uclibc-strip" "$romfs/usr/bin/mimini-apcli-status"
           for file in sbin/rc usr/sbin/httpd usr/sbin/p910nd usr/sbin/lpd www/index.asp www/Advanced_Printer_others.asp; do
             test -s "$romfs/$file"
           done
