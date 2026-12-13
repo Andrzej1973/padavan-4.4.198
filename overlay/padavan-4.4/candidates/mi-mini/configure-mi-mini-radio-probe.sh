@@ -5,8 +5,9 @@ kernel=$1
 cross=$2
 make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" rt305x_defconfig
 probe_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-probe_dtb=mt7620a-mi-mini-wmac-probe
-install -m 0644 "$probe_dir/$probe_dtb.dts" "$kernel/arch/mips/boot/dts/ralink/$probe_dtb.dts"
+probe_dtb=mt7620a-mi-mini-storage-probe
+dt_dir="$kernel/arch/mips/boot/dts/ralink"
+install -m 0644 "$probe_dir/mt7620a-mi-mini-wmac-probe.dts" "$probe_dir/$probe_dtb.dts" "$dt_dir/"
 cd "$kernel"
 bash scripts/config --set-str RALINK_BUILTIN_DTB_NAME "$probe_dtb"
 bash scripts/config --enable MTD_SPLIT_FIRMWARE --enable MTD_SPLIT_UIMAGE_FW --enable SPI_RT2880
@@ -33,10 +34,10 @@ if [ "${4:-false}" = true ]; then
 fi
 make ARCH=mips CROSS_COMPILE="$cross" olddefconfig
 grep -qx CONFIG_BUILTIN_DTB=y .config || { echo "Mi Mini DTB embedding is not enabled" >&2; exit 1; }
-grep -Fq mt7620a-mi-mini-wmac-probe .config || { echo "Mi Mini probe DTB name is missing" >&2; exit 1; }
+grep -Fxq "CONFIG_RALINK_BUILTIN_DTB_NAME=\"$probe_dtb\"" .config || { echo "Mi Mini probe DTB name is missing" >&2; exit 1; }
 grep -qx CONFIG_MTD_SPLIT_UIMAGE_FW=y .config
 grep -qx CONFIG_SPI_RT2880=y .config
-grep -Fq mt7620a-mi-mini-wmac-probe .config || { echo "Mi Mini probe DTB name is missing" >&2; exit 1; }
+grep -Fxq "CONFIG_RALINK_BUILTIN_DTB_NAME=\"$probe_dtb\"" .config || { echo "Mi Mini probe DTB name is missing" >&2; exit 1; }
 if [ "${4:-false}" = true ]; then
     grep -qx CONFIG_USBIP_CORE=m .config
     grep -qx CONFIG_USBIP_HOST=m .config
@@ -68,13 +69,25 @@ if grep -qx 'CONFIG_SOC_MT7621=y' .config; then
 fi
 make ARCH=mips CROSS_COMPILE="$cross" prepare
 make ARCH=mips CROSS_COMPILE="$cross" -j2 dtbs
-dtb=arch/mips/boot/dts/ralink/mt7620a-mi-mini-wmac-probe.dtb
+dtb="arch/mips/boot/dts/ralink/$probe_dtb.dtb"
 test -s "$dtb"
 scripts/dtc/dtc -I dtb -O dts "$dtb" > mi-mini-probe.decoded.dts
 grep -q "ralink,rt2880-spi" mi-mini-probe.decoded.dts
 grep -q "mtk,mtkmips-pinmux" mi-mini-probe.decoded.dts
 grep -q "resets = <.* 0x12>;" mi-mini-probe.decoded.dts
-grep -Fq 'status = "disabled";' mi-mini-probe.decoded.dts
+python3 - mi-mini-probe.decoded.dts <<'PYTHON'
+import re
+import sys
+from pathlib import Path
+
+source = Path(sys.argv[1]).read_text()
+expected = {"spi@b00": "okay", "ethernet@10100000": "disabled",
+            "gsw@10110000": "disabled", "wmac@10180000": "disabled"}
+for node, status in expected.items():
+    pattern = re.escape(node) + r'\s*\{[^}]*?status = "' + status + '"'
+    if not re.search(pattern, source, re.S):
+        raise SystemExit(f"Unexpected Mi Mini DTB status for {node}: expected {status}")
+PYTHON
 make ARCH=mips CROSS_COMPILE="$cross" V=1 -j2 \
     drivers/net/wireless/mediatek/mi-mini/ drivers/net/wireless/mediatek/mt76x2_ap/ \
     drivers/net/wireless/wifi_utility/mt_wifi_mtd.o

@@ -357,7 +357,7 @@ jobs:
             mi-mini-ccache-counters.tsv
             mi-mini-ccache-kernel-statistics.txt
             kernel-source/trunk/linux-4.4.x/mi-mini-vmlinux-symbols.txt
-            kernel-source/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7620a-mi-mini-wmac-probe.dtb
+            kernel-source/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7620a-mi-mini-storage-probe.dtb
             kernel-source/trunk/linux-4.4.x/mi-mini-probe.decoded.dts
             kernel-source/trunk/configs/boards/MI-MINI/board.mk
             kernel-source/trunk/configs/boards/MI-MINI/kernel-4.4.x.config
