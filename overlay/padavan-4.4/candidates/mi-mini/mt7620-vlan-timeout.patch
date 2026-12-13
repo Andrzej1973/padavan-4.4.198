@@ -1,31 +1,51 @@
 --- a/drivers/net/ethernet/mediatek/mt7530.c
 +++ b/drivers/net/ethernet/mediatek/mt7530.c
-@@ -337,7 +337,7 @@
+@@ -337,23 +337,30 @@
  	iowrite32(val, priv->base + reg);
  }
  
 -static void
 +static int
- mt7530_vtcr(struct mt7530_priv *priv, u32 cmd, u32 val)
- {
- 	int i;
-@@ -348,12 +348,12 @@
- 		u32 val = mt7530_r32(priv, REG_ESW_VLAN_VTCR);
- 
- 		if ((val & BIT(31)) == 0)
--			break;
++mt7530_vtcr_wait(struct mt7530_priv *priv)
++{
++	int i;
++
++	for (i = 0; i < 20; i++) {
++		if (!(mt7530_r32(priv, REG_ESW_VLAN_VTCR) & BIT(31)))
 +			return 0;
- 
- 		udelay(1000);
- 	}
--	if (i == 20)
--		printk("mt7530: vtcr timeout\n");
++		udelay(1000);
++	}
++
 +	pr_err("mt7530: vtcr timeout\n");
 +	return -ETIMEDOUT;
++}
++
++static int
+ mt7530_vtcr(struct mt7530_priv *priv, u32 cmd, u32 val)
+ {
+-	int i;
+-
++	int ret = mt7530_vtcr_wait(priv);
++
++	if (ret)
++		return ret;
+ 	mt7530_w32(priv, REG_ESW_VLAN_VTCR, BIT(31) | (cmd << 12) | val);
+-
+-	for (i = 0; i < 20; i++) {
+-		u32 val = mt7530_r32(priv, REG_ESW_VLAN_VTCR);
+-
+-		if ((val & BIT(31)) == 0)
+-			break;
+-
+-		udelay(1000);
+-	}
+-	if (i == 20)
+-		printk("mt7530: vtcr timeout\n");
++	return mt7530_vtcr_wait(priv);
  }
  
  static int
-@@ -392,14 +392,16 @@
+@@ -392,14 +399,16 @@
  	struct mt7530_priv *priv = container_of(dev, struct mt7530_priv, swdev);
  	u32 member;
  	u32 etags;
@@ -44,7 +64,7 @@
  
  	member = mt7530_r32(priv, REG_ESW_VLAN_VAWD1);
  	member >>= 16;
-@@ -505,7 +507,7 @@
+@@ -505,12 +514,16 @@
  	return 0;
  }
  
@@ -53,7 +73,16 @@
  mt7530_write_vlan_entry(struct mt7530_priv *priv, int vlan, u16 vid,
  	                    u8 ports, u8 etags)
  {
-@@ -545,9 +547,9 @@
+ 	int port;
+ 	u32 val;
++	int ret = mt7530_vtcr_wait(priv);
++
++	if (ret)
++		return ret;
+ 
+ #ifndef CONFIG_SOC_MT7621
+ 	/* vid of vlan */
+@@ -545,9 +558,9 @@
  
  	/* write to vlan table */
  #ifdef CONFIG_SOC_MT7621
@@ -65,7 +94,7 @@
  #endif
  }
  
-@@ -555,7 +557,7 @@
+@@ -555,7 +568,7 @@
  mt7530_apply_config(struct switch_dev *dev)
  {
  	struct mt7530_priv *priv = container_of(dev, struct mt7530_priv, swdev);
@@ -74,7 +103,7 @@
  	u8 tag_ports;
  	u8 untag_ports;
  
-@@ -608,8 +610,11 @@
+@@ -608,8 +621,11 @@
  	}
  
  	/* first clear the swtich vlan table */
@@ -88,7 +117,7 @@
  
  	/* now program only vlans with members to avoid
  	   clobbering remapped entries in later iterations */
-@@ -618,8 +623,11 @@
+@@ -618,8 +634,11 @@
  		u8 member = priv->vlan_entries[i].member;
  		u8 etags = priv->vlan_entries[i].etags;
  
