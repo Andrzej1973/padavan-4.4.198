@@ -489,3 +489,21 @@ the sampled 4.4 driver does not implement `MTK_ESW_IOCTL_WAN_PORT_X_SET`,
 which RC uses to request a WAN port change. A successful driver bind alone
 cannot satisfy selectable WAN. The legacy Padavan implementation is a
 reference for the control plane; the kernel driver still needs 4.4 integration.
+
+## MT7620 swconfig integration requirements
+
+In the pinned LEDE source, `soc_mt7620.c` registers the internal switch via
+`mt7530_probe(..., gsw->base, NULL, 1)`. The driver supplies `enable_vlan`,
+VLAN member and tagged-port configuration, PVID, apply, and link readback.
+Padavan must stage both VLAN slots and each physical port's PVID before
+apply. The driver interprets the PVID setter argument as a VLAN slot
+when applying it, then writes that slot's configured VID. Use slots 1
+and 2 with matching VIDs for the initial LAN/WAN layout. Clear the WAN
+slot when switching to all-LAN mode.
+
+The donor VTCR helper logs timeouts but does not propagate them. The
+apply operation therefore cannot by itself prove isolation. Propagate
+the timeout and verify VLAN membership, CPU tags and per-port PVID
+readback before exposing a working WAN/LAN selector. An apply failure
+can occur after partial hardware writes. Exercise recovery and check
+actual forwarding on every jack in both modes during physical acceptance.
