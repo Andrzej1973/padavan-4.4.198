@@ -14,6 +14,8 @@
 /* Installation requires the existing Band Steering _nvram_getall ENOSPC
  * transform. An unpatched native dump can silently omit tuples and must not
  * certify absence. Use the existing owned, wiped snapshot implementation. */
+/* Nonsecret reason for the latest read_record_budget refusal; diagnostics only. */
+static const char *budget_refusal;
 static int read_record_budget(char record[WR_IOT_SAVED_CONFIG_MAX],int *present,
  const char *replacement,int *fits)
 {
@@ -21,13 +23,18 @@ static int read_record_budget(char record[WR_IOT_SAVED_CONFIG_MAX],int *present,
  struct wr_band_settings_snapshot snapshot={0};
  struct wr_iot_saved_config checked={0};const char *value;int ok=0;
  size_t used=0,projected;
+ budget_refusal="NVRAM space constants invalid";
  if(WR_IOT_NATIVE_NVRAM_SPACE<=WR_IOT_NATIVE_NVRAM_HEADER_BYTES+2||
     WR_IOT_NATIVE_NVRAM_SPACE>0x20000)return 0;
+ budget_refusal="NVRAM snapshot capture failed";
  if(wr_band_snapshot_capture(&snapshot,0x20000,nvram_getall))return 0;
+ budget_refusal=NULL;
  value=wr_band_snapshot_get(&snapshot,WR_IOT_SAVED_CONFIG_KEY);
  if(!value){record[0]=0;*present=0;ok=1;goto budget;}
+ budget_refusal="existing saved record unreadable";
  if(!wr_iot_request_copy(record,WR_IOT_SAVED_CONFIG_MAX,value)||
     !wr_iot_saved_config_decode(&checked,record,strlen(record)))goto done;
+ budget_refusal=NULL;
  *present=1;ok=1;
  budget:
  if(replacement&&fits){
@@ -40,7 +47,8 @@ static int read_record_budget(char record[WR_IOT_SAVED_CONFIG_MAX],int *present,
  done:wr_band_snapshot_release(&snapshot);
  wr_iot_saved_wipe(&checked,sizeof(checked));return ok;
 #else
- (void)record;(void)present;(void)replacement;(void)fits;return 0;
+ (void)record;(void)present;(void)replacement;(void)fits;
+ budget_refusal="saved configuration snapshot not prepared";return 0;
 #endif
 }
 static int read_record(char record[WR_IOT_SAVED_CONFIG_MAX],int *present)
@@ -75,21 +83,33 @@ static int begin(struct wr_iot_saved_store *store,const char *id,
  unsigned long long created,const struct wr_iot_saved_config *config,int deleting)
 {
  struct wr_iot_saved_store candidate={0};int ok=0,fits=0;
+ const char *reason="store busy, admission or request invalid";
  if(!store||store->owner||store->self||store->token||store->phase||
     !id||!wr_iot_control_id(id)||!created||(!config&&!deleting)||!admitted()||
-    wr_iot_rc_shutdown.pending)return 0;
+    wr_iot_rc_shutdown.pending){
+  if(id&&wr_iot_control_id(id))
+   syslog(LOG_NOTICE,"IoT configuration %s: RAM store preparation refused: %s",id,reason);
+  return 0;
+ }
+ reason="profile encoding failed";
  if(!deleting&&!wr_iot_saved_config_encode(candidate.desired,sizeof(candidate.desired),config))goto done;
+ reason="service guard unavailable";
  candidate.token=wr_iot_service_guard_enter(1);if(candidate.token!=1)goto done;
- if(!admitted()||wr_iot_rc_shutdown.pending||
-    !read_record_budget(candidate.prior,&candidate.prior_present,deleting?NULL:candidate.desired,&fits))goto done;
+ reason="admission changed or shutdown pending";
+ if(!admitted()||wr_iot_rc_shutdown.pending)goto done;
+ if(!read_record_budget(candidate.prior,&candidate.prior_present,deleting?NULL:candidate.desired,&fits)){
+  reason=budget_refusal?budget_refusal:"NVRAM record read failed";goto done;
+ }
  if(!deleting&&!fits&&(!candidate.prior_present||strcmp(candidate.prior,candidate.desired))){
   syslog(LOG_NOTICE,"IoT configuration %s: insufficient NVRAM space during RAM write preparation",id);
-  goto done;
+  reason=NULL;goto done;
  }
  candidate.owner=getpid();candidate.self=(uintptr_t)store;
  memcpy(candidate.id,id,sizeof(candidate.id));candidate.created=created;
  candidate.phase=WR_IOT_SAVED_PREPARED;*store=candidate;candidate.token=0;ok=1;
- done:if(candidate.token==1)wr_iot_service_guard_leave(candidate.token);
+ done:if(!ok&&reason)
+  syslog(LOG_NOTICE,"IoT configuration %s: RAM store preparation refused: %s",id,reason);
+ if(candidate.token==1)wr_iot_service_guard_leave(candidate.token);
  wr_iot_saved_wipe(&candidate,sizeof(candidate));return ok;
 }
 int wr_iot_saved_store_begin(struct wr_iot_saved_store *store,const char *id,

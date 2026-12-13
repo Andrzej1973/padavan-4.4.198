@@ -21,6 +21,15 @@ int wr_iot_active_stop_begin(struct wr_iot_active_stop *s,
  s->owner=getpid();s->active=active;s->created=request->created;
  memcpy(s->id,request->id,sizeof(s->id));active->phase=WR_IOT_RUN_STOPPING;return 1;
 }
+/* Diagnostics only: log an OFF continuation refusal once per change. */
+static void stop_refused(const char *id,const char *reason)
+{
+ static const char *last;
+ if(reason==last)return;
+ last=reason;
+ if(reason&&id&&wr_iot_control_id(id))
+  syslog(LOG_NOTICE,"IoT OFF %s: continuation refused: %s",id,reason);
+}
 enum wr_iot_result_state wr_iot_active_stop_continue(struct wr_iot_active_stop *s,
  const char *id,unsigned long long created)
 {
@@ -29,12 +38,17 @@ enum wr_iot_result_state wr_iot_active_stop_continue(struct wr_iot_active_stop *
  int close_before;
  if(!s||!id||!created||s->owner!=getpid()||s->busy||!s->active||
     !wr_iot_control_id(id)||strcmp(id,s->id)||created!=s->created||
-    s->active->owner!=getpid()||s->active->busy||!wr_iot_rc_shutdown.active)
+    s->active->owner!=getpid()||s->active->busy||!wr_iot_rc_shutdown.active){
+  stop_refused(id,"owner, identity or admission mismatch");
   return WR_IOT_RESULT_RECOVERY;
+ }
  if(s->complete)return WR_IOT_RESULT_APPLIED;
  if(s->active->phase!=WR_IOT_RUN_STOPPING||
-    !s->active->admission.snapshot.active||s->active->admission.snapshot.token!=1)
+    !s->active->admission.snapshot.active||s->active->admission.snapshot.token!=1){
+  stop_refused(id,"runner not stopping or startup snapshot released");
   return WR_IOT_RESULT_RECOVERY;
+ }
+ stop_refused(id,NULL);
  s->busy=s->active->busy=1;
  before=s->stop.phase;
  close_before=(int)s->stop.close.phase;
