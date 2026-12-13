@@ -15,6 +15,13 @@
 	pinctrl {
 		compatible = "mtk,mtkmips-pinmux";
 
+		ephy_pins: ephy {
+			ephy-mux {
+				mtk,group = "ephy";
+				mtk,function = "ephy";
+			};
+		};
+
 		spi_pins: spi {
 			spi-mux {
 				mtk,group = "spi";
@@ -53,7 +60,7 @@
 					reg = <0x30000 0x10000>;
 				};
 
-				partition@40000 {
+				factory: partition@40000 {
 					label = "Factory";
 					reg = <0x40000 0x10000>;
 					read-only;
@@ -82,7 +89,14 @@
 		resets = <&resetc 21 &resetc 23>;
 		reset-names = "fe", "esw";
 		mediatek,switch = <&gsw>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&ephy_pins>;
+		mtd-mac-address = <&factory 0x28>;
 		status = "disabled";
+
+		mdio-bus {
+			status = "disabled";
+		};
 	};
 
 	gsw: gsw@10110000 {
