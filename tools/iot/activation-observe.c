@@ -1,4 +1,5 @@
 #include <string.h>
+#include <syslog.h>
 #include <unistd.h>
 #include <net/if.h>
 #include "activation-observe.h"
@@ -8,6 +9,48 @@
 #include "bridge.h"
 #include "quarantine.h"
 #include "dns-activation.h"
+/* Diagnostics only: name the first refused ACTIVE observation condition.
+ * Logged once per change; callers recheck this on every RC step. */
+static void observe_refused(const char *reason,int a,int b)
+{
+ static const char *last;static int last_a=-1,last_b=-1;
+ if(reason==last&&a==last_a&&b==last_b)return;
+ last=reason;last_a=a;last_b=b;
+ if(reason)syslog(LOG_NOTICE,"IoT activation readback refused: %s (%d/%d)",reason,a,b);
+}
+#define OBSERVE_STEP(test,text) do{if(!(test)){reason=(text);goto refused;}}while(0)
+static int observe_active(const struct wr_iot_start_runner *a)
+{
+ struct wr_iot_driver_open_current_result current;
+ const struct wr_iot_request *request=&a->input.request;
+ const char *reason=NULL;
+ /* Same conditions in the same order as the former && chain. */
+ OBSERVE_STEP(wr_iot_request_snapshot_expected_current(&a->admission.snapshot),
+  "startup snapshot not current");
+ OBSERVE_STEP(wr_iot_request_stage_matches(request),"staged NVRAM request differs");
+ OBSERVE_STEP(wr_iot_network_check(request->gateway,request->mask,request->first,request->last),
+  "network check failed");
+ OBSERVE_STEP(wr_iot_bridge_address_matches(request->gateway,request->mask),
+  "br-iot address differs");
+ OBSERVE_STEP(wr_iot_network_services_ready(request->gateway),"DNS/DHCP services not ready");
+ OBSERVE_STEP(wr_iot_active_filter_observed_current(),"active firewall filter not current");
+ OBSERVE_STEP(wr_iot_driver_open_current_read(&a->open.attempt,&current),
+  "driver OPEN receipt unreadable");
+ OBSERVE_STEP(current.adapter_epoch==a->open.attempt.identity.adapter_epoch,
+  "driver adapter epoch changed");
+ OBSERVE_STEP(current.device_generation==a->open.attempt.identity.device_generation,
+  "driver device generation changed");
+ OBSERVE_STEP(current.open_token&&current.open_token==a->commit.open_token,
+  "driver OPEN token differs");
+ OBSERVE_STEP(wr_iot_dns_activation_recovery_state()==0,"DNS activation recovery pending");
+ OBSERVE_STEP(wr_iot_request_snapshot_expected_current(&a->admission.snapshot),
+  "startup snapshot changed during readback");
+ observe_refused(NULL,0,0);return 1;
+ refused:
+ observe_refused(reason,a->admission.snapshot.active,a->admission.snapshot.token);
+ return 0;
+}
+#undef OBSERVE_STEP
 int wr_iot_activation_owner_observed(const struct wr_iot_activation_owner *s,
  const struct wr_iot_control_result *r)
 {
@@ -21,27 +64,22 @@ int wr_iot_activation_owner_observed(const struct wr_iot_activation_owner *s,
   wr_iot_service_guard_leave(guard);return ok;
  }
  a=&s->start;
- if(a->owner!=getpid()||a->busy)return 0;
+ if(a->owner!=getpid()||a->busy){
+  if(s->phase==WR_IOT_OWNER_ACTIVE)observe_refused("runner not owned or busy",a->busy,0);
+  return 0;
+ }
  guard=wr_iot_service_guard_enter(1);if(guard!=1)return 0;
  if(s->phase==WR_IOT_OWNER_ACTIVE&&a->phase==WR_IOT_RUN_ACTIVE&&
     a->commit.phase==WR_IOT_COMMIT_ACTIVE&&a->commit.owner==getpid()&&
     a->open.owner==getpid()&&a->open.phase==WR_IOT_OPEN_CONFIRMED&&
     a->network.phase==WR_IOT_NET_READY&&
     !strcmp(r->id,a->input.id)&&r->created==a->input.created){
-  struct wr_iot_driver_open_current_result current;
-  const struct wr_iot_request *request=&a->input.request;
-  ok=wr_iot_request_snapshot_expected_current(&a->admission.snapshot)&&
-   wr_iot_request_stage_matches(request)&&
-   wr_iot_network_check(request->gateway,request->mask,request->first,request->last)&&
-   wr_iot_bridge_address_matches(request->gateway,request->mask)&&
-   wr_iot_network_services_ready(request->gateway)&&
-   wr_iot_active_filter_observed_current()&&
-   wr_iot_driver_open_current_read(&a->open.attempt,&current)&&
-   current.adapter_epoch==a->open.attempt.identity.adapter_epoch&&
-   current.device_generation==a->open.attempt.identity.device_generation&&
-   current.open_token&&current.open_token==a->commit.open_token&&
-   wr_iot_dns_activation_recovery_state()==0&&
-   wr_iot_request_snapshot_expected_current(&a->admission.snapshot);
+  ok=observe_active(a);
+ }else if(s->phase==WR_IOT_OWNER_ACTIVE){
+  /* Phases of runner/commit/open/network, then identity, as one code. */
+  observe_refused(strcmp(r->id,a->input.id)||r->created!=a->input.created?
+   "result identity differs from active request":"active runner phases incomplete",
+   (int)a->phase*100+(int)a->commit.phase*10+(int)a->open.phase,(int)a->network.phase);
  }else if(s->phase==WR_IOT_OWNER_OFF&&a->phase==WR_IOT_RUN_STOPPED&&
           s->stop.owner==getpid()&&s->stop.active==a&&s->stop.complete&&!s->stop.busy&&
           s->stop.stop.phase==WR_IOT_STOP_COMPLETE&&!s->stop.stop.guard&&

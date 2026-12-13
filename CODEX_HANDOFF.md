@@ -13,6 +13,40 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](docs/runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
+## Передача від Claude Code до Sol — OFF ra2: ворота ARB_BCNQCR0; причини readback, 2026-12-13
+
+Виконавець: Claude Code (та сама тимчасова роль, другий пакет після PR #10).
+
+- **Докази з #1682 `e3321ad5` (прошито, read-only helper):**
+  - Редагування SSID/пароля 13:28:58 → `activation state capture refused:
+    current activation readback refused (code=3)` (backend ACTIVE). Отже,
+    відмова — у `wr_iot_activation_owner_observed`, не в RAM-сховищі/NVRAM.
+    Після boot-активації нормальний маршрут вмикає `rc-cold-release.inc`
+    без цього спостерігача; яка з 14 умов падає — не видно.
+  - OFF 13:36:29 → dmesg `MT7603 IoT CLOSE finish reference not completed:
+    ... phase=3 stage=5 reason=1 verified=0 busy=5 ticket=2/17 radio=2/17/16`.
+    `reason=1` = `WR_CLOSE_UNCERTAIN_CR`: стадія 0, `MBSS_CR_DISABLE`
+    повернув помилку. Квиток лишився зайнятим → Band Steering `EBUSY` на ra0
+    (команди 6 і 1), `progress errno=16`, mailbox `recovery_required`.
+- **Виправлення OFF** (`prepare-radio-queue-candidate.py`): у `mbss_cr_disable`
+  readback `ARB_BCNQCR0` більше не відмовляє, а пише
+  `MT7603 IoT CR disable: BSS n ARB_BCNQCR0 … start bit recorded; continuing`.
+  Це регістр старту черги beacon: vendor знімає біт без readback, а його
+  beacon recovery дописує біти старту (той самий клас, що RX_START #5 і
+  TQCR0 #7). Readback TBTT у `LPON_SBTOR` лишається воротами, але тепер пише
+  значення. Наступні стадії checked close зберігають ворота beacon DMA/TxS.
+  Яке саме з двох readback відмовило на #1682 — не встановлено; новий
+  журнал покаже обидва випадки.
+- **Діагностика редагування** (`activation-observe.c`): окремий рядок
+  `IoT activation readback refused: <умова>` для кожної з умов ACTIVE
+  (той самий порядок і short-circuit), а також для неповних фаз runner.
+- **Перевірки:** генератор на pinned `vipshmily/padavan-4.4` `c25283e9`
+  (sparse mt76x3, LF) — PASS; фікстура `prepare-mbss-cr-readback-check`
+  (оновлено очікування: TBTT → −1 з журналом, BCNQCR0 → 0 з журналом) —
+  PASS. Решта — див. нижче після прогону.
+- **Не перевірено:** MIPS-модуль, образ, фізичний OFF. Безпеку радіо після
+  закриття з піднятим бітом старту можна стверджувати лише після приймання.
+
 ## Передача від Claude Code до Sol — діагностика OFF і редагування IoT, 2026-12-13
 
 Виконавець: Claude Code (тимчасова роль, див. `docs/EXECUTION-ROLE.md`).
