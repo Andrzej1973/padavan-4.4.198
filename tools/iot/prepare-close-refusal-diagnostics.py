@@ -167,7 +167,7 @@ end = text.index("\n}", start) + 2
 body = text[start:end]
 for before, after in (
     ('        if (Readback & (TBTT0_n_INT_EN | PRE_TBTT0_n_INT_EN)) {\n            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n', '        if (Readback & (TBTT0_n_INT_EN | PRE_TBTT0_n_INT_EN)) {\n            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n            printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: TBTT BSS=%d readback=%08x\\n", BssId, Readback);\n'),
-    ('        if (Readback & (0x1U << (BssId + 15))) {\n            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n', '        if (Readback & (0x1U << (BssId + 15))) {\n            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n            printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: ARB_BCNQCR0 BSS=%d readback=%08x\\n", BssId, Readback);\n'),
+    ('        if (Poll == 1000) {\n            return -1;', '        if (Poll == 1000) {\n            printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: ARB_BCNQCR1 flush BSS=%d readback=%08x\\n", BssId, Readback);\n            return -1;'),
     ('        BssId >= pAd->ApCfg.BssidNum) {\n        return -1;', '        BssId >= pAd->ApCfg.BssidNum) {\n        printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: invalid BSS=%d count=%u\\n",\n                           BssId, (unsigned int)pAd->ApCfg.BssidNum);\n        return -1;'),
 ):
     if body.count(before) != 1:

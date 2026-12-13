@@ -18,10 +18,14 @@ static inline int wr_iot_mt7603_closed_config_locked(PRTMP_ADAPTER ad,PNET_DEV d
     ad->ApCfg.MBSSID[2].wdev.if_dev!=dev||netif_running(dev)||
     ad->ApCfg.MBSSID[2].bcn_buf.bBcnSntReq||
     ad->wr_iot_beacon_gates[2].accepting||ad->wr_iot_beacon_gates[2].active)return 0;
+ /* ARB_BCNQCR0 is a start register: vendor and mainline only OR start bits
+  * in, so bit 17 may stay set after CR_DISABLE. It is not a closed receipt;
+  * no beacon is produced while bBcnSntReq and the gate are clear and the
+  * TBTT interrupt enables read back clear. Bit 0 still shows Main running. */
  RTMP_IO_READ32(ad,ARB_BCNQCR0,&queue);
  RTMP_IO_READ32(ad,LPON_SBTOR1+4,&tbtt);
  return queue!=0xffffffffU&&tbtt!=0xffffffffU&&(queue&1U)&&
-  !(queue&(1U<<17))&&!(tbtt&(TBTT0_n_INT_EN|PRE_TBTT0_n_INT_EN))&&
+  !(tbtt&(TBTT0_n_INT_EN|PRE_TBTT0_n_INT_EN))&&
   !RTMP_TEST_FLAG(ad,fRTMP_ADAPTER_HALT_IN_PROGRESS|fRTMP_ADAPTER_RESET_IN_PROGRESS|
    fRTMP_ADAPTER_NIC_NOT_EXIST|fRTMP_ADAPTER_RADIO_OFF|fRTMP_ADAPTER_DISABLE_DEQUEUEPACKET);
 }

@@ -196,14 +196,19 @@ if len(matches)!=1:raise SystemExit('Missing MBSS header record')
 matches[0]['stage']+=' + checked-remove-result'
 matches[0]['sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
 
-# A successful CR-disable ioctl must show the per-BSS queue/TBTT control
-# bits cleared before the checked-close path can advance. Register readback
-# does not retire RX TxS reports or prove that RF transmission has stopped.
+# A successful CR-disable ioctl must show the per-BSS TBTT control bits
+# cleared and a completed per-BSS beacon queue flush before the checked-close
+# path can advance. ARB_BCNQCR0 is a queue start register: vendor beacon
+# recovery and mainline mt7603 only OR start bits in and never read one back
+# as a stop receipt (same class as RX_START #5 and ARB_TQCR0 #7), so its
+# readback is not a gate. bBcnSntReq is cleared under BcnRingLock first, so
+# neither beacon update nor recovery restarts the queue before the flush.
+# None of this retires RX TxS reports or proves that RF transmission stopped.
 path=out/'driver/ap/ap_mbss.c'
 text=path.read_text(encoding='utf-8')
 sig='INT mbss_cr_disable(PNET_DEV pDev)'
 old=selected(text,sig)
-new=old.replace('UINT32 Value;','UINT32 Value, Readback;',1)
+new=old.replace('UINT32 Value;','UINT32 Value, Readback, Flush, Poll;',1)
 anchor=('        RTMP_IO_WRITE32(pAd, ARB_BCNQCR0, Value);\n'
         '    }\n\n    RTMP_SEM_UNLOCK(&pAd->BcnRingLock);')
 readback=('        RTMP_IO_WRITE32(pAd, ARB_BCNQCR0, Value);\n'
@@ -212,12 +217,22 @@ readback=('        RTMP_IO_WRITE32(pAd, ARB_BCNQCR0, Value);\n'
           '            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n'
           '            return -1;\n'
           '        }\n'
-          '        RTMP_IO_READ32(pAd, ARB_BCNQCR0, &Readback);\n'
-          '        if (Readback & (0x1U << (BssId + 15))) {\n'
-          '            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n'
+          '    }\n\n    RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n'
+          '    if (BssId >= 1) {\n'
+          '        /* Flush outside BcnRingLock: bBcnSntReq is already FALSE, so\n'
+          '         * nothing restarts this queue. A timeout keeps CLOSE uncertain. */\n'
+          '        Flush = 0x1U << (BssId + 15);\n'
+          '        RTMP_IO_WRITE32(pAd, ARB_BCNQCR1, Flush);\n'
+          '        for (Poll = 0; Poll < 1000; Poll++) {\n'
+          '            RTMP_IO_READ32(pAd, ARB_BCNQCR1, &Readback);\n'
+          '            if (Readback != 0xffffffffU && !(Readback & Flush))\n'
+          '                break;\n'
+          '            RtmpusecDelay(10);\n'
+          '        }\n'
+          '        if (Poll == 1000) {\n'
           '            return -1;\n'
           '        }\n'
-          '    }\n\n    RTMP_SEM_UNLOCK(&pAd->BcnRingLock);')
+          '    }')
 if old.count('UINT32 Value;')!=1 or old.count(anchor)!=1:
     raise SystemExit('Changed MBSS CR-disable readback anchor')
 new=new.replace(anchor,readback,1)

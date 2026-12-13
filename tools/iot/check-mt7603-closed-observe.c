@@ -61,8 +61,9 @@ int main(void){
    case 20:ad.ApCfg.BssidNum=4;break;
    case 21:drift=5;break;
   }
-  assert(wr_iot_mt7603_closed_config_observed(&ad,&iot)==(fault==0));
+  /* Fault 8: a start bit left set after CR_DISABLE is not a refusal. */
+  assert(wr_iot_mt7603_closed_config_observed(&ad,&iot)==(fault==0||fault==8));
   assert(!ad.BcnRingLock);
  }
- puts("PASS closed configuration observer: main/IoT/gate/MMIO/DMA/TxS refusals, unlocked outstanding helpers, generation/reset drift rejected. Injected registers; not RF/FIFO/late-callback proof.");return 0;
+ puts("PASS closed configuration observer: main/IoT/gate/MMIO/DMA/TxS refusals, sticky IoT start bit accepted, unlocked outstanding helpers, generation/reset drift rejected. Injected registers; not RF/FIFO/late-callback proof.");return 0;
 }

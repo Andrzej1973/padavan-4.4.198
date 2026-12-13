@@ -36680,3 +36680,19 @@ or the RAM-save refusal on hardware. Darija's 3df7e6d4 is a reference;
 the proposed ARB_BCNQCR0 relaxation is excluded. No new flash or reboot
 was requested. Device tests require the owner's authorization and a
 working recovery path.
+
+## OFF ra2: скидання черги маяків замість ARB_BCNQCR0 (Claude Code, 2026-12-13)
+
+Гілка `fix/mt7603-bcnq-flush-receipt` від `324f488b`, з дозволу власника на
+push, PR і збірку. У checked CLOSE `mbss_cr_disable` більше не відмовляє за
+зчитаним бітом запуску `ARB_BCNQCR0` (регістр лише вмикає черги: vendor і
+mainline тільки встановлюють біти й ніколи не беруть їх зчитування як доказ
+зупинки; той самий клас, що #5/#7). Натомість поза `BcnRingLock` черга маяків
+ra2 скидається через `ARB_BCNQCR1` з очікуванням до 10 мс; без підтвердження
+CLOSE, як і раніше, лишається невизначеним. Вимогу біт 17 = 0 прибрано також
+з перевірок закритого ra2 і стану перед BSS_UP. TBTT readback збережено.
+Закріплення `ap/ap_mbss.c` у `prepare-netdev-ops-lifetime.py` оновлено до
+`b94aabb6…381b`; ланцюжок на pinned c25283e відтворено локально (контроль на
+`324f488b` = `aa1beab9…`). Відмову редагування профілю зміна не зачіпає.
+Доказу на пристрої немає; RECONCILE не додано. Деталі —
+`docs/iot/WR1200JS-BCNQ-FLUSH-RECEIPT.md`.
