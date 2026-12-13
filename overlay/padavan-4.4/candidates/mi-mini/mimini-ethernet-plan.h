@@ -44,4 +44,29 @@ static inline int r1cm_ethernet_plan(unsigned wan, int repeater,
     return mimini_ethernet_plan(ports, wan, repeater, out);
 }
 
+struct r1cm_switch_vlan {
+    uint32_t members;
+    uint32_t untagged;
+};
+
+/* The CPU trunk carries all active VLANs with tags. Each physical
+ * connector belongs to exactly one VLAN and carries it untagged. */
+static inline int r1cm_switch_plan(unsigned wan, int repeater,
+                                   struct r1cm_switch_vlan out[2])
+{
+    const uint32_t cpu = UINT32_C(1) << 6;
+    struct mimini_ethernet_plan ports;
+
+    if (!out)
+        return 0;
+    out[0] = (struct r1cm_switch_vlan){0, 0};
+    out[1] = (struct r1cm_switch_vlan){0, 0};
+    if (!r1cm_ethernet_plan(wan, repeater, &ports))
+        return 0;
+    out[0] = (struct r1cm_switch_vlan){ports.lan | cpu, ports.lan};
+    if (ports.wan)
+        out[1] = (struct r1cm_switch_vlan){ports.wan | cpu, ports.wan};
+    return 1;
+}
+
 #endif
