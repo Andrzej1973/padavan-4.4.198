@@ -88,12 +88,14 @@
  
  	device_reset(&pdev->dev);
  
-@@ -1476,6 +1534,8 @@
+@@ -1476,6 +1534,10 @@
  		goto err_iounmap;
  	}
  
-+	if (r1cm)
++	if (r1cm) {
++		strlcpy(netdev->name, "eth2", IFNAMSIZ);
 +		ether_addr_copy(netdev->dev_addr, factory_mac);
++	}
  	SET_NETDEV_DEV(netdev, &pdev->dev);
  	netdev->netdev_ops = &fe_netdev_ops;
  	netdev->base_addr = (unsigned long)fe_base;

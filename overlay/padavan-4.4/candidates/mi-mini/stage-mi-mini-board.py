@@ -41,7 +41,7 @@ def main():
         "override BOARD_5G_IN_SOC=0\n"
         "override BOARD_HAS_2G_RADIO=1\n"
         "override BOARD_HAS_5G_RADIO=1\n"
-        "CFLAGS += -DCONFIG_RALINK_MT7620 -DUSE_MTK_ESW\n"
+        "CFLAGS += -DCONFIG_RALINK_MT7620 -DUSE_MTK_ESW -DUSE_SINGLE_MAC -DAP_MODE_LAN_TAGGED\n"
     )
     files["board.mk"] = board_mk.encode("utf-8")
     files["partitions.config"] = (donor / "pt_ralink_16m.config").read_bytes()
