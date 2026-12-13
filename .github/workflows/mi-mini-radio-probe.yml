@@ -1,4 +1,4 @@
-name: 'Diagnostic: Mi Mini kernel candidate (no firmware image)'
+name: 'Diagnostic: Mi Mini ROMFS and TRX candidate'
 on:
   workflow_dispatch:
     inputs:
@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       probe_romfs:
-        description: Build a diagnostic Mi Mini ROMFS and verify Classic printer files
+        description: Build and verify a diagnostic Mi Mini ROMFS and TRX
         type: boolean
         default: false
   push:
@@ -51,7 +51,7 @@ jobs:
       - name: Install compiler prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod ccache
+          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod ccache squashfs-tools
       - name: Fetch pinned kernel and radio sources
         run: |
           git init kernel-source
@@ -190,8 +190,13 @@ jobs:
         run: |
           python3 -B overlay/padavan-4.4/candidates/mi-mini/stage-mi-mini-board.py             kernel-source kernel-source/trunk/linux-4.4.x/.config
           cmp kernel-source/trunk/linux-4.4.x/.config             kernel-source/trunk/configs/boards/MI-MINI/kernel-4.4.x.config
-          grep -Fq -- '-DCONFIG_RALINK_MT7620 -DUSE_MTK_ESW' kernel-source/trunk/configs/boards/MI-MINI/board.mk
-      - name: Build and verify diagnostic Mi Mini ROMFS
+          board_mk=kernel-source/trunk/configs/boards/MI-MINI/board.mk
+          for expected in 'override BOARD_2G_IN_SOC=1' 'override BOARD_5G_IN_SOC=0' \
+            'override BOARD_HAS_2G_RADIO=1' 'override BOARD_HAS_5G_RADIO=1' \
+            'CFLAGS += -DCONFIG_RALINK_MT7620 -DUSE_MTK_ESW'; do
+            grep -Fqx -- "$expected" "$board_mk"
+          done
+      - name: Build and verify diagnostic Mi Mini ROMFS and TRX
         if: ${{ inputs.probe_romfs || github.event_name == 'push' }}
         run: |
           set -euo pipefail
@@ -214,6 +219,11 @@ jobs:
           trap record_ccache_stats EXIT
           make -C "$sdk" dep tools linux libc_only libs_only user_only romfs \
             2>&1 | tee mi-mini-romfs-build.log
+          for flag in '-DBOARD_2G_IN_SOC=1' '-DBOARD_5G_IN_SOC=0' \
+            '-DBOARD_HAS_2G_RADIO=1' '-DBOARD_HAS_5G_RADIO=1' \
+            '-DCONFIG_RALINK_MT7620' '-DUSE_MTK_ESW'; do
+            grep -Fq -- "$flag" mi-mini-romfs-build.log
+          done
           toolchain_root="$(dirname "$(dirname "$(find "$PWD/toolchain" -name mipsel-linux-uclibc-gcc -print -quit)")")"
           test -L "$toolchain_root/lib/ccache/mipsel-linux-uclibc-gcc"
           ccache --show-stats | tee mi-mini-ccache-romfs-statistics.txt
@@ -227,6 +237,8 @@ jobs:
           grep -qx 'CONFIG_MT76X2_AP=m' "$kernel_config"
           grep -qx 'CONFIG_NETFILTER=y' "$kernel_config"
           grep -qx 'CONFIG_NETFILTER_NETLINK=y' "$kernel_config"
+          grep -qx 'CONFIG_RAETH=y' "$kernel_config"
+          grep -qx 'CONFIG_RAETH_ESW_CONTROL=y' "$kernel_config"
           grep -qx 'CONFIG_USB=y' "$kernel_config"
           grep -qx 'CONFIG_USB_PRINTER=y' "$kernel_config"
           romfs="$sdk/romfs"
@@ -237,6 +249,24 @@ jobs:
           module="$(find "$romfs/lib/modules" -type f -path '*/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko' -print -quit)"
           test -s "$module"
           module_rel="${module#"$romfs/"}"
+          make -C "$sdk" image 2>&1 | tee -a mi-mini-romfs-build.log
+          trx_source="$(find "$sdk/images" -maxdepth 1 -type f -name 'MI-MINI_*.trx' -print -quit)"
+          test -n "$trx_source" && test -s "$trx_source"
+          python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
+            "$trx_source" --layout padavan-firmware --verify-romfs \
+            | tee mi-mini-trx-validation.txt
+          if python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
+               "$trx_source" --layout stock-os1 --verify-romfs \
+               > mi-mini-stock-os1-validation.txt 2>&1; then
+            stock_os1_status=PASS
+          elif grep -Fq 'TRX length falls outside the stock-os1 envelope' mi-mini-stock-os1-validation.txt; then
+            stock_os1_status=TOO_LARGE
+          else
+            cat mi-mini-stock-os1-validation.txt >&2
+            exit 1
+          fi
+          cp -- "$trx_source" mi-mini-diagnostic.trx
+          sha256sum mi-mini-diagnostic.trx > mi-mini-diagnostic.trx.sha256
           {
             printf 'repository_commit=%s\n' "$GITHUB_SHA"
             printf 'sdk_commit=c25283e915a2a00a763774dd255b14aff997285e\n'
@@ -246,9 +276,13 @@ jobs:
             grep -qx 'CONFIG_CCACHE=y' "$sdk/.config"
             grep '^CONFIG_CCACHE=' "$sdk/.config"
             printf 'effective_kernel_config\n'
-            grep -E '^CONFIG_(SOC_MT7620|MI_MINI_RADIO|RT2860V2_AP_APCLI|RT_SECOND_IF_MT7612E|MT76X2_AP|NETFILTER_NETLINK|USB|USB_PRINTER)=' "$kernel_config"
+            grep -E '^CONFIG_(SOC_MT7620|MI_MINI_RADIO|RT2860V2_AP_APCLI|RT_SECOND_IF_MT7612E|MT76X2_AP|NETFILTER_NETLINK|RAETH|RAETH_ESW_CONTROL|USB|USB_PRINTER)=' "$kernel_config"
             printf 'required_file_sha256\n'
             (cd "$romfs" && sha256sum sbin/rc usr/sbin/httpd usr/sbin/p910nd usr/sbin/lpd www/index.asp www/Advanced_Printer_others.asp "$module_rel")
+            printf 'stock_os1_layout=%s\n' "$stock_os1_status"
+            cat mi-mini-trx-validation.txt
+            cat mi-mini-stock-os1-validation.txt
+            cat mi-mini-diagnostic.trx.sha256
           } > mi-mini-romfs-manifest.txt
           tar -C "$sdk" -czf mi-mini-diagnostic-romfs.tar.gz romfs
           sha256sum mi-mini-diagnostic-romfs.tar.gz >> mi-mini-romfs-manifest.txt
@@ -256,12 +290,16 @@ jobs:
         if: ${{ always() && (inputs.probe_romfs || github.event_name == 'push') }}
         uses: actions/upload-artifact@v7
         with:
-          name: mi-mini-diagnostic-romfs
+          name: mi-mini-diagnostic-image
           retention-days: 14
           if-no-files-found: ignore
           include-hidden-files: true
           path: |
             mi-mini-romfs-build.log
+            mi-mini-diagnostic.trx
+            mi-mini-diagnostic.trx.sha256
+            mi-mini-trx-validation.txt
+            mi-mini-stock-os1-validation.txt
             mi-mini-ccache-statistics.txt
             mi-mini-ccache-counters.tsv
             mi-mini-ccache-kernel-statistics.txt

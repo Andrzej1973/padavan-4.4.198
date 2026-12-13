@@ -29,11 +29,20 @@ def main():
     board_mk = files["board.mk"].decode("utf-8")
     if board_mk.count("CFLAGS += -DBOARD_MIMINI") != 1:
         parser.error("Expected the retained Mi Mini board marker")
-    switch_flags = "CFLAGS += -DCONFIG_RALINK_MT7620 -DUSE_MTK_ESW"
-    if switch_flags not in board_mk:
-        if "USE_MTK_ESW" in board_mk or "CONFIG_RALINK_MT7620" in board_mk:
-            parser.error("Conflicting Mi Mini Ethernet switch flags")
-        board_mk = board_mk.rstrip() + "\n\n# Expose the MT7620A embedded switch type to Classic WebUI and RC.\n" + switch_flags + "\n"
+    for key in ("BOARD_2G_IN_SOC", "BOARD_5G_IN_SOC",
+                "BOARD_HAS_2G_RADIO", "BOARD_HAS_5G_RADIO"):
+        if key + "=" in board_mk:
+            parser.error("Unexpected existing Mi Mini radio override: " + key)
+    if "USE_MTK_ESW" in board_mk or "CONFIG_RALINK_MT7620" in board_mk:
+        parser.error("Unexpected existing Mi Mini switch override")
+    board_mk += (
+        "\n# MI-MINI uses integrated MT7620 2.4 GHz and PCIe MT7612E 5 GHz radios.\n"
+        "override BOARD_2G_IN_SOC=1\n"
+        "override BOARD_5G_IN_SOC=0\n"
+        "override BOARD_HAS_2G_RADIO=1\n"
+        "override BOARD_HAS_5G_RADIO=1\n"
+        "CFLAGS += -DCONFIG_RALINK_MT7620 -DUSE_MTK_ESW\n"
+    )
     files["board.mk"] = board_mk.encode("utf-8")
     files["partitions.config"] = (donor / "pt_ralink_16m.config").read_bytes()
     files["kernel-4.4.x.config"] = kernel.encode("utf-8")

@@ -20,18 +20,38 @@ IPSET enabled in the Mi Mini profile.
 
 Automatic CI #30 on `56a011754b1209d6d55daa5ef93a64b00cb40cee` exercised the
 new push trigger and got past IPSET, but failed compiling Classic HTTPD:
-`web_ex.c` referenced `has_switch_type` without declaring it. The exact compile
-command had neither `USE_MTK_ESW` nor `CONFIG_RALINK_MT7620`. In the pinned
-SDK, `web_ex.c` declares `has_switch_type` only in the switch-type preprocessor
-branches; the MT7620A branch assigns type 12 when both flags are present
-([pinned source](https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/user/httpd/web_ex.c#L2683-L2694)).
-The staging script now adds these flags to the temporary MI-MINI `board.mk`, and
-the workflow checks and uploads that staged profile.
+`web_ex.c` referenced `has_switch_type` without declaring it. The compile command also lacked `USE_MTK_ESW` and `CONFIG_RALINK_MT7620`;
+pinned `web_ex.c` declares `has_switch_type` only inside the switch-type
+preprocessor branches and assigns MT7620A type 12 when both are present
+([source](https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/user/httpd/web_ex.c#L2683-L2694)).
+It also built with `BOARD_2G_IN_SOC=0`, `BOARD_5G_IN_SOC=0`,
+`BOARD_HAS_2G_RADIO=0`, and `BOARD_HAS_5G_RADIO=0`. In the pinned `boards.mk`,
+`CONFIG_FIRST_IF_NONE` leaves radio capability macros off unless a board
+explicitly overrides them; RC compiles its 5 GHz path only when the 5 GHz radio
+flag is set ([boards.mk](https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/user/shared/boards.mk),
+[RC Makefile](https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/user/rc/Makefile#L120-L125)).
+The public R1CM DTS describes an integrated 2.4 GHz WMAC and separate PCIe 5 GHz
+radio ([OpenWrt DTS](https://raw.githubusercontent.com/openwrt/openwrt/v24.10.0/target/linux/ramips/dts/mt7620a_xiaomi_miwifi-mini.dts#L161-L180)).
+The staging script now overrides the SoC/radio-capability values for the
+legacy RT2860V2_AP plus MT7612E layout, as well as defining switch flags. The
+workflow checks both the staged profile and actual compiler flags.
 
-The prior workflow cached only the toolchain archive. The current follow-up adds
-ccache to both the diagnostic kernel and full ROMFS builds, persists its cache
-by toolchain key, and uploads hit/miss statistics. This setup is not yet verified
-by CI. Runs #29 and #30 produced no complete ROMFS or TRX.
+Run #31 at `36da8109d51a59269f2cc36b4f5047e827d5d731` confirms ccache is
+active: the kernel phase recorded 709 cache hits of 3,394 primary lookups
+(20.89%), 2,685 misses, and the cache-save step succeeded. The first run had
+no prior cache hit, but the populated cache is available to the next build.
+
+The same run failed at HTTPD link: `fill_eth_status` and
+`fill_eth_port_status` were undefined. Its effective kernel `.config` has neither
+`CONFIG_RAETH` nor `CONFIG_RAETH_ESW_CONTROL`, so the HTTPD Makefile did not
+link `switch_mtk_esw.o`. The next profile update enables RAETH and its ESW control
+module. The build log also had `BOARD_HAS_2G_RADIO=0` and
+`BOARD_HAS_5G_RADIO=0`; the staged board overrides now expose the integrated
+2.4 GHz radio and PCIe 5 GHz radio.
+
+The next automatic push run will verify the corrected radio/switch flags, ccache
+reuse, ROMFS contents and diagnostic TRX packaging. Runs #29–#31 produced no
+complete ROMFS or TRX. Physical radio operation remains unverified.
 
 ## Mi Mini printing recipe gap
 
