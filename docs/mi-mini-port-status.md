@@ -460,3 +460,19 @@ resolved kernel configuration under `trunk/configs/boards/MI-MINI`.
 The step compared the staged configuration byte-for-byte with the
 configuration of the linked diagnostic kernel. Firmware ROMFS, TRX
 packaging and physical boot remain unverified.
+
+## Mi Mini Ethernet blocker in CI #32
+
+[CI #32](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49150147957)
+at `5a07a25ef735e490376df8630f4e8422fe8f91c3` restored the compiler
+cache saved by #31. It stopped before ROMFS in `debug_proc_init()`:
+`ra_dbg_proc.c:1770` references undefined `PROCREG_DIR`. The current
+RAETH header defines that directory for MT7621, MT7622, MT7623 and
+Leopard. The driver also lacks an MT7620 OF match, so adding a directory
+name alone would leave the board without a matching Ethernet driver.
+
+A candidate for the kernel side is the
+[LEDE 4.4 MT7620 Ethernet and switch path](https://lwn.net/Articles/677626/).
+Before selecting it, trace the required DTS resources and replace or adapt
+the Padavan ESW ioctl consumers in RC and HTTPD. Validate WAN/LAN isolation
+and the all-LAN repeater mapping on R1CM separately from kernel linking.
