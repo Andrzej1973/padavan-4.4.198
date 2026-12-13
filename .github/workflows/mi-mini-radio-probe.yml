@@ -227,6 +227,8 @@ jobs:
             ccache --print-stats > mi-mini-ccache-romfs-counters.tsv 2>&1 || true
           }
           trap record_ccache_stats EXIT
+          # Use the source checked against the pinned SDK earlier in this job.
+          install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
           # The kernel uses swconfig; Classic switch control still needs an adapter.
           make -C "$sdk" CONFIG_RAETH_ESW=y dep tools linux libc_only libs_only user_only romfs \
@@ -261,6 +263,7 @@ jobs:
           for file in sbin/rc usr/sbin/httpd usr/sbin/p910nd usr/sbin/lpd www/index.asp www/Advanced_Printer_others.asp; do
             test -s "$romfs/$file"
           done
+          LC_ALL=C grep -aFq 'mimini_uplink_band' "$romfs/sbin/rc"
           grep -Fq 'id="mi-mini-printer-windows-help"' "$romfs/www/Advanced_Printer_others.asp"
           module="$(find "$romfs/lib/modules" -type f -path '*/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko' -print -quit)"
           test -s "$module"
