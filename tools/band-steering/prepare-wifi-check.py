@@ -237,7 +237,7 @@ int main(void)
  assert(recovery_starts==1 && last_state==WR_APPLY_OFF_UNVERIFIED);
  wr_wifi_owner.pid=0;
 #ifdef WR_TEST_OFF_RECHECK
- for (int attempt=0; attempt<2; ++attempt) {
+ for (int attempt=0; attempt<3; ++attempt) {
   count=0; recovery_starts=0; recovery_now=200;
   wr_wifi_retry_after=0; wr_wifi_recovery_pending=0; wr_wifi_last_owner_pid=0;
   stop_failed=-1;
@@ -248,7 +248,14 @@ int main(void)
   assert(count==6 && !recovery_starts && wr_band_wifi_boot_pending());
   recovery_now=260; stop_failed=attempt ? -1 : 0;
   wr_band_wifi_startup();
-  assert(count==10 && calls[9]==9 && recovery_starts==!attempt && !wr_band_wifi_boot_pending());
+  assert(count==10 && calls[9]==9 && recovery_starts==!attempt);
+  assert(wr_band_wifi_boot_pending()==(attempt!=0));
+  if (attempt) {
+   recovery_now=320; stop_failed=attempt==1 ? 0 : -1;
+   wr_band_wifi_startup();
+   assert(count==14 && calls[13]==9 && recovery_starts==(attempt==1));
+   assert(!wr_band_wifi_boot_pending());
+  }
   wr_wifi_owner.pid=0;
  }
  stop_failed=0;

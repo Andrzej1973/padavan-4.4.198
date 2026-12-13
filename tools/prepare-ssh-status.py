@@ -62,6 +62,13 @@ status_row = '''</tr>
                                         </tr>
                                         <tr id="row_ssh_keys"'''
 html = html.replace(row_end, status_row, 1)
+keys_end = '<% nvram_dump("scripts.authorized_keys",""); %></textarea>'
+if html.count(keys_end) != 1:
+    raise SystemExit('SSH authorized_keys textarea anchor changed')
+html = html.replace(keys_end, keys_end +
+    '\n<p class="help-block"><#WRSSHKeySaveNote#> '
+    '<a href="/Advanced_SettingBackup_Content.asp"><#WRSSHKeyStorage#></a></p>', 1)
+
 script = r'''
 var wrSSHStatusBusy = false;
 var wrSSHGeneration = 0, wrSSHSampledAt = 0;
@@ -117,6 +124,8 @@ if "\n\t\t}else\n\t\tsshd_auth_change();" in html:
 
 translations = {
     'EN.footer': {
+        'WRSSHKeySaveNote': 'After Apply, use the Storage Write button to retain SSH keys after reboot.',
+        'WRSSHKeyStorage': 'Open storage settings',
         'WRSSHObservedTitle': 'Observed daemon state',
         'WRSSHOff': 'Disabled; daemon not found',
         'WRSSHPresent': 'Enabled; daemon present (connection not verified)',
@@ -129,6 +138,8 @@ translations = {
         'WRSSHObservedNote': 'Shows the saved SSH mode and whether the selected SSH daemon process is present. Listening socket, firewall reachability and authentication are not verified. Refreshes every 30 seconds while this page is visible.',
     },
     'UK.dict': {
+        'WRSSHKeySaveNote': 'Після «Застосувати» натисніть «Записати» в секції сховища, щоб зберегти SSH-ключі після перезавантаження.',
+        'WRSSHKeyStorage': 'Відкрити налаштування сховища',
         'WRSSHObservedTitle': 'Спостережений стан служби',
         'WRSSHOff': 'Вимкнено; процесу служби не знайдено',
         'WRSSHPresent': 'Увімкнено; процес служби є (з’єднання не перевірено)',
@@ -141,6 +152,8 @@ translations = {
         'WRSSHObservedNote': 'Показує режим SSH у налаштуваннях і наявність процесу служби. Сокет прослуховування, доступність через брандмауер і автентифікацію не перевірено. Оновлення кожні 30 секунд, поки сторінка відкрита.',
     },
     'RU.dict': {
+        'WRSSHKeySaveNote': 'После «Применить» нажмите «Записать» в разделе хранилища, чтобы сохранить SSH-ключи после перезагрузки.',
+        'WRSSHKeyStorage': 'Открыть настройки хранилища',
         'WRSSHObservedTitle': 'Наблюдаемое состояние службы',
         'WRSSHOff': 'Выключено; процесс службы не найден',
         'WRSSHPresent': 'Включено; процесс службы есть (соединение не проверено)',

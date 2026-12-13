@@ -107,7 +107,8 @@ static int wr_wifi_applying;
 static int wr_wifi_shutting_down;
 static time_t wr_wifi_retry_after;
 enum wr_wifi_recovery_state {
-    WR_RECOVERY_NONE, WR_RECOVERY_COOLDOWN, WR_RECOVERY_RECHECK_OFF
+    WR_RECOVERY_NONE, WR_RECOVERY_COOLDOWN, WR_RECOVERY_RECHECK_OFF,
+    WR_RECOVERY_FINAL_RECHECK_OFF
 };
 static enum wr_wifi_recovery_state wr_wifi_recovery_pending;
 static int wr_wifi_last_status;
@@ -273,7 +274,7 @@ int wr_band_wifi_child_exit(pid_t pid, int status)
 static void wr_wifi_recover_after_exit(void)
 {
     int confirmed;
-    int rechecking_off = wr_wifi_recovery_pending == WR_RECOVERY_RECHECK_OFF;
+    enum wr_wifi_recovery_state previous_recovery = wr_wifi_recovery_pending;
     if (!wr_wifi_shutting_down && !wr_wifi_applying && !wr_wifi_owner.pending_result &&
         nvram_match("wr_bs_enable", "1") &&
         nvram_match("wr_bs_boot_profiles_ready", "1") &&
@@ -299,9 +300,11 @@ static void wr_wifi_recover_after_exit(void)
         /* Throttle repeated crashes. Recovery leaves both Wi-Fi radios up. */
         wr_wifi_retry_after = now.tv_sec + 60;
         if (wr_band_service_quiesce(&wr_wifi_owner, IFNAME_2G_MAIN, IFNAME_5G_MAIN)) {
-            if (!rechecking_off)
+            if (previous_recovery == WR_RECOVERY_RECHECK_OFF)
+                wr_wifi_recovery_pending = WR_RECOVERY_FINAL_RECHECK_OFF;
+            else if (previous_recovery != WR_RECOVERY_FINAL_RECHECK_OFF)
                 wr_wifi_recovery_pending = WR_RECOVERY_RECHECK_OFF;
-            logmessage("Band Steering", rechecking_off ?
+            logmessage("Band Steering", previous_recovery == WR_RECOVERY_FINAL_RECHECK_OFF ?
                        "Recovery skipped: driver OFF still unverified" :
                        "Recovery deferred: driver OFF unverified");
             return;

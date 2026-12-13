@@ -63,6 +63,13 @@ int main(void){
  quarantine_ready=0;unsigned before=continuations;
  for(unsigned i=0;i<3;i++)assert(wr_iot_rc_continue());
  assert(continuations==before+3&&closes==1&&depth==3);
+ /* A new ON must not steal ownership or release isolation after uncertain OFF. */
+ struct wr_iot_control_request early_on=on;
+ unsigned releases_before_on=releases;
+ strcpy(early_on.id,"03030303030303030303030303030303");
+ assert(wr_iot_activation_owner_execute(&backend,&early_on,1,1,1)==WR_IOT_RESULT_RECOVERY);
+ assert(backend.phase==WR_IOT_OWNER_STOP&&backend.stop.stop.phase==WR_IOT_STOP_ISOLATE);
+ assert(closes==1&&releases==releases_before_on&&depth==3);
  assert(!raise(SIGTERM)&&!shutdowns&&wr_iot_rc_shutdown.pending==SIGTERM);
  assert(signal(SIGTERM,signal_handler)!=SIG_ERR);quarantine_ready=1;
  for(unsigned i=0;i<60&&wr_iot_rc_shutdown.active;i++)assert(wr_iot_rc_continue());

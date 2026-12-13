@@ -9,6 +9,14 @@
 #include "bridge.h"
 #include "quarantine.h"
 #include "dns-activation.h"
+static void log_active_observation(const char *failure)
+{
+ static const char *last_failure;
+ if(failure&&(!last_failure||strcmp(failure,last_failure)))
+  syslog(LOG_NOTICE,"IoT active readback refused: %s",failure);
+ last_failure=failure;
+}
+
 int wr_iot_activation_owner_observed(const struct wr_iot_activation_owner *s,
  const struct wr_iot_control_result *r)
 {
@@ -22,8 +30,17 @@ int wr_iot_activation_owner_observed(const struct wr_iot_activation_owner *s,
   wr_iot_service_guard_leave(guard);return ok;
  }
  a=&s->start;
- if(a->owner!=getpid()||a->busy)return 0;
- guard=wr_iot_service_guard_enter(1);if(guard!=1)return 0;
+ if(a->owner!=getpid()||a->busy){
+  if(s->phase==WR_IOT_OWNER_ACTIVE)
+   log_active_observation("active runner owner or busy state");
+  return 0;
+ }
+ guard=wr_iot_service_guard_enter(1);
+ if(guard!=1){
+  if(s->phase==WR_IOT_OWNER_ACTIVE)
+   log_active_observation("active runner service guard");
+  return 0;
+ }
  if(s->phase==WR_IOT_OWNER_ACTIVE&&a->phase==WR_IOT_RUN_ACTIVE&&
     a->commit.phase==WR_IOT_COMMIT_ACTIVE&&a->commit.owner==getpid()&&
     a->open.owner==getpid()&&a->open.phase==WR_IOT_OPEN_CONFIRMED&&
@@ -31,7 +48,6 @@ int wr_iot_activation_owner_observed(const struct wr_iot_activation_owner *s,
     !strcmp(r->id,a->input.id)&&r->created==a->input.created){
   struct wr_iot_driver_open_current_result current;
   const struct wr_iot_request *request=&a->input.request;
-  static const char *last_failure;
   const char *failure=NULL;
   if(!wr_iot_request_snapshot_expected_current(&a->admission.snapshot))
    failure="settings snapshot";
@@ -55,10 +71,11 @@ int wr_iot_activation_owner_observed(const struct wr_iot_activation_owner *s,
    failure="DNS recovery";
   else if(!wr_iot_request_snapshot_expected_current(&a->admission.snapshot))
    failure="settings snapshot changed during readback";
-  if(failure&&(!last_failure||strcmp(failure,last_failure)))
-   syslog(LOG_NOTICE,"IoT active readback refused: %s",failure);
-  last_failure=failure;
+  log_active_observation(failure);
   ok=!failure;
+ }else if(s->phase==WR_IOT_OWNER_ACTIVE){
+  log_active_observation(strcmp(r->id,a->input.id)||r->created!=a->input.created?
+   "active request identity":"active runner phases");
  }else if(s->phase==WR_IOT_OWNER_OFF&&a->phase==WR_IOT_RUN_STOPPED&&
           s->stop.owner==getpid()&&s->stop.active==a&&s->stop.complete&&!s->stop.busy&&
           s->stop.stop.phase==WR_IOT_STOP_COMPLETE&&!s->stop.stop.guard&&

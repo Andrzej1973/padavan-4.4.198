@@ -36667,3 +36667,16 @@ resource_retirement_verified=false. Compact evidence:
 `docs/evidence/WR1200JS-IOT-OPTIONAL-5D2A580-2026-11-09.json`.
 No artifact ZIP, module or extracted tree retained;0 disk scratch to remove.
 No device acceptance or safe late-TxS retirement claimed.
+
+## WR1200JS handoff (2026-12-13)
+
+The active device remains on #1682. Diagnostic image #1685 passed CI and
+its diagnostic messages were verified in ROMFS. See
+docs/iot/WR1200JS-CURRENT-VERIFICATION.md for the two runtime refusals,
+the no-flash readback checks, the verified TRX and the SSH Storage result.
+This commit adds first-failure logging, host checks, a bounded Band
+Steering retry and Classic SSH guidance. It does not resolve CR_DISABLE
+or the RAM-save refusal on hardware. Darija's 3df7e6d4 is a reference;
+the proposed ARB_BCNQCR0 relaxation is excluded. No new flash or reboot
+was requested. Device tests require the owner's authorization and a
+working recovery path.
