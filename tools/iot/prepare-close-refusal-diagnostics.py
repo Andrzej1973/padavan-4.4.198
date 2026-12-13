@@ -153,6 +153,28 @@ for name, edits in {
     else:
         changes[name] = (text[:start] + body + tail).encode()
 
+# Instrument only the final experimental source, after predecessor checks.
+name = "ap/ap_mbss.c"
+data = (source / name).read_bytes()
+if hashlib.sha256(data).hexdigest() != manifest["candidate_driver_sha256"][name]:
+    raise SystemExit("Unexpected CR-disable source digest")
+text = data.decode()
+signature = "INT mbss_cr_disable(PNET_DEV pDev)"
+if text.count(signature) != 1:
+    raise SystemExit("Changed CR-disable signature")
+start = text.index(signature)
+end = text.index("\n}", start) + 2
+body = text[start:end]
+for before, after in (
+    ('        if (Readback & (TBTT0_n_INT_EN | PRE_TBTT0_n_INT_EN)) {\n            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n', '        if (Readback & (TBTT0_n_INT_EN | PRE_TBTT0_n_INT_EN)) {\n            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n            printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: TBTT BSS=%d readback=%08x\\n", BssId, Readback);\n'),
+    ('        if (Readback & (0x1U << (BssId + 15))) {\n            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n', '        if (Readback & (0x1U << (BssId + 15))) {\n            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n            printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: ARB_BCNQCR0 BSS=%d readback=%08x\\n", BssId, Readback);\n'),
+    ('        BssId >= pAd->ApCfg.BssidNum) {\n        return -1;', '        BssId >= pAd->ApCfg.BssidNum) {\n        printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: invalid BSS=%d count=%u\\n",\n                           BssId, (unsigned int)pAd->ApCfg.BssidNum);\n        return -1;'),
+):
+    if body.count(before) != 1:
+        raise SystemExit("Changed CR-disable diagnostic anchor")
+    body = body.replace(before, after, 1)
+changes[name] = (text[:start] + body + text[end:]).encode()
+
 for name, data in changes.items():
     (source / name).write_bytes(data)
     digest = hashlib.sha256(data).hexdigest()
