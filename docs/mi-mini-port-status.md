@@ -476,3 +476,16 @@ A candidate for the kernel side is the
 Before selecting it, trace the required DTS resources and replace or adapt
 the Padavan ESW ioctl consumers in RC and HTTPD. Validate WAN/LAN isolation
 and the all-LAN repeater mapping on R1CM separately from kernel linking.
+
+## Padavan 3.4 alternative Ethernet donor
+
+The [Padavan 3.4 RAETH Makefile](https://github.com/nilabsent/padavan-ng/blob/master/trunk/linux-3.4.x/drivers/net/raeth/Makefile)
+selects `ra_esw_mt7620.o` and `mtk_esw/ioctl_mt762x.o` for MT7620 with
+ESW control. The MT7620 source provides indexed VLAN programming, PVID
+programming and MAC-table handling. Its WAN port defaults to the compile-time
+board setting. Preserve the existing Padavan ioctl vocabulary where possible,
+but check each required operation against the actual 4.4 handler. In particular,
+the sampled 4.4 driver does not implement `MTK_ESW_IOCTL_WAN_PORT_X_SET`,
+which RC uses to request a WAN port change. A successful driver bind alone
+cannot satisfy selectable WAN. The legacy Padavan implementation is a
+reference for the control plane; the kernel driver still needs 4.4 integration.
