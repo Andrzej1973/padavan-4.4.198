@@ -72,6 +72,29 @@
 		};
 	};
 
+	/* LEDE v17.01.7 MT7620A Ethernet resources. Enable only with the
+	 * matching FE/GSW driver and R1CM pinctrl and Factory MAC bindings. */
+	ethernet@10100000 {
+		compatible = "mediatek,mt7620-eth";
+		reg = <0x10100000 0x10000>;
+		interrupt-parent = <&cpuintc>;
+		interrupts = <5>;
+		resets = <&resetc 21 &resetc 23>;
+		reset-names = "fe", "esw";
+		mediatek,switch = <&gsw>;
+		status = "disabled";
+	};
+
+	gsw: gsw@10110000 {
+		compatible = "mediatek,mt7620-gsw";
+		reg = <0x10110000 0x8000>;
+		interrupt-parent = <&intc>;
+		interrupts = <17>;
+		resets = <&resetc 23>;
+		reset-names = "esw";
+		status = "disabled";
+	};
+
 	wmac@10180000 {
 		compatible = "xiaomi,mi-mini-mt7620-radio";
 		reg = <0x10180000 0x40000>;
