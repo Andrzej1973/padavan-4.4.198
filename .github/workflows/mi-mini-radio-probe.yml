@@ -227,6 +227,7 @@ jobs:
             ccache --print-stats > mi-mini-ccache-romfs-counters.tsv 2>&1 || true
           }
           trap record_ccache_stats EXIT
+          ccache --zero-stats
           # Use the source checked against the pinned SDK earlier in this job.
           install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
@@ -242,7 +243,10 @@ jobs:
           test -L "$toolchain_root/lib/ccache/mipsel-linux-uclibc-gcc"
           ccache --show-stats | tee mi-mini-ccache-romfs-statistics.txt
           ccache --print-stats > mi-mini-ccache-romfs-counters.tsv
-          grep -Eq 'Misses:[[:space:]]*[1-9]' mi-mini-ccache-romfs-statistics.txt
+          awk '
+            $1 ~ /^(direct_cache_hit|preprocessed_cache_hit|cache_miss)$/ { calls += $2 }
+            END { exit !(calls > 0) }
+          ' mi-mini-ccache-romfs-counters.tsv
           kernel_config="$sdk/linux-4.4.x/.config"
           grep -qx 'CONFIG_SOC_MT7620=y' "$kernel_config"
           grep -qx 'CONFIG_MI_MINI_RADIO=y' "$kernel_config"
@@ -272,7 +276,7 @@ jobs:
           trx_source="$(find "$sdk/images" -maxdepth 1 -type f -name 'MI-MINI_*.trx' -print -quit)"
           test -n "$trx_source" && test -s "$trx_source"
           python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
-            "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file usr/bin/mimini-apcli-status \
+            "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file sbin/rc --require-romfs-file usr/bin/mimini-apcli-status \
             | tee mi-mini-trx-validation.txt
           if python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
                "$trx_source" --layout stock-os1 --verify-romfs \
