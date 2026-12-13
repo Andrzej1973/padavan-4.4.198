@@ -48,6 +48,8 @@ int wr_iot_rc_boot_step(void){assert(0);return 0;}
 static int normal_pending,normal_steps;
 int wr_iot_rc_normal_shutdown_pending(void){return normal_pending;}
 int wr_iot_rc_normal_shutdown_step(void){normal_steps++;return 0;}
+/* The bounded deferral has its own fixture (check-rc-shutdown-deadline.c). */
+int wr_iot_rc_normal_shutdown_deadline_step(void){return 0;}
 #endif
 static volatile int notification,alarm_flag;
 static int pending,steps,observations,physical_pending,physical_steps,resume_pending,resume_steps;

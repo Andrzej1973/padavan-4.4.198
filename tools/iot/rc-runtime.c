@@ -233,7 +233,8 @@ void wr_iot_rc_wait(const sigset_t *wait_mask,const volatile int *notification,
 #endif
  if((radio_off_redispatch||radio_off_pending()||wr_iot_cold_on_pending()||wr_iot_radio_on_pending()||wr_iot_rc_pending()||wr_iot_rc_physical_pending()||wr_iot_restart_scheduler_pending()||wr_iot_rc_normal_shutdown_pending()||wr_iot_rc_boot_pending())&&now&&now>=next_progress){
   next_progress=now+100;
-  if(radio_off_pending())radio_off_continue();
+  if(wr_iot_rc_normal_shutdown_deadline_step()){}
+  else if(radio_off_pending())radio_off_continue();
   else if(wr_iot_cold_on_pending()){
    if(wr_iot_cold_on_step()==1&&wr_iot_cold_on_retire())radio_off_redispatch=1;
   }

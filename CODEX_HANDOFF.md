@@ -36696,3 +36696,20 @@ CLOSE, як і раніше, лишається невизначеним. Вим
 `324f488b` = `aa1beab9…`). Відмову редагування профілю зміна не зачіпає.
 Доказу на пристрої немає; RECONCILE не додано. Деталі —
 `docs/iot/WR1200JS-BCNQ-FLUSH-RECEIPT.md`.
+
+## #1686: редагування IoT, OFF на dnsmasq і перезавантаження (Claude Code, 2026-12-13)
+
+Гілка `fix/wr1200js-iot-off-dns-reboot` від `2a96330e`. На #1686 checked CLOSE
+ra2 уперше завершився. Три нові причини:
+1. Відмова редагування `active isolation filter` — гонка: rc є PID 1, і
+   обробник SIGCHLD з `init.c` (`waitpid(-1)`) забирав дочірній
+   `iptables-save` раніше за `wr_iot_filter_live`. Тепер SIGCHLD тримається
+   до власного `waitpid`. Хост: 0/40 → 40/40.
+2. OFF: після прибирання br-iot dnsmasq прив'язує DHCP до br0
+   (`SO_BINDTODEVICE`), і DHCPINFORM через loopback без відповіді. При одному
+   `interface=` DHCP-перевіркою є UDP-порт 67 dnsmasq, перевірка DNS лишається.
+3. Відкладене перезавантаження тепер обмежене 60 с, крок стоїть перед
+   ланцюжком прогресу.
+Новий read-only режим `iot-filter-snapshot`. Чотири перевірки завершення
+роботи падають однаково на базі й з пакетом. Доказу на пристрої ще немає.
+Деталі — `docs/iot/WR1200JS-OFF-DNS-REBOOT-FILTER.md`.
