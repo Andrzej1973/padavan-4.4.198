@@ -15,15 +15,18 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main]
+    branches: [codex/mimini-radio-audit]
     paths:
       - '.github/workflows/mi-mini-radio-probe.yml'
+      - 'configs.build/mi-mini.config'
       - 'overlay/padavan-4.4/candidates/mi-mini/**'
+      - 'reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-MINI/**'
+      - 'reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config'
 permissions:
   contents: read
 jobs:
   compile-radio:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/mimini-radio-audit' }}
+    if: ${{ github.ref == 'refs/heads/codex/mimini-radio-audit' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     defaults:
@@ -50,7 +53,7 @@ jobs:
           git init kernel-source
           git -C kernel-source remote add origin https://github.com/vipshmily/padavan-4.4.git
           git -C kernel-source sparse-checkout init --cone
-          if [ "${{ inputs.probe_romfs }}" = true ]; then
+          if [ "${{ inputs.probe_romfs || github.event_name == 'push' }}" = true ]; then
             git -C kernel-source sparse-checkout set \
               trunk/linux-4.4.x trunk/configs trunk/tools trunk/vendors \
               trunk/libc trunk/libs trunk/user
@@ -159,7 +162,7 @@ jobs:
           python3 -B overlay/padavan-4.4/candidates/mi-mini/stage-mi-mini-board.py             kernel-source kernel-source/trunk/linux-4.4.x/.config
           cmp kernel-source/trunk/linux-4.4.x/.config             kernel-source/trunk/configs/boards/MI-MINI/kernel-4.4.x.config
       - name: Build and verify diagnostic Mi Mini ROMFS
-        if: inputs.probe_romfs
+        if: ${{ inputs.probe_romfs || github.event_name == 'push' }}
         run: |
           set -euo pipefail
           compiler="$(find "$PWD/toolchain" -name mipsel-linux-uclibc-gcc -print -quit)"
@@ -202,7 +205,7 @@ jobs:
           tar -C "$sdk" -czf mi-mini-diagnostic-romfs.tar.gz romfs
           sha256sum mi-mini-diagnostic-romfs.tar.gz >> mi-mini-romfs-manifest.txt
       - name: Upload diagnostic Mi Mini ROMFS
-        if: always() && inputs.probe_romfs
+        if: ${{ always() && (inputs.probe_romfs || github.event_name == 'push') }}
         uses: actions/upload-artifact@v7
         with:
           name: mi-mini-diagnostic-romfs
