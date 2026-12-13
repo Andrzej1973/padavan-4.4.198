@@ -31,6 +31,9 @@ def stage(destination):
             ["git", "apply", "--include=drivers/net/ethernet/mediatek/*"],
             input=patch, cwd=source, env=env, check=True,
         )
+    timeout_patch = Path(__file__).with_name("mt7620-vlan-timeout.patch").resolve()
+    subprocess.run(["git", "apply", str(timeout_patch)], cwd=source, env=env, check=True)
+
     driver = source / "drivers/net/ethernet/mediatek"
     for name in ("Kconfig", "Makefile", "mtk_eth_soc.c", "gsw_mt7620.c", "soc_mt7620.c"):
         if not (driver / name).is_file():
