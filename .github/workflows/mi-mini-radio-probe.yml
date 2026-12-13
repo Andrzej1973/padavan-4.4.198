@@ -170,6 +170,7 @@ jobs:
           sdk="$PWD/kernel-source/trunk"
           test -s /tmp/mi-mini-net-wifi.c
           cp /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/add-printer-web-help.py "$PWD/kernel-source"
           cp configs.build/mi-mini.config "$sdk/.config"
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\n' \
             "$(dirname "$(dirname "$compiler")")" >> "$sdk/.config"
@@ -183,12 +184,15 @@ jobs:
           grep -qx 'CONFIG_RT2860V2_AP_APCLI=y' "$kernel_config"
           grep -qx 'CONFIG_RT_SECOND_IF_MT7612E=y' "$kernel_config"
           grep -qx 'CONFIG_MT76X2_AP=m' "$kernel_config"
+          grep -qx 'CONFIG_NETFILTER=y' "$kernel_config"
+          grep -qx 'CONFIG_NETFILTER_NETLINK=y' "$kernel_config"
           grep -qx 'CONFIG_USB=y' "$kernel_config"
           grep -qx 'CONFIG_USB_PRINTER=y' "$kernel_config"
           romfs="$sdk/romfs"
           for file in sbin/rc usr/sbin/httpd usr/sbin/p910nd usr/sbin/lpd www/index.asp www/Advanced_Printer_others.asp; do
             test -s "$romfs/$file"
           done
+          grep -Fq 'id="mi-mini-printer-windows-help"' "$romfs/www/Advanced_Printer_others.asp"
           module="$(find "$romfs/lib/modules" -type f -path '*/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko' -print -quit)"
           test -s "$module"
           module_rel="${module#"$romfs/"}"
@@ -211,10 +215,12 @@ jobs:
           name: mi-mini-diagnostic-romfs
           retention-days: 14
           if-no-files-found: ignore
+          include-hidden-files: true
           path: |
             mi-mini-romfs-build.log
             mi-mini-romfs-manifest.txt
             mi-mini-diagnostic-romfs.tar.gz
+            kernel-source/trunk/.config
             kernel-source/trunk/linux-4.4.x/.config
       - name: Upload diagnostics only
         if: always()

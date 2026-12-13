@@ -1,34 +1,193 @@
-## Mi Mini Kconfig nesting correction
-
-CI #22 reached Kconfig and failed because an if MI_MINI_RADIO block in
-mi-mini/Kconfig surrounded a sourced Kconfig file. The pinned 4.4 parser
-reported the source-file boundary as mismatched if/endif and endchoice.
-The candidate Kconfig now keeps the source at top level and makes only the
-Mi Mini RAM selector depend on MI_MINI_RADIO. The manifest hash is refreshed.
-The DTB embedding checks remain enabled for the next probe.
-
-## Mi Mini embedded DTB finding and corrected probe gate
-
-CI probe #20 set RALINK_BUILTIN_DTB_NAME but the captured vmlinux symbols showed
-__dtb_start == __dtb_end. MT7620 Kconfig did not select BUILTIN_DTB, so that run
-did not prove the DTB was embedded.
-
-The experimental MI_MINI_RADIO option now selects BUILTIN_DTB. The probe checks
-the config values, builds dtbs, validates the selected DTB contains SPI, pinmux
-and reset declarations while leaving SPI/WMAC disabled, and requires a
-non-empty embedded DTB range in linked vmlinux. Flash binding and device boot
-remain unverified.
-
 # Mi Mini port status
 
-## Current owner priority — 2026-11-21
+## Active owner scope — resumed 2026-12-13
 
-Mi Mini work is deferred until WR1200JS acceptance, including the four required
-final variants. Do not continue source audits, implementation, builds, or device
-work for Mi Mini during this stage, including while WR1200JS jobs are running.
-The dated entries below preserve earlier findings and proposed next steps; they
-are not authorization to resume Mi Mini work. Keep its board disabled until its
-own image and mandatory IoT gates pass after the WR1200JS stage.
+The owner explicitly resumed the Mi Mini R1CM development goal. This scope
+supersedes the November 2026 deferral recorded below and applies only to Xiaomi
+Mi Mini. Required work includes Classic WebUI and router mode, a selectable
+2.4/5 GHz cross-band repeater, WAN/LAN reassignment and all LAN jacks in repeater
+mode, Band Steering, per-band 802.11k/v/r verification, USB RAW/LPR printing,
+Windows USB/IP compatibility research, compatible board features, and a verified
+R1CM-sized TRX with ROMFS and SHA-256. CI evidence and physical acceptance remain
+separate. No router was flashed or changed in this work.
+
+CI #29 on `d6ad46210e8c5370fea68f90b6c72df5dee6afa6` failed while building the
+ROMFS user packages. `NETFILTER=y` but `NETFILTER_NETLINK` was absent from the
+effective kernel `.config`; upstream ipset-7.17 stopped at its explicit
+`NETFILTER_NETLINK must be enabled` error. The `mi-mini-radio-compile-probe`
+artifact for #29 confirms `CONFIG_NETFILTER=y` and no `CONFIG_NETFILTER_NETLINK`.
+The follow-up enables and asserts `CONFIG_NETFILTER_NETLINK=y`;
+the automatic Mi Mini push workflow will rerun the full ROMFS probe. No TRX was
+produced by #29.
+
+## Mi Mini printing recipe gap
+
+The retained vendor 4.4 SDK LPRng ROMFS target installs and strips
+/usr/sbin/lpd. It does not install its example printcap in that target.
+The stock USB RC path starts lpd after printer detection when enabled;
+the inspected startup function does not provision a queue. The Mi Mini
+image recipe must demonstrate the installed queue destination,
+spool directory and access policy and provide one serialized USB writer
+for concurrent LPR/RAW jobs. Build selection and source support alone
+do not establish a working queue. The SDK has a vendor-specific LPR receive path: REQ_RECV opens
+/dev/usb/lp0 (or /dev/lp0) directly before Receive_job. A printcap change
+alone cannot serialize this path with p910nd. The eventual integration
+must address direct device ownership and test the actual LPR transaction.
+No physical printer test was run.
+
+## Mi Mini SPI layout comparison
+
+On diagnostic revision 0c52f2ee, all five partition offsets and lengths in
+the SPI device tree match both pinned Padavan donor tables. Bootloader
+and Factory are read-only in the probe. The lower-case firmware label
+matches CONFIG_MTD_SPLIT_FIRMWARE_NAME. This is the donor 16 MiB map,
+with firmware from 0x050000 to 0xFC0000 and separate Storage.
+The factory OS1 ceiling remains 0xC80000 bytes.
+
+CI probe #19 confirms built-in RT2880 SPI and uImage parser symbols.
+The SPI and WMAC nodes are disabled. In the retained vendor 4.4 SDK,
+palmbus translates spi@b00 to 0x10000b00; the MT7620 clock table
+registers 10000b00.spi with the SYS rate. The compatible matches the
+RT2880 driver's OF table. The probe node has no reset or pinctrl
+properties. The driver invokes device_reset before SPI registration
+without checking its return. Clock lookup on a live device, reset
+semantics, pin mux, live MTD geometry and rootfs mounting remain
+unverified. Do not infer live binding from the linked object alone.
+
+## Classic WebUI controls
+
+Use the shared Classic ON/OFF switch for binary controls on Mi Mini,
+including USB/IP acknowledgements when that feature is available.
+Preserve keyboard access, explicit confirmation and board capability checks.
+Board-wide visual acceptance: NOT RUN.
+
+## R1CM USB/IP diagnostic build
+
+[CI probe #15](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46279697130)
+passed on `9df781ca9e75d098ca6711b8700e6656ab54b5ae`. Artifact
+15317293701 confirms USB_PRINTER=y, USBIP_CORE=m, USBIP_HOST=m and
+VHCI_HCD disabled. The target log links both usbip-core.ko and
+usbip-host.ko. The Ethernet topology fixture on this revision also
+exited 0 locally.
+
+Image and device acceptance: NOT RUN. The Mi Mini profile leaves USB/IP
+disabled and boards.json has no image recipe for this board. An isolated
+image check must bind both modules and usbipd to the same kernel and
+ROMFS, verify the OS1 size limit, then test Windows discovery, printer
+driver operation, bidirectional reports and scanner operation separately.
+RAW/LPR coverage remains separate.
+
+
+## Режими роботи R1CM
+
+Один образ Padavan 4.4.198 для Mi Mini має надавати в Classic
+«Адміністрування → Режим роботи» перемикач між звичайним роутером
+із базовими WAN/LAN, DHCP, NAT та брандмауером і міждіапазонним
+Wi-Fi-репітером із вибором мережі та діапазону підключення. Під час
+перемикання й перезавантаження зберігати доступ до керування та
+налаштування обох режимів. Втрата uplink має дозволяти відновити
+підключення або повернутися в режим роутера через локальне керування.
+
+Готовий компонент для штатного OS1 має вміститися в 13 107 200 байтів
+із заголовком. Сумісність із конкретним штатним каналом оновлення
+перевіряється окремо. Приймання вимагає перевірки фактичного розміру
+і ROMFS, запуску обох радіо, двобічного трафіку в режимі репітера,
+повторного підключення та переходів між режимами після перезавантаження.
+CI поки підтвердив компонування обох драйверів та APCLI. Повний образ
+і поведінка на пристрої залишаються неперевіреними.
+
+## Межа штатного OS1
+
+За результатами [аналізу OEM-образів і MTD](MI-MINI-FIRMWARE-IMAGE-ANALYSIS.md)
+штатний OS1 займає 0x050000–0xCD0000 і вміщує до 13 107 200 байтів
+компонента. OS2 та overlay починаються відразу після нього. Точна межа
+приймання цілого HDR1 залежить від каналу оновлення й залишається
+непідтвердженою. Breed відсутній за повідомленням власника.
+
+### Router/Repeater integration constraints
+
+Use the existing Classic operating-mode form and preserve the meanings
+of sw_mode values 1, 3 and 4. The existing Wi-Fi code has per-band
+sta_wisp settings and APCLI startup paths. A manual repeater uplink
+must select one band explicitly and prevent the inactive band from
+being selected by the legacy 2.4 GHz-first WISP logic. Preserve LAN
+management and test downstream DHCP, routing and firewall policy in
+both directions before exposing the control in the image.
+
+## R1CM MT7612E PCI alias resolution
+
+[Run 46041332550](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46041332550)
+passed on ad69cce6. After depmod, modprobe resolved the synthetic
+14c3:7612 PCI modalias to mt76x2_ap in the staging tree. The module
+metadata declares no module dependencies. For image acceptance, verify
+that the final ROMFS contains the module and dependency/alias indexes
+for its kernel release, and that the board startup or hotplug path
+actually requests the module. On the device, capture PCI binding,
+initialization status and the two radio interfaces before testing
+cross-band forwarding. PCIe
+enumeration and module loading on the device remain untested.
+
+## R1CM MT7612E module staging
+
+[Run 46039170637](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46039170637)
+passed on `fd944cb51ea65e9eb7fd99b289fe4c1d918b19f8`. The staged
+module matched the compiled bytes and has vermagic
+`4.4.198 mod_unload MIPS32_R2 32BIT`, an empty module dependency
+field and the PCI alias for `14c3:7612`. This proves installation into
+the diagnostic staging tree and package identity. Boot-time loading,
+PCIe binding and final firmware ROMFS remain unverified.
+
+## R1CM dual-radio compile and link
+
+[Run 46038293346](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46038293346)
+passed on `1cd9505b31ad73ab1e05b5d5a254212eb904d292`. The effective
+config keeps IPv6 and USB printing enabled, APCLI enabled for both
+radios and MT76X2_AP=m. The separate mt76x2_ap.ko is ELF32 MIPS REL;
+CI linked vmlinux with the integrated radio. Module loading, PCIe
+discovery and cross-band forwarding remain NOT RUN.
+
+## R1CM second-radio build gap
+
+The effective kernel config from run 46032959355 enables PCI but leaves
+`CONFIG_RT_SECOND_IF_MT7612E` unset. The legacy reference audit records
+APCLI on both radios. Before a cross-band test, check the MT7612E Kconfig
+dependencies against the MT7620 target, then require both radio and APCLI
+selections to survive olddefconfig and both driver paths to link. PCI
+enablement alone does not establish PCIe enumeration or dual-radio operation.
+
+## R1CM USB printer driver diagnostic CI
+
+[Run 46032959355](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46032959355)
+passed on `e13d32bfb73450f13b7aab53abc042419885d806`. The artifact's
+effective config has `CONFIG_USB_PRINTER=y`, and its linked vmlinux
+symbol table contains `usblp_probe`. CI also checked that `usblp.o`
+was built. USB enumeration, p910nd, LPRD and simultaneous printing
+remain NOT RUN.
+
+## R1CM radio diagnostic CI
+
+[Run 46030222319](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46030222319)
+passed on `b369e7a27ec726b0a4c061a4ae735e2e1827c41c` in the isolated
+Mi Mini branch. Downloaded readelf reports identify both the radio
+object and vmlinux as ELF32 MIPS. The vmlinux symbol report contains
+mi_mini_probe, mi_mini_remove, mi_mini_radio_attach,
+mi_mini_radio_detach, mi_mini_factory_read, mi_mini_factory_write and
+RTMPDrvClose. These confirm linkage only. The compile log retains
+compiler warnings in gro_cells.h (missing return) and tty_flip.h
+(stringop-overflow). Full firmware and hardware acceptance remain pending.
+
+The effective kernel configuration from the same CI artifact enables
+`CONFIG_RT2860V2_AP_APCLI=y` and `CONFIG_USB=y`. It leaves
+`CONFIG_RT_SECOND_IF_MT7612E` and `CONFIG_USB_PRINTER` unset.
+This diagnostic build covers the integrated radio compile path.
+Cross-band repeater and USB printer support require a broader board
+configuration and separate target evidence.
+
+## Historical owner priority — 2026-11-21; superseded 2026-12-13
+
+At that time the owner deferred Mi Mini until WR1200JS acceptance. The owner
+explicitly resumed the Mi Mini goal on 2026-12-13, so this dated deferral no
+longer governs the active work. It is retained as history only.
 
 ## RBUS stop located; failure propagation still open — 2026-11-07
 
@@ -75,9 +234,9 @@ Candidate platform probe rejects missing/wrong-sized/wrong-base WMAC resources
 before mapping or vendor attach. Host ASan/UBSan tests execute its actual probe
 with injected resource/IRQ/map/attach outcomes. Bundle hash and lightweight CI
 fixture updated; no target/device acceptance, DTS instantiation or clock/reset
-support implied. This was a local host-only candidate step, not board build
-admission or authorization for further Mi Mini work. Next, after the deferred
-stage resumes: review clock/reset/pinctrl/Factory binding and DT.
+support implied. This was a local host-only candidate step, not board build admission or device
+acceptance. With Mi Mini active, the board/image work must review
+clock/reset/pinctrl/Factory binding and DT before enabling a bootable board DT.
 
 
 ## Background DT resource review — 2026-11-07
@@ -111,27 +270,27 @@ and image integration; do not invent numeric resources from another board.
 
 ## Historical scope and schedule — owner clarification 2026-11-07
 
-The owner means the entire [audit and plan](MI-MINI-AUDIT-2026-11-07.md),
-not just enabling LPRD. The 2026-11-07 spare-interval schedule was superseded
-on 2026-11-17; Mi Mini work now waits until WR1200JS acceptance.
-The completed audit is the source inventory and plan, not board acceptance.
-LPRD's local profile change remains a separate recorded change.
+This section preserves the 2026-11-07 [audit and plan](MI-MINI-AUDIT-2026-11-07.md),
+not just enabling LPRD. The spare-interval schedule was superseded on 2026-11-17;
+the later WR1200JS deferral was superseded when the owner resumed Mi Mini on
+2026-12-13. The completed audit is a source inventory and plan, not board
+acceptance. LPRD's profile change remains a separate recorded change.
 
 | Phase | Current state / next action |
 | --- | --- |
 | Hardware/source audit | Report complete; verify exact R1CM revision, bootloader, MTD and current donor sources before dependent work |
 | Board and image port | Existing isolated radio/kernel candidate only; complete Ethernet, DTS/platform, GPIO, USB, both radios and safe image layout |
-| Router and mandatory IoT | Not accepted; prove routing, DHCP/DNS, isolation, main/guest/IoT, lifecycle and image inclusion for this board |
+| Router and repeater networking | Not accepted; prove routed mode, both repeater directions, DHCP, WAN/LAN mapping, all Ethernet jacks and management recovery |
 | Manual repeater/WISP | Plan recorded; verify each uplink and AP coexistence before automatic selection |
 | Automatic dual-band uplink | Not implemented by adopting this plan; add link/gateway/loss/RSSI metrics, priorities, hysteresis, dwell/backoff and recovery |
 | USB/Ethernet printing | Reuse p910nd and existing controls, optional LPRD included locally; implement LAN policy and direct network-printer inventory, then verify actual printers |
 | WebUI and safe mode changes | Extend existing authenticated pages in the approved style; preserve Router mode, configuration and management access with rollback |
 | Release/device acceptance | Open; target modules, full image/ROMFS/size/SHA256 and separately authorized runtime tests remain required |
 
-Future next action after WR1200JS acceptance: review the existing board/radio
-candidate against fresh donor sources and close its board/image gaps; do not
-start with a new printer server or claim the port enabled in the build catalog.
-Use the same checkout, single writer and CI queues.
+That was the proposed next action under the superseded WR1200JS deferral. With
+Mi Mini active, continue from the existing board/radio candidate, close the
+board and image gaps, and keep `boards.json` disabled until image gates pass.
+Use the same checkout and branch, preserving unrelated workspace changes.
 
 ## Printing and execution priority — 2026-11-07
 
@@ -139,11 +298,39 @@ Owner-approved candidate profile change: include LPRD in addition to the
 existing USB RAW/p910nd route; leave U2EC excluded. See
 [the current dependency decision](MI-MINI-DEPENDENCY-REVIEW.md).
 No image/target/device or printing acceptance is established by this selector.
-Keep `boards.json` disabled until the complete board/image and mandatory IoT
-gates pass. The earlier background-work timing is superseded: resume Mi Mini
-implementation only after WR1200JS acceptance. Reuse existing printer controls,
-enforce LAN/approved-VPN access, preserve Router mode, and implement manual WISP
-before automatic stability-based uplink selection.
+Keep `boards.json` disabled until the complete Mi Mini board/image gates pass.
+The earlier WR1200JS deferral is superseded by the owner's 2026-12-13 resumption.
+Reuse existing printer controls, enforce LAN access, preserve Router mode, and
+implement manual WISP before automatic stability-based uplink selection.
+
+## Windows USB printer and MFP support
+
+- Reuse the existing USB RAW/p910nd and LPR print server. Evaluate a Windows
+  helper that discovers the router and attached printer on the LAN, shows the
+  printer model, and configures the existing RAW/LPR connection with the
+  manufacturer's Windows driver. Verify discovery and printing after router
+  restart and USB unplug/replug.
+- Investigate optional USB/IP separately for native Windows Plug and Play,
+  scanning, and bidirectional printer status. Verify client compatibility
+  with the vendor 4.4.198 kernel, first attach, reconnect, printing, scanning,
+  and consumables/status reporting on a named MFP and Windows version.
+  Define ownership when two clients request the device and verify that RAW/LPR
+  can regain access after USB/IP detaches.
+- ASUS EZ Printer Sharing is a reference for the Windows workflow and
+  scanning on compatible devices. Its historical U2EC/vuhub path is distinct
+  from the USB/IP candidate. U2EC stays excluded from the Mi Mini profile.
+  See the [ASUS setup guide](https://zentalk.asus.com/t5/faq/wireless-router-how-can-i-use-ez-printer-sharing-with-asus/ta-p/407280)
+  and [compatibility list](https://www.asus.com/event/network/printer_server/).
+- The [Mi Mini diagnostic run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46279697130)
+  linked both USB/IP host modules at `9df781ca`. Full image packaging,
+  Windows interoperability, and physical acceptance remain open.
+  Mi Mini work is active under the owner's resumed goal.
+
+The Mi Mini image preparation step must apply
+`python3 overlay/padavan-4.4/candidates/mi-mini/add-printer-web-help.py <sdk-root>`
+before packaging Classic WebUI. The help includes the official ASUS download
+page and states the interoperability limit. The overlay was checked on a
+copy of the Classic ASP page. Mi Mini image and router checks remain open.
 
 ## Supplied MI-MINI config — 2026-10-03
 
@@ -230,3 +417,13 @@ Padavan control-plane integration. MT7612E second-radio support is present.
 Next source search: locate Ethernet implementation under actual vendor path,
 then inspect potential MT7620 Linux4.4 donors for integrated radio and platform
 support. Do not publish a nominal dual-image workflow that silently loses2.4GHz.
+
+## Mi Mini SDK board profile in CI #28
+
+[CI #28](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49136818644)
+passed at `aca4e3a5b728770eaa02a60a2ae1718ef5948e84`. The stage step
+installed `board.h`, `board.mk`, the Padavan partition table and the
+resolved kernel configuration under `trunk/configs/boards/MI-MINI`.
+The step compared the staged configuration byte-for-byte with the
+configuration of the linked diagnostic kernel. Firmware ROMFS, TRX
+packaging and physical boot remain unverified.
