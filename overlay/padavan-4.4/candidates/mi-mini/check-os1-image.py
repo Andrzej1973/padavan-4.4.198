@@ -13,7 +13,7 @@ LAYOUT_LIMITS = {
 }
 
 
-def check_image(path, layout, verify_romfs=False):
+def check_image(path, layout, verify_romfs=False, required_files=()):
     limit = LAYOUT_LIMITS[layout]
     with path.open("rb") as image:
         data = image.read(limit + 1)
@@ -40,8 +40,9 @@ def check_image(path, layout, verify_romfs=False):
     used, = struct.unpack_from("<Q", data, rootfs + 40)
     if not 96 <= used <= len(data) - rootfs:
         raise ValueError("SquashFS extends outside the TRX")
-    if verify_romfs:
+    if verify_romfs or required_files:
         required = {"usr/sbin/httpd", "usr/sbin/p910nd", "usr/sbin/lpd", "www/index.asp"}
+        required.update(required_files)
         result = subprocess.run(
             ["unsquashfs", "-ll", "-o", str(rootfs), str(path.resolve())],
             capture_output=True, text=True, check=False,
@@ -68,8 +69,10 @@ if __name__ == "__main__":
     parser.add_argument("--layout", choices=LAYOUT_LIMITS, default="stock-os1")
     parser.add_argument("--verify-romfs", action="store_true",
                         help="Require Classic WebUI and RAW/LPR files in the SquashFS listing")
+    parser.add_argument("--require-romfs-file", action="append", default=[],
+                        metavar="PATH", help="Require a regular file in SquashFS")
     args = parser.parse_args()
     try:
-        check_image(args.image, args.layout, args.verify_romfs)
+        check_image(args.image, args.layout, args.verify_romfs, args.require_romfs_file)
     except (ValueError, OSError) as error:
         raise SystemExit(f"FAIL: {error}") from error
