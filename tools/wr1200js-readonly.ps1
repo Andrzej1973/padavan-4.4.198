@@ -37,6 +37,7 @@ param(
         'iot-runtime-state',
         'iot-client-evidence',
         'iot-activation-log',
+        'iot-config-diagnostics',
         'temperature-paths',
         'txbf-log'
     )]
@@ -326,6 +327,24 @@ for interface in ra0 ra1 ra2; do
 done
 echo IOT_BRIDGE_MEMBERS
 /usr/sbin/brctl show 2>/dev/null
+'@
+    'iot-config-diagnostics' = @'
+echo IOT_DIAG_TIME
+date; cat /proc/sys/kernel/random/boot_id; cut -d' ' -f1 /proc/uptime
+echo IOT_MAILBOX_RESULT_STATE_ONLY
+if [ -r /var/run/wr-iot-control/result ]; then
+    busybox sed -n '3p' /var/run/wr-iot-control/result | sed 's/^/state=/'
+else
+    echo result=absent
+fi
+echo IOT_NVRAM_BUDGET_NO_VALUES
+printf 'nvram_showall_bytes=%s nvram_showall_lines=%s\n' $(nvram showall 2>/dev/null | wc -c) $(nvram showall 2>/dev/null | wc -l)
+nvram show 2>&1 >/dev/null | grep -i -E 'size|left' | head -n 3
+value=$(nvram get wr_iot_config_v1 2>/dev/null); printf 'wr_iot_config_v1_length=%s\n' ${#value}; unset value
+echo IOT_SYSLOG_ALL_IOT_LINES
+grep -a -E 'IoT |wr_iot|wr-iot|MT7603 checked|Band Steering|wr_band' /tmp/syslog.log | grep -v -i -E 'psk|password|passphrase|wpa_key|key=' | tail -n 150
+echo IOT_KERNEL_LINES
+dmesg | grep -E 'wr_iot|wr-iot|MT7603 checked|IoT |mt76x3: ra2' | grep -v -i -E 'psk|password|passphrase|key=' | tail -n 80
 '@
     'temperature-paths' = "find /sys/class/thermal /sys/class/hwmon -type f -name '*temp*' 2>/dev/null"
     'txbf-log'        = "dmesg | grep -iE 'txbf|beamform|implicit|explicit|calibrat|eeprom|efuse'"

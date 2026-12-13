@@ -13,6 +13,45 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](docs/runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
+## Передача від Claude Code до Sol — діагностика OFF і редагування IoT, 2026-12-13
+
+Виконавець: Claude Code (тимчасова роль, див. `docs/EXECUTION-ROLE.md`).
+Пакет додає лише журнал причин; умови, порядок перевірок і поведінка без змін.
+
+- **Факти з роутера (read-only helper, #1679 `de5635db`, uptime з 12.12 19:44):**
+  журнали запитів `487ee93e…` і `09156fe4…` втрачені після перезавантаження.
+  Повтор 13.12 11:39: редагування SSID і пароля → `IoT configuration
+  3e4b5483…: RAM configuration backend rejected request`, mailbox
+  `state=4`; NVRAM без змін (17 946 Б, запис IoT 200 Б). Отже, відмова
+  спільна для будь-якого редагування активного профілю, а не лише пароля.
+  На #1679 усі відмови `config-owner begin` тихі; рядки з `47dcf8b2`
+  ще не зібрані в образ.
+- **Уточнення до handoff 2026-12-13:** рядки `IoT driver CLOSE progress/release`
+  додано лише в `47dcf8b2`. Їх відсутність на #1679 не доводить, що RC не
+  надсилав progress.
+- **Додано журнал:** `config-owner.c` (вхідна перевірка), `rc-backend.c`
+  (усі тихі виходи `wr_iot_rc_config_backend_capture`, один рядок на зміну
+  причини), `saved-config-store.c` (кодування, guard, знімок NVRAM, розбір
+  запису), `active-stop.c` і `precreated-stop.c` (ворота кроку OFF, один
+  рядок на зміну), `driver-api-close-finish-recovery.inc` (dmesg
+  `MT7603 IoT CLOSE finish …` з входами підтвердження CLOSE; лише з
+  `__KERNEL__`). Helper: режим `iot-config-diagnostics` (лише довжини/стани).
+- **Перевірки (локально, `gcc:13`, ASan/UBSan):** 70 C-фікстур із
+  `ci-compile-merged-candidate.sh` і 47 Python-перевірок, що підключають
+  змінені файли — 117 PASS. `check-restart-entry-manifest` потребує
+  підготовленого CI-дерева (аргумент `source`), локально не застосовна.
+  Kernel `printk`-гілку перевіряє лише CI target TU.
+- **Не перевірено:** target/MIPS компіляцію, образ, поведінку на роутері.
+- **Не змінено:** роутер, credentials, `main`, WSL-checkout.
+
+**Наступний крок:** IoT-образ і TRX збираються лише з
+`codex/wr1200js-iot-wg2-test`, тому пакет іде через PR у цю гілку. Після
+злиття — збірка Standard без CAKE/SQM, «Додаткові перевірки», «Лише звіти»,
+`upload_iot_diagnostic_trx`. Після прошивання з дозволу власника: helper
+`iot-config-diagnostics` до/після однієї спроби редагування SSID і однієї
+спроби OFF; шукати `capture refused:`, `RAM store preparation refused:`,
+`IoT OFF … refused`, `IoT driver CLOSE progress` і dmesg `IoT CLOSE finish`.
+
 ## Передача від Claude Code до Sol — MT7603 post-ACK WPDMA receipt, 2026-12-05
 
 Виконавець: Claude Code (тимчасова роль за прямим дорученням власника, див.

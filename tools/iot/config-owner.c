@@ -24,11 +24,22 @@ static int begin(struct wr_iot_config_owner *owner,const char *id,
 {
  int token,pending;struct wr_iot_config_backend baseline={0};
  const char *reason=NULL;
- if(!owner||owner->owner||owner->self||owner->token||owner->admitted||owner->phase||
-    owner->busy||owner->owns_admission||owner->store.owner||owner->store.self||owner->store.token||owner->store.phase||
-    !id||!wr_iot_control_id(id)||!created||(!config&&!deleting)||
-    wr_iot_rc_shutdown.radio_on_owned||wr_iot_rc_shutdown.radio_off_owned||
-    (admitted?wr_iot_rc_shutdown.active!=1:!wr_iot_rc_shutdown_begin()))return 0;
+ if(!owner||!id||!wr_iot_control_id(id))return 0;
+ /* Same refusals in the same order as before; only the reason is recorded.
+  * The shutdown admission is still taken last and only when all others pass. */
+ if(owner->owner||owner->self||owner->token||owner->admitted||owner->phase||
+    owner->busy||owner->owns_admission)reason="RAM write owner still holds a previous request";
+ else if(owner->store.owner||owner->store.self||owner->store.token||owner->store.phase)
+  reason="RAM write store still holds a previous request";
+ else if(!created||(!config&&!deleting))reason="RAM write request incomplete";
+ else if(wr_iot_rc_shutdown.radio_on_owned)reason="RAM write blocked by radio ON ownership";
+ else if(wr_iot_rc_shutdown.radio_off_owned)reason="RAM write blocked by radio OFF ownership";
+ else if(admitted?wr_iot_rc_shutdown.active!=1:!wr_iot_rc_shutdown_begin())
+  reason="RAM write admission unavailable";
+ if(reason){
+  syslog(LOG_NOTICE,"IoT configuration %s: %s",id,reason);
+  return 0;
+ }
  token=wr_iot_service_guard_enter(1);
  if(token!=1)reason="RAM write service guard unavailable";
  else if(!wr_iot_rc_config_backend_capture(&baseline))
