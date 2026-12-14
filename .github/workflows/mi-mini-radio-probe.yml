@@ -243,6 +243,23 @@ jobs:
           from pathlib import Path
 
           sdk = Path(sys.argv[1])
+          wire = sdk / "linux-4.4.x/tools/usb/usbip/src"
+          for name in ("usbip_network.c", "usbip_network.h"):
+              path = wire / name
+              source = path.read_text()
+              for bits, suffix in ((16, "s"), (32, "l")):
+                  signature = f"usbip_net_pack_uint{bits}_t(int pack, uint{bits}_t *num)"
+                  if source.count(signature) != 1:
+                      raise SystemExit(f"Unexpected USB/IP packing signature in {name}")
+                  source = source.replace(signature, signature.replace(f"uint{bits}_t *num", "void *num"))
+                  if name.endswith(".c"):
+                      before = f"\tuint{bits}_t i;\n\n\tif (pack)\n\t\ti = hton{suffix}(*num);\n\telse\n\t\ti = ntoh{suffix}(*num);\n\n\t*num = i;"
+                      after = f"\tuint{bits}_t i;\n\n\tmemcpy(&i, num, sizeof(i));\n\ti = pack ? hton{suffix}(i) : ntoh{suffix}(i);\n\tmemcpy(num, &i, sizeof(i));"
+                      if source.count(before) != 1:
+                          raise SystemExit(f"Unexpected USB/IP packing implementation for {bits} bits")
+                      source = source.replace(before, after)
+              path.write_text(source)
+
           for section, package in (("libs", "libudev"), ("user", "usbip")):
               path = sdk / section / "Makefile"
               source = path.read_text()
