@@ -40,6 +40,7 @@ def stage(romfs,metadata):
     text=text.replace('<div class="alert alert-info"><#WR_IOT_CLASSIC_Pending#></div>',(here/'classic-config-form.html').read_text(),1)
     state_text+='''
 // WR Classic IoT navigation: no configuration changes.
+window.wrIotBannerStatus = true;
 (function () {
  var s = document.createElement('script');
  s.src = '/classic-iot-navigation.js'; s.async = false;

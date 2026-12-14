@@ -33,6 +33,10 @@ def prepare(root):
     }''')
     upgrade_content = replace_once(upgrade.read_text(encoding='utf-8'),
         'style="width:50px display:none;"', 'style="margin-left:8px;"')
+    first_step = r'(?m)^[ \t]*<li><#FW_desc2#></li>\n'
+    upgrade_content, removed = re.subn(first_step, '', upgrade_content)
+    if removed != 1:
+        raise ValueError('Expected exactly one upstream firmware download step')
     labels = {
         'EN.footer': ('Increase /tmp', 'Temporarily increase the /tmp upload limit if memory permits. This does not add RAM.', 'Available /tmp limit:', 'Insufficient free memory. Unchanged /tmp limit:', 'Could not verify an increased /tmp limit. Reported limit:'),
         'UK.dict': ('Збільшити /tmp', 'Тимчасово збільшити ліміт /tmp для завантаження прошивки, якщо вистачає пам’яті. Це не додає RAM.', 'Доступний ліміт /tmp:', 'Недостатньо вільної пам’яті. Ліміт /tmp не змінено:', 'Не вдалося підтвердити збільшення /tmp. Отриманий ліміт:'),

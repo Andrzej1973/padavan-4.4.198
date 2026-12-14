@@ -7,6 +7,26 @@
 #include "config-view-client.h"
 #include "http-edit-request.h"
 #include <time.h>
+#include <unistd.h>
+
+/* A pending or saved profile does not make the banner's radio active. */
+static void wr_iot_http_status_output(const char *url, FILE *stream)
+{
+ FILE *carrier;
+ int active = 0;
+ (void)url;
+ if (nvram_get_int("wr_iot_profile_t") == 1 &&
+     nvram_get_int("wr_iot_network_t") == 1 &&
+     nvram_get_int("wr_iot_firewall_t") == 1 &&
+     access("/sys/class/net/br-iot/brif/ra2", F_OK) == 0) {
+  carrier = fopen("/sys/class/net/ra2/carrier", "r");
+  if (carrier) {
+   active = fgetc(carrier) == '1';
+   fclose(carrier);
+  }
+ }
+ fprintf(stream, "{\"active\":%s}", active ? "true" : "false");
+}
 extern int wr_iot_http_is_post(void);
 extern const char *wr_iot_http_content_type(void);
 /* Must copy the request before returning, serialize ownership with RC and

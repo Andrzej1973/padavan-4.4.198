@@ -11,10 +11,11 @@ parser.add_argument('--verify-image', action='store_true')
 args = parser.parse_args()
 
 CREDIT_KEY = 'WR1200JS_Credit'
+CREDIT_LINK = '<a href="https://github.com/Andrzej1973">Andrzej1973</a>'
 CREDITS = {
-    'EN.footer': 'WR1200JS firmware adaptations by Andrzej1973',
-    'UK.dict': 'Адаптації прошивки WR1200JS: Andrzej1973',
-    'RU.dict': 'Адаптации прошивки WR1200JS: Andrzej1973',
+    'EN.footer': 'Firmware adaptations by ' + CREDIT_LINK,
+    'UK.dict': 'Адаптації прошивки: ' + CREDIT_LINK,
+    'RU.dict': 'Адаптации прошивки: ' + CREDIT_LINK,
 }
 UPSTREAM_NAMES = (
     'Andy Padavan', 'hanwckf', 'MeIsReallyBa', 'tsl0922', 'TurBoTse', 'vipshmily'

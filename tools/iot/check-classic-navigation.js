@@ -35,11 +35,13 @@ function check(path, expected, readyState = 'complete') {
     guest.appendChild(guest2);
     guest.appendChild(guestButton);
     const sidebar = element('div'); sidebar.id = 'subMenu';
-    const scheduled = [], listeners = {};
+    const scheduled = [], listeners = {}, requests = [], refreshes = [];
     const document = {readyState, createElement: element,
         createTextNode: text => ({text}), getElementById: id => ids[id] || null};
     const context = {document, window: {location: {pathname: '/' + path},
-        setTimeout: fn => scheduled.push(fn),
+        wrIotBannerStatus: true,
+        jQuery: {ajax: options => requests.push(options)},
+        setTimeout: (fn, delay) => (delay ? refreshes : scheduled).push(fn),
         addEventListener: (name, fn) => { listeners[name] = fn; }}};
     vm.runInNewContext(source, context);
     if (readyState !== 'complete') {
@@ -59,6 +61,20 @@ function check(path, expected, readyState = 'complete') {
         assert.strictEqual(links.filter(a => a.attributes['aria-current'] === 'page')[0].attributes.href, '/' + path);
     } else assert(!list);
     assert.strictEqual(ids.wifi_iot_b.attributes.href, '/Advanced_IoT_Content.asp');
+    assert.strictEqual(ids.wifi_iot_b.className, 'btn btn-mini');
+    assert.strictEqual(ids.wifi_iot_b.attributes['aria-current'],
+        path === 'Advanced_IoT_Content.asp' ? 'page' : undefined);
+    assert.strictEqual(requests.length, 1);
+    assert.strictEqual(requests[0].url, '/wr_iot_status.cgi');
+    requests[0].success({active: true});
+    assert.strictEqual(ids.wifi_iot_b.className, 'btn btn-mini btn-info');
+    requests[0].complete();
+    refreshes.shift()();
+    requests[1].success({active: false});
+    assert.strictEqual(ids.wifi_iot_b.className, 'btn btn-mini');
+    requests[1].success({active: true});
+    requests[1].error();
+    assert.strictEqual(ids.wifi_iot_b.className, 'btn btn-mini');
     assert.strictEqual(ids['wr-classic-iot-menu'].attributes.href, '/Advanced_IoT_Content.asp');
     assert.strictEqual(button.className, 'btn btn-mini btn-info');
     assert.strictEqual(guestButton.className, 'btn btn-mini');
@@ -67,6 +83,7 @@ function check(path, expected, readyState = 'complete') {
     while (scheduled.length) scheduled.shift()();
     assert.strictEqual(host.children.length, before);
     assert.strictEqual(banner.children.filter(n => n.id === 'wifi_iot_b').length, 1);
+    assert.strictEqual(requests.length, 2);
     assert.strictEqual(guest.children.length, 2);
     assert.strictEqual(guest2.style.width, '65px');
     assert.strictEqual(guestButton.style.width, '65px');

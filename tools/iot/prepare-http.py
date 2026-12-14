@@ -67,6 +67,7 @@ web = once(web, 'struct mime_handler mime_handlers[] = {',
 route = '\t{ "update.cgi*",'
 web = once(web, route,
            '#if defined(BOARD_WR1200JS)\n'
+           '\t{ "wr_iot_status.cgi", "application/json", no_cache_IE, NULL, wr_iot_http_status_output, 1 },\n'
            '\t{ "wr_iot_token.cgi", "application/json", no_cache_IE, NULL, wr_iot_http_token_output, 1 },\n'
            '\t{ "wr_iot_view.cgi", "application/json", no_cache_IE, wr_iot_http_apply_input, wr_iot_http_view_output, 1 },\n'
            '\t{ "wr_iot_edit_ram.cgi", "application/json", no_cache_IE, wr_iot_http_apply_input, wr_iot_http_edit_ram_output, 1 },\n'

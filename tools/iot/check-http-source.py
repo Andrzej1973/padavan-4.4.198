@@ -11,6 +11,7 @@ root=a.source/'trunk/user/httpd'
 main=(root/'httpd.c').read_text(encoding='utf-8')
 web=(root/'web_ex.c').read_text(encoding='utf-8')
 for route,handler,input_handler in (
+ ('wr_iot_status.cgi','wr_iot_http_status_output','NULL'),
  ('wr_iot_token.cgi','wr_iot_http_token_output','NULL'),
  ('wr_iot_apply.cgi','wr_iot_http_apply_output','wr_iot_http_apply_input'),
  ('wr_iot_config.cgi','wr_iot_http_config_output','wr_iot_http_apply_input'),
@@ -27,7 +28,7 @@ if web.count(handler)!=1:
     raise SystemExit('Installed IoT handler differs from fixture source')
 if web.count('#if defined(BOARD_WR1200JS)\n'+handler+'\n#endif')!=1:
     raise SystemExit('IoT HTTP implementation must be guarded for its board')
-route_start=web.index('\t{ "wr_iot_token.cgi",')
+route_start=web.index('\t{ "wr_iot_status.cgi",')
 assert web[:route_start].endswith('#if defined(BOARD_WR1200JS)\n')
 route_end=web.index('\n',web.index('\t{ "wr_iot_result.cgi",',route_start))
 for name,handler_name in [('wr_iot_save_auto.cgi','wr_iot_http_save_auto_output'),('wr_iot_save.cgi','wr_iot_http_save_explicit_output'),('wr_iot_view.cgi','wr_iot_http_view_output')]:

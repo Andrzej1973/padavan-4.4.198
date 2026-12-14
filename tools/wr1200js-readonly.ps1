@@ -115,6 +115,16 @@ for name in dnsmasq stubby https_dns_proxy smartdns unbound; do
 done
 echo DNS_LISTENERS
 netstat -lnp 2>/dev/null | awk '$1 ~ /^(tcp|udp)/ && $4 ~ /:(53|5453|5053)$/'
+echo DNSMASQ_DHCP4_LISTENERS
+netstat -lnp 2>/dev/null | awk '$1 == "udp" && $4 ~ /:(67|1067)$/ && $NF ~ /^[0-9]+\/dnsmasq$/'
+echo DNSMASQ_MAIN_CONFIG
+if [ -r /etc/dnsmasq.conf ]; then
+    awk '
+        /^[[:space:]]*interface[[:space:]]*=/ {interfaces++}
+        /^[[:space:]]*conf-(file|dir|script)[[:space:]]*=/ {includes++}
+        END {printf "interface_directives=%d\ninclude_directives=%d\n", interfaces, includes}
+    ' /etc/dnsmasq.conf
+fi
 echo DNSMASQ_CHAIN
 for file in /etc/dnsmasq.conf /tmp/dnsmasq.servers /var/run/wrvpn.servers; do
     [ -r "$file" ] || continue
@@ -271,7 +281,7 @@ echo IOT_PSM_LOG_TAIL
 dmesg | grep -E 'wr_ps event=|mt76x3: ra2 software-off queues-gated' | tail -n 120
 '@
     'iot-activation-log' = @'
-grep -aE 'IoT boot:|IoT (activation|configuration|OFF) [0-9a-f]{32}:|IoT edit backend registration refused:|IoT initial admission:|IoT initial idle:|IoT driver CLOSE (submit|progress|release):|MT7603 checked CLOSE|IoT network check: IPv4 (interface inventory|route snapshot) unavailable|IoT network check: subnet overlaps an active IPv4 range|IoT network check: (dnsmasq listeners unavailable|(DNS|DHCP) readiness probe failed)' /tmp/syslog.log | tail -n 40
+grep -aE 'IoT boot:|IoT OFF services:|IoT (activation|configuration|OFF) [0-9a-f]{32}:|IoT edit backend registration refused:|IoT initial admission:|IoT initial idle:|IoT driver CLOSE (submit|progress|release):|MT7603 checked CLOSE|IoT network check: IPv4 (interface inventory|route snapshot) unavailable|IoT network check: subnet overlaps an active IPv4 range|IoT network check: (dnsmasq listeners unavailable|(DNS|DHCP) readiness probe failed)' /tmp/syslog.log | tail -n 40
 '@
     'iot-client-evidence' = @'
 if [ -r /tmp/dnsmasq.leases ]; then
