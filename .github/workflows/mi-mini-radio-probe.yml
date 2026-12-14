@@ -315,6 +315,21 @@ jobs:
           replacement = "\t\t\tif (fd_print < 0) {\n\t\t\t\tsend_ack_packet(talk, errno == EBUSY ? ACK_RETRY : ACK_FAIL);\n\t\t\t\treturn 0;\n\t\t\t}\n"
           path.write_text(source[:start] + replacement + source[end:])
           PY
+          python3 - "$sdk/user/rc/rc.c" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          anchor = "\tstart_services_once(is_ap_mode);\n"
+          if source.count(anchor) != 1:
+              raise SystemExit("Unexpected Mi Mini boot service startup")
+          path.write_text(source.replace(anchor, anchor +
+              "#if defined(USE_USB_SUPPORT)\n"
+              "\t/* A printer found by the early mdev scan may not emit another event. */\n"
+              "\trestart_usb_printer_spoolers();\n"
+              "#endif\n"))
+          PY
           # Use the source checked against the pinned SDK earlier in this job.
           install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
