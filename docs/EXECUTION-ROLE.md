@@ -13,7 +13,16 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
-## Тимчасова роль — Claude Code, 2026-12-13, пакет 3 (активна)
+## Тимчасова роль — Claude Code, 2026-12-14, пакет 4 (активна)
+
+На #1687 OFF двічі зупинився в SERVICES. Причина в коді: за OFF
+`/etc/dnsmasq.conf` переписувався поза журналом транзакції, тому seal і
+відновлення відмовляли. Гілка `fix/wr1200js-iot-off-dnsmasq-journal` від
+`codex/wr1200js-iot-wg2-test` `e995ed2b`, Windows-копія. Push, PR і збірка —
+лише з окремого дозволу власника. Деталі —
+`docs/iot/WR1200JS-OFF-DNSMASQ-JOURNAL.md`.
+
+## Тимчасова роль — Claude Code, 2026-12-13, пакет 3 (завершено)
 
 Після #1686 власник доручив Claude Code (Opus 5.5) наступний пакет з тим
 самим дозволом на push, PR, злиття і збірку: OFF ra2 застрягав на
@@ -22,6 +31,7 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 `fix/wr1200js-iot-off-dns-reboot` від `codex/wr1200js-iot-wg2-test`
 `2a96330e`, Windows-копія, без запису у WSL-checkout. Діагностика роутера —
 лише погодженим read-only helper (новий режим `iot-filter-snapshot`).
+Злито як `728186b9` (PR #12), збірка #1687.
 Деталі — `docs/iot/WR1200JS-OFF-DNS-REBOOT-FILTER.md`.
 
 ## Тимчасова роль — Claude Code, 2026-12-13, пакет 2 (завершено)
