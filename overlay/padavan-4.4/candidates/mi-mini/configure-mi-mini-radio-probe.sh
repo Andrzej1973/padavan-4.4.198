@@ -5,9 +5,9 @@ kernel=$1
 cross=$2
 make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" rt305x_defconfig
 probe_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-probe_dtb=mt7620a-mi-mini-ethernet-probe
+probe_dtb=mt7620a-mi-mini-radio-probe
 dt_dir="$kernel/arch/mips/boot/dts/ralink"
-install -m 0644 "$probe_dir/mt7620a-mi-mini-wmac-probe.dts" "$probe_dir/mt7620a-mi-mini-storage-probe.dts" "$probe_dir/$probe_dtb.dts" "$dt_dir/"
+install -m 0644 "$probe_dir/mt7620a-mi-mini-wmac-probe.dts" "$probe_dir/mt7620a-mi-mini-storage-probe.dts" "$probe_dir/mt7620a-mi-mini-ethernet-probe.dts" "$probe_dir/$probe_dtb.dts" "$dt_dir/"
 cd "$kernel"
 bash scripts/config --set-str RALINK_BUILTIN_DTB_NAME "$probe_dtb"
 bash scripts/config --enable MTD_SPLIT_FIRMWARE --enable MTD_SPLIT_UIMAGE_FW --enable SPI_RT2880
@@ -84,7 +84,7 @@ source = Path(sys.argv[1]).read_text()
 if 'mediatek,portmap = "r1cm";' not in source:
     raise SystemExit("Missing R1CM switch port mapping in DTB")
 expected = {"spi@b00": "okay", "ethernet@10100000": "okay",
-            "gsw@10110000": "okay", "wmac@10180000": "disabled"}
+            "gsw@10110000": "okay", "wmac@10180000": "okay"}
 for node, status in expected.items():
     pattern = re.escape(node) + r'\s*\{[^}]*?status = "' + status + '"'
     if not re.search(pattern, source, re.S):

@@ -1,0 +1,9 @@
+/include/ "mt7620a-mi-mini-ethernet-probe.dts"
+
+/ {
+	model = "Xiaomi Mi WiFi Mini R1CM (radio probe)";
+
+	wmac@10180000 {
+		status = "okay";
+	};
+};
