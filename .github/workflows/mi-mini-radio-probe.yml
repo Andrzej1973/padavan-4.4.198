@@ -234,6 +234,23 @@ jobs:
           cp configs.build/mi-mini.config "$sdk/.config"
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\n' \
             "$(dirname "$(dirname "$compiler")")" >> "$sdk/.config"
+          if [ "${{ inputs.probe_usbip_host }}" = true ]; then
+            install -D -m 0644 overlay/padavan-4.4/trunk/libs/libudev/Makefile "$sdk/libs/libudev/Makefile"
+            install -D -m 0644 overlay/padavan-4.4/candidates/mi-mini/usbip-userspace.mk "$sdk/user/usbip/Makefile"
+            python3 - "$sdk" <<'PY'
+          import sys
+          from pathlib import Path
+
+          sdk = Path(sys.argv[1])
+          for section, package in (("libs", "libudev"), ("user", "usbip")):
+              path = sdk / section / "Makefile"
+              source = path.read_text()
+              anchor = "all: $(patsubst %,%_only,$(dir_y))"
+              if source.count(anchor) != 1:
+                  raise SystemExit(f"Unexpected USB/IP {section} Makefile layout")
+              path.write_text(source.replace(anchor, f"dir_y += {package}\n\n{anchor}"))
+          PY
+          fi
           grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' "$sdk/.config"
           grep -qx 'CONFIG_FIRMWARE_INCLUDE_LPRD=y' "$sdk/.config"
           record_ccache_stats() {
@@ -306,6 +323,14 @@ jobs:
           grep -Fq 'id="mi-mini-printer-windows-help"' "$romfs/www/Advanced_Printer_others.asp"
           module="$(find "$romfs/lib/modules" -type f -path '*/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko' -print -quit)"
           test -s "$module"
+          if [ "${{ inputs.probe_usbip_host }}" = true ]; then
+            test -x "$romfs/sbin/usbip"
+            test -x "$romfs/sbin/usbipd"
+            test -f "$romfs/lib/libudev.so.1"
+            for name in usbip-core usbip-host; do
+              test -n "$(find "$romfs/lib/modules" -type f -name "$name.ko" -print -quit)"
+            done
+          fi
           module_rel="${module#"$romfs/"}"
           make -C "$sdk" romfs.post image 2>&1 | tee -a mi-mini-romfs-build.log
           trx_source="$(find "$sdk/images" -maxdepth 1 -type f -name 'MI-MINI_*.trx' -print -quit)"
