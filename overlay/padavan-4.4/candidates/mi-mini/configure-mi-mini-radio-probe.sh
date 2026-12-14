@@ -15,7 +15,7 @@ bash scripts/config --disable SOC_RT305X --disable SOC_RT288X \
     --disable SOC_RT3883 --disable SOC_MT7621 --enable SOC_MT7620 \
     --enable OF --enable NET --enable IPV6 --enable WIRELESS --enable WLAN --enable USB --enable USB_PRINTER \
     --enable USB_EHCI_HCD --enable USB_EHCI_HCD_PLATFORM --enable USB_OHCI_HCD --enable USB_OHCI_HCD_PLATFORM --enable PHY_RALINK_USB \
-    --enable NETFILTER --enable NETFILTER_NETLINK \
+    --enable NETFILTER --enable NETFILTER_NETLINK --module IP6_NF_IPTABLES --module IP6_NF_FILTER \
     --disable RAETH --enable SWCONFIG --enable NET_VENDOR_MEDIATEK --enable NET_MEDIATEK_MT7620 \
     --enable WL_MEDIATEK --enable WIFI_DRIVER --enable MI_MINI_RADIO \
     --set-val MI_MINI_RADIO_RAM_MB 128 --disable RT_MEMORY_OPTIMIZATION \
@@ -34,6 +34,8 @@ if [ "${4:-false}" = true ]; then
         --disable USBIP_VHCI_HCD --disable USBIP_DEBUG
 fi
 make ARCH=mips CROSS_COMPILE="$cross" olddefconfig
+grep -qx 'CONFIG_IP6_NF_IPTABLES=m' .config
+grep -qx 'CONFIG_IP6_NF_FILTER=m' .config
 grep -qx CONFIG_BUILTIN_DTB=y .config || { echo "Mi Mini DTB embedding is not enabled" >&2; exit 1; }
 grep -Fxq "CONFIG_RALINK_BUILTIN_DTB_NAME=\"$probe_dtb\"" .config || { echo "Mi Mini probe DTB name is missing" >&2; exit 1; }
 grep -qx CONFIG_MTD_SPLIT_UIMAGE_FW=y .config
