@@ -99,3 +99,15 @@ commands for each driver's `ap_cfg.c`, the MT7612E command defines
 defines neither. Neither command defines `DOT11V_WNM_SUPPORT`.
 This is compile evidence only. Per-band Classic apply, client behavior,
 and Band Steering remain unverified.
+
+### MT7620 swconfig staging
+
+The pinned kernel's swconfig_set_vlan_ports updates the staged PVID of
+each untagged member to its VLAN slot. Stage final membership first,
+then explicit PVIDs for all switch ports, including zero for unused
+ports and the tagged CPU trunk. On return from router mode to repeater
+mode, submit an empty membership for slot 2 so the previous WAN cannot
+remain in that VLAN. The driver's reset callback only clears the
+software tables and initializes slot VIDs, while apply writes the
+hardware tables. Read hardware membership and PVIDs after apply before
+committing the selected mode in Padavan.
