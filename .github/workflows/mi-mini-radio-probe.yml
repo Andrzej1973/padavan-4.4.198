@@ -297,6 +297,7 @@ jobs:
           replacement = "int get_queue_name(char *input)\n{\n\tchar *separator = strchr(input, ' ');\n\n\tif (separator)\n\t\t*separator = 0;\n\treturn 0;\n}"
           path.write_text(source[:start] + replacement + source[end:])
           PY
+          python3 overlay/padavan-4.4/candidates/mi-mini/restrict-print-ports.py "$sdk/user/rc/firewall_ex.c"
           # Use the source checked against the pinned SDK earlier in this job.
           install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
