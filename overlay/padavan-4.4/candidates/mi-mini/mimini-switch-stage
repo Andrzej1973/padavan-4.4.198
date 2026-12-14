@@ -1,0 +1,16 @@
+#!/bin/sh
+# Stage the selected topology in swconfig. The caller owns apply and rollback.
+set -eu
+[ "$#" -eq 1 ] || exit 2
+plan=$(/usr/bin/mimini-switch-plan "$1")
+switch=mt7620
+while IFS=' ' read -r kind index values; do
+    case "$kind" in
+        vlan) swconfig dev "$switch" vlan "${index%:}" set ports "$values" ;;
+        pvid) swconfig dev "$switch" port "${index%:}" set pvid "$values" ;;
+        *) exit 2 ;;
+    esac
+done <<EOF
+$plan
+EOF
+swconfig dev "$switch" set enable_vlan 1
