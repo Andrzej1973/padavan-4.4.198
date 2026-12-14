@@ -248,6 +248,20 @@ jobs:
             install -m 0644 "$sdk/vendors/Ralink/$file" "$sdk/vendors/XIAOMI/$file"
           done
           install -m 0644 overlay/padavan-4.4/trunk/user/ntfs-3g/Makefile "$sdk/user/ntfs-3g/Makefile"
+          python3 - "$sdk/user/LPRng/src/common/lpd.c" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          start = source.index("int get_queue_name(char *input)\n{")
+          end = source.index("\n}", start) + 2
+          original = source[start:end]
+          if 'strcpy(QueueName_got, input);' not in original or '//by pass queue Name Check' not in original:
+              raise SystemExit("Unexpected Padavan LPR queue parser")
+          replacement = "int get_queue_name(char *input)\n{\n\tchar *separator = strchr(input, ' ');\n\n\tif (separator)\n\t\t*separator = 0;\n\treturn 0;\n}"
+          path.write_text(source[:start] + replacement + source[end:])
+          PY
           # Use the source checked against the pinned SDK earlier in this job.
           install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
