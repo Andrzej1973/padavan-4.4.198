@@ -1,7 +1,8 @@
 # WR1200JS: сторінка IoT як гостьова мережа, без китайського тексту
 
 Claude Code, 2026-12-14. Гілка `fix/remove-chinese-text` від
-`codex/wr1200js-iot-wg2-test` `2bdcaf0a` (#1689).
+`codex/wr1200js-iot-wg2-test` `2bdcaf0a` (#1689), перенесено поверх
+`7553cb75` (#1693).
 
 ## Що було не так на #1689
 
@@ -135,6 +136,11 @@ quiesced=… auth=… aux=… session=… … ; route armed=… requested=… cl
   68 проходять. 7 падають однаково на базі `2bdcaf0a` і з пакетом
   (`fixture_old_idle`, `cold_full_prepare`, `check-control-channel`).
   Нових відмов немає.
+- **Після перенесення на `7553cb75` (#1693):** `check-classic-config.js`,
+  `check-classic-navigation.js` (банер IoT), romfs, preparation і
+  `check-config-edit-suite.py` проходять. На чистому #1693
+  `check-config-edit-route.py` не компілювався: новий
+  `wr_iot_http_status_output` викликає `nvram_get_int`. Додано заглушку.
 - **`check-classic-browser.py`** (ручна перевірка в Edge) ще описує стару
   сторінку.
 
