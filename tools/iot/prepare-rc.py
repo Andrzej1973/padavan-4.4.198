@@ -401,7 +401,10 @@ for name in ('network-check.h','bridge.h','route-snapshot.h','subnet.h','dns-rea
 m.write_text(m.read_text(encoding='utf-8').replace('wr-iot-dhcp.o','wr-iot-dhcp.o wr-iot-network.o'),encoding='utf-8')
 report['dhcp_network_inventory_check']=True
 report['network_activation_guard']='wr_iot_network_t; interface and all-table route precheck installed; serialization and startup still pending'
-# Stage the main config only for the internal IoT gate; legacy OFF path is retained.
+# Stage the main config for the internal IoT gate, and also inside a bound IoT
+# DNS transaction (OFF: gate already 0). An unjournaled in-place rewrite there
+# breaks the transaction's identity of /etc/dnsmasq.conf: seal and recovery
+# both refuse, OFF stays in SERVICES (#1687). Unbound starts keep the legacy path.
 service=f.read_text(encoding='utf-8')
 begin=service.index('int\nstart_dns_dhcpd(int is_ap_mode)')
 end=service.index('\nvoid\nstop_dns_dhcpd(void)',begin)
@@ -425,7 +428,7 @@ part=part.replace(anchor,anchor+'\n#if defined(BOARD_WR1200JS)\n char iot_candid
 anchor='\tif (!(fp = fopen("/etc/dnsmasq.conf", "w")))\n\t\treturn errno;'
 if part.count(anchor)!=1:raise SystemExit('DHCP config open anchor changed')
 opening=r"""#if defined(BOARD_WR1200JS)
- if (nvram_get_int("wr_iot_network_t") == 1) {
+ if (nvram_get_int("wr_iot_network_t") == 1 || wr_iot_writer_journal_bound()) {
   int fd,saved;
   strcpy(iot_candidate,"/etc/dnsmasq.iot.XXXXXX");
   fd=mkstemp(iot_candidate);if(fd<0)return errno;

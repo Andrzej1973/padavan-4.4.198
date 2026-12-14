@@ -32,7 +32,8 @@ static FILE *injected_tmpfile(void){if(fault==7){errno=EMFILE;return NULL;}retur
 static int injected_fsync(int fd){if(fault==3){errno=EIO;return -1;}return fsync(fd);}
 static int injected_fclose(FILE *fp){int result=fclose(fp);close_calls++;return (fault==4&&close_calls==2)||(fault==8&&close_calls==1)?EOF:result;}
 static int injected_eval(const char *binary,const char *option,const char *config){assert(!strcmp(binary,"/usr/sbin/dnsmasq"));assert(!strcmp(option,"--test"));assert(!strncmp(config,"--conf-file=./dnsmasq.iot.",24));parser_calls++;return fault==5;}
-static int journal_pending,journal_begin_calls,journal_end_calls;
+static int journal_pending,journal_begin_calls,journal_end_calls,journal_bound;
+static int wr_iot_writer_journal_bound(void){return journal_bound;}
 static int wr_iot_writer_journal_begin(unsigned int mask){assert(mask==1U);journal_begin_calls++;if(fault==10)return 0;assert(!journal_pending);journal_pending=1;return 1;}
 static int wr_iot_writer_journal_end(unsigned int mask){assert(mask==1U&&journal_pending);journal_end_calls++;if(fault==11)return 0;journal_pending=0;return 1;}
 static int injected_rename(const char *from,const char *to){if(fault==6){errno=EACCES;return -1;}return rename(from,to);}
@@ -65,9 +66,16 @@ int main(void){char directory[]="/tmp/iot-dnsmasq-stage-XXXXXX";int mode;assert(
   assert(journal_end_calls==((mode==0||mode==6||mode==11)?1:0));
   assert(journal_pending==(mode==11));
  }
- fault=0;gate=0;parser_calls=0;assert(!installed_stage());content("new\n");assert(!parser_calls);no_candidates();
+ for(mode=0;mode<2;mode++){
+  FILE *fp=fopen("dnsmasq.conf","w");assert(fp);assert(fputs("old\n",fp)>=0);assert(!fclose(fp));
+  fault=0;gate=0;journal_bound=mode;parser_calls=0;journal_pending=0;journal_begin_calls=0;journal_end_calls=0;
+  assert(!installed_stage());content("new\n");no_candidates();
+  /* Unbound: legacy in-place write. Bound OFF transaction (#1687): staged and journalled. */
+  assert(parser_calls==mode&&journal_begin_calls==mode&&journal_end_calls==mode&&!journal_pending);
+ }
+ journal_bound=0;
  assert(!unlink("dnsmasq.conf"));assert(!chdir("/tmp"));assert(!rmdir(directory));
- puts("PASS installed RC staging: candidate success; mkstemp/fragment/fsync/close/parser/rename failures retain previous config; no leftovers; legacy OFF path retained. Early invalid network/tmpfile/close failures stop before helper marker; parser result injected; journal begin refuses before rename; failed rename closes intent; failed end retains pending mutation; real service rollback unverified.");return 0;
+ puts("PASS installed RC staging: candidate success; mkstemp/fragment/fsync/close/parser/rename failures retain previous config; no leftovers; legacy unbound OFF path retained; bound OFF transaction stages and journals dnsmasq.conf. Early invalid network/tmpfile/close failures stop before helper marker; parser result injected; journal begin refuses before rename; failed rename closes intent; failed end retains pending mutation; real service rollback unverified.");return 0;
 }
 """
 a.output.write_text(pre+early+'\n helper_calls++;\n'+opening+'\n fputs("new\\n",fp);\n'+fragment+'\n'+closing+'\n'+commit+post,encoding='utf-8')

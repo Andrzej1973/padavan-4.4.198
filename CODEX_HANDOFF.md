@@ -36713,3 +36713,17 @@ ra2 уперше завершився. Три нові причини:
 Новий read-only режим `iot-filter-snapshot`. Чотири перевірки завершення
 роботи падають однаково на базі й з пакетом. Доказу на пристрої ще немає.
 Деталі — `docs/iot/WR1200JS-OFF-DNS-REBOOT-FILTER.md`.
+
+## #1687: OFF зупиняється в SERVICES — dnsmasq.conf поза журналом (Claude Code, 2026-12-14)
+
+Гілка `fix/wr1200js-iot-off-dnsmasq-journal` від `e995ed2b`. Обидва OFF на
+#1687 пройшли CLOSE і release, але закінчилися `recovery_required`.
+Причина: за OFF `wr_iot_network_t` уже 0, тож `start_dns_dhcpd` переписував
+`/etc/dnsmasq.conf` поверх файлу, поза журналом прив'язаної DNS-транзакції.
+Через це seal відмовляв (EIO), а відновлення теж відмовляло
+(`DNS/DHCP recovery incomplete`), і транзакція лишалася активною (EBUSY).
+Тепер тимчасовий файл, `--test` і журнал вмикаються також, коли журнал
+прив'язаний (`wr_iot_writer_journal_bound()`). Звичайні перезапуски за
+вимкненого IoT не змінено. Локально пройшли `check-writer-journal` (механізм
+відтворено) і `prepare-dnsmasq-stage-check` на pinned `c25283e9`. Доказу на
+пристрої ще немає. Деталі — `docs/iot/WR1200JS-OFF-DNSMASQ-JOURNAL.md`.
