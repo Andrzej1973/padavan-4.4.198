@@ -105,9 +105,17 @@ void wr_iot_rc_normal_notification_end(void)
 #define WR_IOT_RC_SHUTDOWN_DEFER_LIMIT 60ULL
 #endif
 static unsigned long long deferred_since;
+int wr_iot_rc_admission_describe(char *,unsigned int) __attribute__((weak));
+unsigned int wr_iot_radio_stop_fence_depth(void) __attribute__((weak));
+int wr_iot_rc_physical_describe(char *,unsigned int) __attribute__((weak));
 int wr_iot_rc_normal_shutdown_deadline_step(void)
 {
- int sig;unsigned long long now;
+ int sig;unsigned long long now;char holder[96]="-",stage[256]="-";
+ /* Through locals: a fixture that links the definitions into the same
+  * unit would otherwise fail -Werror=address on the weak test. */
+ int (*describe)(char *,unsigned int)=wr_iot_rc_admission_describe;
+ unsigned int (*fence_depth)(void)=wr_iot_radio_stop_fence_depth;
+ int (*physical_describe)(char *,unsigned int)=wr_iot_rc_physical_describe;
  if(wr_iot_rc_shutdown.replay_signal){deferred_since=0;return 0;}
  sig=requested()?(int)wr_iot_rc_shutdown.normal_route_requested:
      wr_iot_rc_shutdown.active&&normal_signal(wr_iot_rc_shutdown.pending)?
@@ -116,12 +124,22 @@ int wr_iot_rc_normal_shutdown_deadline_step(void)
  now=wr_iot_control_now();if(!now)return 0;
  if(!deferred_since){deferred_since=now;return 0;}
  if(now-deferred_since<WR_IOT_RC_SHUTDOWN_DEFER_LIMIT)return 0;
+ if(describe&&!describe(holder,sizeof(holder)))
+  strcpy(holder,"?");
+ if(physical_describe&&!physical_describe(stage,sizeof(stage)))
+  strcpy(stage,"?");
  syslog(LOG_ERR,"MT7603 RC shutdown: IoT did not finish within %llu s "
         "(active=%d pending=%d on_owned=%d off_owned=%d retained=%d); "
-        "continuing stock shutdown without IoT OFF",
+        "continuing stock shutdown without IoT OFF; holder: %s fence=%u; "
+        "physical: %s; route armed=%d requested=%d claimed=%d generated=%d "
+        "spent=%d notification=%d",
         WR_IOT_RC_SHUTDOWN_DEFER_LIMIT,(int)wr_iot_rc_shutdown.active,
         (int)wr_iot_rc_shutdown.pending,(int)wr_iot_rc_shutdown.radio_on_owned,
-        (int)wr_iot_rc_shutdown.radio_off_owned,normal_shutdown.retained);
+        (int)wr_iot_rc_shutdown.radio_off_owned,normal_shutdown.retained,holder,
+        fence_depth?fence_depth():0U,stage,
+        (int)wr_iot_rc_shutdown.normal_route_armed,
+        (int)wr_iot_rc_shutdown.normal_route_requested,normal_shutdown.claimed,
+        normal_shutdown.generated,normal_shutdown.spent,notification_owner!=0);
  /* Same publication order as the physical release: close the gate on the
   * exact original signal first, then open it and raise. */
  wr_iot_rc_shutdown.replay_signal=sig;
