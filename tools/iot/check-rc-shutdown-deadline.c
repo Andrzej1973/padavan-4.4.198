@@ -61,6 +61,20 @@ int main(void){
  assert(!raise(SIGTERM)&&!stock&&wr_iot_rc_shutdown.pending==SIGTERM);
  assert(!wr_iot_rc_normal_shutdown_deadline_step());
  fake_now=170;assert(wr_iot_rc_normal_shutdown_deadline_step()&&stock==1&&errors==1);
+ /* Open radio-stop fence: SIGTERM blocked and queued in the kernel (#1694).
+  * The handoff must unblock it so the stock path really runs. */
+ reset();wr_iot_rc_shutdown.active=1;
+ {
+  sigset_t block,pending;sigemptyset(&block);sigaddset(&block,SIGTERM);
+  assert(!sigprocmask(SIG_BLOCK,&block,NULL));
+  assert(!raise(SIGTERM)&&!stock&&!sigpending(&pending)&&sigismember(&pending,SIGTERM)==1);
+  wr_iot_rc_shutdown.pending=SIGTERM;
+  assert(!wr_iot_rc_normal_shutdown_deadline_step());
+  fake_now=160;assert(wr_iot_rc_normal_shutdown_deadline_step());
+  assert(stock==1&&errors==1&&wr_iot_rc_shutdown.replay_delivered);
+  assert(!sigpending(&pending)&&sigismember(&pending,SIGTERM)==0);
+  assert(!sigprocmask(SIG_BLOCK,NULL,&block)&&sigismember(&block,SIGTERM)==0);
+ }
  /* A normal completion that already published replay is left alone. */
  reset();wr_iot_rc_shutdown.normal_route_armed=1;wr_iot_rc_shutdown.normal_route_requested=SIGTERM;
  wr_iot_rc_shutdown.replay_signal=SIGTERM;
@@ -76,6 +90,6 @@ int main(void){
  /* No clock: never hand off on an unknown elapsed time. */
  reset();wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=SIGTERM;clock_fail=1;
  assert(!wr_iot_rc_normal_shutdown_deadline_step()&&!deferred_since&&!stock);
- puts("PASS bounded reboot deferral: 60 s routed and active-transaction handoff through stock replay, completed replay untouched, cleared request restarts the bound, no clock no handoff; physical OFF stubbed");
+ puts("PASS bounded reboot deferral: 60 s routed and active-transaction handoff through stock replay, blocked fence signal released,completed replay untouched, cleared request restarts the bound, no clock no handoff; physical OFF stubbed");
  return 0;
 }

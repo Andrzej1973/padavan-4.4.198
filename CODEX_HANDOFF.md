@@ -36745,3 +36745,13 @@ ra2 уперше завершився. Три нові причини:
    `make`, а `--verify-image` перевіряє ROMFS.
 Відмови rc-перевірок ті самі, що на базі. Доказу на пристрої ще немає.
 Деталі — `docs/iot/WR1200JS-IOT-PAGE-APPLY-COMMIT.md`.
+
+## #1694: менше шуму драйвера 5 ГГц у журналі, GRE (Claude Code, 2026-12-14)
+
+Гілка `fix/quiet-kernel-log` від `a405ef40`. Новий read-only режим
+`log-noise` рахує шаблони рядків журналу з маскою адрес. Найбільше шуму йшло
+від `mt76x2` (5 ГГц): там повідомлення, які `mt76x3` друкує лише на TRACE,
+мали рівень `RT_DEBUG_OFF`. `tools/prepare-quiet-kernel-log.py` переводить
+11 таких рядків у TRACE. Крім того, rc завжди завантажує
+`nf_conntrack_proto_gre`. `mt76x3` не зачеплено через перевірку перетинів
+IoT-кандидата. Деталі — `docs/runtime/WR1200JS-QUIET-KERNEL-LOG.md`.

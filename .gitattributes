@@ -40,3 +40,5 @@ docs/iot/WR1200JS-ASSOC-GENERATION.patch whitespace=-trailing-space,-space-befor
 
 # Preserve upstream context whitespace in the IPv4 stable backport.
 overlay/padavan-4.4/patches/ipv4-raw-bind-lock.patch whitespace=-trailing-space,-space-before-tab
+# Bootloader and firmware images: never convert line endings.
+*.bin binary

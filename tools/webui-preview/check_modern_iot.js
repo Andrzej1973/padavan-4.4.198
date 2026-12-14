@@ -66,7 +66,9 @@ const settle=async()=>{for(let i=0;i<12;i++)await tick();};
   await settle();
   const writes=requests.filter(r=>r.url.startsWith('/wr_iot_edit_')).map(r=>r.url);
   assert.deepEqual(writes,scenario==='ram'?['/wr_iot_edit_ram.cgi']:['/wr_iot_edit_ram.cgi','/wr_iot_edit_runtime.cgi']);
-  assert(nodes['iot-message'].textContent.startsWith(scenario==='runtime'?'Застосовано. Мережа IoT увімкнена.':'Збережено в RAM і підтверджено повторним читанням.'),nodes['iot-message'].textContent);
+  // After the first load the result is shown once, next to Apply.
+  assert.equal(nodes['iot-message'].textContent,'');
+  assert(nodes['iot-write-message'].textContent.startsWith(scenario==='runtime'?'Застосовано. Мережа IoT увімкнена.':'Нові назву чи пароль IoT збережено в RAM.'),nodes['iot-write-message'].textContent);
   assert.equal(server.ssid,scenario==='ram'?'IoT changed & <value>':'IoT <stored>');
   assert.equal(nodes['iot-ssid'].value,server.ssid);assert.equal(nodes['iot-password'].value,'');
   // Lost network: one attempt per click, no automatic retry.

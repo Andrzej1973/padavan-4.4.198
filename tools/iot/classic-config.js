@@ -14,9 +14,31 @@
         // Avoid emitting a translation opener in the served JavaScript.
         return value && value.indexOf('\x3c#') !== 0 ? value : fallback;
     }
+    // One place for a message: the top line until the profile has loaded,
+    // then the line next to Apply. The top line is cleared, not duplicated.
     function message(text) {
-        element('iot-message').textContent = text;
-        element('iot-write-message').textContent = text;
+        var top = element('iot-message'), bottom = element('iot-write-message');
+        if (loaded && bottom) {
+            bottom.textContent = text;
+            if (top) top.textContent = '';
+        } else {
+            if (top) top.textContent = text;
+            if (bottom) bottom.textContent = '';
+        }
+    }
+    // The router counts bytes: a Cyrillic letter takes two.
+    function utf8Length(text) {
+        try { return unescape(encodeURIComponent(text)).length; } catch (error) { return -1; }
+    }
+    function fieldProblem() {
+        var ssid = utf8Length(element('iot-ssid').value), psk, length;
+        if (ssid < 1 || ssid > 32) {
+            return label('WR_IOT_FORM_Message45', 'Назва мережі має бути від 1 до 32 байтів. Кирилична літера займає 2 байти.');
+        }
+        if (element('iot-action').value === 'keep') { return ''; }
+        psk = element('iot-password').value; length = utf8Length(psk);
+        if (/^[0-9A-Fa-f]{64}$/.test(psk) || (length >= 8 && length <= 63)) { return ''; }
+        return label('WR_IOT_FORM_Message46', 'Пароль має бути від 8 до 63 байтів (кирилична літера займає 2 байти) або 64 шістнадцяткові символи.');
     }
     function lock(value) {
         busy = value;
@@ -121,8 +143,10 @@
         });
     }
     function updateVisibility() {
+        // Settings stay visible when the network is off: a new name or key is
+        // prepared while off, committed, and used after the reboot.
         var enabled = element('iot-enabled').checked;
-        element('iot-settings').hidden = !enabled;
+        element('iot-settings').hidden = false;
         if (!enabled) { element('iot-password').type = 'password'; }
     }
     function updateKey() {
@@ -137,13 +161,18 @@
         clearPassword();
         return draft;
     }
+    // The driver opens ra2 only with the name and key it loaded at radio
+    // start (#1694). New ones are stored in RAM and take effect after Commit
+    // and a reboot; an ON with them would fail and leave a recovery behind.
     function plan(draft) {
-        var steps = [], settings = !profile || draft.action !== 'keep' ||
-            FIELDS.some(function (key) { return draft[key] !== profile[key]; });
+        var steps = [];
+        var credentials = !profile || draft.action !== 'keep' || draft.ssid !== profile.ssid;
+        var network = !!profile && FIELDS.some(function (key) { return key !== 'ssid' && draft[key] !== profile[key]; });
         var on = runtimeOn === null ? !!(profile && profile.enabled) : runtimeOn;
-        if (settings || !profile || draft.enabled !== profile.enabled) { steps.push({kind: 'ram'}); }
-        if (on && (!draft.enabled || settings)) { steps.push({kind: 'runtime', enabled: 0}); }
-        if (draft.enabled && (!on || settings)) { steps.push({kind: 'runtime', enabled: 1}); }
+        if (credentials || network || draft.enabled !== profile.enabled) { steps.push({kind: 'ram'}); }
+        if (on && (!draft.enabled || (network && !credentials))) { steps.push({kind: 'runtime', enabled: 0}); }
+        if (draft.enabled && !credentials && (!on || network)) { steps.push({kind: 'runtime', enabled: 1}); }
+        steps.deferred = credentials;
         return steps;
     }
     function stepText(job) {
@@ -206,7 +235,7 @@
                 if (!error && reply && (reply.error === 'invalid_request' || reply.error === 'unavailable_or_busy')) {
                     lock(false);
                     message(reply.error === 'invalid_request' ?
-                        label('WR_IOT_FORM_Message28', 'Сервер відхилив запит IoT. Перевірте введені поля.') :
+                        label('WR_IOT_FORM_Message28', 'Роутер не прийняв введені дані. Перевірте назву мережі, пароль і адреси.') :
                         label('WR_IOT_FORM_Message29', 'Служба запису IoT зайнята або недоступна. Запис не підтверджено.'));
                     return;
                 }
@@ -237,7 +266,7 @@
                     if (job.index < job.steps.length) { run(job); return; }
                     finish(job);
                 } else if (reply.state === 'rejected') {
-                    load(label('WR_IOT_FORM_Message18', 'Запит відхилено. Прочитайте актуальні налаштування.'));
+                    load(label('WR_IOT_FORM_Message18', 'Запит відхилено. Сторінка перечитала актуальні налаштування — перевірте їх і застосуйте ще раз.'));
                 } else if (reply.state === 'queued' || reply.state === 'running' ||
                     reply.state === 'recovery_required' || reply.state === 'recovery') {
                     if (attempts < POLL_LIMIT) {
@@ -266,7 +295,9 @@
     }
     function finish(job) {
         var kind = job.steps[job.steps.length - 1].kind;
-        var text = kind === 'save' ? label('WR_IOT_FORM_Message16', 'Профіль IoT записано у флеш. Він діятиме після перезавантаження.') :
+        var text = job.steps.deferred ? label('WR_IOT_FORM_Message47', 'Нові назву чи пароль IoT збережено в RAM. Вони почнуть діяти після «Записати» і перезавантаження роутера.') :
+            kind === 'ram' ? label('WR_IOT_FORM_Message09', 'Збережено в RAM і підтверджено повторним читанням.') :
+            kind === 'save' ? label('WR_IOT_FORM_Message16', 'Профіль IoT записано у флеш. Він діятиме після перезавантаження.') :
             kind === 'delete' ? label('WR_IOT_FORM_Deleted', 'Профіль IoT видалено з RAM. Після перезавантаження старий профіль може повернутися. Введіть нові налаштування.') :
             runtimeOn === true ? label('WR_IOT_FORM_Message40', 'Застосовано. Мережа IoT увімкнена. Щоб зберегти її після перезавантаження, натисніть «Записати».') :
             runtimeOn === false ? label('WR_IOT_FORM_Message41', 'Застосовано. Мережа IoT вимкнена. Щоб зберегти це після перезавантаження, натисніть «Записати».') :
@@ -285,6 +316,9 @@
     function apply() {
         if (busy) { return; }
         if (!loaded) { load(label('WR_IOT_FORM_Message35', 'Налаштування завантажено. Перевірте їх і натисніть «Застосувати».')); return; }
+        // Checked before the password field is cleared, so it can be corrected.
+        var problem = fieldProblem();
+        if (problem) { message(problem); return; }
         var draft = captureDraft(), steps = plan(draft);
         if (!steps.length) { message(label('WR_IOT_FORM_Message36', 'Змін немає.')); return; }
         start(steps, draft);

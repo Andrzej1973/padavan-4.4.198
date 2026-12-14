@@ -40,6 +40,8 @@ param(
         'iot-config-diagnostics',
         'iot-filter-snapshot',
         'rc-pid1-state',
+        'log-noise',
+        'syslog-tail',
         'temperature-paths',
         'txbf-log'
     )]
@@ -339,6 +341,43 @@ for interface in ra0 ra1 ra2; do
 done
 echo IOT_BRIDGE_MEMBERS
 /usr/sbin/brctl show 2>/dev/null
+'@
+    'log-noise' = @'
+# Message shapes only: digits, MAC/IP addresses, DHCP client names and key
+# fingerprints are masked before counting. No settings or secrets are read.
+norm() {
+    sed -e 's/^[A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]* //' \
+        -e 's/\[[0-9][0-9]*\]:/:/' \
+        -e 's/SHA256:[^ ]*/SHA256:X/g' \
+        -e 's/\(DHCP[A-Z]*([^)]*)\).*/\1 .../' \
+        -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' \
+        -e 's/[0-9][0-9]*\(\.[0-9][0-9]*\)\{3\}\(#[0-9]*\)\{0,1\}/IP/g' \
+        -e 's/0x[0-9a-fA-F]*/H/g' \
+        -e 's/\b[0-9a-f]*[0-9][0-9a-f]*\b/N/g' \
+        -e 's/[0-9][0-9]*/N/g' | cut -c1-150
+}
+echo SYSLOG_SPAN
+head -n 1 /tmp/syslog.log | cut -c1-15; tail -n 1 /tmp/syslog.log | cut -c1-15; wc -l < /tmp/syslog.log
+echo SYSLOG_TOP
+norm < /tmp/syslog.log | sort | uniq -c | sort -rn | head -n 70
+echo DMESG_TOP
+dmesg | sed 's/^\[ *[0-9.]*\] //' | norm | sort | uniq -c | sort -rn | head -n 40
+echo KERNEL_DETAIL
+{ grep -a -F 'illegal channel' /tmp/syslog.log; dmesg | grep -a -F 'illegal channel'; } | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | tail -n 3
+{ grep -a -F 'assert ' /tmp/syslog.log; dmesg | grep -a -F 'assert '; } | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | tail -n 3
+{ grep -a -F 'hqos_handler:drop' /tmp/syslog.log; dmesg | grep -a -F 'hqos_handler:drop'; } | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | tail -n 3
+{ grep -a -F 'flush one' /tmp/syslog.log; dmesg | grep -a -F 'flush one'; } | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | tail -n 3
+'@
+    'syslog-tail' = @'
+# Last lines of syslog. Lines that could carry a network name or key are
+# dropped whole; MAC addresses are masked.
+tail -n 160 /tmp/syslog.log | grep -a -v -i -E 'ssid|psk|passphrase|password|wpa_key|key=|keystr' | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | cut -c1-600
+echo KEY_LENGTH_LINES
+# Only the driver's length complaints: a slot number and a length, no value.
+tail -n 400 /tmp/syslog.log | grep -a -o -E '[A-Za-z0-9_ ]*Str is Invalid key length[^A-Za-z]*' | sort | uniq -c
+echo DROPPED_LINES
+# Text only up to the keyword: any value after it is not printed.
+tail -n 160 /tmp/syslog.log | grep -a -o -i -E '^.{0,90}(ssid|psk|passphrase|password|wpa_key|key=|keystr)' | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g'
 '@
     'rc-pid1-state' = @'
 echo RC_PID1_STATUS
