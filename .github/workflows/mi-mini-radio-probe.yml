@@ -298,6 +298,23 @@ jobs:
           path.write_text(source[:start] + replacement + source[end:])
           PY
           python3 overlay/padavan-4.4/candidates/mi-mini/restrict-print-ports.py "$sdk/user/rc/firewall_ex.c"
+          python3 - "$sdk/user/LPRng/src/common/lpd_dispatch.c" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          start = source.index("\t\t\tif((fd_print <= 0) ||(fd_print == NULL))")
+          end = source.index("\t\t\tReceive_job( talk, input );", start)
+          if "device open error" not in source[start:end]:
+              raise SystemExit("Unexpected LPR device-open error path")
+          if "#include <errno.h>" not in source:
+              source = "#include <errno.h>\n" + source
+              start += len("#include <errno.h>\n")
+              end += len("#include <errno.h>\n")
+          replacement = "\t\t\tif (fd_print < 0) {\n\t\t\t\tsend_ack_packet(talk, errno == EBUSY ? ACK_RETRY : ACK_FAIL);\n\t\t\t\treturn 0;\n\t\t\t}\n"
+          path.write_text(source[:start] + replacement + source[end:])
+          PY
           # Use the source checked against the pinned SDK earlier in this job.
           install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
