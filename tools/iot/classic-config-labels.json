@@ -66,7 +66,11 @@
     "WR_IOT_FORM_Message44": "Turn the IoT network off first.",
     "WR_IOT_FORM_Message45": "The network name must be 1 to 32 bytes. A Cyrillic letter takes 2 bytes.",
     "WR_IOT_FORM_Message46": "The password must be 8 to 63 bytes (a Cyrillic letter takes 2 bytes) or 64 hexadecimal characters.",
-    "WR_IOT_FORM_Message47": "New IoT name or password stored in RAM. They take effect after Commit and a router reboot."
+    "WR_IOT_FORM_Message47": "Restarting the 2.4 GHz radio so the new IoT name or password take effect. The main and guest 2.4 GHz networks drop for about a minute…",
+    "WR_IOT_FORM_Message48": "Applied. The 2.4 GHz radio restarted and the IoT network works with the new name or password. To keep it after a reboot, press Commit.",
+    "WR_IOT_FORM_Message49": "Applied. The new IoT name or password are loaded; the IoT network is off. To keep it after a reboot, press Commit.",
+    "WR_IOT_FORM_Message50": "Stored in RAM, but the 2.4 GHz restart was not confirmed. Check the Wireless 2.4 GHz page; the new name or password apply after Commit and a reboot.",
+    "WR_IOT_FORM_Message51": "The 2.4 GHz radio is off in Wireless settings. The new IoT name or password apply when the radio is turned on."
   },
   "UK": {
     "WR_IOT_FORM_Intro": "Мережа IoT 2,4 ГГц. «Застосувати» одразу вмикає або вимикає мережу і зберігає зміну до перезавантаження; «Записати» у верхній панелі зберігає її у флеш.",
@@ -135,7 +139,11 @@
     "WR_IOT_FORM_Message44": "Спочатку вимкніть мережу IoT.",
     "WR_IOT_FORM_Message45": "Назва мережі має бути від 1 до 32 байтів. Кирилична літера займає 2 байти.",
     "WR_IOT_FORM_Message46": "Пароль має бути від 8 до 63 байтів (кирилична літера займає 2 байти) або 64 шістнадцяткові символи.",
-    "WR_IOT_FORM_Message47": "Нові назву чи пароль IoT збережено в RAM. Вони почнуть діяти після «Записати» і перезавантаження роутера."
+    "WR_IOT_FORM_Message47": "Перезапуск радіо 2,4 ГГц, щоб нові назва чи пароль IoT почали діяти. Основна й гостьова мережі 2,4 ГГц зникнуть приблизно на хвилину…",
+    "WR_IOT_FORM_Message48": "Застосовано. Радіо 2,4 ГГц перезапущено, мережа IoT працює з новими назвою чи паролем. Щоб зберегти після перезавантаження, натисніть «Записати».",
+    "WR_IOT_FORM_Message49": "Застосовано. Нові назву чи пароль IoT завантажено, мережа IoT вимкнена. Щоб зберегти після перезавантаження, натисніть «Записати».",
+    "WR_IOT_FORM_Message50": "Збережено в RAM, але перезапуск 2,4 ГГц не підтверджено. Перевірте сторінку бездротової мережі 2,4 ГГц; нові назва чи пароль почнуть діяти після «Записати» і перезавантаження.",
+    "WR_IOT_FORM_Message51": "Радіо 2,4 ГГц вимкнене в налаштуваннях бездротової мережі. Нові назва чи пароль IoT почнуть діяти, коли радіо ввімкнеться."
   },
   "RU": {
     "WR_IOT_FORM_Intro": "Сеть IoT 2,4 ГГц. «Применить» сразу включает или выключает сеть и сохраняет изменение до перезагрузки; «Записать» в верхней панели сохраняет его во флеш.",
@@ -204,6 +212,10 @@
     "WR_IOT_FORM_Message44": "Сначала выключите сеть IoT.",
     "WR_IOT_FORM_Message45": "Имя сети должно быть от 1 до 32 байт. Кириллическая буква занимает 2 байта.",
     "WR_IOT_FORM_Message46": "Пароль должен быть от 8 до 63 байт (кириллическая буква занимает 2 байта) или 64 шестнадцатеричных символа.",
-    "WR_IOT_FORM_Message47": "Новые имя или пароль IoT сохранены в RAM. Они начнут действовать после «Записать» и перезагрузки роутера."
+    "WR_IOT_FORM_Message47": "Перезапуск радио 2,4 ГГц, чтобы новые имя или пароль IoT начали действовать. Основная и гостевая сети 2,4 ГГц пропадут примерно на минуту…",
+    "WR_IOT_FORM_Message48": "Применено. Радио 2,4 ГГц перезапущено, сеть IoT работает с новыми именем или паролем. Чтобы сохранить после перезагрузки, нажмите «Записать».",
+    "WR_IOT_FORM_Message49": "Применено. Новые имя или пароль IoT загружены, сеть IoT выключена. Чтобы сохранить после перезагрузки, нажмите «Записать».",
+    "WR_IOT_FORM_Message50": "Сохранено в RAM, но перезапуск 2,4 ГГц не подтверждён. Проверьте страницу беспроводной сети 2,4 ГГц; новые имя или пароль начнут действовать после «Записать» и перезагрузки.",
+    "WR_IOT_FORM_Message51": "Радио 2,4 ГГц выключено в настройках беспроводной сети. Новые имя или пароль IoT начнут действовать, когда радио включится."
   }
 }

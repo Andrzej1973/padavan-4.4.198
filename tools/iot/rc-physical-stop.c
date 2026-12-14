@@ -304,6 +304,14 @@ uint64_t wr_iot_rc_physical_restart_ticket(void)
  return physical.owner==getpid()?physical.restart_ticket:0;
 }
 
+/* Composed restart (OFF, then saved ON): the OFF claim carries the restart
+ * ticket for band steering. Only a fresh non-restart OFF claim, once. */
+uint64_t wr_iot_rc_physical_restart_ticket_assign(void)
+{
+ if(physical.owner!=getpid()||physical.restart_ticket||physical.intent.restart||
+    physical.intent.radio_on||physical.intent.reload||restart_serial==UINT64_MAX)return 0;
+ return physical.restart_ticket=++restart_serial;
+}
 uint64_t wr_iot_rc_physical_failed_restart_ticket(void)
 {
  return physical.owner==getpid()&&physical.result<0?physical.restart_ticket:0;

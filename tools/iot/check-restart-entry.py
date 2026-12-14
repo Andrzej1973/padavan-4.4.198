@@ -23,7 +23,10 @@ static int entropy(void*b,unsigned n,unsigned f){assert(held&&n==32&&f==1);memse
 #define WR_IOT_GETRANDOM(b,n,f) entropy(b,n,f)
 int wr_iot_rc_physical_begin_quiesce(const struct wr_iot_rc_physical_intent*i,const struct wr_iot_control_request*r){assert(!held&&!wr_iot_rc_shutdown.active&&!r->request.enabled&&!r->request.password[0]&&r->created&&strlen(r->id)==32&&i->restart&&i->radio_on&&i->reload==1);calls++;return claimed;}
 int wr_iot_rc_radio_off_receipt(struct wr_iot_physical_stop_request*r){(void)r;return 0;}
-int wr_iot_rc_radio_on_saved_request(struct wr_iot_request*r){(void)r;assert(0);return 0;}
+static int saved_ok=1,compose_answer,compose_reads,compose_begins,compose_claim=1,compose_reload=-1;
+int wr_iot_rc_radio_on_saved_request(struct wr_iot_request*r){assert(held);memset(r,0,sizeof(*r));r->enabled=1;strcpy(r->ssid,"IoT");return saved_ok;}
+int wr_iot_rc_restart_compose_needed(const struct wr_iot_request*r){assert(held&&r->enabled==1&&!strcmp(r->ssid,"IoT"));compose_reads++;return compose_answer;}
+int wr_iot_rc_restart_compose_begin(const struct wr_iot_control_request*r,int reload){assert(!held&&!wr_iot_rc_shutdown.active&&!r->request.enabled&&!r->request.ssid[0]&&r->created&&strlen(r->id)==32);compose_begins++;compose_reload=reload;return compose_claim;}
 int wr_iot_rc_radio_on_begin(const struct wr_iot_control_request*r,int reload){(void)r;(void)reload;assert(0);return 0;}
 int wr_iot_rc_radio_off_begin(const struct wr_iot_control_request*r,int reload){(void)r;(void)reload;assert(0);return 0;}
 static int entry_clock(clockid_t id,struct timespec*out){assert(held&&id==CLOCK_MONOTONIC);if(clock_fault)return -1;out->tv_sec=10;out->tv_nsec=0;return 0;}
@@ -40,6 +43,20 @@ int main(void){
  mode_ok=0;assert(wr_iot_restart_entry(1,1)==WR_RADIO_ENTRY_REFUSED);mode_ok=1;
  wr_iot_rc_shutdown.pending=SIGTERM;assert(wr_iot_restart_entry(1,1)==WR_RADIO_ENTRY_REFUSED&&!calls);wr_iot_rc_shutdown.pending=0;
  assert(wr_iot_restart_entry(1,1)==WR_RADIO_ENTRY_OWNED&&calls==1&&!held);
+ /* Composed restart: closed IoT or RAM != active request (1) takes OFF + saved ON
+  * with the caller's reload; the owned quiesce restart is not claimed. */
+ compose_answer=1;assert(wr_iot_restart_entry(1,1)==WR_RADIO_ENTRY_OWNED&&calls==1&&compose_begins==1&&compose_reload==1&&!held);
+ assert(wr_iot_restart_entry(1,0)==WR_RADIO_ENTRY_OWNED&&calls==1&&compose_begins==2&&compose_reload==0&&!held);
+ compose_claim=0;assert(wr_iot_restart_entry(1,1)==WR_RADIO_ENTRY_REFUSED&&calls==1&&compose_begins==3&&!held);compose_claim=1;
+ /* Unknown (-1), equal (0) and unreadable RAM keep the owned restart path. */
+ compose_answer=-1;assert(wr_iot_restart_entry(1,1)==WR_RADIO_ENTRY_OWNED&&calls==2&&compose_begins==3);
+ {int n=compose_reads;compose_answer=1;saved_ok=0;
+  assert(wr_iot_restart_entry(1,1)==WR_RADIO_ENTRY_OWNED&&calls==3&&compose_reads==n&&compose_begins==3);saved_ok=1;}
+ /* Refusals before the guard window never read RAM or compose. */
+ {int n=compose_reads;wr_iot_rc_shutdown.pending=SIGTERM;
+  assert(wr_iot_restart_entry(1,1)==WR_RADIO_ENTRY_REFUSED&&compose_reads==n&&compose_begins==3);wr_iot_rc_shutdown.pending=0;
+  entropy_ok=0;assert(wr_iot_restart_entry(1,1)==WR_RADIO_ENTRY_REFUSED&&compose_reads==n&&compose_begins==3);entropy_ok=1;}
+ compose_answer=0;calls=1;
  claimed=0;assert(wr_iot_restart_entry(1,1)==WR_RADIO_ENTRY_REFUSED&&calls==2&&!held);
 }
 '''
@@ -91,4 +108,4 @@ with tempfile.TemporaryDirectory(prefix='wr-restart-entry-') as d:
  p=Path(d)/'test.c';p.write_text(code);b=Path(d)/'test'
  subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+str(here),str(p),'-o',str(b)],check=True)
  subprocess.run([str(b)],check=True,timeout=5)
-print('PASS restart entry: guarded stable mode/entropy/time OFF envelope, guard released before physical admission, pending/invalid/drift/short-entropy refusal, claim propagated; actual generated caller + real entry refuse without legacy fallback; predecessor boolean defect reproduced; physical/SDK actors, no target/runtime claim')
+print('PASS restart entry: composed OFF+saved ON when IoT closed or RAM differs (reload kept, claim propagated), owned restart when equal/unknown/RAM unreadable; guarded stable mode/entropy/time OFF envelope, guard released before physical admission, pending/invalid/drift/short-entropy refusal, claim propagated; actual generated caller + real entry refuse without legacy fallback; predecessor boolean defect reproduced; physical/SDK actors, no target/runtime claim')
