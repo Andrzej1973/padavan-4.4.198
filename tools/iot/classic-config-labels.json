@@ -22,7 +22,7 @@
     "WR_IOT_FORM_Message31": "Request queued. Waiting for the result…",
     "WR_IOT_FORM_Message30": "Request acceptance was not confirmed. No automatic retry.",
     "WR_IOT_FORM_Message29": "The save service is busy or unavailable. Saving was not confirmed.",
-    "WR_IOT_FORM_Message28": "Request rejected. Reload the profile and check the fields.",
+    "WR_IOT_FORM_Message28": "The router did not accept the entered values. Check the network name, password and addresses.",
     "WR_IOT_FORM_Message27": "Submitting request…",
     "WR_IOT_FORM_Message26": "Read the current IoT settings.",
     "WR_IOT_FORM_Message25": ". The request will not be retried automatically.",
@@ -32,7 +32,7 @@
     "WR_IOT_FORM_Message21": "Timed out waiting for status",
     "WR_IOT_FORM_Message20": "Unknown status returned",
     "WR_IOT_FORM_Message19": "IoT recovery is required. Apply is unavailable until the router confirms recovery and settings can be read again",
-    "WR_IOT_FORM_Message18": "Request rejected. Read the current settings.",
+    "WR_IOT_FORM_Message18": "Request rejected. The page has re-read the current settings; check them and apply again.",
     "WR_IOT_FORM_Message17": "Saved in RAM. Changes may be lost after reboot.",
     "WR_IOT_FORM_Message16": "IoT profile saved to flash. It will be used after reboot.",
     "WR_IOT_FORM_Message15": "Toggle request completed.",
@@ -63,7 +63,9 @@
     "WR_IOT_FORM_Message41": "Applied. The IoT network is off. To keep this after reboot, press Commit.",
     "WR_IOT_FORM_Message42": "The IoT network is on now.",
     "WR_IOT_FORM_Message43": "The IoT network is off now.",
-    "WR_IOT_FORM_Message44": "Turn the IoT network off first."
+    "WR_IOT_FORM_Message44": "Turn the IoT network off first.",
+    "WR_IOT_FORM_Message45": "The network name must be 1 to 32 bytes. A Cyrillic letter takes 2 bytes.",
+    "WR_IOT_FORM_Message46": "The password must be 8 to 63 bytes (a Cyrillic letter takes 2 bytes) or 64 hexadecimal characters."
   },
   "UK": {
     "WR_IOT_FORM_Intro": "Мережа IoT 2,4 ГГц. «Застосувати» одразу вмикає або вимикає мережу і зберігає зміну до перезавантаження; «Записати» у верхній панелі зберігає її у флеш.",
@@ -88,7 +90,7 @@
     "WR_IOT_FORM_Message31": "Запит у черзі. Очікування результату…",
     "WR_IOT_FORM_Message30": "Прийняття запиту не підтверджено. Автоматичного повтору немає.",
     "WR_IOT_FORM_Message29": "Служба запису IoT зайнята або недоступна. Запис не підтверджено.",
-    "WR_IOT_FORM_Message28": "Сервер відхилив запит IoT. Перечитайте профіль і перевірте введені поля.",
+    "WR_IOT_FORM_Message28": "Роутер не прийняв введені дані. Перевірте назву мережі, пароль і адреси.",
     "WR_IOT_FORM_Message27": "Передавання запиту…",
     "WR_IOT_FORM_Message26": "Прочитайте актуальні налаштування IoT.",
     "WR_IOT_FORM_Message25": ". Запит не повторюється автоматично.",
@@ -98,7 +100,7 @@
     "WR_IOT_FORM_Message21": "Час очікування статусу вичерпано",
     "WR_IOT_FORM_Message20": "Status CGI повернув невідомий статус",
     "WR_IOT_FORM_Message19": "Потрібне відновлення IoT. Застосувати можна після підтвердження відновлення роутером і повторного читання налаштувань",
-    "WR_IOT_FORM_Message18": "Запит відхилено. Прочитайте актуальні налаштування.",
+    "WR_IOT_FORM_Message18": "Запит відхилено. Сторінка перечитала актуальні налаштування — перевірте їх і застосуйте ще раз.",
     "WR_IOT_FORM_Message17": "Збережено в RAM. Після перезавантаження ці зміни можуть зникнути.",
     "WR_IOT_FORM_Message16": "Профіль IoT записано у флеш. Він діятиме після перезавантаження.",
     "WR_IOT_FORM_Message15": "Запит перемикання виконано.",
@@ -129,7 +131,9 @@
     "WR_IOT_FORM_Message41": "Застосовано. Мережа IoT вимкнена. Щоб зберегти це після перезавантаження, натисніть «Записати».",
     "WR_IOT_FORM_Message42": "Мережа IoT зараз працює.",
     "WR_IOT_FORM_Message43": "Мережа IoT зараз вимкнена.",
-    "WR_IOT_FORM_Message44": "Спочатку вимкніть мережу IoT."
+    "WR_IOT_FORM_Message44": "Спочатку вимкніть мережу IoT.",
+    "WR_IOT_FORM_Message45": "Назва мережі має бути від 1 до 32 байтів. Кирилична літера займає 2 байти.",
+    "WR_IOT_FORM_Message46": "Пароль має бути від 8 до 63 байтів (кирилична літера займає 2 байти) або 64 шістнадцяткові символи."
   },
   "RU": {
     "WR_IOT_FORM_Intro": "Сеть IoT 2,4 ГГц. «Применить» сразу включает или выключает сеть и сохраняет изменение до перезагрузки; «Записать» в верхней панели сохраняет его во флеш.",
@@ -154,7 +158,7 @@
     "WR_IOT_FORM_Message31": "Запрос в очереди. Ожидание результата…",
     "WR_IOT_FORM_Message30": "Приём запроса не подтверждён. Автоматического повтора нет.",
     "WR_IOT_FORM_Message29": "Служба записи занята или недоступна. Запись не подтверждена.",
-    "WR_IOT_FORM_Message28": "Запрос отклонён. Перечитайте профиль и проверьте поля.",
+    "WR_IOT_FORM_Message28": "Роутер не принял введённые данные. Проверьте имя сети, пароль и адреса.",
     "WR_IOT_FORM_Message27": "Отправка запроса…",
     "WR_IOT_FORM_Message26": "Прочитайте текущие настройки IoT.",
     "WR_IOT_FORM_Message25": ". Запрос не будет повторён автоматически.",
@@ -164,7 +168,7 @@
     "WR_IOT_FORM_Message21": "Время ожидания статуса истекло",
     "WR_IOT_FORM_Message20": "Получен неизвестный статус",
     "WR_IOT_FORM_Message19": "Требуется восстановление IoT. Применение доступно после подтверждения восстановления и повторного чтения настроек",
-    "WR_IOT_FORM_Message18": "Запрос отклонён. Прочитайте текущие настройки.",
+    "WR_IOT_FORM_Message18": "Запрос отклонён. Страница перечитала актуальные настройки — проверьте их и примените ещё раз.",
     "WR_IOT_FORM_Message17": "Сохранено в RAM. После перезагрузки изменения могут быть потеряны.",
     "WR_IOT_FORM_Message16": "Профиль IoT записан во флеш. Он будет действовать после перезагрузки.",
     "WR_IOT_FORM_Message15": "Запрос переключения выполнен.",
@@ -195,6 +199,8 @@
     "WR_IOT_FORM_Message41": "Применено. Сеть IoT выключена. Чтобы сохранить это после перезагрузки, нажмите «Записать».",
     "WR_IOT_FORM_Message42": "Сеть IoT сейчас работает.",
     "WR_IOT_FORM_Message43": "Сеть IoT сейчас выключена.",
-    "WR_IOT_FORM_Message44": "Сначала выключите сеть IoT."
+    "WR_IOT_FORM_Message44": "Сначала выключите сеть IoT.",
+    "WR_IOT_FORM_Message45": "Имя сети должно быть от 1 до 32 байт. Кириллическая буква занимает 2 байта.",
+    "WR_IOT_FORM_Message46": "Пароль должен быть от 8 до 63 байт (кириллическая буква занимает 2 байта) или 64 шестнадцатеричных символа."
   }
 }
