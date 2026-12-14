@@ -33,6 +33,7 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.ccache-mimini
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 2G
+      MIMINI_USBIP: ${{ inputs.probe_usbip_host || github.event_name == 'push' }}
     defaults:
       run:
         shell: bash
@@ -51,7 +52,7 @@ jobs:
       - name: Install compiler prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod ccache squashfs-tools gettext autoconf automake autopoint libtool libtool-bin
+          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod ccache squashfs-tools gettext autoconf automake autopoint libtool libtool-bin gperf pkg-config
       - name: Fetch pinned kernel and radio sources
         run: |
           git init kernel-source
@@ -172,7 +173,7 @@ jobs:
           trap record_ccache_stats EXIT
           ccache --zero-stats
           bash overlay/padavan-4.4/candidates/mi-mini/configure-mi-mini-radio-probe.sh \
-            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "${{ inputs.probe_5g_kr }}" "${{ inputs.probe_usbip_host }}" 2>&1 | tee mi-mini-radio-compile.log
+            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "${{ inputs.probe_5g_kr }}" "$MIMINI_USBIP" 2>&1 | tee mi-mini-radio-compile.log
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mi-mini/rt2860v2_ap.o > mi-mini-radio-elf.txt
           grep -q 'Machine:.*MIPS' mi-mini-radio-elf.txt
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/vmlinux > mi-mini-vmlinux-elf.txt
@@ -190,7 +191,7 @@ jobs:
           grep -F "vermagic=$release " mi-mini-mt7612e-modinfo.txt
           depmod -b "$staging" -F "$kernel/System.map" "$release"
           modalias='pci:v000014C3d00007612sv00000000sd00000000bc02sc80i00'
-          if [ "${{ inputs.probe_usbip_host }}" = true ]; then
+          if [ "$MIMINI_USBIP" = true ]; then
             for name in usbip-core usbip-host; do
               relative="drivers/usb/usbip/$name.ko"
               installed="$staging/lib/modules/$release/kernel/$relative"
@@ -234,7 +235,7 @@ jobs:
           cp configs.build/mi-mini.config "$sdk/.config"
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\n' \
             "$(dirname "$(dirname "$compiler")")" >> "$sdk/.config"
-          if [ "${{ inputs.probe_usbip_host }}" = true ]; then
+          if [ "$MIMINI_USBIP" = true ]; then
             install -D -m 0644 overlay/padavan-4.4/trunk/libs/libudev/Makefile "$sdk/libs/libudev/Makefile"
             install -D -m 0644 overlay/padavan-4.4/candidates/mi-mini/usbip-userspace.mk "$sdk/user/usbip/Makefile"
             python3 - "$sdk" <<'PY'
@@ -323,10 +324,11 @@ jobs:
           grep -Fq 'id="mi-mini-printer-windows-help"' "$romfs/www/Advanced_Printer_others.asp"
           module="$(find "$romfs/lib/modules" -type f -path '*/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko' -print -quit)"
           test -s "$module"
-          if [ "${{ inputs.probe_usbip_host }}" = true ]; then
+          if [ "$MIMINI_USBIP" = true ]; then
             test -x "$romfs/sbin/usbip"
             test -x "$romfs/sbin/usbipd"
             test -f "$romfs/lib/libudev.so.1"
+            python3 overlay/padavan-4.4/scripts/verify-usbip-elf.py "$romfs" mi-mini-usbip-elf.json
             for name in usbip-core usbip-host; do
               test -n "$(find "$romfs/lib/modules" -type f -name "$name.ko" -print -quit)"
             done
@@ -379,6 +381,7 @@ jobs:
           include-hidden-files: true
           path: |
             mi-mini-romfs-build.log
+            mi-mini-usbip-elf.json
             mi-mini-diagnostic.trx
             mi-mini-diagnostic.trx.sha256
             mi-mini-trx-validation.txt
