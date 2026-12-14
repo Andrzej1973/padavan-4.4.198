@@ -525,3 +525,14 @@ actual forwarding on every jack in both modes during physical acceptance.
 - [#36](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49160518528)
   checks the Xiaomi packaging path at 12e0e2c1. Runtime acceptance remains
   separate from this diagnostic build.
+
+## RAW and LPR contention on the R1CM USB printer
+
+The Linux 4.4 usblp open path serializes ownership under usblp_mutex and
+returns EBUSY while the same interface is open. RAW p910nd retries device
+open with increasing delays. The vendor LPR request handler opens the
+device before Receive_job and returns immediately on open failure,
+without sending its existing ACK_RETRY response. Concurrent submission
+therefore needs explicit retry handling in LPR, plus an actual two-client
+print test. Kernel exclusion prevents simultaneous device opens but
+does not by itself provide a shared spool or guarantee job delivery.
