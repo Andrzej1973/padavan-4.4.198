@@ -44,3 +44,17 @@ for table in /proc/net/tcp /proc/net/tcp6; do
     [ -r "$table" ] || continue
     awk '$4 == "0A" && $2 ~ /:(0203|238C)$/ {print "listener=" $2}' "$table"
 done
+
+printf '\n== Printer firewall rules ==\n'
+for tool in iptables ip6tables; do
+    command -v "$tool" >/dev/null 2>&1 || continue
+    printf '%s INPUT:\n' "$tool"
+    if rules=$("$tool" -t filter -S INPUT 2>/dev/null); then
+        printf '%s\n' "$rules" | awk '
+            /--dport (515|9100)( |$)/ { print; found = 1 }
+            END { if (!found) print "no explicit printer rules" }
+        '
+    else
+        printf 'filter table unavailable\n'
+    fi
+done
