@@ -12,6 +12,33 @@
 		};
 	};
 
+	usbphy: usbphy {
+		compatible = "mediatek,mt7620-usbphy";
+		#phy-cells = <0>;
+		resets = <&resetc 22 &resetc 25>;
+		reset-names = "host", "device";
+	};
+
+	usb@101c0000 {
+		compatible = "generic-ehci";
+		reg = <0x101c0000 0x1000>;
+		interrupt-parent = <&intc>;
+		interrupts = <18>;
+		phys = <&usbphy>;
+		phy-names = "usb";
+		status = "okay";
+	};
+
+	usb@101c1000 {
+		compatible = "generic-ohci";
+		reg = <0x101c1000 0x1000>;
+		interrupt-parent = <&intc>;
+		interrupts = <18>;
+		phys = <&usbphy>;
+		phy-names = "usb";
+		status = "okay";
+	};
+
 	/* MT7612E binds by PCI ID. Its vendor driver owns EEPROM reads. */
 	pcie@10140000 {
 		compatible = "mediatek,mt7620-pci";
