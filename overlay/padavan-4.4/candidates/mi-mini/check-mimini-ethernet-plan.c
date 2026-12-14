@@ -16,6 +16,11 @@ int main(void)
         assert(r1cm_switch_plan(selection, 0, vlan));
         assert(vlan[0].untagged == plan.lan);
         assert(vlan[1].untagged == plan.wan);
+        for (unsigned port = 0; port < 7; ++port) {
+            unsigned bit = 1U << port;
+            assert(r1cm_switch_pvid(vlan, port) ==
+                   ((plan.wan & bit) ? 2 : (plan.lan & bit) ? 1 : 0));
+        }
         assert((vlan[0].members & vlan[1].members) == (1U << 6));
         assert((vlan[0].members | vlan[1].members) == (19U | (1U << 6)));
         assert(r1cm_ethernet_plan(selection, 1, &plan));
@@ -23,6 +28,8 @@ int main(void)
         assert(r1cm_switch_plan(selection, 1, vlan));
         assert(vlan[0].members == (19U | (1U << 6)));
         assert(vlan[0].untagged == 19U);
+        for (unsigned port = 0; port < 7; ++port)
+            assert(r1cm_switch_pvid(vlan, port) == !!(19U & (1U << port)));
         assert(vlan[1].members == 0 && vlan[1].untagged == 0);
     }
     assert(!mimini_ethernet_plan(ports, 3, 0, &plan));

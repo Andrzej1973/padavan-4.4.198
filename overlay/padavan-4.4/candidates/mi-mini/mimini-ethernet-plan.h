@@ -69,4 +69,20 @@ static inline int r1cm_switch_plan(unsigned wan, int repeater,
     return 1;
 }
 
+/* swconfig expects the VLAN slot as the PVID setter argument on MT7620. */
+static inline unsigned r1cm_switch_pvid(const struct r1cm_switch_vlan vlan[2],
+                                       unsigned port)
+{
+    uint32_t bit;
+
+    if (!vlan || port >= 32)
+        return 0;
+    bit = UINT32_C(1) << port;
+    if (vlan[0].untagged & bit)
+        return 1;
+    if (vlan[1].untagged & bit)
+        return 2;
+    return 0;
+}
+
 #endif
