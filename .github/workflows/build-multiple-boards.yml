@@ -109,6 +109,7 @@ on:
       - 'tools/wan-port/**'
       - 'tools/services-nav/**'
       - 'tools/prepare-shadowsocks-localization.py'
+      - 'tools/prepare-remove-chinese-text.py'
       - 'tools/check-zerotier-state.py'
       - 'tools/check-target-busybox.py'
       - 'tools/check-target-busybox-map.py'

@@ -48,6 +48,8 @@ static int websWrite(FILE *stream,const char *format,...)
  va_start(args,format);length=vsnprintf(reply,sizeof(reply),format,args);va_end(args);
  return length;
 }
+/* The banner status reader (#1693) uses this; the route fixture never calls it. */
+static int nvram_get_int(const char *key){(void)key;return 0;}
 #include "http-handler.inc"
 int wr_iot_http_is_post(void){return 1;}
 const char *wr_iot_http_content_type(void){return "application/x-www-form-urlencoded";}

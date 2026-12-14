@@ -39,6 +39,7 @@ param(
         'iot-activation-log',
         'iot-config-diagnostics',
         'iot-filter-snapshot',
+        'rc-pid1-state',
         'temperature-paths',
         'txbf-log'
     )]
@@ -338,6 +339,29 @@ for interface in ra0 ra1 ra2; do
 done
 echo IOT_BRIDGE_MEMBERS
 /usr/sbin/brctl show 2>/dev/null
+'@
+    'rc-pid1-state' = @'
+echo RC_PID1_STATUS
+grep -E '^(Name|State|SigQ|SigPnd|ShdPnd|SigBlk|SigIgn|SigCgt):' /proc/1/status
+printf 'wchan='
+cat /proc/1/wchan 2>/dev/null || :
+printf '\n'
+echo RC_PID1_STACK
+cat /proc/1/stack 2>&1 || :
+echo RC_CHILDREN
+for p in /proc/[0-9]*; do
+    ppid=$(awk '/^PPid:/ {print $2}' "$p/status" 2>/dev/null)
+    [ "$ppid" = 1 ] || continue
+    printf '%s state=%s wchan=%s cmd=' "${p#/proc/}" "$(awk '/^State:/ {print $2}' "$p/status" 2>/dev/null)" "$(cat "$p/wchan" 2>/dev/null)"
+    tr '\0' ' ' < "$p/cmdline" 2>/dev/null | cut -c1-120
+done
+echo RC_NOTIFY_MARKERS
+for d in /tmp/rc_notification /tmp/rc_action_incomplete; do
+    echo "== $d"
+    ls -la $d 2>&1 || :
+done
+echo RC_SHUTDOWN_LOG
+grep -aE 'MT7603 RC shutdown|IoT OFF services|IoT Wi-Fi|fatal signal|shutdown|reboot' /tmp/syslog.log | tail -n 40 || :
 '@
     'iot-filter-snapshot' = @'
 echo IOT_FILTER_TIME

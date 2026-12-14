@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 #include <time.h>
@@ -197,6 +198,23 @@ int wr_iot_rc_physical_begin_routed_shutdown(const struct wr_iot_control_request
  if(!off||off->request.enabled||!off->created||
     !memchr(off->id,0,sizeof(off->id))||!wr_iot_control_id(off->id))return 0;
  return physical_begin(&intent,off,1);
+}
+/* Deadline diagnostics only: which stage of the physical radio stop still
+ * holds the shutdown admission. Read-only, PID1 process context. */
+int wr_iot_rc_physical_describe(char *out,unsigned int size)
+{
+ int n;
+ if(!out||!size)return 0;
+ if(physical.owner!=getpid()){n=snprintf(out,size,"none");return n>0&&(unsigned)n<size;}
+ n=snprintf(out,size,"routed=%d initial=%d quiesce=%d quiesced=%d auth=%d aux=%u "
+  "session=%d busy=%d finishing=%d result=%d guard=%d restart=%d "
+  "q_active=%d q_complete=%d q_busy=%d auth_phase=%d auth_try=%u",
+  physical.routed_shutdown,physical.initial.owner!=0,physical.quiesce.owner!=0,
+  physical.quiesced,physical.auth.owner!=0,physical.aux_next,(int)physical.session.phase,
+  physical.session.busy,physical.finishing,physical.result,physical.guard,
+  (int)physical.intent.restart,physical.quiesce.active,physical.quiesce.complete,
+  physical.quiesce.busy,(int)physical.auth.phase,physical.auth.attempted);
+ return n>0&&(unsigned)n<size;
 }
 int wr_iot_rc_physical_pending(void)
 {return physical.owner==getpid()&&!physical.result&&
