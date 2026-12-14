@@ -330,6 +330,9 @@ jobs:
           grep -qx 'CONFIG_USB=y' "$kernel_config"
           grep -qx 'CONFIG_USB_PRINTER=y' "$kernel_config"
           romfs="$sdk/romfs"
+          for name in ip6_tables ip6table_filter; do
+            test -s "$romfs/lib/modules/4.4.198/kernel/net/ipv6/netfilter/$name.ko"
+          done
           board_overlay="$PWD/overlay/padavan-4.4/candidates/mi-mini"
           install -d "$romfs/usr/bin"
           install -m 0755 "$board_overlay/mimini-boot-status" "$romfs/usr/bin/mimini-boot-status"
