@@ -346,9 +346,12 @@ jobs:
             test -x "$romfs/sbin/usbipd"
             test -f "$romfs/lib/libudev.so.1"
             python3 overlay/padavan-4.4/scripts/verify-usbip-elf.py "$romfs" mi-mini-usbip-elf.json
-            for name in usbip-core usbip-host; do
-              test -n "$(find "$romfs/lib/modules" -type f -name "$name.ko" -print -quit)"
-            done
+            modules_dir="$romfs/lib/modules/4.4.198"
+            usbip_dir=kernel/drivers/usb/usbip
+            test -s "$modules_dir/$usbip_dir/usbip-core.ko"
+            test -s "$modules_dir/$usbip_dir/usbip-host.ko"
+            grep -Fxq "$usbip_dir/usbip-core.ko:" "$modules_dir/modules.dep"
+            grep -Fxq "$usbip_dir/usbip-host.ko: $usbip_dir/usbip-core.ko" "$modules_dir/modules.dep"
           fi
           module_rel="${module#"$romfs/"}"
           make -C "$sdk" romfs.post image 2>&1 | tee -a mi-mini-romfs-build.log
