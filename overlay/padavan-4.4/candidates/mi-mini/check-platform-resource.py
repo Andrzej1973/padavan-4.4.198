@@ -14,6 +14,7 @@ prefix = r'''
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #define __iomem
 #define IORESOURCE_MEM 1
 struct resource {uint64_t start,end;};
@@ -21,7 +22,15 @@ struct platform_device {int dev;};
 static struct platform_device *mi_mini_owner;
 static struct resource aperture;
 static unsigned absent,mapped,attached;
-static int irq_value,map_error,attach_error;
+static int irq_value,map_error,attach_error,factory_error;
+struct mtd_info {int unused;};
+static struct mtd_info factory;
+static struct mtd_info *get_mtd_device_nm(const char *name){
+ assert(!strcmp(name,"Factory"));
+ return factory_error?(void *)(intptr_t)factory_error:&factory;
+}
+static void put_mtd_device(struct mtd_info *mtd){assert(mtd==&factory);}
+
 static struct resource *platform_get_resource(struct platform_device *p,int type,int n){
  (void)p;assert(type==IORESOURCE_MEM&&!n);return absent?NULL:&aperture;
 }
@@ -38,9 +47,9 @@ static int mi_mini_radio_attach(void *base,unsigned irq){
 tail = r'''
 int main(void){
  struct platform_device dev={0};
- for(unsigned fault=0;fault<9;fault++){
+ for(unsigned fault=0;fault<11;fault++){
   aperture=(struct resource){0x10180000ULL,0x101bffffULL};
-  absent=mapped=attached=0;irq_value=6;map_error=attach_error=0;mi_mini_owner=NULL;
+  absent=mapped=attached=0;irq_value=6;map_error=attach_error=factory_error=0;mi_mini_owner=NULL;
   switch(fault){
    case 1:absent=1;break;
    case 2:aperture.start++;break;
@@ -50,14 +59,16 @@ int main(void){
    case 6:map_error=1;break;
    case 7:attach_error=-EIO;break;
    case 8:mi_mini_owner=&dev;break;
+   case 9:factory_error=-ENODEV;break;
+   case 10:factory_error=-EIO;break;
   }
   int result=mi_mini_probe(&dev);
-  assert(result==(fault==0?0:fault<=4?-EINVAL:fault==5?-EPROBE_DEFER:fault==8?-EBUSY:-EIO));
+  assert(result==(fault==0?0:fault<=4?-EINVAL:(fault==5||fault==9)?-EPROBE_DEFER:fault==8?-EBUSY:-EIO));
   assert(mapped==(fault==0||fault==6||fault==7));
   assert(attached==(fault==0||fault==7));
   assert(mi_mini_owner==((fault==0||fault==8)?&dev:NULL));
  }
- puts("PASS real Mi Mini probe: missing/wrong/short/oversized MMIO refused before mapping; deferred IRQ/map/attach errors preserved; single owner; platform injected, no hardware proof");
+ puts("PASS real Mi Mini probe: missing/wrong/short/oversized MMIO refused before mapping; deferred IRQ and Factory dependencies, map/attach errors preserved; single owner; platform injected, no hardware proof");
 }
 '''
 with tempfile.TemporaryDirectory(prefix='mi-mini-resource-check-') as temp:
