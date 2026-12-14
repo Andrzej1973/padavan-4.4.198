@@ -31,3 +31,16 @@ done
 
 printf '\n== Radio and printer modules ==\n'
 awk '$1 ~ /^(mt76x2_ap|usblp|usbip_core|usbip_host)$/ {print $1}' /proc/modules
+
+printf '\n== USB print paths ==\n'
+for device in /dev/usb/lp* /dev/lp*; do
+    [ ! -c "$device" ] || printf 'printer=%s\n' "$device"
+done
+for file in /etc/printcap /usr/etc/printcap; do
+    [ ! -r "$file" ] || printf 'printcap=%s\n' "$file"
+done
+[ ! -d /var/spool/lpd ] || printf 'spool=/var/spool/lpd\n'
+for table in /proc/net/tcp /proc/net/tcp6; do
+    [ -r "$table" ] || continue
+    awk '$4 == "0A" && $2 ~ /:(0203|238C)$/ {print "listener=" $2}' "$table"
+done
