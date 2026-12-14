@@ -143,8 +143,10 @@
         });
     }
     function updateVisibility() {
+        // Settings stay visible when the network is off: a new name or key is
+        // prepared while off, committed, and used after the reboot.
         var enabled = element('iot-enabled').checked;
-        element('iot-settings').hidden = !enabled;
+        element('iot-settings').hidden = false;
         if (!enabled) { element('iot-password').type = 'password'; }
     }
     function updateKey() {
@@ -159,13 +161,18 @@
         clearPassword();
         return draft;
     }
+    // The driver opens ra2 only with the name and key it loaded at radio
+    // start (#1694). New ones are stored in RAM and take effect after Commit
+    // and a reboot; an ON with them would fail and leave a recovery behind.
     function plan(draft) {
-        var steps = [], settings = !profile || draft.action !== 'keep' ||
-            FIELDS.some(function (key) { return draft[key] !== profile[key]; });
+        var steps = [];
+        var credentials = !profile || draft.action !== 'keep' || draft.ssid !== profile.ssid;
+        var network = !!profile && FIELDS.some(function (key) { return key !== 'ssid' && draft[key] !== profile[key]; });
         var on = runtimeOn === null ? !!(profile && profile.enabled) : runtimeOn;
-        if (settings || !profile || draft.enabled !== profile.enabled) { steps.push({kind: 'ram'}); }
-        if (on && (!draft.enabled || settings)) { steps.push({kind: 'runtime', enabled: 0}); }
-        if (draft.enabled && (!on || settings)) { steps.push({kind: 'runtime', enabled: 1}); }
+        if (credentials || network || draft.enabled !== profile.enabled) { steps.push({kind: 'ram'}); }
+        if (on && (!draft.enabled || (network && !credentials))) { steps.push({kind: 'runtime', enabled: 0}); }
+        if (draft.enabled && !credentials && (!on || network)) { steps.push({kind: 'runtime', enabled: 1}); }
+        steps.deferred = credentials;
         return steps;
     }
     function stepText(job) {
@@ -288,7 +295,9 @@
     }
     function finish(job) {
         var kind = job.steps[job.steps.length - 1].kind;
-        var text = kind === 'save' ? label('WR_IOT_FORM_Message16', 'Профіль IoT записано у флеш. Він діятиме після перезавантаження.') :
+        var text = job.steps.deferred ? label('WR_IOT_FORM_Message47', 'Нові назву чи пароль IoT збережено в RAM. Вони почнуть діяти після «Записати» і перезавантаження роутера.') :
+            kind === 'ram' ? label('WR_IOT_FORM_Message09', 'Збережено в RAM і підтверджено повторним читанням.') :
+            kind === 'save' ? label('WR_IOT_FORM_Message16', 'Профіль IoT записано у флеш. Він діятиме після перезавантаження.') :
             kind === 'delete' ? label('WR_IOT_FORM_Deleted', 'Профіль IoT видалено з RAM. Після перезавантаження старий профіль може повернутися. Введіть нові налаштування.') :
             runtimeOn === true ? label('WR_IOT_FORM_Message40', 'Застосовано. Мережа IoT увімкнена. Щоб зберегти її після перезавантаження, натисніть «Записати».') :
             runtimeOn === false ? label('WR_IOT_FORM_Message41', 'Застосовано. Мережа IoT вимкнена. Щоб зберегти це після перезавантаження, натисніть «Записати».') :

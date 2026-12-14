@@ -61,12 +61,13 @@ assert(p.id('password').disabled && p.shown().includes('завантажено')
 p.id('ram').onclick();
 assert.strictEqual(p.calls.length, 0); assert(p.shown().includes('Змін немає'));
 
-// Password change while the network runs: RAM, then OFF, then ON with the new key.
+// Password change while the network runs: RAM only. The driver keeps the key
+// it loaded at radio start (#1694); an OFF/ON with a new key would fail.
 p.id('action').value = 'replace'; p.id('action').onchange();
 p.id('password').value = 'new-password'; p.id('password').type = 'text';
 p.id('ram').onclick();
 assert.strictEqual(p.id('password').value, ''); assert.strictEqual(p.id('password').type, 'password');
-assert(p.id('ram').disabled && p.shown().startsWith('1/3'));
+assert(p.id('ram').disabled && p.shown().startsWith('1/1'));
 p.view(true, true);
 let write = p.accept('/wr_iot_edit_ram.cgi', '1');
 assert.strictEqual(write.data.key_action, 'replace'); assert.strictEqual(write.sent.wr_iot_request_psk, 'new-password');
@@ -75,26 +76,14 @@ assert.strictEqual(write.data.wr_iot_request_enable, '1'); assert.strictEqual(wr
 assert.strictEqual(write.data.wr_iot_request_start, '192.168.50.20'); assert.strictEqual(write.data.revision, 'b'.repeat(32));
 p.result('1', 'queued'); assert.strictEqual(p.timers.length, 1); p.timers.shift()();
 p.result('1', 'stored_in_ram');
-assert(p.shown().startsWith('2/3'));
-p.view(true, true, FIELDS, 'c');
-write = p.accept('/wr_iot_edit_runtime.cgi', '2');
-assert.strictEqual(write.data.wr_iot_request_enable, '0'); assert.strictEqual(write.data.key_action, 'keep');
-assert.strictEqual(write.data.wr_iot_request_psk, ''); assert.strictEqual(write.data.revision, 'c'.repeat(32));
-p.result('2', 'applied');
-assert(p.id('runtime-state').textContent.includes('вимкнена'));
-p.view(true, true, FIELDS, 'd');
-write = p.accept('/wr_iot_edit_runtime.cgi', '3');
-assert.strictEqual(write.data.wr_iot_request_enable, '1'); assert.strictEqual(write.data.wr_iot_request_ssid, '<IoT>');
-p.result('3', 'applied');
 p.view(true, true);
+assert(p.shown().includes('Записати') && p.shown().includes('перезавантаження'));
 assert(p.id('runtime-state').textContent.includes('працює'));
-// An untranslated label falls back to the built-in text.
-assert(p.shown().includes('увімкнена') && p.shown().includes('Записати'));
 assert(!p.id('ram').disabled && p.id('action').value === 'keep');
 assert.strictEqual(p.calls.length, 0);
 
 // Turning off: RAM with enable=0, then runtime OFF.
-p.id('enabled').checked = false; p.id('enabled').onchange(); assert(p.id('settings').hidden);
+p.id('enabled').checked = false; p.id('enabled').onchange(); assert(!p.id('settings').hidden);
 p.id('ram').onclick(); p.view(true, true);
 write = p.accept('/wr_iot_edit_ram.cgi', '4'); assert.strictEqual(write.data.wr_iot_request_enable, '0');
 assert.strictEqual(write.data.key_action, 'keep');
@@ -195,6 +184,36 @@ assert(!p.id('ram').disabled && p.shown().includes('повторити'));
 p.id('ram').onclick(); p.view(false, false);
 assert.strictEqual(p.calls.length, 0); assert.strictEqual(p.id('action').value, 'replace');
 assert(!p.id('password').disabled && p.shown().includes('Перевірте'));
+// Address change while the network runs: RAM, OFF, ON. Name and key are
+// unchanged, so the loaded radio profile still matches.
+p = page('111'); p.view(true, true);
+const moved = Object.assign({}, FIELDS, {first: '192.168.50.30'});
+p.id('first').value = '192.168.50.30'; p.id('ram').onclick();
+assert(p.shown().startsWith('1/3'));
+p.view(true, true);
+write = p.accept('/wr_iot_edit_ram.cgi', '2'); assert.strictEqual(write.data.wr_iot_request_start, '192.168.50.30');
+p.result('2', 'stored_in_ram'); assert(p.shown().startsWith('2/3'));
+p.view(true, true, moved, 'c');
+write = p.accept('/wr_iot_edit_runtime.cgi', '3');
+assert.strictEqual(write.data.wr_iot_request_enable, '0'); assert.strictEqual(write.data.revision, 'c'.repeat(32));
+p.result('3', 'applied'); assert(p.id('runtime-state').textContent.includes('вимкнена'));
+p.view(true, true, moved, 'd');
+write = p.accept('/wr_iot_edit_runtime.cgi', '4');
+assert.strictEqual(write.data.wr_iot_request_enable, '1'); assert.strictEqual(write.data.wr_iot_request_start, '192.168.50.30');
+p.result('4', 'applied'); p.view(true, true, moved);
+assert(p.id('runtime-state').textContent.includes('працює'));
+assert(p.shown().includes('увімкнена') && p.shown().includes('Записати'));
+assert.strictEqual(p.calls.length, 0);
+
+// A new name while off, then switching on in the same Apply: stored only.
+p = page('000'); p.view(true, false);
+p.id('ssid').value = 'IoT renamed'; p.id('enabled').checked = true; p.id('ram').onclick();
+assert(p.shown().startsWith('1/1'));
+p.view(true, false); write = p.accept('/wr_iot_edit_ram.cgi', '5');
+assert.strictEqual(write.data.wr_iot_request_enable, '1'); assert.strictEqual(write.data.wr_iot_request_ssid, 'IoT renamed');
+p.result('5', 'stored_in_ram'); p.view(true, true, Object.assign({}, FIELDS, {ssid: 'IoT renamed'}));
+assert(p.shown().includes('перезавантаження')); assert.strictEqual(p.calls.length, 0);
+
 // Field checks before any request: the router counts bytes, not letters.
 p = page('111'); p.view(true, true);
 assert.strictEqual(p.id('write-message').textContent, p.shown()); assert.strictEqual(p.id('message').textContent, '');
@@ -211,4 +230,4 @@ p.id('ram').onclick(); assert.strictEqual(p.calls.length, 1); assert.strictEqual
 p.view(true, true); write = p.accept('/wr_iot_edit_ram.cgi', 'd');
 assert.strictEqual(write.sent.wr_iot_request_ssid, 'Ж'.repeat(16)); assert.strictEqual(write.sent.wr_iot_request_psk, 'Ж'.repeat(31));
 
-console.log('PASS Classic IoT page: Apply = RAM write plus radio switch (OFF then ON for new settings), Commit = flash, automatic reads with busy retry, readback and drift checks, no write retry, secret clearing; simulated network only');
+console.log('PASS Classic IoT page: Apply = RAM write plus radio switch (OFF then ON for new addresses; new name or key stored for Commit and reboot), Commit = flash, automatic reads with busy retry, readback and drift checks, no write retry, secret clearing; simulated network only');

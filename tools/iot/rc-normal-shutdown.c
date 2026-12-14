@@ -144,6 +144,15 @@ int wr_iot_rc_normal_shutdown_deadline_step(void)
   * exact original signal first, then open it and raise. */
  wr_iot_rc_shutdown.replay_signal=sig;
  wr_iot_rc_shutdown.replay_ready=1;
+ /* An open radio-stop fence keeps SIGTERM/SIGQUIT blocked (#1694: a stuck
+  * 2.4 GHz restart). Then the replay raise only queues the signal and the
+  * reboot never happens. IoT is abandoned here, so unblock exactly this
+  * signal: a queued one is delivered now through the open replay gate. */
+ {
+  sigset_t release;
+  sigemptyset(&release);sigaddset(&release,sig);
+  (void)sigprocmask(SIG_UNBLOCK,&release,NULL);
+ }
  (void)wr_iot_rc_shutdown_replay_step();
  deferred_since=0;
  return 1;
