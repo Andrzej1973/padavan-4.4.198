@@ -370,6 +370,9 @@ jobs:
           install -m 0755 "$board_overlay/mimini-boot-status" "$romfs/usr/bin/mimini-boot-status"
           "$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os "$board_overlay/mimini-apcli-status.c" -o "$romfs/usr/bin/mimini-apcli-status"
           "$toolchain_root/bin/mipsel-linux-uclibc-strip" "$romfs/usr/bin/mimini-apcli-status"
+          "$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os \
+            "$board_overlay/mimini-switch-plan.c" -o "$romfs/usr/bin/mimini-switch-plan"
+          "$toolchain_root/bin/mipsel-linux-uclibc-strip" "$romfs/usr/bin/mimini-switch-plan"
           for file in sbin/rc usr/sbin/httpd usr/sbin/p910nd usr/sbin/lpd www/index.asp www/Advanced_Printer_others.asp; do
             test -s "$romfs/$file"
           done
@@ -394,7 +397,7 @@ jobs:
           trx_source="$(find "$sdk/images" -maxdepth 1 -type f -name 'MI-MINI_*.trx' -print -quit)"
           test -n "$trx_source" && test -s "$trx_source"
           python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
-            "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file sbin/rc --require-romfs-file usr/bin/mimini-apcli-status --require-romfs-file usr/bin/mimini-boot-status \
+            "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file sbin/rc --require-romfs-file usr/bin/mimini-apcli-status --require-romfs-file usr/bin/mimini-boot-status --require-romfs-file usr/bin/mimini-switch-plan \
             | tee mi-mini-trx-validation.txt
           if python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
                "$trx_source" --layout stock-os1 --verify-romfs \
