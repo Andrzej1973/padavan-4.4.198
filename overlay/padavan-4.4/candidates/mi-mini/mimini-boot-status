@@ -1,0 +1,33 @@
+#!/bin/sh
+# Read-only report for R1CM bring-up.
+printf '\n== Board and kernel ==\n'
+[ ! -r /proc/device-tree/model ] || { tr -d '\000' < /proc/device-tree/model; printf '\n'; }
+uname -r
+
+printf '\n== Flash partitions and root filesystem ==\n'
+cat /proc/mtd 2>/dev/null
+awk '$2 == "/" {print $1, $2, $3}' /proc/mounts
+
+printf '\n== Ethernet, Wi-Fi and bridge interfaces ==\n'
+for interface in eth2 eth2.1 eth2.2 br0 ra0 rai0 apcli0 apclii0; do
+    path=/sys/class/net/$interface
+    [ -d "$path" ] || continue
+    printf '%s operstate=' "$interface"
+    cat "$path/operstate" 2>/dev/null
+done
+cat /proc/net/vlan/config 2>/dev/null
+
+printf '\n== MT7612E PCI device and driver ==\n'
+for device in /sys/bus/pci/devices/*; do
+    [ -r "$device/vendor" ] && [ -r "$device/device" ] || continue
+    [ "$(cat "$device/vendor"):$(cat "$device/device")" = 0x14c3:0x7612 ] || continue
+    printf '%s driver=' "$(basename "$device")"
+    if link=$(readlink "$device/driver"); then
+        basename "$link"
+    else
+        printf 'unbound\n'
+    fi
+done
+
+printf '\n== Radio and printer modules ==\n'
+awk '$1 ~ /^(mt76x2_ap|usblp|usbip_core|usbip_host)$/ {print $1}' /proc/modules
