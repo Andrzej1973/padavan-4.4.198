@@ -6,6 +6,7 @@
 struct wr_iot_disable_services {
  struct wr_iot_request_snapshot settings;
  int committed;
+ int last_failure_stage, last_failure_result;
 };
 /* Read-only capture under the existing outer service guard. */
 int wr_iot_disable_services_begin(struct wr_iot_disable_services *);
