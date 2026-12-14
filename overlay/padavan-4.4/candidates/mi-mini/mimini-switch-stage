@@ -1,16 +1,38 @@
 #!/bin/sh
-# Stage the selected topology in swconfig. The caller owns apply and rollback.
+# Stage a topology or verify its applied VLAN and PVID state.
 set -eu
+action=stage
+if [ "${1:-}" = --verify ]; then
+    action=verify
+    shift
+fi
 [ "$#" -eq 1 ] || exit 2
 plan=$(/usr/bin/mimini-switch-plan "$1")
 switch=mt7620
+check_value()
+{
+    actual=$(swconfig dev "$switch" "$@") || return 1
+    actual=$(printf '%s' "$actual" | sed 's/[[:blank:]]*$//')
+    if [ "$actual" != "$values" ]; then
+        printf 'Mi Mini switch: %s: expected [%s], read [%s]\n' "$*" "$values" "$actual" >&2
+        return 1
+    fi
+}
+
 while IFS=' ' read -r kind index values; do
-    case "$kind" in
-        vlan) swconfig dev "$switch" vlan "${index%:}" set ports "$values" ;;
-        pvid) swconfig dev "$switch" port "${index%:}" set pvid "$values" ;;
+    case "$action:$kind" in
+        stage:vlan) swconfig dev "$switch" vlan "${index%:}" set ports "$values" ;;
+        stage:pvid) swconfig dev "$switch" port "${index%:}" set pvid "$values" ;;
+        verify:vlan) check_value vlan "${index%:}" get ports ;;
+        verify:pvid) check_value port "${index%:}" get pvid ;;
         *) exit 2 ;;
     esac
 done <<EOF
 $plan
 EOF
-swconfig dev "$switch" set enable_vlan 1
+if [ "$action" = stage ]; then
+    swconfig dev "$switch" set enable_vlan 1
+else
+    values=1
+    check_value get enable_vlan
+fi
