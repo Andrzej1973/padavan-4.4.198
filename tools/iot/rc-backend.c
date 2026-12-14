@@ -174,6 +174,23 @@ int wr_iot_rc_backend_closed(struct wr_iot_driver_closed_result *out)
  return wr_iot_activation_owner_closed(&backend,&result,out);
 }
 
+int wr_iot_rc_restart_compose_needed(const struct wr_iot_request *saved)
+{
+ struct wr_iot_driver_closed_result closed={0};const struct wr_iot_request *active=NULL;
+ if(!saved||(saved->enabled!=0&&saved->enabled!=1)||backend.busy||
+    (rebind.owner&&(rebind.owner!=getpid()||rebind.busy)))return -1;
+ if(wr_iot_rc_backend_closed(&closed))return 1;
+ if(rebind.owner){if(rebind.phase==WR_REBIND_OWNER_ACTIVE)active=&rebind.start.input.request;}
+ else if(backend.phase==WR_IOT_OWNER_ACTIVE)active=&backend.start.input.request;
+ if(!active||active->enabled!=1)return -1;
+ if(!saved->enabled)return 1;
+#define COMPOSE_SAME(f) if(strncmp(saved->f,active->f,sizeof(saved->f)))return 1;
+ COMPOSE_SAME(ssid) COMPOSE_SAME(password) COMPOSE_SAME(gateway)
+ COMPOSE_SAME(mask) COMPOSE_SAME(first) COMPOSE_SAME(last)
+#undef COMPOSE_SAME
+ return 0;
+}
+
 static int quiesce_begin(struct wr_iot_rc_quiesce *s,
  const struct wr_iot_control_request *off,int shutdown)
 {

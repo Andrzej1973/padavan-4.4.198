@@ -62,6 +62,8 @@ handler = (local/'http-handler.inc').read_text(encoding='utf-8').replace(
 handler = handler.replace('#include "control-record.h"','#include "wr-iot/control-record.h"',1)
 for header in ('http-view-request.h','config-view-json.h','config-view-client.h','http-edit-request.h'):
     handler=handler.replace('#include "'+header+'"','#include "wr-iot/'+header+'"',1)
+# 2.4 GHz restart for a new IoT name/password, plus read-only radio progress.
+handler += '\n' + (local/'http-radio.inc').read_text(encoding='utf-8')
 web = once(web, 'struct mime_handler mime_handlers[] = {',
            '#if defined(BOARD_WR1200JS)\n'+handler + '\n#endif\nstruct mime_handler mime_handlers[] = {')
 route = '\t{ "update.cgi*",'
@@ -78,6 +80,8 @@ web = once(web, route,
            '\t{ "wr_iot_config.cgi", "application/json", no_cache_IE, wr_iot_http_apply_input, wr_iot_http_config_output, 1 },\n'
            '\t{ "wr_iot_save_auto.cgi", "application/json", no_cache_IE, wr_iot_http_apply_input, wr_iot_http_save_auto_output, 1 },\n'
            '\t{ "wr_iot_save.cgi", "application/json", no_cache_IE, wr_iot_http_apply_input, wr_iot_http_save_explicit_output, 1 },\n'
+           '\t{ "wr_iot_radio_restart.cgi", "application/json", no_cache_IE, wr_iot_http_apply_input, wr_iot_http_radio_restart_output, 1 },\n'
+           '\t{ "wr_iot_radio_state.cgi", "application/json", no_cache_IE, NULL, wr_iot_http_radio_state_output, 1 },\n'
            '\t{ "wr_iot_result.cgi", "application/json", no_cache_IE, NULL, wr_iot_http_result_output, 1 },\n#endif\n' + route)
 validation = root/'shared-wifi/validate.h'
 expected = (local.parent/'shared-wifi/validate.h').read_bytes()

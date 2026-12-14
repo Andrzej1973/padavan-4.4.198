@@ -3,6 +3,8 @@
 #include <poll.h>
 #include <time.h>
 #include <unistd.h>
+#include <string.h>
+#include <stdint.h>
 #include "rc-runtime.h"
 #include "radio-off-owner.h"
 #include "radio-on-owner.h"
@@ -18,6 +20,8 @@
 #include "rc-physical-stop.h"
 #include "restart-scheduler.h"
 #include "status-endpoint.h"
+#include "restart-entry.h"
+#include <syslog.h>
 #ifndef WR_IOT_RUNTIME_UID
 #define WR_IOT_RUNTIME_UID 0
 #endif
@@ -94,6 +98,38 @@ int wr_iot_rc_radio_off_begin(const struct wr_iot_control_request *off,int reloa
  if(!wr_iot_radio_off_begin(&radio_off_owner,off))return 0;
  wr_iot_rc_shutdown.radio_off_owned=1;radio_off_reload=reload;return 1;
 }
+/* Composed 2.4 GHz restart: OFF phase, then ON phase, then one report. */
+static struct {pid_t owner;int on,reload;uint64_t ticket;} compose;
+static void compose_finish(int completed)
+{
+ uint64_t ticket=compose.ticket;
+ syslog(LOG_NOTICE,"MT7603 composed restart: %s",completed?"completed":"failed");
+ memset(&compose,0,sizeof(compose));
+#ifdef USE_WR_BAND_STEERING_PROFILE
+ wr_band_wifi_restart_finished(ticket,completed&&!wr_iot_rc_normal_shutdown_pending());
+#else
+ (void)ticket;
+#endif
+}
+int wr_iot_rc_restart_compose_begin(const struct wr_iot_control_request *off,int reload)
+{
+ if(!off||(reload!=0&&reload!=1)||compose.owner)return 0;
+ /* OFF never regenerates: the saved ON below owns the profile reload. */
+ if(!wr_iot_rc_radio_off_begin(off,0))return 0;
+ compose.owner=getpid();compose.reload=reload;
+ compose.ticket=wr_iot_rc_physical_restart_ticket_assign();
+ syslog(LOG_NOTICE,"MT7603 composed restart: OFF, then saved ON reload=%d",reload);
+ return 1;
+}
+static void compose_on(void)
+{
+ enum wr_iot_radio_entry_result r;
+ if(compose.owner!=getpid()||compose.on)return;
+ r=wr_iot_radio_on_entry(1,compose.reload);
+ syslog(LOG_NOTICE,"MT7603 composed restart: saved ON %s",r==WR_RADIO_ENTRY_OWNED?"accepted":"refused");
+ if(r==WR_RADIO_ENTRY_OWNED)compose.on=1;
+ else compose_finish(0);
+}
 static int radio_off_publish_prepare(const struct wr_iot_off_followup *s,void *context)
 {
  (void)context;
@@ -132,11 +168,19 @@ static void radio_off_continue(void)
       !wr_iot_physical_stop_request_encode(after,sizeof(after),&radio_off_receipt)||
       memcmp(before,after,sizeof(before)))return;
   }
-  memset(&radio_off_followup,0,sizeof(radio_off_followup));radio_off_reload=0;radio_off_redispatch=1;return;
+  memset(&radio_off_followup,0,sizeof(radio_off_followup));radio_off_reload=0;radio_off_redispatch=1;
+  /* Receipt published and OFF retired: the composed restart turns ON now,
+   * before mailbox redispatch can admit other work. */
+  if(compose.owner==getpid()&&!compose.on)compose_on();
+  return;
  }
  if(radio_off_owner.owner!=getpid())return;
  if(!radio_off_owner.result){(void)wr_iot_radio_off_step(&radio_off_owner,radio_off_reload);return;}
- if(radio_off_owner.result!=1)return;
+ if(radio_off_owner.result!=1){
+  /* Failed OFF stays retained as before; report the composed restart once. */
+  if(compose.owner==getpid()&&!compose.on)compose_finish(0);
+  return;
+ }
  if(radio_off_followup.phase==WR_OFF_FOLLOWUP_FINAL_PENDING||radio_off_followup.phase==WR_OFF_FOLLOWUP_FINALIZING){
   if(wr_iot_off_followup_bind_publisher(&radio_off_followup,radio_off_publish_prepare,radio_off_publish,NULL))
    (void)wr_iot_off_followup_finish(&radio_off_followup,&radio_off_owner);
@@ -239,7 +283,12 @@ void wr_iot_rc_wait(const sigset_t *wait_mask,const volatile int *notification,
    if(wr_iot_cold_on_step()==1&&wr_iot_cold_on_retire())radio_off_redispatch=1;
   }
   else if(wr_iot_radio_on_pending()){
-   if(wr_iot_radio_on_step()==1&&wr_iot_radio_on_retire())radio_off_redispatch=1;
+   int step=wr_iot_radio_on_step();
+   if(step==1&&wr_iot_radio_on_retire()){
+    radio_off_redispatch=1;
+    if(compose.owner==getpid()&&compose.on)compose_finish(1);
+   }
+   else if(step==-1&&compose.owner==getpid()&&compose.on)compose_finish(0);
   }
   /* Drain existing owners before reboot, but leave fresh mailbox work queued. */
   else if(radio_off_redispatch&&!wr_iot_rc_normal_shutdown_pending()){

@@ -61,6 +61,8 @@ void wr_iot_rc_physical_step(void);
  * restart/fresh-identity consumer remains required before this can complete. */
 /* PID1-only identity of the current physical restart; zero when unowned. */
 uint64_t wr_iot_rc_physical_restart_ticket(void);
+/* Composed restart: ticket for a fresh OFF claim; zero when refused. */
+uint64_t wr_iot_rc_physical_restart_ticket_assign(void);
 /* Published failure before resume, without consuming physical ownership. */
 uint64_t wr_iot_rc_physical_failed_restart_ticket(void);
 int wr_iot_rc_physical_restart_ready(struct wr_iot_rc_physical_intent *);

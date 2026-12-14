@@ -14,10 +14,22 @@ body=body[:a]+r'''
  struct wr_iot_rc_quiesce q={0};struct wr_iot_driver_closed_result receipt={0};
  struct wr_iot_request desired=backend.start.input.request;
  off.created=on.created+1;
+ /* Restart routing (composed OFF+saved ON) against the actual ACTIVE backend. */
+ {struct wr_iot_request saved=desired;
+  assert(desired.enabled==1&&wr_iot_rc_restart_compose_needed(&saved)==0);
+  strcpy(saved.ssid,"IoT-renamed");assert(wr_iot_rc_restart_compose_needed(&saved)==1);saved=desired;
+  saved.password[0]=saved.password[0]=='x'?'y':'x';assert(wr_iot_rc_restart_compose_needed(&saved)==1);saved=desired;
+  saved.last[0]=0;assert(wr_iot_rc_restart_compose_needed(&saved)==1);saved=desired;
+  memset(&saved,0,sizeof(saved));assert(wr_iot_rc_restart_compose_needed(&saved)==1); /* RAM says OFF */
+  saved=desired;saved.enabled=2;assert(wr_iot_rc_restart_compose_needed(&saved)==-1);saved=desired;
+  backend.busy=1;assert(wr_iot_rc_restart_compose_needed(&saved)==-1);backend.busy=0;
+  assert(wr_iot_rc_restart_compose_needed(NULL)==-1);
+  memset(&saved,0,sizeof(saved));}
  assert(!wr_iot_rc_quiesce_begin(&q,&off));
  wr_iot_rc_shutdown.active=1;
  filter_ok=0;assert(!wr_iot_rc_quiesce_begin(&q,&off)&&!q.owner&&!depth);filter_ok=1;
  assert(wr_iot_rc_quiesce_begin(&q,&off)&&q.active&&q.resume_needed);
+ assert(wr_iot_rc_restart_compose_needed(&desired)==-1); /* stopping: owned path decides */
  assert(!memcmp(&q.desired,&desired,sizeof(desired)));
  assert(!wr_iot_rc_quiesce_begin(&q,&off));
  for(unsigned i=0;i<60&&backend.stop.stop.phase!=WR_IOT_STOP_ISOLATE;i++)
@@ -40,6 +52,7 @@ body=body[:a]+r'''
  quiesce_read_epoch=1;
  observed_serial++;assert(!wr_iot_rc_quiesce_advance(&q,&receipt)&&!receipt.close_serial);observed_serial--;
  assert(wr_iot_rc_quiesce_advance(&q,&receipt));
+ assert(wr_iot_rc_restart_compose_needed(&desired)==1); /* closed IoT: composed restart */
  q.owner++;assert(!wr_iot_rc_quiesce_advance(&q,&receipt)&&!receipt.close_serial);q.owner--;
  q.created++;assert(!wr_iot_rc_quiesce_advance(&q,&receipt));q.created--;
  int pending=wr_iot_rc_shutdown_end();assert(pending==SIGTERM);assert(!raise(pending)&&!shutdowns&&wr_iot_rc_shutdown.normal_route_requested==SIGTERM);
@@ -83,4 +96,4 @@ with tempfile.TemporaryDirectory(prefix='wr-rc-quiesce-') as d:
   unit.write_text(ns['prefix']+'\n#include "check-reopen-unused.h"\n'+source)
   subprocess.run(['gcc','-DWR_IOT_SAVED_CONFIG_SNAPSHOT_PREPARED='+str(prepared),'-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+d,'-I'+str(here),str(unit),*[str(here/n) for n in units],'-o',str(binary)],check=True)
   subprocess.run([str(binary),str(Path(d)/'profile')],check=True,timeout=15)
-print('PASS private restart OFF with actual backend/owner: current ACTIVE required, normal CLOSE once, isolation refusal retained, fresh released CLOSE, desired settings survive runner wipe, foreign/stale contexts refuse; no physical reopen')
+print('PASS private restart OFF with actual backend/owner: restart routing (equal ACTIVE 0, changed name/password/range or RAM OFF 1, stopping/busy/invalid -1, closed 1); current ACTIVE required, normal CLOSE once, isolation refusal retained, fresh released CLOSE, desired settings survive runner wipe, foreign/stale contexts refuse; no physical reopen')
