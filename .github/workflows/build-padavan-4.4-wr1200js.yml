@@ -891,6 +891,8 @@ jobs:
           python3 ../tools/prepare-autostart-log.py trunk/user/scripts/autostart.sh
           # Last source preparation: other preparers above still anchor on Chinese text.
           python3 ../tools/prepare-remove-chinese-text.py .
+          # 5 GHz driver debug prints to TRACE; GRE tracked without PPTP passthrough.
+          python3 ../tools/prepare-quiet-kernel-log.py .
           # Compile ipt2socks for ROMFS without invoking the SDK's host install recipe.
           python3 - <<'PY'
           from pathlib import Path
@@ -937,6 +939,7 @@ jobs:
           cd padavan-4.4
           python3 ../tools/prepare-autostart-log.py --check trunk/romfs/usr/bin/autostart.sh
           python3 ../tools/prepare-remove-chinese-text.py . --verify-image
+          python3 ../tools/prepare-quiet-kernel-log.py . --check
           grep -qx 'CONFIG_CCACHE=y' trunk/.config
           test "$(readlink toolchain/toolchain-mipsel/lib/ccache/mipsel-linux-uclibc-gcc)" = /usr/bin/ccache
           compiler="$(find "$PWD/toolchain/toolchain-mipsel" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"

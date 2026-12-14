@@ -40,6 +40,7 @@ param(
         'iot-config-diagnostics',
         'iot-filter-snapshot',
         'rc-pid1-state',
+        'log-noise',
         'temperature-paths',
         'txbf-log'
     )]
@@ -339,6 +340,32 @@ for interface in ra0 ra1 ra2; do
 done
 echo IOT_BRIDGE_MEMBERS
 /usr/sbin/brctl show 2>/dev/null
+'@
+    'log-noise' = @'
+# Message shapes only: digits, MAC/IP addresses, DHCP client names and key
+# fingerprints are masked before counting. No settings or secrets are read.
+norm() {
+    sed -e 's/^[A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]* //' \
+        -e 's/\[[0-9][0-9]*\]:/:/' \
+        -e 's/SHA256:[^ ]*/SHA256:X/g' \
+        -e 's/\(DHCP[A-Z]*([^)]*)\).*/\1 .../' \
+        -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' \
+        -e 's/[0-9][0-9]*\(\.[0-9][0-9]*\)\{3\}\(#[0-9]*\)\{0,1\}/IP/g' \
+        -e 's/0x[0-9a-fA-F]*/H/g' \
+        -e 's/\b[0-9a-f]*[0-9][0-9a-f]*\b/N/g' \
+        -e 's/[0-9][0-9]*/N/g' | cut -c1-150
+}
+echo SYSLOG_SPAN
+head -n 1 /tmp/syslog.log | cut -c1-15; tail -n 1 /tmp/syslog.log | cut -c1-15; wc -l < /tmp/syslog.log
+echo SYSLOG_TOP
+norm < /tmp/syslog.log | sort | uniq -c | sort -rn | head -n 70
+echo DMESG_TOP
+dmesg | sed 's/^\[ *[0-9.]*\] //' | norm | sort | uniq -c | sort -rn | head -n 40
+echo KERNEL_DETAIL
+{ grep -a -F 'illegal channel' /tmp/syslog.log; dmesg | grep -a -F 'illegal channel'; } | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | tail -n 3
+{ grep -a -F 'assert ' /tmp/syslog.log; dmesg | grep -a -F 'assert '; } | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | tail -n 3
+{ grep -a -F 'hqos_handler:drop' /tmp/syslog.log; dmesg | grep -a -F 'hqos_handler:drop'; } | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | tail -n 3
+{ grep -a -F 'flush one' /tmp/syslog.log; dmesg | grep -a -F 'flush one'; } | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | tail -n 3
 '@
     'rc-pid1-state' = @'
 echo RC_PID1_STATUS
