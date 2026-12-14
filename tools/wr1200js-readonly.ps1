@@ -41,6 +41,7 @@ param(
         'iot-filter-snapshot',
         'rc-pid1-state',
         'log-noise',
+        'syslog-tail',
         'temperature-paths',
         'txbf-log'
     )]
@@ -366,6 +367,17 @@ echo KERNEL_DETAIL
 { grep -a -F 'assert ' /tmp/syslog.log; dmesg | grep -a -F 'assert '; } | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | tail -n 3
 { grep -a -F 'hqos_handler:drop' /tmp/syslog.log; dmesg | grep -a -F 'hqos_handler:drop'; } | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | tail -n 3
 { grep -a -F 'flush one' /tmp/syslog.log; dmesg | grep -a -F 'flush one'; } | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | tail -n 3
+'@
+    'syslog-tail' = @'
+# Last lines of syslog. Lines that could carry a network name or key are
+# dropped whole; MAC addresses are masked.
+tail -n 160 /tmp/syslog.log | grep -a -v -i -E 'ssid|psk|passphrase|password|wpa_key|key=|keystr' | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g' | cut -c1-600
+echo KEY_LENGTH_LINES
+# Only the driver's length complaints: a slot number and a length, no value.
+tail -n 400 /tmp/syslog.log | grep -a -o -E '[A-Za-z0-9_ ]*Str is Invalid key length[^A-Za-z]*' | sort | uniq -c
+echo DROPPED_LINES
+# Text only up to the keyword: any value after it is not printed.
+tail -n 160 /tmp/syslog.log | grep -a -o -i -E '^.{0,90}(ssid|psk|passphrase|password|wpa_key|key=|keystr)' | sed -e 's/[0-9a-fA-F][0-9a-fA-F]\([:-][0-9a-fA-F][0-9a-fA-F]\)\{5\}/MAC/g'
 '@
     'rc-pid1-state' = @'
 echo RC_PID1_STATUS
