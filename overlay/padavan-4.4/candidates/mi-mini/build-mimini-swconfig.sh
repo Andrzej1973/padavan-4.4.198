@@ -1,0 +1,37 @@
+#!/bin/bash
+set -euo pipefail
+kernel=$1
+compiler=$2
+romfs=$3
+sha=14fb5b4f15c2ea1d3e3912add38a4036088b93fa
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+curl -fsSL --retry 2 --max-time 60 "https://codeload.github.com/openwrt/openwrt/tar.gz/$sha" |
+    tar -xz -C "$work" --strip-components=1 \
+        "openwrt-$sha/package/libs/libnl-tiny/src" \
+        "openwrt-$sha/package/network/config/swconfig/src"
+lib="$work/package/libs/libnl-tiny/src"
+cli="$work/package/network/config/swconfig/src"
+mkdir -p "$work/uapi/linux"
+cp "$kernel/include/uapi/linux/switch.h" "$work/uapi/linux/"
+python3 - "$cli/cli.c" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+source = path.read_text().replace('#include <uci.h>\n', '').replace('\tCMD_LOAD,\n', '').replace('load <config>|', '')
+for pattern in (r'static void\nswconfig_load_uci\(.*?\n}\n',
+                r'\t\t} else if \(!strcmp\(arg, "load"\).*?(?=\t\t} else if)',
+                r'\tcase CMD_LOAD:.*?(?=\tcase )'):
+    source, count = re.subn(pattern, '', source, count=1, flags=re.S)
+    if count != 1:
+        raise SystemExit("Unexpected swconfig UCI source layout")
+path.write_text(source)
+PY
+make -s -j1 -C "$lib" CC="$compiler" CFLAGS="-Os -fPIC"
+"$compiler" -D_GNU_SOURCE -include stdbool.h -include ctype.h -Os \
+    -I"$cli" -I"$lib/include" -I"$work/uapi" \
+    "$cli/cli.c" "$cli/swlib.c" -L"$lib" -lnl-tiny -o "$work/swconfig"
+install -D -m 0755 "$work/swconfig" "$romfs/usr/sbin/swconfig"
+install -D -m 0755 "$lib/libnl-tiny.so" "$romfs/lib/libnl-tiny.so"

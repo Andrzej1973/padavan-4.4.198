@@ -367,6 +367,9 @@ jobs:
           done
           board_overlay="$PWD/overlay/padavan-4.4/candidates/mi-mini"
           install -d "$romfs/usr/bin"
+          bash "$board_overlay/build-mimini-swconfig.sh" "$sdk/linux-4.4.x" \
+            "$toolchain_root/bin/mipsel-linux-uclibc-gcc" "$romfs"
+          install -m 0755 "$board_overlay/mimini-switch-stage" "$romfs/usr/bin/mimini-switch-stage"
           install -m 0755 "$board_overlay/mimini-boot-status" "$romfs/usr/bin/mimini-boot-status"
           "$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os "$board_overlay/mimini-apcli-status.c" -o "$romfs/usr/bin/mimini-apcli-status"
           "$toolchain_root/bin/mipsel-linux-uclibc-strip" "$romfs/usr/bin/mimini-apcli-status"
@@ -397,7 +400,7 @@ jobs:
           trx_source="$(find "$sdk/images" -maxdepth 1 -type f -name 'MI-MINI_*.trx' -print -quit)"
           test -n "$trx_source" && test -s "$trx_source"
           python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
-            "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file sbin/rc --require-romfs-file usr/bin/mimini-apcli-status --require-romfs-file usr/bin/mimini-boot-status --require-romfs-file usr/bin/mimini-switch-plan \
+            "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file sbin/rc --require-romfs-file usr/bin/mimini-apcli-status --require-romfs-file usr/bin/mimini-boot-status --require-romfs-file usr/bin/mimini-switch-plan --require-romfs-file usr/bin/mimini-switch-stage --require-romfs-file usr/sbin/swconfig --require-romfs-file lib/libnl-tiny.so \
             | tee mi-mini-trx-validation.txt
           if python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
                "$trx_source" --layout stock-os1 --verify-romfs \
