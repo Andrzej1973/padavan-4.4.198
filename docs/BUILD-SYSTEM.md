@@ -2,10 +2,15 @@
 
 ## Active recipe and source assembly
 
+[WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml)
+runs Standard, SQM factory OFF and diagnostic IoT on one source SHA. Each
+profile uses the shared compiler recipe with ccache enabled by default.
+Packaging checks each TRX against its CI report before writing the shared ZIP.
+See [scope and device evidence](../CHANGELOG.md) for publication status.
+
 [Build selected router firmware](../.github/workflows/build-multiple-boards.yml)
-uses [boards.json](../boards.json) and the stable catalogue selector. WR1200JS
-is admitted; Mi Mini and Mi-4 remain pending. Choose the intended branch
-explicitly; branch changes are not present on main until merged.
+is the manual entry point for one profile. Its board selection comes from
+[boards.json](../boards.json). WR1200JS is the active target.
 
 The reusable [WR1200JS recipe](../.github/workflows/build-padavan-4.4-wr1200js.yml)
 assembles Linux 4.4 from vipshmily/padavan-4.4 at
@@ -14,10 +19,8 @@ d2c5846299949c57a4e867284069900b561dd2a4 and this repository's explicit overlay
 and transformation scripts. [sources.lock.json](../sources.lock.json) records
 provenance. The local reference snapshots are not a complete build tree.
 
-The Phase 1 local CI edit adds catalogue/layout/document checks before matrix
-selection and uploads repository-validation.json even on failure. It is not
-active remotely until the package is published. Image checks remain in the
-existing recipe; this structural check does not replace compilation.
+The manual board-selection workflow validates repository layout and profile
+inputs before compiling. The image checks run in the shared build recipe.
 
 ## Preserved control and source-built candidate
 
