@@ -70,7 +70,10 @@
       "local_backup_relative_path": "sources/archives/pcre2-10.49.tar.bz2",
       "checksum_evidence": "Local archive independently matched official GitHub Release asset SHA-256 and size on 2026-10-10; current workflow verifies the same SHA-256 before extraction",
       "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723676762",
-      "archive_license_files": ["pcre2-10.49/COPYING", "pcre2-10.49/LICENCE.md"],
+      "archive_license_files": [
+        "pcre2-10.49/COPYING",
+        "pcre2-10.49/LICENCE.md"
+      ],
       "repository_archive": "sources/archives/pcre2-10.49.tar.bz2"
     },
     {
@@ -107,7 +110,9 @@
       "owned_copy": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/build-dependencies-v1/mbedtls-2.28.8.tar.gz",
       "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723676761",
       "preservation_status": "owned-release-and-repository-verified",
-      "archive_license_files": ["mbedtls-2.28.8/LICENSE"],
+      "archive_license_files": [
+        "mbedtls-2.28.8/LICENSE"
+      ],
       "repository_archive": "sources/archives/mbedtls-2.28.8.tar.gz"
     },
     {
@@ -119,7 +124,9 @@
       "owned_copy": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/build-dependencies-v1/libqrencode-715e29fd4cd71b6e452ae0f4e36d917b43122ce8.tar.gz",
       "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723676758",
       "preservation_status": "owned-release-and-repository-verified",
-      "archive_license_files": ["libqrencode-715e29fd4cd71b6e452ae0f4e36d917b43122ce8/COPYING"],
+      "archive_license_files": [
+        "libqrencode-715e29fd4cd71b6e452ae0f4e36d917b43122ce8/COPYING"
+      ],
       "repository_archive": "sources/archives/libqrencode-715e29fd4cd71b6e452ae0f4e36d917b43122ce8.tar.gz"
     },
     {
@@ -144,7 +151,9 @@
       "origin": "https://codeload.github.com/amnezia-vpn/amneziawg-tools/tar.gz/ee0f0a9aa34ff0a0da4b3433b9512781cfe02843",
       "sha256": "22438f231d39ea27e4bdc69707ec3103357f3cecc9ad3eecba18a61e5b39c9b9",
       "size_bytes": 161936,
-      "archive_license_files": ["amneziawg-tools-ee0f0a9aa34ff0a0da4b3433b9512781cfe02843/COPYING"],
+      "archive_license_files": [
+        "amneziawg-tools-ee0f0a9aa34ff0a0da4b3433b9512781cfe02843/COPYING"
+      ],
       "repository_archive": "sources/archives/amneziawg-tools-ee0f0a9aa34ff0a0da4b3433b9512781cfe02843.tar.gz",
       "preservation_status": "repository-archive-verified",
       "license_inventory_status": "upstream-license-files-retained; component-inventory-pending"
@@ -166,6 +175,22 @@
         "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723985600"
       ],
       "selection": "WR1200JS development default after software A/B42482182188; original pinned control retained"
+    },
+    {
+      "id": "vlmcsd-svn1113-build-archive",
+      "kind": "archive",
+      "revision": "svn1113",
+      "origin": "https://codeload.github.com/Wind4/vlmcsd/tar.gz/refs/tags/svn1113",
+      "sha256": "62f55c48f5de1249c2348ab6b96dabbe7e38899230954b0c8774efb01d9c42cc",
+      "preservation_status": "hash-verified-by-workflow; owned-source-copy-pending"
+    },
+    {
+      "id": "eudev-evidence-build-archive",
+      "kind": "archive",
+      "revision": "9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3",
+      "origin": "https://codeload.github.com/eudev-project/eudev/tar.gz/9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3",
+      "sha256": "00942d590301c1f18a744991f12e13f4dc146cfed737fa3409435ae155742580",
+      "preservation_status": "evidence-only; hash-verified-by-workflow; owned-source-copy-pending"
     }
   ]
 }
