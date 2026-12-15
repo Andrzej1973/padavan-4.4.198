@@ -51,6 +51,23 @@ mbedTLS, libqrencode, PCRE2 and AmneziaWG. Their small source archives are in
 package caches without a network fallback. This does not imply that all other
 base/donor inputs are offline or mirrored.
 
+### Prepare package archives offline
+
+Given an assembled SDK tree and a local directory containing the files in the
+[WR1200JS nested source manifest](../configs/wr1200js-nested-source-archives.json),
+run from the project root:
+
+```sh
+python3 -B tools/prepare-owned-build-dependencies.py /path/to/assembled-sdk /path/to/archive-cache --wr1200js-nested-bundle /path/to/wr1200js-offline-source-bundle
+```
+
+With a fresh cache, the preparer verifies and installs five repository archives
+and eleven local archives. Missing or mismatched archives fail the command.
+The command passed with these sixteen archives in a test SDK directory at
+revision `e8eb40b1`. A full build still needs the SDK, donor sources, host
+dependencies and toolchain. End-to-end compilation and TRX packaging with
+network access disabled remain unverified.
+
 On CI failure, inspect the failure-monitor report when available and verify
 its suspected cause against the original failed step/artifact. Never blindly
 rerun or modify source from a bounded monitor excerpt. Follow separate
