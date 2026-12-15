@@ -2,9 +2,17 @@
 
 Padavan firmware for **YOUHUA WR1200JS**, based on [vipshmily/padavan-4.4](https://github.com/vipshmily/padavan-4.4/tree/c25283e915a2a00a763774dd255b14aff997285e), with selected components from [nilabsent/padavan-ng](https://github.com/nilabsent/padavan-ng). Original project: [Padavan / rt-n56u](https://bitbucket.org/padavan/rt-n56u).
 
-## Поточний профіль WR1200JS
+## Образи WR1200JS
 
-Classic з основною та гостьовою Wi-Fi. Стандартний образ не містить ізольованої IoT-мережі або CAKE/SQM. [Поточна політика випуску](docs/WR1200JS-RELEASE-BASELINE.md) і [архів діагностики IoT](docs/runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
+- **Standard:** Classic, основна й гостьова Wi-Fi, без ізольованої IoT та CAKE/SQM.
+- **SQM:** Classic з CAKE/SQM, заводський стан OFF, без ізольованої IoT.
+- **IoT:** Classic з ізольованою мережею 2,4 ГГц (ra2), без CAKE/SQM. Профіль проходить фізичне приймання.
+
+## Що змінилося
+
+- У Classic оновлено інструкцію прошивання й футер. Для IoT-профілю верхня панель показує стан ra2 за даними роутера.
+- Сторінка IoT керує станом мережі, SSID, паролем і параметрами окремої підмережі. На #1696 підтверджено збереження ON та OFF після перезавантаження. Після редагування SSID і пароля відтворено збій відновлення радіо 2,4 ГГц. [Технічний звіт](docs/runtime/WR1200JS-1696-RA2-ACCEPTANCE.md)
+- [Посібник роутера й служб](docs/setup/WR1200JS.md) · [Інструкція ra2 українською](docs/WR1200JS-RA2-USER-GUIDE-UK.md) · [English ra2 guide](docs/WR1200JS-RA2-USER-GUIDE-EN.md)
 
 ## Working on this repository
 
@@ -23,9 +31,9 @@ environment quirks of the development machine and the first checks to run.
 
 The [WR1200JS configuration](configs.build/wr1200js.config) enables:
 
-- **VPN and networking:** WireGuard, AmneziaWG, ZeroTier, strongSwan/IPsec, EoIP, Shadowsocks local/redir, TPROXY, IPSet, QoS, IMQ, IFB, SFE and FQ-CoDel.
+- **VPN and networking:** WireGuard, AmneziaWG, ZeroTier, strongSwan/IPsec, EoIP, Shadowsocks local/redir, Zapret2, TPROXY, IPSet, QoS, IMQ, IFB, SFE and FQ-CoDel.
 - **DNS and TLS:** Stubby, DoH proxy, Privoxy, OpenSSL 3.5, curl, QUIC support, HTTPS administration and DDNS over TLS.
-- **Administration and tools:** Dropbear SSH, WPA supplicant, iPerf3, tcpdump, socat, ndisc6/rdisc6, Lua and QR encoding.
+- **Administration and tools:** Dropbear SSH, WPA supplicant, iPerf3, tcpdump, socat, ndisc6/rdisc6, Lua, vlmcsd and QR encoding.
 - **USB and storage:** USBIP, USB printer sharing, HID, NTFS-3G, filesystem tools and zram.
 - **Wi-Fi and interface:** Band Steering integration (off by default), local Wi-Fi QR previews, vendor logo, Ukrainian and Russian translations.
 
@@ -33,9 +41,9 @@ Commented options are excluded. The standard WR1200JS profile excludes CAKE/SQM 
 
 ## Build and download
 
-Fork the repository, edit `configs.build/wr1200js.config`, then run **Actions → Build selected router firmware → Run workflow → wr1200js**.
+**Actions → WR1200JS three-image bundle** збирає три образи з одного коміту й пакує їх в один ZIP із контрольними сумами. [Перевірений запуск CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49517310030)
 
-Download the artifact named after the firmware image: its ZIP contains the **`.trx` firmware and the build configuration**.
+**Build selected router firmware** доступний для ручної збірки окремого профілю. Спільний реліз публікується після фізичного приймання IoT.
 
 WR1200JS is the active target. Mi Mini and Mi 4 profiles are pending; other boards are available as [upstream references](reference/boards).
 
