@@ -4,9 +4,10 @@ Canonical architecture: [REPOSITORY-ARCHITECTURE.md](REPOSITORY-ARCHITECTURE.md)
 The names below are current operational paths; Phase 1 deliberately preserves
 them because workflows/generators depend on them.
 
-Current WR1200JS delivery scope: Classic-only firmware UI, Classic retained in
-both CAKE/SQM profiles, and IoT required in each profile. Hybrid Modern and
-Classic-free image variants are not current targets.
+WR1200JS uses Classic in all three planned images. Standard includes Main and
+Guest Wi-Fi. The SQM image adds CAKE/SQM with factory OFF. The IoT image adds
+isolated ra2 without CAKE/SQM and is pending physical acceptance.
+See [release changes and verification](../CHANGELOG.md).
 
 ```text
 boards.json                       explicit build admission
@@ -40,11 +41,23 @@ PROJECT_STATUS.md, CODEX_HANDOFF.md current shared-workspace coordination
 
 | Step | Entry point |
 | --- | --- |
-| Resolve the source revision and select a supported board | [Build selected router firmware](../.github/workflows/build-multiple-boards.yml) |
+| Build the three WR1200JS profiles and package one ZIP | [WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml) |
+| Manually select a board and build a single firmware profile | [Build selected router firmware](../.github/workflows/build-multiple-boards.yml) |
 | Build WR1200JS from the selected revision and publish checks and artifacts | [WR1200JS reusable workflow](../.github/workflows/build-padavan-4.4-wr1200js.yml) |
 | Inspect the requested profile | [WR1200JS build configuration](../configs.build/wr1200js.config) |
 | Trace pinned source inputs and the compiler | [Source lock](../sources.lock.json) and [build system](BUILD-SYSTEM.md) |
 | Inspect the overlay applied to the SDK | [Padavan 4.4 overlay](../overlay/padavan-4.4/) |
+
+## Where to find the equivalents of the upstream directories
+
+In [nilabsent/padavan-ng](https://github.com/nilabsent/padavan-ng), the root
+directories expose the firmware source, compiler and bootloader. In this
+repository the corresponding entry points are:
+
+- Firmware source and board changes: [SDK overlay](../overlay/padavan-4.4/trunk/) and [pinned sources](../sources.lock.json).
+- Compiler: [WR1200JS toolchain recipe](../toolchains/wr1200js/) and [build system](BUILD-SYSTEM.md).
+- Bootloader materials: [bootloaders](../bootloaders/).
+- User instructions and changes: [documentation index](README.md) and [changelog](../CHANGELOG.md).
 
 ## Stage 2 layout decisions
 
