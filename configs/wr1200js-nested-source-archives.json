@@ -58,5 +58,11 @@
     "filename": "eudev-9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3.tar.gz",
     "sha256": "00942d590301c1f18a744991f12e13f4dc146cfed737fa3409435ae155742580",
     "origin": "https://codeload.github.com/eudev-project/eudev/tar.gz/9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3"
+  },
+  {
+    "directory": "trunk/user/vlmcsd",
+    "filename": "vlmcsd-svn1113.tar.gz",
+    "sha256": "62f55c48f5de1249c2348ab6b96dabbe7e38899230954b0c8774efb01d9c42cc",
+    "origin": "https://codeload.github.com/Wind4/vlmcsd/tar.gz/refs/tags/svn1113"
   }
 ]
