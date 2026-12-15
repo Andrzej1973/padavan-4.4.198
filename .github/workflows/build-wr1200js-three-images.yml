@@ -2,6 +2,8 @@ name: WR1200JS three-image bundle
 
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/wr1200js-three-image-bundle]
 
 permissions:
   contents: read
