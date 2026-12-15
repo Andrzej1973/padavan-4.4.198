@@ -68,6 +68,26 @@ revision `e8eb40b1`. A full build still needs the SDK, donor sources, host
 dependencies and toolchain. End-to-end compilation and TRX packaging with
 network access disabled remain unverified.
 
+### Prepare ZeroTier offline
+
+The ZeroTier recipe expects commit `fe29cd88886e4f58547ba7f740b2d73eb49ab222`
+in a Git checkout. Use a readable local bare mirror that contains this commit.
+Set `mirror` to its absolute path and `package` to the prepared SDK directory
+`trunk/user/zerotier`.
+
+```sh
+GIT_CONFIG_COUNT=1 \
+GIT_CONFIG_KEY_0="url.file://$mirror.insteadOf" \
+GIT_CONFIG_VALUE_0=https://github.com/zerotier/ZeroTierOne.git \
+unshare -Urn make -C "$package" source_test
+```
+
+The URL mapping applies only to this command. If the backup mirror belongs to
+another user and Git rejects it, use a temporary copy owned by the build user.
+At revision `4293d8f0`, source preparation succeeded in a clean package
+directory with networking disabled. A second run reused the prepared checkout
+without the URL mapping. MIPS compilation was outside this check.
+
 On CI failure, inspect the failure-monitor report when available and verify
 its suspected cause against the original failed step/artifact. Never blindly
 rerun or modify source from a bounded monitor excerpt. Follow separate
