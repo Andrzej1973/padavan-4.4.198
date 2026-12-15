@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 #include <time.h>
@@ -22,8 +23,10 @@
 #include "service-guard.h"
 #include "precreated-entropy.h"
 #include "radio-on-owner.h"
+static uint64_t restart_serial;
 static struct {
  pid_t owner;
+ uint64_t restart_ticket;
  struct wr_iot_rc_physical_intent intent;
  struct wr_iot_physical_session session;
  struct wr_iot_rc_initial_stop initial;
@@ -56,10 +59,13 @@ static int physical_begin(const struct wr_iot_rc_physical_intent *intent,
     wr_iot_rc_shutdown.active||wr_iot_rc_shutdown.pending||
     (on_tail&&(!off||intent->restart||intent->radio_on||intent->reload||
       !wr_iot_radio_on_off_ready()))||wr_iot_rc_shutdown.radio_off_owned)return 0;
+ if(intent->restart&&restart_serial==UINT64_MAX)return 0;
  if(!wr_iot_restart_scheduler_prepare(!intent->restart&&!intent->radio_on))return 0;
  if(routed?!wr_iot_radio_stop_fence_begin_routed_shutdown(&physical.fence):
            !wr_iot_radio_stop_fence_begin(&physical.fence))return 0;
  physical.owner=getpid();physical.intent=*intent;physical.routed_shutdown=routed;
+ if(intent->restart)physical.restart_ticket=++restart_serial;
+
  if(off){memcpy(physical.stop_id,off->id,sizeof(physical.stop_id));physical.stop_created=off->created;}
  physical.guard=wr_iot_service_guard_enter(1);
  if(physical.guard!=1)goto refuse;
@@ -105,9 +111,11 @@ int wr_iot_rc_physical_begin_initial(const struct wr_iot_rc_physical_intent *int
     (!intent->restart&&(intent->radio_on||intent->reload))||physical.owner||
     wr_iot_rc_shutdown.active||wr_iot_rc_shutdown.pending||
     wr_iot_rc_shutdown.radio_on_owned||wr_iot_rc_shutdown.radio_off_owned)return 0;
+ if(intent->restart&&restart_serial==UINT64_MAX)return 0;
  if(!wr_iot_restart_scheduler_prepare(!intent->restart&&!intent->radio_on))return 0;
  if(!wr_iot_radio_stop_fence_begin(&physical.fence))return 0;
  physical.owner=getpid();physical.intent=*intent;
+ if(intent->restart)physical.restart_ticket=++restart_serial;
  physical.guard=wr_iot_service_guard_enter(1);
  if(physical.guard!=1)goto initial_refuse;
  if(wr_iot_precreated_entropy(NULL,entropy,sizeof(entropy))!=(int)sizeof(entropy)||
@@ -191,6 +199,23 @@ int wr_iot_rc_physical_begin_routed_shutdown(const struct wr_iot_control_request
     !memchr(off->id,0,sizeof(off->id))||!wr_iot_control_id(off->id))return 0;
  return physical_begin(&intent,off,1);
 }
+/* Deadline diagnostics only: which stage of the physical radio stop still
+ * holds the shutdown admission. Read-only, PID1 process context. */
+int wr_iot_rc_physical_describe(char *out,unsigned int size)
+{
+ int n;
+ if(!out||!size)return 0;
+ if(physical.owner!=getpid()){n=snprintf(out,size,"none");return n>0&&(unsigned)n<size;}
+ n=snprintf(out,size,"routed=%d initial=%d quiesce=%d quiesced=%d auth=%d aux=%u "
+  "session=%d busy=%d finishing=%d result=%d guard=%d restart=%d "
+  "q_active=%d q_complete=%d q_busy=%d auth_phase=%d auth_try=%u",
+  physical.routed_shutdown,physical.initial.owner!=0,physical.quiesce.owner!=0,
+  physical.quiesced,physical.auth.owner!=0,physical.aux_next,(int)physical.session.phase,
+  physical.session.busy,physical.finishing,physical.result,physical.guard,
+  (int)physical.intent.restart,physical.quiesce.active,physical.quiesce.complete,
+  physical.quiesce.busy,(int)physical.auth.phase,physical.auth.attempted);
+ return n>0&&(unsigned)n<size;
+}
 int wr_iot_rc_physical_pending(void)
 {return physical.owner==getpid()&&!physical.result&&
  !(physical.finishing==1&&physical.intent.restart);}
@@ -273,6 +298,23 @@ void wr_iot_rc_physical_step(void)
  /* Publish and wipe before deferred signals. Failed mask restoration keeps
   * the guard, desired context and unpublished result for the same owner. */
  if(!wr_iot_radio_stop_fence_end_cleanup(&physical.fence,physical_stop_cleanup,NULL))return;
+}
+uint64_t wr_iot_rc_physical_restart_ticket(void)
+{
+ return physical.owner==getpid()?physical.restart_ticket:0;
+}
+
+/* Composed restart (OFF, then saved ON): the OFF claim carries the restart
+ * ticket for band steering. Only a fresh non-restart OFF claim, once. */
+uint64_t wr_iot_rc_physical_restart_ticket_assign(void)
+{
+ if(physical.owner!=getpid()||physical.restart_ticket||physical.intent.restart||
+    physical.intent.radio_on||physical.intent.reload||restart_serial==UINT64_MAX)return 0;
+ return physical.restart_ticket=++restart_serial;
+}
+uint64_t wr_iot_rc_physical_failed_restart_ticket(void)
+{
+ return physical.owner==getpid()&&physical.result<0?physical.restart_ticket:0;
 }
 int wr_iot_rc_physical_restart_ready(struct wr_iot_rc_physical_intent *intent)
 {

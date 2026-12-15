@@ -9,7 +9,7 @@ shared = here.parent / "band-steering"
 with tempfile.TemporaryDirectory(prefix="wr-saved-store-") as directory:
     root = Path(directory)
     (root / "rc.h").write_text(
-        "int nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\n"
+        "int nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\nint nvram_unset(const char *);\n"
     )
     (root / "wr-band-settings-snapshot.h").write_bytes((shared / "settings-snapshot.h").read_bytes())
     for prepared in (0, 1):

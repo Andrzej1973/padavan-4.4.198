@@ -14,7 +14,16 @@ RESTART_DIAGNOSTICS={
   *(b'2.4 GHz request path='+path+b' on=%d reload=%d result=%s'
     for path in (b'off',b'on',b'initial',b'restart')),
  ),
- 'driver:mt76x3_ap': (b'MT7603 main recovery reaper stopped with retained owner: phase=%u source=%u attempts=%u failed_submissions=%u\n',),
+ # Main recovery escape layer (prepare-main-recovery-escape.py); the composed
+ # source is cross-checked by check-main-recovery-escape.py.
+ 'driver:mt76x3_ap': (
+  b'MT7603 main recovery reaper stopped with retained owner: phase=%u source=%u attempts=%u failed_submissions=%u rtnl_misses=%u; next ra0 open retries inline\n',
+  b'MT7603 main recovery taken over by open: claimed=%d result=%d completed=%d phase=%u source=%u attempts=%u rtnl_misses=%u\n',
+  b'MT7603 main recovery deferred: RTNL busy, rtnl_misses=%u\n',
+  b'MT7603 main recovery attempt %u: result=%d phase=%u\n',
+  b'MT7603 main close stopped at stage 2: virtual_down=%d op=%u shutdown_stage=%u mt_radio_off_stage=%u virtual_down_stage=%u\n',
+  b'MT7603 main close stopped at stage %u: physical_receipt=%d op=%u shutdown_stage=%u mt_radio_off_stage=%u virtual_down_stage=%u\n',
+ ),
 }
 CLASSIC_IOT_ROUTES=('token','view','result','edit_ram','edit_auto','edit_save','edit_runtime')
 

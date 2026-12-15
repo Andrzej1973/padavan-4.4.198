@@ -3,7 +3,14 @@ SRC_DIR = $(ROOTDIR)/linux-4.4.x/tools/usb/usbip
 
 .PHONY: all configure romfs clean
 all: $(SRC_DIR)/Makefile export-table
-	$(MAKE) -j$(HOST_NCPU) -C $(SRC_DIR)
+	$(MAKE) -j$(HOST_NCPU) -C $(SRC_DIR)/libsrc
+	# Link the programs directly against the static USB/IP archive. Libtool
+	# otherwise embeds the host staging directory when resolving libudev.
+	$(MAKE) -j$(HOST_NCPU) -C $(SRC_DIR)/src \
+		LINK='$$(CCLD) $$(AM_CFLAGS) $$(CFLAGS) $$(AM_LDFLAGS) $$(LDFLAGS) -o $$@' \
+		LDADD='../libsrc/.libs/libusbip.a' \
+		usbip_DEPENDENCIES='../libsrc/.libs/libusbip.a' \
+		usbipd_DEPENDENCIES='../libsrc/.libs/libusbip.a'
 
 export-table: export-table.c export-store.h export-codec.h export-rules.h
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ export-table.c

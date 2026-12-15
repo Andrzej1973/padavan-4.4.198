@@ -1,5 +1,5 @@
 name: Build selected router firmware
-run-name: "Padavan #${{ github.run_number }} [${{ inputs.run_candidate_checks && 'optional' || 'standard' }}] ${{ inputs.verification_revision || github.sha }} host=${{ inputs.build_host || 'ubuntu-24.04' }} tc=${{ inputs.toolchain_variant || 'source' }} ${{ inputs.candidate_scope || 'iot' }}/${{ inputs.iot_candidate_variant || 'legacy' }}"
+run-name: "Padavan #${{ github.run_number }} · ${{ inputs.boards == 'all-supported' && 'Усі плати' || 'WR1200JS' }} · ${{ inputs.sqm_profile == 'profile' && 'SQM із заводським OFF' || 'Standard без CAKE/SQM' }}${{ inputs.run_candidate_checks && ' · Додаткові перевірки' || '' }}${{ inputs.evidence_only && ' · Лише звіти' || '' }}"
 on:
   pull_request:
     branches: [main]
@@ -12,7 +12,7 @@ on:
         options: [ubuntu-22.04, ubuntu-24.04]
         default: ubuntu-24.04
       verification_revision:
-        description: Optional exact ancestor SHA to verify independently of the current branch HEAD
+        description: Exact ancestor SHA for additional candidate checks only. Leave blank for Standard and SQM builds.
         type: string
         default: ''
       toolchain_variant:
@@ -27,6 +27,18 @@ on:
         default: wr1200js
       run_candidate_checks:
         description: Run additional isolated experimental compilations
+        type: boolean
+        default: false
+      disable_compiler_cache:
+        description: Bypass ccache for a reproducibility check
+        type: boolean
+        default: false
+      upload_iot_diagnostic_trx:
+        description: Upload the checked IoT diagnostic TRX on the isolated test branch
+        type: boolean
+        default: false
+      evidence_only:
+        description: Verify firmware in CI without uploading TRX images
         type: boolean
         default: false
       sqm_profile:
@@ -97,10 +109,19 @@ on:
       - 'tools/wan-port/**'
       - 'tools/services-nav/**'
       - 'tools/prepare-shadowsocks-localization.py'
+      - 'tools/prepare-remove-chinese-text.py'
+      - 'tools/prepare-quiet-kernel-log.py'
+      - 'tools/prepare-firmware-recovery-note.py'
       - 'tools/check-zerotier-state.py'
       - 'tools/check-target-busybox.py'
       - 'tools/check-target-busybox-map.py'
       - 'tools/check-qos-packaging.py'
+      - 'tools/check-wr1200js-release-policy.py'
+      - 'tools/check-encrypted-dnsmasq-combination.py'
+      - 'tools/check-sqm-config-policy.py'
+      - 'tools/check-cake-default.py'
+      - 'tools/check-cake-image.py'
+      - 'tools/verify-cake-image.py'
       - 'tools/target_busybox_service_map.py'
       - 'tools/check-privoxy-target-config.py'
       - 'tools/prepare-target-busybox.py'
@@ -142,6 +163,8 @@ on:
       - 'tools/vpn-profiles/prepare-package.py'
       - 'tools/vpn-profiles/verify-image.py'
       - 'tools/vpn-profiles/check-target-manager.py'
+      - 'tools/vpn-profiles/check-down.py'
+      - 'tools/vpn-profiles/check-down-seed.c'
       - 'tools/vpn-profiles/profilectl.c'
       - 'tools/vpn-profiles/store.c'
       - 'tools/vpn-profiles/validate-client.c'
@@ -189,6 +212,12 @@ on:
       - 'tools/vpn-profiles/addr-apply.h'
       - 'tools/vpn-profiles/route-apply.c'
       - 'tools/vpn-profiles/route-apply.h'
+      - 'tools/vpn-profiles/check-route-apply.c'
+      - 'tools/vpn-profiles/teardown.c'
+      - 'tools/vpn-profiles/teardown.h'
+      - 'tools/vpn-profiles/check-teardown.c'
+      - 'tools/vpn-profiles/ip-command-result.h'
+      - 'tools/vpn-profiles/check-ip-command-result.c'
       - 'tools/vpn-profiles/profile-apply.c'
       - 'tools/vpn-profiles/profile-apply.h'
       - 'tools/vpn-profiles/link-actions.c'
@@ -202,6 +231,11 @@ on:
       - 'tools/check-wg-server-export.py'
       - 'tools/check-wg-server-ui.py'
       - 'sources.lock.json'
+      - 'sources/archives/**'
+      - 'sources/licenses/https-dns-proxy-LICENSE'
+      - 'configs/owned-build-dependencies.json'
+      - 'tools/prepare-owned-build-dependencies.py'
+      - 'tools/check-owned-build-dependencies.py'
       - 'tools/verify-zram-image.py'
       - 'tools/verify-strongswan-image.py'
       - 'tools/prepare-zram-status-web.py'
@@ -249,6 +283,9 @@ on:
       - 'tools/verify-rssi-image.py'
       - 'tools/prepare-zerotier-source.py'
       - 'tools/stage-firmware-download.py'
+      - 'sources/licenses/dropbear-2024.85-LICENSE'
+      - 'sources/licenses/tcpdump-4.99.4-LICENSE'
+      - 'sources/licenses/wr1200js-component-notices.txt'
       - 'boards.json'
       - 'tools/board-catalog.py'
       - 'tools/repository/**'
@@ -326,15 +363,22 @@ jobs:
       verification_revision: ${{ needs.select.outputs.revision }}
       toolchain_variant: ${{ inputs.toolchain_variant || 'source' }}
       run_candidate_checks: ${{ inputs.run_candidate_checks || false }}
+      disable_compiler_cache: ${{ inputs.disable_compiler_cache || false }}
+      evidence_only: ${{ inputs.evidence_only || false }}
       sqm_profile: ${{ inputs.sqm_profile || 'excluded' }}
       candidate_scope: ${{ inputs.candidate_scope || 'iot' }}
+      upload_iot_diagnostic_trx: ${{ inputs.upload_iot_diagnostic_trx == true }}
       iot_candidate_variant: ${{ inputs.iot_candidate_variant || 'legacy' }}
   downloads:
-    if: always() && needs.select.result == 'success'
+    if: always() && !inputs.evidence_only && needs.select.result == 'success'
     needs: [select, build]
     runs-on: ubuntu-24.04
     steps:
+      # The collector follows the workflow revision. SOURCE_SHA ties
+      # the downloaded reports to the selected firmware revision.
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v8
         with:
           name: selected-board-profiles
@@ -350,6 +394,10 @@ jobs:
       - name: Create common download index and checksums
         env:
           BUILD_RESULT: ${{ needs.build.result }}
+          SOURCE_SHA: ${{ needs.select.outputs.revision }}
+          SQM_PROFILE: ${{ inputs.sqm_profile || 'excluded' }}
+          TOOLCHAIN_VARIANT: ${{ inputs.toolchain_variant || 'source' }}
+          BUILD_HOST: ${{ inputs.build_host || 'ubuntu-24.04' }}
         run: python3 tools/collect-board-downloads.py
       - uses: actions/upload-artifact@v7
         with:
@@ -364,6 +412,7 @@ jobs:
           python3 -c "import json; assert json.load(open('downloads/index.json'))['all_selected_images_built']"
 
   firmware-zip:
+    if: ${{ !inputs.evidence_only }}
     needs: [select, build]
     strategy:
       fail-fast: false
@@ -375,7 +424,7 @@ jobs:
         with:
           name: padavan-linux-4.4.198-${{ matrix.board }}
           path: firmware-input
-      - name: Prepare firmware and configuration only
+      - name: Prepare firmware, configuration, guide and license notices
         id: package
         env:
           BOARD_ID: ${{ matrix.board }}

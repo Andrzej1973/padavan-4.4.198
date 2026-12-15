@@ -1,4 +1,6 @@
 #define _GNU_SOURCE
+#include <syslog.h>
+#include <stdio.h>
 #include "control-channel.h"
 #include "rc-shutdown-admission.h"
 struct wr_iot_rc_shutdown_admission wr_iot_rc_shutdown;
@@ -13,9 +15,19 @@ static struct wr_iot_save_backend_hooks edit_hooks;
 static pid_t edit_hooks_owner;
 int wr_iot_rc_register_edit_backend(const struct wr_iot_save_backend_hooks *hooks)
 {
- if(!hooks||!hooks->execute||!hooks->progress||!hooks->terminal||edit_hooks_owner||
-    wr_iot_continuation.active||wr_iot_rc_shutdown.active||wr_iot_rc_shutdown.pending||
-    wr_iot_rc_shutdown.radio_on_owned||wr_iot_rc_shutdown.radio_off_owned)return 0;
+ const char *reason=NULL;
+ if(!hooks||!hooks->execute||!hooks->progress||!hooks->terminal)
+  reason="incomplete callbacks";
+ else if(edit_hooks_owner) reason="already registered";
+ else if(wr_iot_continuation.active) reason="continuation active";
+ else if(wr_iot_rc_shutdown.active||wr_iot_rc_shutdown.pending)
+  reason="shutdown active or pending";
+ else if(wr_iot_rc_shutdown.radio_on_owned) reason="radio ON owned";
+ else if(wr_iot_rc_shutdown.radio_off_owned) reason="radio OFF owned";
+ if(reason){
+  syslog(LOG_WARNING,"IoT edit backend registration refused: %s",reason);
+  return 0;
+ }
  edit_hooks=*hooks;edit_hooks_owner=getpid();return 1;
 }
 static int edit_bound(void)
@@ -171,6 +183,15 @@ int wr_iot_rc_continue(void){
  memset(&wr_iot_continuation,0,sizeof(wr_iot_continuation));
  pending=wr_iot_rc_shutdown_end();if(pending)raise(pending);
  return 1;
+}
+
+/* Deadline diagnostics: who still holds the shutdown admission. */
+int wr_iot_rc_admission_describe(char *out,unsigned int size)
+{
+ if(!out||!size)return 0;
+ return snprintf(out,size,"continuation=%d op=%d terminal=%d outcome=%d id=%.8s",
+  wr_iot_continuation.active,(int)wr_iot_continuation.operation,wr_iot_continuation.terminal,
+  (int)wr_iot_continuation.outcome,wr_iot_continuation.active?wr_iot_continuation.id:"-")>0;
 }
 
 int wr_iot_rc_pending(void){

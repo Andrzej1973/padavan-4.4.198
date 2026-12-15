@@ -13,6 +13,7 @@ function wrVPNQrReset(){
  wrVPNQR.generation++;
  var old=wrVPNQR.xhr;wrVPNQR.xhr=null;
  wrVPNQR.index=-1;wrVPNQR.payload=null;wrVPNQR.filename='';
+ var hide=document.getElementById('wr_vpn_qr_hide');if(hide)hide.hidden=true;
  if(old)old.abort();
  for(var i=0;i<ACLList.length;i++){
   var ids=['wg_client','wg_client_config','wg_client_file'];
@@ -50,6 +51,7 @@ function export_client_wg_qr(num){
   wrVPNQrMessage(wrVPNQrLabels.changed);return false;
  }
  wrVPNQR.index=index;
+ var hide=document.getElementById('wr_vpn_qr_hide');if(hide)hide.hidden=false;
  var generation=wrVPNQR.generation,name=String(ACLList[index][0]);
  wrVPNQrMessage(wrVPNQrLabels.loading);
  wrVPNQR.xhr=$j.ajax({url:'/apply.cgi',type:'POST',dataType:'text',timeout:10000,

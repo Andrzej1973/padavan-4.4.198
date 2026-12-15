@@ -1,3 +1,4 @@
+#include <syslog.h>
 #include <string.h>
 #include <unistd.h>
 #include "start-runner.h"
@@ -22,7 +23,7 @@ static int runner_begin(struct wr_iot_start_runner *s,
  const struct wr_iot_control_request *input,int router,int radio,int mode,
  const struct wr_iot_reopen_witness *previous)
 {
- struct wr_iot_request checked;unsigned i;
+ struct wr_iot_request checked;unsigned i;int admitted,retryable_busy=0;
  if(!s||!input||s->owner||s->phase!=WR_IOT_RUN_IDLE||
     !wr_iot_rc_shutdown.active||wr_iot_rc_shutdown.pending||
     !memchr(input->id,0,sizeof(input->id))||!wr_iot_control_id(input->id)||
@@ -30,16 +31,29 @@ static int runner_begin(struct wr_iot_start_runner *s,
 #define BOUNDED(f) if(!memchr(input->request.f,0,sizeof(input->request.f)))return 0;
  BOUNDED(ssid) BOUNDED(password) BOUNDED(gateway) BOUNDED(mask) BOUNDED(first) BOUNDED(last)
 #undef BOUNDED
- if(!wr_iot_request_read(&checked,runner_read,(void *)&input->request,router,radio,mode,NULL,0))return 0;
+ if(!wr_iot_request_read(&checked,runner_read,(void *)&input->request,router,radio,mode,NULL,0)){
+  syslog(LOG_NOTICE,"IoT activation %s: profile or radio mode rejected",input->id);
+  return 0;
+ }
  s->owner=getpid();s->input=*input;s->input.request=checked;
  for(i=0;i<16;i++){
   unsigned char a=input->id[2*i],b=input->id[2*i+1];
   s->nonce[i]=(unsigned char)(((a<='9'?a-'0':a-'a'+10)<<4)|(b<='9'?b-'0':b-'a'+10));
  }
  if(previous)s->prior_closed=*previous;
- if(!(previous?wr_iot_reopen_start_begin(&s->admission,&s->prior_closed):
-              wr_iot_start_admission_begin(&s->admission,s->nonce))){
+ admitted=previous?wr_iot_reopen_start_begin(&s->admission,&s->prior_closed):
+                    wr_iot_start_admission_begin_ex(&s->admission,s->nonce,&retryable_busy);
+ if(!admitted&&retryable_busy&&!previous){
+  s->phase=WR_IOT_RUN_ADMISSION_RETRY;
+  s->admission_attempts=1;
+  syslog(LOG_NOTICE,"IoT activation %s: initial driver busy; bounded retry scheduled",
+         input->id);
+  return 1;
+ }
+ if(!admitted){
   s->phase=s->admission.snapshot.active?WR_IOT_RUN_UNCERTAIN:WR_IOT_RUN_REJECTED;
+  syslog(LOG_NOTICE,"IoT activation %s: %s",input->id,
+         previous?"closed-state admission failed":"initial idle or snapshot admission failed");
   return 0;
  }
  s->phase=WR_IOT_RUN_STAGE;return 1;
@@ -56,6 +70,8 @@ int wr_iot_start_runner_begin_reopen(struct wr_iot_start_runner *s,
 }
 static void runner_recover(struct wr_iot_start_runner *s)
 {
+ syslog(LOG_NOTICE,"IoT activation %s: rollback requested (runner=%d network=%d open=%d commit=%d)",
+        s->input.id,s->phase,s->network.phase,s->open.phase,s->commit.phase);
  s->network.phase=WR_IOT_NET_RECOVERY;
  if(s->open.phase==WR_IOT_OPEN_IDLE||s->open.phase==WR_IOT_OPEN_NOT_SUBMITTED)
   s->phase=WR_IOT_RUN_PRE_ROLLBACK;
@@ -67,16 +83,60 @@ static enum wr_iot_result_state runner_step(struct wr_iot_start_runner *s)
 {
  if(!s||s->owner!=getpid())return WR_IOT_RESULT_RECOVERY;
  switch(s->phase){
+ case WR_IOT_RUN_ADMISSION_RETRY: {
+  int retryable_busy=0;
+  if(wr_iot_rc_shutdown.pending){
+   s->phase=WR_IOT_RUN_REJECTED;
+   syslog(LOG_NOTICE,"IoT activation %s: initial admission retry cancelled by shutdown",
+          s->input.id);
+   break;
+  }
+  if(++s->admission_retry_ticks<WR_IOT_START_ADMISSION_RETRY_TICKS)break;
+  s->admission_retry_ticks=0;
+  if(s->admission_attempts>=WR_IOT_START_ADMISSION_MAX_ATTEMPTS){
+   s->phase=WR_IOT_RUN_REJECTED;
+   syslog(LOG_NOTICE,"IoT activation %s: initial driver busy retry limit reached (attempts=%u)",
+          s->input.id,s->admission_attempts);
+   break;
+  }
+  if(wr_iot_start_admission_begin_ex(&s->admission,s->nonce,&retryable_busy)){
+   s->phase=WR_IOT_RUN_STAGE;
+   break;
+  }
+  if(retryable_busy){
+   s->admission_attempts++;
+   if(s->admission_attempts>=WR_IOT_START_ADMISSION_MAX_ATTEMPTS){
+    s->phase=WR_IOT_RUN_REJECTED;
+    syslog(LOG_NOTICE,"IoT activation %s: initial driver busy retry limit reached (attempts=%u)",
+           s->input.id,s->admission_attempts);
+   }
+  }else{
+   s->phase=s->admission.snapshot.active?WR_IOT_RUN_UNCERTAIN:WR_IOT_RUN_REJECTED;
+   syslog(LOG_NOTICE,"IoT activation %s: initial idle admission failed after retry (snapshot=%d)",
+          s->input.id,s->admission.snapshot.active);
+  }
+  break;
+ }
  case WR_IOT_RUN_STAGE:
   if(s->prior_closed.valid?wr_iot_reopen_start_stage(&s->admission,&s->prior_closed,runner_read,&s->input.request,1,1,0):wr_iot_start_admission_stage(&s->admission,s->nonce,runner_read,&s->input.request,1,1,0))s->phase=WR_IOT_RUN_NETWORK;
   else if(s->admission.mutation_started)runner_recover(s);
-  else if(wr_iot_start_admission_cancel(&s->admission))s->phase=WR_IOT_RUN_REJECTED;
-  else s->phase=WR_IOT_RUN_UNCERTAIN;
+  else {
+   int cancelled=wr_iot_start_admission_cancel(&s->admission);
+   s->phase=cancelled?WR_IOT_RUN_REJECTED:WR_IOT_RUN_UNCERTAIN;
+   syslog(LOG_NOTICE,"IoT activation %s: staging failed before OPEN (admission cancellation=%s)",
+          s->input.id,cancelled?"confirmed":"unconfirmed");
+  }
   break;
- case WR_IOT_RUN_NETWORK:
+ case WR_IOT_RUN_NETWORK: {
+  enum wr_iot_start_network_phase attempted_phase=s->network.phase;
   if(s->prior_closed.valid?wr_iot_reopen_network_step(&s->network,&s->admission,&s->input.request,&s->prior_closed):wr_iot_start_network_step(&s->network,&s->admission,&s->input.request,s->nonce))s->phase=WR_IOT_RUN_OPEN;
-  else if(s->network.phase==WR_IOT_NET_RECOVERY)runner_recover(s);
+  else if(s->network.phase==WR_IOT_NET_RECOVERY){
+   syslog(LOG_NOTICE,"IoT activation %s: network preparation failed (phase=%d)",
+          s->input.id,attempted_phase);
+   runner_recover(s);
+  }
   break;
+ }
  case WR_IOT_RUN_OPEN:
   if(wr_iot_rc_shutdown.pending){runner_recover(s);break;}
   if(s->prior_closed.valid&&!wr_iot_reopen_witness_current(&s->prior_closed)){runner_recover(s);break;}

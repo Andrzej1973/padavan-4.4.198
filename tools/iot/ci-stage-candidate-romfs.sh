@@ -64,7 +64,75 @@ stage['module_vermagic_checked']=True
 stage['main_recovery_admission_diagnostic_verified']=True
 (root/'isolated-romfs-stage.json').write_text(json.dumps(stage,indent=2)+'\n')
 PY
+python3 - "$results" "$probe/romfs" "$revision" <<'PY'
+import json
+import runpy
+import sys
+from pathlib import Path
+
+results, romfs = map(Path, sys.argv[1:3])
+revision = sys.argv[3]
+helpers = runpy.run_path('tools/iot/stage-candidate-romfs.py')
+pair = json.loads((results / 'paired-image-inputs.json').read_text())
+stage = json.loads((results / 'isolated-romfs-stage.json').read_text())
+if pair['source_revision'] != revision or stage['source_revision'] != revision:
+    raise SystemExit('IoT installation report inputs refer to different revisions')
+report = helpers['installation_manifest'](romfs, pair)
+(results / 'isolated-installation.json').write_text(json.dumps(report, indent=2) + '\n')
+expected = {name: stage['replacement_sha256'][name]
+            for name in (stage['module_destination'], 'sbin/rc', 'usr/sbin/httpd')}
+if report['installed_sha256'] != expected:
+    raise SystemExit('IoT installation differs from verified staging; see isolated-installation.json')
+PY
 printf '%s\n' 'PASS isolated real ROMFS staging and actual-path dependencies; no TRX or device acceptance'
+# Never produce a flashable TRX from layers that are not production installed
+# (router #1526 was flashed from such an isolated candidate). ROMFS staging
+# and every check above still run; only the image is withheld.
+set +e
+python3 -B tools/iot/production-manifest-gate.py "$results" \
+  --report "$results/isolated-image-gate.json"
+gate=$?
+set -e
+if [ "$gate" = 3 ] && [ "${IOT_WG2_EXPERIMENT:-false}" = true ]; then
+  python3 - "$results/isolated-image-gate.json" <<'PY'
+import json, sys
+from pathlib import Path
+
+allowed = set("""isolated-installation.json
+isolated-romfs-dependency-closure.json
+isolated-romfs-stage.json
+mbss-submission-candidate.json
+merged-source-manifest.json
+paired-image-inputs.json
+peer-chain.json
+psm-diagnostics/target-result.json
+ra2-arbitration-source.json
+ra2-no-host-module/source-manifest.json
+ra2-no-host-module/target-result.json
+ra2-no-host-source-manifest.json
+reload-feature/result.json
+runtime-link/generation-selector-link.json
+runtime-link/httpd-dependency-closure.json
+runtime-link/rc-dependency-closure.json
+target-compile-result.json
+vendor-group-key-host.json
+wsc-feature/apcli-probe-source.json
+wsc-feature/result.json""".splitlines())
+report = json.loads(Path(sys.argv[1]).read_text())
+details = report["blocking_details"]
+if (report["trx_allowed"] is not False or set(details) != allowed
+        or any(not issues or any(item["issue"] != "experimental" for item in issues)
+               for issues in details.values())):
+    raise SystemExit("IoT experiment refuses missing, invalid or unexpected manifest results")
+PY
+  printf '%s\n' 'Authorized experimental manifest exception for IoT + WG2 test TRX'
+  gate=0
+fi
+if [ "$gate" = 3 ]; then
+  printf '%s\n' 'WITHHELD isolated candidate TRX: composition is not production installed; ROMFS checks passed'
+  exit 0
+fi
+test "$gate" = 0
 # Use the pinned vendor image rules with isolated output directories. Do not run
 # top-level romfs (which would reinstall/strip into the normal baseline tree).
 mkdir "$probe/images"
@@ -97,7 +165,13 @@ classic=json.loads((root/'isolated-classic-config.json').read_text())
 content=json.loads((root/'isolated-trx-content.json').read_text())
 if not content.get('isolated_trx_contents_verified') or not classic.get('classic_configuration_staged') or classic.get('classic_navigation_staged') is not True or classic.get('activation_control') is not True:
  raise SystemExit('Classic candidate TRX verification missing')
-if set(classic['sha256'])!={'www/Advanced_IoT_Content.asp','www/classic-iot-config.js','www/state.js','www/classic-iot-navigation.js'}:
+expected_classic = {
+ 'www/Advanced_IoT_Content.asp', 'www/classic-iot-config.js', 'www/state.js',
+ 'www/classic-iot-navigation.js',
+}
+labels = json.loads(Path('tools/iot/classic-config-labels.json').read_text(encoding='utf-8'))
+expected_classic.update(f'www/{lang}.dict' for lang in labels)
+if set(classic['sha256']) != expected_classic:
  raise SystemExit('Classic configuration/navigation payload incomplete')
 for name,digest in classic['sha256'].items():
  path=romfs/name
@@ -122,6 +196,11 @@ classic['trx_verified']=True
 classic['image_sha256']=content['image_sha256']
 (root/'isolated-classic-config.json').write_text(json.dumps(classic,indent=2)+'\n')
 PY
+if [ "${IOT_WG2_EXPERIMENT:-false}" = true ]; then
+  python3 -B tools/webui-preview/check_trx_contents.py "${images[0]}" "$probe/romfs" \
+    --classic-only --with-iot --without-sqm --with-wg2 --vpn-protocol wg --vpn-protocol awg \
+    --report "$results/isolated-wg2-content.json"
+fi
 sha256sum -c "$results/isolated-image-baseline.sha256"
 mkdir "$results/isolated-image"
 cp "${images[0]}" "$results/isolated-image/WR1200JS-IoT-CANDIDATE-${revision:0:8}.trx"

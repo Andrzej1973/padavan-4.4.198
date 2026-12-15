@@ -100,6 +100,8 @@ def prepare(files):
         '     pAd->wr_iot_transition.serial!=ticket->serial ||\n'
         '     pAd->wr_iot_transition.epoch!=ticket->epoch) {\n'
         '  RTMP_IRQ_UNLOCK(&pAd->wr_iot_transition_lock,flags);\n'
+        '  printk_ratelimited(KERN_WARNING "MT7603 close completion refused: transition %lu owner changed\\n",\n'
+        '                     (unsigned long)ticket->serial);\n'
         '  return NDIS_STATUS_FAILURE;\n }\n'
         ' pAd->wr_iot_transition.close_body_serial=ticket->serial;\n'
         ' pAd->wr_iot_transition.close_body_epoch=ticket->epoch;\n'

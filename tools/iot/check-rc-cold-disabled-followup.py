@@ -199,7 +199,7 @@ prepared_body=prepared_body.replace(anchor,r'''
 ''')
 
 with tempfile.TemporaryDirectory(prefix='wr-cold-owner-') as d:
- root=Path(d);(root/'rc.h').write_text('const char *nvram_safe_get(const char *);\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\n')
+ root=Path(d);(root/'rc.h').write_text('const char *nvram_safe_get(const char *);\nint nvram_getall(char *,int,int);\nint nvram_set(const char *,const char *);\n#ifndef WR_TEST_NVRAM_UNSET\n#define WR_TEST_NVRAM_UNSET\nstatic inline int nvram_unset(const char *key){(void)key;__builtin_trap();}\n#endif\n')
  (root/'wr-band-settings-snapshot.h').write_bytes((here.parent/'band-steering/settings-snapshot.h').read_bytes())
  p=root/'check.c';b=root/'check'
  for prepared,unit in ((0,body),(1,prepared_body)):

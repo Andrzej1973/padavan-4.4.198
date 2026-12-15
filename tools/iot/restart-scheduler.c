@@ -7,12 +7,16 @@
 #include "restart-resume.h"
 #include "rc-shutdown-admission.h"
 static struct wr_iot_restart_resume resume;
+static uint64_t resume_ticket;
 int wr_iot_restart_scheduler_begin(const unsigned char *id,unsigned long long created)
 {
  struct wr_iot_rc_physical_intent intent={0};
  if(resume.owner||!id||!created||!wr_iot_rc_shutdown.active||wr_iot_rc_shutdown.pending||
     !wr_iot_rc_physical_restart_ready(&intent)||!intent.restart||!intent.radio_on)return 0;
- return wr_iot_restart_resume_begin(&resume,id,created);
+ uint64_t ticket=wr_iot_rc_physical_restart_ticket();
+ int started=wr_iot_restart_resume_begin(&resume,id,created);
+ if(resume.owner)resume_ticket=ticket;
+ return started;
 }
 int wr_iot_restart_scheduler_begin_fresh(void)
 {
@@ -92,21 +96,33 @@ int wr_iot_restart_scheduler_shutdown(const char *id,unsigned long long created)
  memcpy(off.id,id,sizeof(off.id));off.created=created;
  return wr_iot_restart_resume_shutdown(&resume,&off);
 }
-int wr_iot_restart_scheduler_retire(void)
+int wr_iot_restart_scheduler_retire_ticket(uint64_t *ticket)
 {
  enum wr_iot_restart_resume_phase phase=resume.phase;
- if(!wr_iot_restart_resume_retire(&resume))return 0;
+ if(ticket)*ticket=0;
+ if(!wr_iot_restart_resume_retire(&resume))return WR_RESTART_NOT_RETIRED;
+ if(ticket)*ticket=resume_ticket;
+ resume_ticket=0;
  if(phase==WR_RESUME_DONE||phase==WR_RESUME_CANCELLED)
   syslog(LOG_NOTICE,"MT7603 RC recovery retirement: restart=%s",
          phase==WR_RESUME_DONE?"completed":"cancelled");
- return 1;
+ if(phase==WR_RESUME_DONE)return WR_RESTART_COMPLETED;
+ if(phase==WR_RESUME_CANCELLED)return WR_RESTART_CANCELLED;
+ return WR_RESTART_SHUTDOWN_HANDOFF;
+}
+
+int wr_iot_restart_scheduler_retire(void)
+{
+ return wr_iot_restart_scheduler_retire_ticket(NULL);
 }
 
 int wr_iot_restart_scheduler_prepare(int off_admission)
 {
  if((off_admission!=0&&off_admission!=1)||wr_iot_rc_shutdown.active||wr_iot_rc_shutdown.pending)return 0;
  if(!resume.owner)return resume.phase==WR_RESUME_IDLE&&!resume.busy;
- return off_admission?wr_iot_restart_resume_retire_for_off(&resume):wr_iot_restart_resume_retire(&resume);
+ int retired=off_admission?wr_iot_restart_resume_retire_for_off(&resume):wr_iot_restart_resume_retire(&resume);
+ if(retired)resume_ticket=0;
+ return retired;
 }
 
 int wr_iot_restart_scheduler_unowned(void)

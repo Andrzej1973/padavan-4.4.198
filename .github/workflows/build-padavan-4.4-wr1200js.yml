@@ -24,9 +24,21 @@ on:
         description: Compile isolated experimental candidates after firmware verification
         type: boolean
         default: false
+      disable_compiler_cache:
+        description: Bypass ccache for a reproducibility check
+        type: boolean
+        default: false
+      upload_iot_diagnostic_trx:
+        description: Upload the checked IoT diagnostic TRX on the isolated test branch
+        type: boolean
+        default: false
+      evidence_only:
+        description: Keep TRX images on the runner and upload verification reports
+        type: boolean
+        default: false
       sqm_profile:
         type: string
-        default: profile
+        default: excluded
       candidate_scope:
         description: Select IoT only or the full isolated candidate suite
         type: string
@@ -72,6 +84,21 @@ jobs:
       - name: Record exact checked-out source revision
         id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Validate diagnostic TRX inputs before compilation
+        if: ${{ inputs.upload_iot_diagnostic_trx }}
+        env:
+          CANDIDATE_VARIANT: ${{ inputs.iot_candidate_variant }}
+          CANDIDATE_CHECKS: ${{ inputs.run_candidate_checks }}
+          EVIDENCE_ONLY: ${{ inputs.evidence_only }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          if [[ "$CANDIDATE_VARIANT" != peer82 || "$CANDIDATE_CHECKS" != true ||
+                "$EVIDENCE_ONLY" != true || "$SOURCE_SHA" != "$GITHUB_SHA" ||
+                "$GITHUB_REF" != refs/heads/codex/wr1200js-iot-wg2-test ]]; then
+            echo 'Diagnostic TRX requires peer82, candidate checks, evidence-only, and the exact IoT/WG2 test branch revision.' >&2
+            exit 1
+          fi
 
       - name: Validate optional candidate selection
         if: ${{ inputs.run_candidate_checks }}
@@ -131,18 +158,23 @@ jobs:
       - name: Check QoS tc packaging selections before firmware compilation
         run: |
           python3 tools/check-qos-packaging.py
-          if [ -f tools/check-sqm-config-policy.py ]; then
-            python3 -B tools/check-sqm-config-policy.py
-          fi
+          python3 -B tools/check-sqm-config-policy.py
+
+      - name: Check WR1200JS release policy before compilation
+        if: ${{ steps.source.outputs.sha == github.sha }}
+        run: python3 -B tools/check-wr1200js-release-policy.py
 
       - name: Select WR1200JS SQM configuration
         env:
           SQM_PROFILE: ${{ inputs.sqm_profile }}
         run: |
+          test "$(grep -c '^CONFIG_FIRMWARE_INCLUDE_SQM=[yn]$' configs.build/wr1200js.config)" -eq 1
           case "$SQM_PROFILE" in
-            profile) ;;
+            profile)
+              sed -i 's/^CONFIG_FIRMWARE_INCLUDE_SQM=[yn]$/CONFIG_FIRMWARE_INCLUDE_SQM=y/' configs.build/wr1200js.config
+              grep -qx 'CONFIG_FIRMWARE_INCLUDE_SQM=y' configs.build/wr1200js.config
+              ;;
             excluded)
-              test "$(grep -c '^CONFIG_FIRMWARE_INCLUDE_SQM=[yn]$' configs.build/wr1200js.config)" -eq 1
               sed -i 's/^CONFIG_FIRMWARE_INCLUDE_SQM=[yn]$/CONFIG_FIRMWARE_INCLUDE_SQM=n/' configs.build/wr1200js.config
               grep -qx 'CONFIG_FIRMWARE_INCLUDE_SQM=n' configs.build/wr1200js.config
               ;;
@@ -156,7 +188,12 @@ jobs:
             --text /tmp/wr1200js-guide.txt --report /tmp/wr1200js-guide.json
           python3 tools/check-router-guide.py /tmp/wr1200js-guide.md /tmp/wr1200js-guide.txt
 
+      - name: Bypass compiler cache for reproducibility
+        if: ${{ inputs.disable_compiler_cache }}
+        run: echo "CCACHE_DISABLE=1" >> "$GITHUB_ENV"
+
       - name: Restore compiler cache
+        if: ${{ !inputs.disable_compiler_cache }}
         id: compiler_cache
         uses: actions/cache/restore@v6
         with:
@@ -166,6 +203,7 @@ jobs:
             wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}-
 
       - name: Configure compiler cache
+        if: ${{ !inputs.disable_compiler_cache }}
         id: compiler_cache_setup
         run: |
           ccache --version
@@ -177,7 +215,7 @@ jobs:
           fi
 
       - name: Check IoT host compiler compatibility early
-        if: ${{ inputs.run_candidate_checks || hashFiles('tools/iot/check-host-compatibility.py') != '' }}
+        if: ${{ inputs.run_candidate_checks }}
         run: |
           if [ -f tools/iot/check-host-compatibility.py ]; then
             python3 -B tools/iot/check-host-compatibility.py
@@ -231,12 +269,28 @@ jobs:
           test -s amnezia-source/trunk/user/www/logo/padavan.png
           test "$(git -C amnezia-source hash-object trunk/user/www/logo/padavan.png)" = ec7b6bcd9e27c41fd564832e860791a568587e20
 
+      - name: Apply WR1200JS routing table header compatibility backport
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("padavan-4.4/trunk/linux-4.4.x/net/core/fib_rules.c")
+          source = path.read_bytes()
+          old = b"\tfrh->table = rule->table;\n"
+          new = b"\tfrh->table = rule->table < 256 ? rule->table : RT_TABLE_COMPAT;\n"
+          if source.count(old) != 1:
+              raise SystemExit("Unexpected WR1200JS FIB rule table header source")
+          path.write_bytes(source.replace(old, new, 1))
+          PY
+
       - name: Apply WR1200JS board port
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
         run: |
           python3 tools/prepare-mt76x2-file-read.py padavan-4.4
           python3 tools/prepare-mwan-shell.py padavan-4.4
           python3 tools/prepare-build-identity.py padavan-4.4 \
-            --number "$GITHUB_RUN_NUMBER" --commit "$GITHUB_SHA"
+            --number "$GITHUB_RUN_NUMBER" --commit "$SOURCE_SHA"
           patch --batch --forward -p1 -d padavan-4.4 \
             < overlay/padavan-4.4/patches/zram-service.diff
           # Runtime WAN role override: lets rc move the WAN role to another
@@ -302,10 +356,8 @@ jobs:
           python3 overlay/padavan-4.4/ports/sqm/prepare-packaging.py padavan-4.4
           python3 overlay/padavan-4.4/ports/qos/prepare-packaging.py padavan-4.4
           sh -n padavan-4.4/trunk/user/sqm-qos/scripts/run.sh
-          if [ -f tools/check-cake-default.py ]; then
-            python3 -B tools/check-cake-default.py padavan-4.4
-            python3 -B tools/check-cake-image.py
-          fi
+          python3 -B tools/check-cake-default.py padavan-4.4
+          python3 -B tools/check-cake-image.py
           python3 overlay/padavan-4.4/scripts/add-amneziawg-nvram.py padavan-4.4
           python3 overlay/padavan-4.4/scripts/add-amneziawg-lifecycle.py padavan-4.4
           python3 overlay/padavan-4.4/scripts/add-amneziawg-firewall.py padavan-4.4
@@ -727,16 +779,170 @@ jobs:
         run: |
           python3 tools/check-owned-build-dependencies.py
           python3 tools/prepare-owned-build-dependencies.py padavan-4.4 .cache/owned-build-dependencies
+      - name: Set stable kernel build metadata
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          epoch="$(git show -s --format=%ct "$SOURCE_SHA")"
+          [[ "$epoch" =~ ^[0-9]+$ ]]
+          timestamp="$(LC_ALL=C date -u -d "@$epoch" '+%a %b %e %T UTC %Y')"
+          printf '%s\n' "WR_FIRMWARE_EPOCH=$epoch" "KBUILD_BUILD_TIMESTAMP=$timestamp" \
+            'KBUILD_BUILD_USER=padavan' 'KBUILD_BUILD_HOST=builder' \
+            'KBUILD_BUILD_VERSION=1' >> "$GITHUB_ENV"
+
+      - name: Remove wall-clock timestamps from BusyBox metadata
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          wrapper = Path('padavan-4.4/trunk/user/busybox/Makefile')
+          source = wrapper.read_text()
+          anchor = 'SRC_NAME=busybox-1.24.x\n'
+          if source.count(anchor) != 1 or 'KCONFIG_NOTIMESTAMP' in source:
+              raise SystemExit('Unexpected BusyBox wrapper')
+          wrapper.write_text(source.replace(anchor, anchor + 'export KCONFIG_NOTIMESTAMP := 1\n'))
+          PY
+
+      - name: Use the source epoch in Classic dictionaries
+        run: |
+          python3 - "$WR_FIRMWARE_EPOCH" <<'PY'
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import sys
+
+          epoch = datetime.fromtimestamp(int(sys.argv[1]), tz=timezone.utc)
+          makefile = Path('padavan-4.4/trunk/user/www/Makefile')
+          source = makefile.read_text()
+          lines = source.splitlines(keepends=True)
+          index, = [i for i, line in enumerate(lines) if line.startswith('LABEL_COPYRIGHT_TEXT=')]
+          ticks = chr(96)
+          year = ticks + "date +'%Y'" + ticks
+          timestamp = ticks + "TZ='Asia/Shanghai' date +'%Y.%m.%d %H:%M:%S'" + ticks
+          if lines[index].count(year) != 1 or lines[index].count(timestamp) != 1:
+              raise SystemExit('Unexpected Classic copyright timestamp recipe')
+          lines[index] = lines[index].replace(year, str(epoch.year)).replace(
+              timestamp, epoch.strftime('%Y.%m.%d %H:%M:%S UTC'))
+          makefile.write_text(''.join(lines))
+          PY
+
+      - name: Use the source epoch in vlmcsd metadata
+        run: |
+          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_VLMCSD=y' configs.build/wr1200js.config; then
+            package=padavan-4.4/trunk/user/vlmcsd
+            archive="$package/vlmcsd-svn1113.tar.gz"
+            expected=62f55c48f5de1249c2348ab6b96dabbe7e38899230954b0c8774efb01d9c42cc
+            if [ ! -f "$archive" ]; then
+              temporary="$(mktemp "$archive.XXXXXX")"
+              trap 'rm -f -- "$temporary"' EXIT
+              curl --fail --silent --show-error --location --retry 3 --max-time 90 \
+                https://codeload.github.com/Wind4/vlmcsd/tar.gz/refs/tags/svn1113 --output "$temporary"
+              printf '%s  %s\n' "$expected" "$temporary" | sha256sum -c -
+              mv -- "$temporary" "$archive"
+            fi
+            printf '%s  %s\n' "$expected" "$archive" | sha256sum -c -
+            make -C "$package" extract_test
+            python3 - "$WR_FIRMWARE_EPOCH" <<'PY'
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import sys
+
+          epoch = int(sys.argv[1])
+          timestamp = datetime.fromtimestamp(epoch, timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
+          makefile = Path('padavan-4.4/trunk/user/vlmcsd/vlmcsd-svn1113/src/GNUmakefile')
+          source = makefile.read_text()
+          replacements = {
+              "$(shell date '+%s')": str(epoch),
+              "$(shell date -u '+%Y-%m-%d %H:%M:%S' | sed -e 's/ /" + chr(92) * 2 + " /g')":
+                  timestamp.replace(' ', chr(92) + ' '),
+          }
+          for old, new in replacements.items():
+              if source.count(old) != 1:
+                  raise SystemExit('Unexpected vlmcsd build timestamp recipe')
+              source = source.replace(old, new)
+          makefile.write_text(source)
+          PY
+          fi
+
+      - name: Use the source epoch in the uImage header
+        run: |
+          python3 - "$WR_FIRMWARE_EPOCH" <<'PY'
+          import sys
+          from pathlib import Path
+
+          epoch = int(sys.argv[1])
+          if not 0 <= epoch <= 0xffffffff:
+              raise SystemExit('Source epoch does not fit the uImage timestamp')
+          path = Path('padavan-4.4/trunk/tools/mkimage/mkimage.c')
+          source = path.read_bytes()
+          anchor = b'htonl(sbuf.st_mtime)'
+          if source.count(anchor) != 1:
+              raise SystemExit('Unexpected mkimage timestamp recipe')
+          path.write_bytes(source.replace(anchor, f'htonl({epoch}U)'.encode('ascii')))
+          PY
+
       - name: Build WR1200JS firmware
-        id: firmware_build
+        id: firmware_compile
         run: |
           trap 'printf "Firmware build verification failed: %s\n" "$BASH_COMMAND" >&2' ERR
           cd padavan-4.4
           test ! -e trunk/user/rc/wr-iot-profile.c
           test ! -d trunk/user/rc/wr-iot
           python3 ../tools/prepare-autostart-log.py trunk/user/scripts/autostart.sh
-          make WR1200JS TOOLCHAIN=mipsel-linux-uclibc CONFIG_CCACHE=y
+          # Last source preparation: other preparers above still anchor on Chinese text.
+          python3 ../tools/prepare-remove-chinese-text.py .
+          # 5 GHz driver debug prints to TRACE; GRE tracked without PPTP passthrough.
+          python3 ../tools/prepare-quiet-kernel-log.py .
+          # Upgrade page note: ASUS rescue mode and Breed recovery links.
+          python3 ../tools/prepare-firmware-recovery-note.py .
+          # Compile ipt2socks for ROMFS without invoking the SDK's host install recipe.
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("trunk/user/ipt2socks/Makefile")
+          text = path.read_text()
+          target = '\t$(MAKE) -j$(HOST_NCPU) -C $(SRC_NAME) CC="$(CC)"\n'
+          if text.count(target) != 1:
+              raise SystemExit("Unexpected ipt2socks build recipe")
+          path.write_text(text.replace(target, target.rstrip("\n") + " ipt2socks\n"))
+          PY
+          if [[ "${{ inputs.evidence_only }}" == true ]]; then
+            eudev_revision=9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3
+            eudev_archive="trunk/libs/libudev/eudev-$eudev_revision.tar.gz"
+            eudev_digest=00942d590301c1f18a744991f12e13f4dc146cfed737fa3409435ae155742580
+            if [ ! -f "$eudev_archive" ]; then
+              eudev_temp=$(mktemp "$eudev_archive.XXXXXX")
+              trap 'rm -f -- "$eudev_temp"' EXIT
+              curl --fail --location --retry 3 --max-time 60 \
+                "https://codeload.github.com/eudev-project/eudev/tar.gz/$eudev_revision" \
+                --output "$eudev_temp"
+              printf '%s  %s\n' "$eudev_digest" "$eudev_temp" | sha256sum -c -
+              mv -- "$eudev_temp" "$eudev_archive"
+              trap - EXIT
+            fi
+            printf '%s  %s\n' "$eudev_digest" "$eudev_archive" | sha256sum -c -
+            for package in trunk/user/ndisc6 trunk/user/privoxy trunk/libs/libyaml trunk/user/stubby; do
+              make -C "$package" download_test
+            done
+            if grep -qx 'CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y' ../configs.build/wr1200js.config; then
+              make -C trunk/user/zerotier source_test
+            fi
+            # Create only a network namespace and drop back to the runner UID before make.
+            sudo --preserve-env unshare --net -- setpriv \
+              --reuid="$(id -u)" --regid="$(id -g)" --init-groups --no-new-privs \
+              env "PATH=$PATH" "SOURCE_DATE_EPOCH=$WR_FIRMWARE_EPOCH" \
+              make WR1200JS TOOLCHAIN=mipsel-linux-uclibc CONFIG_CCACHE=y
+          else
+            SOURCE_DATE_EPOCH="$WR_FIRMWARE_EPOCH" make WR1200JS TOOLCHAIN=mipsel-linux-uclibc CONFIG_CCACHE=y
+          fi
+      - name: Verify compiled WR1200JS firmware
+        id: firmware_build
+        run: |
+          cd padavan-4.4
           python3 ../tools/prepare-autostart-log.py --check trunk/romfs/usr/bin/autostart.sh
+          python3 ../tools/prepare-remove-chinese-text.py . --verify-image
+          python3 ../tools/prepare-quiet-kernel-log.py . --check
+          python3 ../tools/prepare-firmware-recovery-note.py . --verify-image
           grep -qx 'CONFIG_CCACHE=y' trunk/.config
           test "$(readlink toolchain/toolchain-mipsel/lib/ccache/mipsel-linux-uclibc-gcc)" = /usr/bin/ccache
           compiler="$(find "$PWD/toolchain/toolchain-mipsel" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
@@ -868,6 +1074,14 @@ jobs:
             for module in usbip-core usbip-host vhci-hcd; do
               test -n "$(find trunk/romfs/lib/modules -name "$module.ko" -print -quit)"
             done
+            usbip_dir=kernel/drivers/usb/usbip
+            modules_dep=trunk/romfs/lib/modules/4.4.198/modules.dep
+            for module in usbip-host vhci-hcd; do
+              awk -v module="$usbip_dir/$module.ko:" -v core="$usbip_dir/usbip-core.ko" '
+                $1 == module { for (i = 2; i <= NF; i++) if ($i == core) found = 1 }
+                END { exit !found }
+              ' "$modules_dep"
+            done
             for tool in usbip usbipd; do
               test -x "trunk/romfs/sbin/$tool"
               readelf -h "trunk/romfs/sbin/$tool" | grep -q 'Machine:.*MIPS'
@@ -900,6 +1114,11 @@ jobs:
             readelf -h trunk/romfs/usr/libexec/wr-usbip/export-table | grep -q 'Machine:.*MIPS'
             python3 ../overlay/padavan-4.4/scripts/verify-usbip-elf.py \
               trunk/romfs ../usbip-elf-dependencies.json
+            usbip_version="$(timeout 15s qemu-mipsel-static -L trunk/romfs trunk/romfs/sbin/usbip version)"
+            usbipd_version="$(timeout 15s qemu-mipsel-static -L trunk/romfs trunk/romfs/sbin/usbipd --version)"
+            grep -Eq '^usbip [(]usbip-utils [^)]{1,32}[)]$' <<< "$usbip_version"
+            grep -Eq '^usbipd [(]usbip-utils [^)]{1,32}[)]$' <<< "$usbipd_version"
+            printf '%s\n' "$usbip_version" "$usbipd_version"
           fi
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y$' trunk/.config; then
             for page in vpncli.asp vpnsrv.asp; do
@@ -947,6 +1166,16 @@ jobs:
             ! cmp -s trunk/romfs/usr/bin/wg-standard trunk/romfs/usr/bin/awg
             test -x trunk/romfs/usr/bin/wgc.sh
             test -x trunk/romfs/usr/bin/wgs.sh
+            test -x trunk/romfs/usr/bin/wg2-server.sh
+            cmp ../overlay/padavan-4.4/trunk/user/amneziawg/wg2-server.sh trunk/romfs/usr/bin/wg2-server.sh
+            grep -q 'id="wg2_server_panel"' trunk/romfs/www/vpnsrv.asp
+            grep -q 'new WRWifiQRCode(qr,' trunk/romfs/www/vpnsrv.asp
+            for action in ApplyWG2Server WG2ServerStatus WG2PeerExportInfo; do
+              grep -aq "$action" trunk/romfs/usr/sbin/httpd
+            done
+            for marker in apply_wg2_server WR_WG2_FORWARD WR_WG2_SNAT; do
+              grep -aq "$marker" trunk/romfs/sbin/rc
+            done
             test -L trunk/romfs/sbin/update_resolvconf
             ! grep -q '/lib/modules/3.4.113/' trunk/romfs/usr/bin/wgc.sh
             ! grep -q '/lib/modules/3.4.113/' trunk/romfs/usr/bin/wgs.sh
@@ -1021,9 +1250,7 @@ jobs:
               fi
             done
             grep -a -q 'wr1200js-sqm.lock' trunk/romfs/sbin/rc
-            if [ -f ../tools/verify-cake-image.py ]; then
-              python3 ../tools/verify-cake-image.py . --report ../cake-image-checks.json
-            fi
+            python3 ../tools/verify-cake-image.py . --report ../cake-image-checks.json
           else
             # An SQM-excluded profile must omit the module, service and Classic control.
             test ! -e trunk/romfs/usr/lib/sqm/run.sh
@@ -1233,10 +1460,12 @@ jobs:
           if-no-files-found: ignore
 
       - name: Generate model setup guide from enabled services
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
         run: |
           python3 tools/generate-router-guide.py firmware-effective.config \
             --model WR1200JS \
-            --build-number "$GITHUB_RUN_NUMBER" --commit "$GITHUB_SHA" \
+            --build-number "$GITHUB_RUN_NUMBER" --commit "$SOURCE_SHA" \
             --markdown SETUP_WR1200JS.md \
             --text SETUP_WR1200JS.txt \
             --report router-guide-report.json
@@ -1259,7 +1488,7 @@ jobs:
           fi
 
       - name: Preserve EoIP image checks
-        if: always()
+        if: ${{ !cancelled() && steps.firmware_build.conclusion == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: eoip-image-checks${{ inputs.artifact_suffix }}
@@ -1285,25 +1514,111 @@ jobs:
           retention-days: 14
 
       - name: Verify WR1200JS image upload structure
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          SQM_PROFILE: ${{ inputs.sqm_profile }}
         run: |
           images=(padavan-4.4/trunk/images/WR1200JS_*.trx)
           test "${#images[@]}" -eq 1
           test -f "${images[0]}"
-          image="${images[0]%.trx}_${GITHUB_SHA:0:8}.trx"
+          image="${images[0]%.trx}_${SOURCE_SHA:0:8}.trx"
           mv -- "${images[0]}" "$image"
+          python3 - "$image" "$WR_FIRMWARE_EPOCH" <<'PY'
+          import sys
+          from pathlib import Path
+
+          with Path(sys.argv[1]).open('rb') as image:
+              header = image.read(64)
+          if len(header) != 64 or int.from_bytes(header[8:12], 'big') != int(sys.argv[2]):
+              raise SystemExit('uImage timestamp differs from source epoch')
+          PY
           if grep -Fq 'iot_hwnat_dtb_policy' overlay/padavan-4.4/scripts/verify-wr1200js-image.py; then
             python3 tools/iot/check-hwnat-image-policy.py
           fi
           python3 overlay/padavan-4.4/scripts/verify-wr1200js-image.py \
             "$image" \
             --report firmware-image-checks.json
+          case "$SQM_PROFILE" in
+            profile) grep -qx 'CONFIG_FIRMWARE_INCLUDE_SQM=y' padavan-4.4/trunk/.config ;;
+            excluded) grep -Eqx 'CONFIG_FIRMWARE_INCLUDE_SQM=n|# CONFIG_FIRMWARE_INCLUDE_SQM is not set' padavan-4.4/trunk/.config ;;
+            *) echo 'Unknown WR1200JS SQM release profile' >&2; exit 1 ;;
+          esac
+          if grep -Eq '^CONFIG_FIRMWARE_[A-Za-z0-9_]*(IOT|RA2)[A-Za-z0-9_]*=(y|m)$' padavan-4.4/trunk/.config; then
+            echo 'Isolated IoT/ra2 must not be selected for a WR1200JS release image' >&2
+            exit 1
+          fi
           python3 -B tools/webui-preview/check_trx_gate.py
           content_options=(--classic-only)
+          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_DOH=y' configs.build/wr1200js.config; then
+            content_options+=(--with-doh)
+          fi
+          if ! grep -qx 'CONFIG_FIRMWARE_INCLUDE_EOIP=y' configs.build/wr1200js.config; then
+            content_options+=(--without-eoip)
+          fi
+          if [ "$SQM_PROFILE" = excluded ]; then
+            content_options+=(--without-sqm)
+          else
+            content_options+=(--with-sqm)
+          fi
           if ! grep -qx 'CONFIG_FIRMWARE_INCLUDE_ZAPRET2=y' padavan-4.4/trunk/.config; then
             content_options+=(--without-zapret2)
           fi
+          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' configs.build/wr1200js.config; then
+            content_options+=(--vpn-protocol wg)
+            if grep -qx 'CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y' configs.build/wr1200js.config; then
+              content_options+=(--vpn-protocol awg)
+            fi
+          fi
+          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y' padavan-4.4/trunk/.config; then
+            content_options+=(--with-wg2)
+          fi
           python3 tools/webui-preview/check_trx_contents.py "$image" padavan-4.4/trunk/romfs \
             "${content_options[@]}" --report final-content-check.json
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          image = json.loads(Path('firmware-image-checks.json').read_text())
+          contents = json.loads(Path('final-content-check.json').read_text())
+          if image['sha256'] != contents['image_sha256']:
+              raise SystemExit('TRX and ROMFS checks refer to different images')
+          if contents['squashfs_created_epoch'] != int(os.environ['WR_FIRMWARE_EPOCH']):
+              raise SystemExit('SquashFS creation time differs from firmware source epoch')
+          if contents.get('wg2_content_verified'):
+              with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as summary:
+                  summary.write('### WR1200JS wg2 image verification\n\n')
+                  summary.write("- PASS: packaged wg2 files and modes match ROMFS.\n")
+                  summary.write(f"- TRX SHA-256: `{contents['image_sha256']}`\n")
+                  summary.write('- Router runtime: NOT RUN.\n\n')
+          if contents['sqm_included_verified']:
+              cake_path = Path('cake-image-checks.json')
+              cake = json.loads(cake_path.read_text())
+              cake['image_sha256'] = contents['image_sha256']
+              cake_path.write_text(json.dumps(cake, indent=2) + '\n')
+          PY
+          python3 - "$image" <<'PY'
+          import gzip
+          import lzma
+          from pathlib import Path
+          import sys
+
+          image = Path(sys.argv[1]).read_bytes()
+          if image[31] != 3:
+              raise SystemExit('Expected an LZMA kernel in the verified uImage')
+          decoder = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE)
+          kernel = decoder.decompress(image[64:], max_length=64 * 1024 * 1024)
+          if not decoder.eof:
+              raise SystemExit('Incomplete or oversized LZMA kernel')
+          start = kernel.find(b'IKCFG_ST')
+          end = kernel.find(b'IKCFG_ED', start + 8)
+          if start < 0 or end < 0:
+              raise SystemExit('Embedded kernel configuration missing')
+          embedded = gzip.decompress(kernel[start + 8:end])
+          if embedded != Path('kernel-effective.config').read_bytes():
+              raise SystemExit('Embedded kernel configuration differs from build evidence')
+          print('PASS embedded kernel configuration matches kernel-effective.config')
+          PY
           python3 tools/bind-router-guide-image.py "$image" SETUP_WR1200JS.md SETUP_WR1200JS.txt
           python3 tools/bind-router-guide-image.py "$image" SETUP_WR1200JS.md SETUP_WR1200JS.txt --check
 
@@ -1380,12 +1695,102 @@ jobs:
         run: |
           python3 tools/check-lua-closure.py
           python3 tools/check-target-busybox.py padavan-4.4 --output target-busybox-audit.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path('target-busybox-audit.json')
+          audit = json.loads(path.read_text())
+          import re
+
+          banner = audit.get('busybox_version_banner')
+          if not banner or re.search(r'\b[0-9]{4}-[0-9]{2}-[0-9]{2}\b', banner):
+              raise SystemExit('Expected BusyBox version banner without a build date: ' + repr(banner))
+          contents = json.loads(Path('final-content-check.json').read_text())
+          if audit['busybox_sha256'] != contents['files_sha256']['bin/busybox']:
+              raise SystemExit('BusyBox applet inventory refers to a different binary')
+          audit['image_sha256'] = contents['image_sha256']
+          audit['devmem_applet_present'] = 'devmem' in audit['applets']
+          path.write_text(json.dumps(audit, indent=2) + '\n')
+          PY
+
+      - name: Verify VPN DNS configuration with exact target dnsmasq
+        run: |
+          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' configs.build/wr1200js.config; then
+            romfs=padavan-4.4/trunk/romfs
+            grep -aFq 'servers-file=/var/run/wrvpn.servers' "$romfs/sbin/rc"
+            python3 - "$romfs" <<'PY'
+          import hashlib
+          import json
+          import runpy
+          import subprocess
+          import sys
+          import tempfile
+          from pathlib import Path
+
+          romfs = Path(sys.argv[1]).resolve()
+          dnsmasq = romfs / 'usr/sbin/dnsmasq'
+          image = json.loads(Path('final-content-check.json').read_text())
+          digest = hashlib.sha256(dnsmasq.read_bytes()).hexdigest()
+          expected_digest = image['files_sha256'].get('usr/sbin/dnsmasq')
+          if expected_digest is None:
+              # Historical source revisions may not record dnsmasq in the report.
+              images = list(romfs.parent.glob('images/*.trx'))
+              if len(images) != 1 or hashlib.sha256(images[0].read_bytes()).hexdigest() != image['image_sha256']:
+                  raise SystemExit('Cannot identify the verified TRX for VPN DNS')
+              data = subprocess.check_output([
+                  'unsquashfs', '-cat', '-offset', str(image['squashfs_offset']),
+                  str(images[0]), 'usr/sbin/dnsmasq',
+              ], timeout=30)
+              expected_digest = hashlib.sha256(data).hexdigest()
+          if digest != expected_digest:
+              raise SystemExit('VPN DNS test binary differs from the final TRX')
+          rc_digest = hashlib.sha256((romfs / 'sbin/rc').read_bytes()).hexdigest()
+          if rc_digest != image['files_sha256']['sbin/rc']:
+              raise SystemExit('VPN DNS rc differs from the final TRX')
+          make_test_root = runpy.run_path(
+              'tools/check-encrypted-dnsmasq-combination.py')['make_qemu_test_root']
+          with tempfile.TemporaryDirectory(prefix='vpn-dns-check-') as temp:
+              temp = Path(temp)
+              servers_file = temp / 'wrvpn.servers'
+              servers_file.write_text('server=192.0.2.53\n', encoding='ascii')
+              sysroot = temp / 'sysroot'
+              guest_file = '/tmp/' + make_test_root(sysroot, romfs, servers_file).name
+              subprocess.run([
+                  'qemu-mipsel-static', '-L', str(sysroot), str(dnsmasq),
+                  '--test', '--conf-file=' + guest_file, '--servers-file=' + guest_file,
+              ], check=True)
+          Path('vpn-dns-target-config.json').write_text(json.dumps({
+              'check': 'dnsmasq --test configuration syntax',
+              'image_sha256': image['image_sha256'],
+              'dnsmasq_sha256': digest,
+              'rc_sha256': rc_digest,
+              'passed': True,
+          }, indent=2) + '\n')
+          PY
+          fi
 
       - name: Exercise VPN profile service lock path with exact target BusyBox
         run: |
           if grep -qx 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' configs.build/wr1200js.config; then
+            romfs=padavan-4.4/trunk/romfs
+            cmp tools/vpn-profiles/service.sh "$romfs/usr/sbin/wr-vpn-profiles-service"
             python3 tools/vpn-profiles/check-target-service.py \
-              padavan-4.4/trunk/romfs --output vpn-service-target-busybox.json
+              "$romfs" --output vpn-service-target-busybox.json
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path('vpn-service-target-busybox.json')
+          report = json.loads(path.read_text())
+          contents = json.loads(Path('final-content-check.json').read_text())
+          files = contents['files_sha256']
+          if (report['target_busybox_sha256'] != files['bin/busybox']
+                  or report['service_sha256'] != files['usr/sbin/wr-vpn-profiles-service']):
+              raise SystemExit('VPN service test files differ from the final TRX')
+          report['image_sha256'] = contents['image_sha256']
+          path.write_text(json.dumps(report, indent=2) + '\n')
+          PY
           fi
 
       - name: Check shipped WireGuard server export with exact target BusyBox
@@ -1408,8 +1813,26 @@ jobs:
             python3 tools/vpn-profiles/check-target-manager.py padavan-4.4/trunk/romfs "${options[@]}" --output vpn-manager-mips.json
             compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
             test -x "$compiler"
-            "$compiler" -std=gnu99 -Wall -Wextra -Werror -O2 -mips32r2 -mabi=32 -msoft-float tools/vpn-profiles/check-link.c tools/vpn-profiles/link-observation.c -o vpn-link-mips
+            "$compiler" -std=gnu99 -Wall -Wextra -Werror -O2 -mips32r2 -mabi=32 -Wl,--fatal-warnings tools/vpn-profiles/check-link.c tools/vpn-profiles/link-observation.c -o vpn-link-mips
+            set -o pipefail
             qemu-mipsel-static -L padavan-4.4/trunk/romfs ./vpn-link-mips | tee vpn-link-mips.txt
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          final = json.loads(Path('final-content-check.json').read_text())
+          report_path = Path('vpn-profile-image.json')
+          report = json.loads(report_path.read_text())
+          expected = {path: digest for path, digest in final['files_sha256'].items()
+                      if path.startswith('usr/libexec/wrvpn/') or path in
+                      ('usr/sbin/wr-vpn-profile', 'usr/sbin/wr-vpn-profiles-service')}
+          binaries = report['binaries'].values()
+          actual = {entry['path']: entry['sha256'] for entry in binaries}
+          if not expected or len(actual) != len(binaries) or actual != expected:
+              raise SystemExit('MIPS VPN report differs from final TRX file evidence')
+          report['image_sha256'] = final['image_sha256']
+          report_path.write_text(json.dumps(report, indent=2) + '\n')
+          PY
           fi
 
       - name: Preserve VPN profile image checks
@@ -1422,6 +1845,7 @@ jobs:
             vpn-link-mips.txt
             vpn-manager-mips.json
             vpn-service-target-busybox.json
+            vpn-dns-target-config.json
           if-no-files-found: ignore
 
       - name: Verify USBIP settings UI and linked HTTP storage code
@@ -1547,6 +1971,7 @@ jobs:
           path: doh-image-checks.json
 
       - name: Verify StrongSwan packaged commands and dependency files
+        id: verify_strongswan_image
         run: |
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' configs.build/wr1200js.config; then
             python3 tools/verify-strongswan-image.py padavan-4.4/trunk strongswan-image-checks.json
@@ -1556,7 +1981,7 @@ jobs:
           fi
 
       - name: Upload StrongSwan image diagnostics
-        if: always()
+        if: ${{ always() && (steps.verify_strongswan_image.outcome == 'success' || hashFiles('strongswan-image-checks.json') != '') }}
         uses: actions/upload-artifact@v7
         with:
           name: strongswan-image-checks${{ inputs.artifact_suffix }}
@@ -1633,7 +2058,7 @@ jobs:
             zerotier-persistence-target.json
 
       - name: Preserve failed firmware build evidence
-        if: ${{ !cancelled() && steps.firmware_build.conclusion == 'failure' }}
+        if: ${{ !inputs.evidence_only && !cancelled() && (steps.firmware_build.conclusion == 'failure' || steps.firmware_compile.conclusion == 'failure') }}
         uses: actions/upload-artifact@v7
         with:
           name: failed-firmware-build-evidence-wr1200js${{ inputs.artifact_suffix }}
@@ -1673,20 +2098,219 @@ jobs:
           name: toolchain-comparison${{ inputs.artifact_suffix }}
           path: toolchain-comparison.json
           if-no-files-found: error
+      - name: Record WR1200JS build inputs and compiler
+        env:
+          BUILD_HOST: ${{ inputs.build_host }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          TOOLCHAIN_VARIANT: ${{ inputs.toolchain_variant }}
+          SQM_PROFILE: ${{ inputs.sqm_profile }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+
+          toolchain = Path('padavan-4.4/toolchain/toolchain-mipsel')
+          from runpy import run_path
+
+          compiler, readelf = run_path('tools/toolchain/tool-paths.py')['select'](toolchain)
+          paths = ('sources.lock.json', 'configs/owned-build-dependencies.json',
+                   'firmware-requested.config', 'firmware-effective.config',
+                   'kernel-effective.config')
+          contents = json.loads(Path('final-content-check.json').read_text())
+          report = {
+              'source_sha': os.environ['SOURCE_SHA'],
+              'compiler_cache_mode': 'disabled' if os.environ.get('CCACHE_DISABLE') == '1' else 'enabled',
+              'firmware_build_number': os.environ['GITHUB_RUN_NUMBER'],
+              'build_host': {
+                  'requested': os.environ['BUILD_HOST'],
+                  'image_version': os.environ.get('ImageVersion', ''),
+                  'os_release_sha256': hashlib.sha256(Path('/etc/os-release').read_bytes()).hexdigest(),
+              },
+              'kernel_build_metadata': {key: os.environ['KBUILD_BUILD_' + key.upper()]
+                                        for key in ('timestamp', 'user', 'host', 'version')},
+              'ci_run': {key: os.environ['GITHUB_' + key.upper()]
+                         for key in ('repository', 'run_id', 'run_attempt')},
+              'toolchain_variant': os.environ['TOOLCHAIN_VARIANT'],
+              'sqm_profile': os.environ['SQM_PROFILE'],
+              'compiler_version': subprocess.check_output([compiler, '--version'], text=True).strip(),
+              'compiler_sha256': hashlib.sha256(compiler.read_bytes()).hexdigest(),
+              'readelf_sha256': hashlib.sha256(readelf.read_bytes()).hexdigest(),
+              'compiler_target': subprocess.check_output([compiler, '-dumpmachine'], text=True).strip(),
+              'input_sha256': {name: hashlib.sha256(Path(name).read_bytes()).hexdigest()
+                               for name in paths},
+              'image_sha256': contents['image_sha256'],
+              'squashfs_created_epoch': contents['squashfs_created_epoch'],
+          }
+          binary = Path('padavan-4.4/trunk/romfs/usr/sbin/nfqws2')
+          if binary.is_file():
+              import re
+
+              data = binary.read_bytes()
+              if hashlib.sha256(data).hexdigest() != contents['files_sha256']['usr/sbin/nfqws2']:
+                  raise SystemExit('nfqws2 diagnostic refers to a different binary')
+              sections = subprocess.check_output([readelf, '-SW', binary], text=True)
+              pattern = r'^\s*\[\s*\d+\]\s+(\S+)\s+(\S+)\s+[0-9a-fA-F]+\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)'
+              report['nfqws2_elf_sections_sha256'] = {
+                  name: hashlib.sha256(data[int(offset, 16):int(offset, 16) + int(size, 16)]).hexdigest()
+                  for name, kind, offset, size in re.findall(pattern, sections, re.M)
+                  if kind not in ('NULL', 'NOBITS')
+              }
+              if '.text' not in report['nfqws2_elf_sections_sha256']:
+                  raise SystemExit('Missing nfqws2 ELF text section')
+          Path('wr1200js-build-inputs.json').write_text(json.dumps(report, indent=2) + '\n')
+          PY
+
+      - name: Upload WR1200JS verification reports
+        if: ${{ inputs.evidence_only }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: wr1200js-verification${{ inputs.artifact_suffix }}
+          if-no-files-found: error
+          path: |
+            wr1200js-build-inputs.json
+            firmware-image-checks.json
+            final-content-check.json
+            firmware-config-checks.json
+            cake-image-checks.json
+
+      - name: Load distribution notices from workflow revision
+        if: ${{ steps.source.outputs.sha != github.sha }}
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: .distribution-notices
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /sources/licenses/dropbear-2024.85-LICENSE
+            /sources/licenses/tcpdump-4.99.4-LICENSE
+            /sources/licenses/wr1200js-component-notices.txt
+
+      - name: Verify WR1200JS distribution license notices
+        run: |
+          grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*dropbear-2024\.85[[:blank:]]*$' padavan-4.4/trunk/user/dropbear/Makefile
+          grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*tcpdump-4\.99\.4[[:blank:]]*$' padavan-4.4/trunk/user/tcpdump/Makefile
+          notice_source=sources/licenses
+          grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*libpcap-1[.]10[.]4[[:blank:]]*$' padavan-4.4/trunk/libs/libpcap/Makefile
+          if [ -d .distribution-notices ]; then
+            notice_source=.distribution-notices/sources/licenses
+          fi
+          mkdir -p distribution-notices
+          cp -- "$notice_source"/{dropbear-2024.85,tcpdump-4.99.4}-LICENSE distribution-notices/
+          cp -- "$notice_source/wr1200js-component-notices.txt" distribution-notices/
+          sha256sum --check --strict <<'EOF'
+          a99ce657d790b761c132ee7e0de18edb437ae6361e536d991c6a12f36e770445  distribution-notices/dropbear-2024.85-LICENSE
+          8a54594d257e14a5260ac770f1633516cb51e3fc28c40136ce2697014eda7afd  distribution-notices/tcpdump-4.99.4-LICENSE
+          546c17a865d9a0c309b7f0bc2b09d533e6943cd6f7b1d48ce9dc556e8b3233bf  distribution-notices/wr1200js-component-notices.txt
+          EOF
+          cmp distribution-notices/dropbear-2024.85-LICENSE padavan-4.4/trunk/user/dropbear/dropbear-2024.85/LICENSE
+          cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/user/tcpdump/tcpdump-4.99.4/LICENSE
+          cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/libs/libpcap/libpcap-1.10.4/LICENSE
+
+      - name: Preserve verified distribution notices
+        if: ${{ inputs.evidence_only }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: wr1200js-distribution-notices${{ inputs.artifact_suffix }}
+          path: distribution-notices/
+          if-no-files-found: error
+
+      - name: Verify ZIP contents against the built WR1200JS firmware
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import sys
+          import tempfile
+          import zipfile
+
+          provenance = json.loads(Path("wr1200js-build-inputs.json").read_text())
+          image_report = json.loads(Path("firmware-image-checks.json").read_text())
+          romfs_report = json.loads(Path("final-content-check.json").read_text())
+          image, = Path("padavan-4.4/trunk/images").glob("WR1200JS_*.trx")
+          inputs = {
+              image.name: image,
+              "firmware-requested.config": Path("firmware-requested.config"),
+              "SETUP_WR1200JS.txt": Path("SETUP_WR1200JS.txt"),
+          }
+          with tempfile.TemporaryDirectory() as directory:
+              root = Path(directory)
+              source = root / "input"
+              source.mkdir()
+              for name, path in inputs.items():
+                  shutil.copyfile(path, source / name)
+              shutil.copytree("distribution-notices", source / "distribution-notices")
+              stage = root / "stage"
+              subprocess.run(
+                  [sys.executable, "tools/stage-firmware-download.py", source, stage, "wr1200js"],
+                  env={**os.environ, "GITHUB_OUTPUT": str(root / "outputs")}, check=True,
+              )
+              archive_path = root / "firmware.zip"
+              with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
+                  for path in sorted(stage.iterdir()):
+                      archive.write(path, path.name)
+              expected_names = {
+                  image.name, "wr1200js.config", "SETUP_WR1200JS.txt",
+                  "dropbear-2024.85-LICENSE", "tcpdump-4.99.4-LICENSE",
+                  "wr1200js-component-notices.txt",
+              }
+              with zipfile.ZipFile(archive_path) as archive:
+                  if set(archive.namelist()) != expected_names or len(archive.namelist()) != len(expected_names):
+                      raise SystemExit("Unexpected ZIP members")
+                  for name in sorted(expected_names):
+                      if archive.read(name) != (stage / name).read_bytes():
+                          raise SystemExit("ZIP member differs from staging: " + name)
+                  image_sha256 = hashlib.sha256(archive.read(image.name)).hexdigest()
+              if image_sha256 != provenance["image_sha256"] or image_sha256 != image_report["sha256"] or image_sha256 != romfs_report["image_sha256"]:
+                  raise SystemExit("ZIP TRX digest differs from verified image")
+              Path("firmware-zip-check.json").write_text(json.dumps({
+                  "source_sha": provenance["source_sha"],
+                  "ci_run": provenance["ci_run"],
+                  "sqm_profile": provenance["sqm_profile"],
+                  "image_sha256": image_sha256,
+                  "members": sorted(expected_names),
+              }, indent=2) + "\n")
+          PY
+
+      - name: Preserve WR1200JS ZIP verification report
+        uses: actions/upload-artifact@v7
+        with:
+          name: wr1200js-zip-check${{ inputs.artifact_suffix }}
+          path: firmware-zip-check.json
+          if-no-files-found: error
+
       - name: Upload WR1200JS images and toolchain checksum
+        if: ${{ !inputs.evidence_only }}
         uses: actions/upload-artifact@v7
         with:
           name: padavan-linux-4.4.198-wr1200js${{ inputs.artifact_suffix }}
           retention-days: 14
           path: |
             padavan-4.4/trunk/images/*.trx
+            distribution-notices/dropbear-2024.85-LICENSE
+            distribution-notices/tcpdump-4.99.4-LICENSE
+            distribution-notices/wr1200js-component-notices.txt
             toolchain-sha256.txt
             toolchain-loader-revision.txt
             unsupported-firmware-options.txt
+            wr1200js-build-inputs.json
+            target-busybox-audit.json
             firmware-requested.config
             firmware-image-checks.json
             final-content-check.json
             firmware-config-checks.json
+            cake-image-checks.json
+            vpn-profile-image.json
+            vpn-manager-mips.json
+            vpn-link-mips.txt
+            vpn-service-target-busybox.json
             SETUP_WR1200JS.md
             SETUP_WR1200JS.txt
             router-guide-report.json
@@ -1800,8 +2424,10 @@ jobs:
         if: ${{ inputs.run_candidate_checks && (inputs.candidate_scope == 'iot' || inputs.candidate_scope == 'all') && (!cancelled() && steps.firmware_build.conclusion == 'success') }}
         env:
           IOT_CANDIDATE_VARIANT: ${{ inputs.iot_candidate_variant }}
+          IOT_WG2_EXPERIMENT: ${{ github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' && inputs.evidence_only }}
           CANDIDATE_SCOPE: ${{ inputs.candidate_scope }}
           CANDIDATE_SHA: ${{ steps.source.outputs.sha }}
+          IOT_CHECKED_FW_RELOAD: ${{ github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' && inputs.evidence_only }}
         run: bash tools/iot/ci-compile-merged-candidate.sh
 
       - name: Upload isolated merged IoT driver diagnostics
@@ -1809,8 +2435,21 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: iot-merged-driver-probe${{ inputs.artifact_suffix }}
-          path: iot-merged-driver-results/
+          path: |
+            iot-merged-driver-results/
+            !iot-merged-driver-results/**/*.trx
           if-no-files-found: ignore
+
+      - name: Upload verified IoT and WG2 diagnostic TRX
+        if: ${{ success() && inputs.upload_iot_diagnostic_trx && inputs.evidence_only && inputs.run_candidate_checks && github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' && steps.source.outputs.sha == github.sha }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: WR1200JS-IoT-WG2-DIAGNOSTIC-TRX${{ inputs.artifact_suffix }}
+          path: |
+            iot-merged-driver-results/isolated-image/*.trx
+            iot-merged-driver-results/isolated-image.sha256
+            iot-merged-driver-results/isolated-image-verification.json
+          if-no-files-found: error
 
       - name: Compile complete isolated rc with steering profile integration
         if: ${{ inputs.run_candidate_checks && inputs.candidate_scope == 'all' && (!cancelled() && steps.firmware_build.conclusion == 'success' && steps.steering_prepare.outputs.enabled != 'y') }}
@@ -1982,6 +2621,39 @@ jobs:
             stubby-candidate-build/build/CMakeCache.txt
             stubby-candidate-build/build/CMakeFiles/CMake*.log
 
+      - name: Compile isolated IPv4 raw socket backport
+        if: ${{ inputs.run_candidate_checks && inputs.candidate_scope == 'all' && steps.firmware_build.conclusion == 'success' }}
+        run: |
+          set -euo pipefail
+          source_kernel="$PWD/padavan-4.4/trunk/linux-4.4.x"
+          kernel="$RUNNER_TEMP/wr1200js-ipv4-raw-bind"
+          test ! -e "$kernel"
+          cp -a "$source_kernel" "$kernel"
+          patch --batch --forward --fuzz=0 -p1 -d "$kernel" \
+            < overlay/padavan-4.4/patches/ipv4-raw-bind-lock.patch
+          compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
+          test -x "$compiler"
+          cross="${compiler%gcc}"
+          make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" -j1 net/ipv4/raw.o \
+            2>&1 | tee ipv4-raw-bind-mips.log
+          object="$kernel/net/ipv4/raw.o"
+          test -s "$object"
+          "${cross}readelf" -h "$object" | grep -q 'Class:.*ELF32'
+          "${cross}readelf" -h "$object" | grep -q 'Data:.*little endian'
+          "${cross}readelf" -h "$object" | grep -q 'Machine:.*MIPS'
+          stat -c '%s' "$object" > ipv4-raw-bind-mips.bytes
+
+      - name: Preserve IPv4 raw bind backport diagnostics
+        if: ${{ inputs.run_candidate_checks && inputs.candidate_scope == 'all' && (always()) }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ipv4-raw-bind-mips${{ inputs.artifact_suffix }}
+          path: |
+            ipv4-raw-bind-mips.log
+            ipv4-raw-bind-mips.bytes
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Link isolated MT7621 systick candidate kernel
         if: ${{ inputs.run_candidate_checks && inputs.candidate_scope == 'all' && (!cancelled() && steps.firmware_build.conclusion == 'success' && steps.steering_prepare.outputs.enabled != 'y') }}
         run: |
@@ -2116,11 +2788,16 @@ jobs:
         if: always()
         env:
           BOARD_BUILD_STATUS: ${{ job.status }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
         run: |
           python3 - <<'PY'
           import json, os
           from pathlib import Path
-          Path('board-build-status.json').write_text(json.dumps({'board':'wr1200js','status':os.environ['BOARD_BUILD_STATUS']}) + '\n')
+          status = {'board': 'wr1200js', 'status': os.environ['BOARD_BUILD_STATUS'],
+                    'revision': os.environ['SOURCE_SHA']}
+          if status['status'] == 'success':
+              status['sha256'] = json.loads(Path('firmware-image-checks.json').read_text())['sha256']
+          Path('board-build-status.json').write_text(json.dumps(status) + '\n')
           PY
       - name: Upload board build status
         if: always()

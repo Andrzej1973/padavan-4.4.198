@@ -39,6 +39,10 @@ INT32 wr_iot_mcu_send_owned_off(RTMP_ADAPTER *ad,struct cmd_msg *msg,
  if(!accepted)goto refuse;
  msg->wr_iot_checked=TRUE;
  result=wr_iot_mcu_send_body(ad,msg);
+ /* The wait path hands the message to tx_doneq after the ACK wakes it.
+  * The earlier bottom half may already have run. Schedule the consumer
+  * again after the handoff, outside both owner locks. */
+ AndesBhSchedule(ad);
  /* Transport consumed msg. Only the pinned adapter and local result remain. */
  RTMP_SPIN_LOCK_IRQSAVE(&ad->wr_iot_mcu_sender_lock,&sender_flags);
  finished=wr_iot_mcu_sender_off_finish(&ad->wr_iot_mcu_sender_owner,

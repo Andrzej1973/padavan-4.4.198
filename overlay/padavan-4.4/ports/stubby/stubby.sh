@@ -29,6 +29,22 @@ valid_address()
     esac
 }
 
+stubby_exited()
+{
+    # kill -0 and pidof can still find an exited, unreaped process.
+    grep -q '^State:[[:space:]]*[ZX]' "/proc/$1/status" 2>/dev/null
+}
+
+stubby_exists()
+{
+    for candidate_pid in $(pidof stubby); do
+        if ! stubby_exited "$candidate_pid"; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 running()
 {
     [ -f "$PID_FILE" ] || return 1
@@ -36,7 +52,8 @@ running()
     case "$service_pid" in ''|*[!0-9]*) return 1;; esac
     [ "$service_pid" -gt 1 ] || return 1
     [ "$(cat "/proc/$service_pid/comm" 2>/dev/null)" = stubby ] &&
-        kill -0 "$service_pid" 2>/dev/null
+        kill -0 "$service_pid" 2>/dev/null &&
+        ! stubby_exited "$service_pid"
 }
 
 make_config()
@@ -105,7 +122,7 @@ start_service()
     [ -x "$STUBBY_BIN" ] || fail 'Stubby executable missing'
     running && return 0
     # Refuse a second instance even if its PID file was lost.
-    pidof stubby >/dev/null && fail 'Stubby process exists without a verified PID file'
+    stubby_exists && fail 'Stubby process exists without a verified PID file'
     rm -f "$PID_FILE"
     make_config
     # Do not let the forked daemon retain the lifecycle lock descriptor.
@@ -118,7 +135,7 @@ start_service()
 stop_service()
 {
     if ! running; then
-        pidof stubby >/dev/null && fail 'Cannot safely identify the existing Stubby process'
+        stubby_exists && fail 'Cannot safely identify the existing Stubby process'
         rm -f "$PID_FILE"
         return 0
     fi

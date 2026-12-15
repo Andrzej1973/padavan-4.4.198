@@ -13,6 +13,184 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](docs/runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
+## Передача від Claude Code до Sol — діагностика OFF і редагування IoT, 2026-12-13
+
+Виконавець: Claude Code (тимчасова роль, див. `docs/EXECUTION-ROLE.md`).
+Пакет додає лише журнал причин; умови, порядок перевірок і поведінка без змін.
+
+- **Факти з роутера (read-only helper, #1679 `de5635db`, uptime з 12.12 19:44):**
+  журнали запитів `487ee93e…` і `09156fe4…` втрачені після перезавантаження.
+  Повтор 13.12 11:39: редагування SSID і пароля → `IoT configuration
+  3e4b5483…: RAM configuration backend rejected request`, mailbox
+  `state=4`; NVRAM без змін (17 946 Б, запис IoT 200 Б). Отже, відмова
+  спільна для будь-якого редагування активного профілю, а не лише пароля.
+  На #1679 усі відмови `config-owner begin` тихі; рядки з `47dcf8b2`
+  ще не зібрані в образ.
+- **Уточнення до handoff 2026-12-13:** рядки `IoT driver CLOSE progress/release`
+  додано лише в `47dcf8b2`. Їх відсутність на #1679 не доводить, що RC не
+  надсилав progress.
+- **Додано журнал:** `config-owner.c` (вхідна перевірка), `rc-backend.c`
+  (усі тихі виходи `wr_iot_rc_config_backend_capture`, один рядок на зміну
+  причини), `saved-config-store.c` (кодування, guard, знімок NVRAM, розбір
+  запису), `active-stop.c` і `precreated-stop.c` (ворота кроку OFF, один
+  рядок на зміну), `driver-api-close-finish-recovery.inc` (dmesg
+  `MT7603 IoT CLOSE finish …` з входами підтвердження CLOSE; лише з
+  `__KERNEL__`). Helper: режим `iot-config-diagnostics` (лише довжини/стани).
+- **Перевірки (локально, `gcc:13`, ASan/UBSan):** 70 C-фікстур із
+  `ci-compile-merged-candidate.sh` і 47 Python-перевірок, що підключають
+  змінені файли — 117 PASS. `check-restart-entry-manifest` потребує
+  підготовленого CI-дерева (аргумент `source`), локально не застосовна.
+  Kernel `printk`-гілку перевіряє лише CI target TU.
+- **Не перевірено:** target/MIPS компіляцію, образ, поведінку на роутері.
+- **Не змінено:** роутер, credentials, `main`, WSL-checkout.
+
+**Наступний крок:** IoT-образ і TRX збираються лише з
+`codex/wr1200js-iot-wg2-test`, тому пакет іде через PR у цю гілку. Після
+злиття — збірка Standard без CAKE/SQM, «Додаткові перевірки», «Лише звіти»,
+`upload_iot_diagnostic_trx`. Після прошивання з дозволу власника: helper
+`iot-config-diagnostics` до/після однієї спроби редагування SSID і однієї
+спроби OFF; шукати `capture refused:`, `RAM store preparation refused:`,
+`IoT OFF … refused`, `IoT driver CLOSE progress` і dmesg `IoT CLOSE finish`.
+
+## Передача від Claude Code до Sol — MT7603 post-ACK WPDMA receipt, 2026-12-05
+
+Виконавець: Claude Code (тимчасова роль за прямим дорученням власника, див.
+`docs/EXECUTION-ROLE.md`). Редагування припинено; роль повертається Sol.
+
+- **Проблема:** на стадії 3 checked CLOSE, уже після ACK `WIFI_RADIO_OFF`,
+  закриття відхилялося, якщо `ARB_SCR` не повертав `TXDIS|RXDIS` або
+  `ARB_TQCR0` не читався як 0. Vendor `MTPciMlmeRadioOff` після ACK працює
+  лише з WPDMA, `RADIO_OFF` та IRQ; mainline WF_ARB назад не читає.
+  `TQCR0` — стартовий регістр TX-черг, клас `RX_START` з #1601.
+- **Рішення:** запит на зупинку MAC лишається; SCR/TQCR0/RQCR після ACK
+  лише записуються в журнал (`WF_ARB … recorded; continuing on WPDMA idle`).
+  Підтвердження — вимкнений і не зайнятий WPDMA; `0xffffffff` відхиляє.
+  Стадії 0–2 без змін. Діагностика пише дві вибірки WF_ARB/WPDMA після ACK.
+  Деталі — `docs/iot/WR1200JS-POST-ACK-HIF-RECEIPT.md`.
+- **Гілка:** `fix/mt7603-post-ack-hif-receipt` від
+  `codex/wr1200js-iot-wg2-test` `00cf772c`; коміт `045c00cd` і коміт цієї
+  передачі. PR [#7](https://github.com/Andrzej1973/padavan-4.4.198/pull/7)
+  у `codex/wr1200js-iot-wg2-test`, не злитий.
+- **Перевірки (локально, `gcc:13`):** фікстура PASS, на генераторі до
+  правки FAIL; `check-staged-radio-off` на `prepared-source` #1613 —
+  FAIL без правки, PASS з нею; діагностичний препаратор exit 0, обидва
+  регулярні вирази CI знаходять рядки; діагностовані тіла ASan/UBSan PASS.
+- **CI (optional, peer82, iot, лише звіти):**
+  [#1614 / 47499292243](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/47499292243)
+  на `045c00cd` — success; `verified_revision` збігається. У згенерованому
+  `prepared-source/hw_ctrl/cmm_asic_mt.c` стадія 3 має запис WF_ARB і
+  жодних воріт SCR/TQCR0. MIPS-модуль злінковано (SHA-256
+  `b07eb4db…1242`); збірка з `LOAD_FW_ONE_TIME`, тому checked-шлях і
+  діагностичний TRX з'являться лише після злиття.
+- **Не перевірено:** діагностичний модуль і TRX; поведінку на роутері.
+- **Не змінено:** роутер, credentials, `main`,
+  `codex/wr1200js-iot-wg2-test`; `ARB_BCNQCR0` у `mbss_cr_disable`.
+
+**Наступний крок:** власник зливає PR #7 (або доручає це). Далі Sol у
+WSL-checkout робить `git fetch`, оновлює `codex/wr1200js-iot-wg2-test` і
+запускає optional reports-only збірку з `upload_iot_diagnostic_trx`. Після
+прошивання з дозволу власника в журналі шукати `checked radio-off: result`,
+`post-ACK: ARB_RQCR RX readback` і чи дійшло закриття до стадії 4. Якщо
+закриття ra1/ra2 зупиниться в `mbss_cr_disable`, наступний пакет — ворота
+`ARB_BCNQCR0` (той самий клас). IoT лишається призупиненим.
+
+## Передача від Claude Code до Sol — MT7603 RX_START stop receipt, 2026-12-04
+
+Виконавець: Claude Code (тимчасова роль за прямим дорученням, див.
+`docs/EXECUTION-ROLE.md`). Редагування припинено; роль повертається Sol.
+
+- **Проблема:** #1601 — checked CLOSE ra0 тричі відхилено на стадії 0:
+  `ARB_RQCR` = `0x191` після vendor-очищення `RX_START` і через 50 мкс,
+  хоча `ARB_SCR.RXDIS` у тому самому виклику вже повернувся встановленим.
+- **Рішення:** `RX_START` більше не вважається підтвердженням зупинки, як і
+  у vendor `MTPciMlmeRadioOff` та mainline `mt7603_mac_stop`, які ніколи не
+  читають RQCR назад. Зупинку підтверджують RXDIS readback, перевірений
+  RX/TX DMA idle poll і після ACK — вимкнений, не зайнятий WPDMA.
+  RQCR відхиляє закриття лише через `0xffffffff`. Діагностика двох вибірок
+  збережена як інформаційний запис. Друга правка: на стадії 3 замість
+  одного зчитування WPDMA busy — обмежене очікування (≤1000 × 1 мкс, як у
+  vendor `AsicWaitPDMAIdle` і mainline `wait_for_wpdma`), а кожна відмова
+  після ACK пише регістр і значення в журнал. Деталі —
+  `docs/iot/WR1200JS-RX-START-STOP-RECEIPT.md`.
+- **Гілка:** `fix/mt7603-rx-start-receipt` від `codex/wr1200js-iot-wg2-test`
+  `6339ec83`. PR [#5](https://github.com/Andrzej1973/padavan-4.4.198/pull/5)
+  злито merge-комітом у `codex/wr1200js-iot-wg2-test` за прямою вказівкою
+  в цьому чаті.
+- **Змінено:** `prepare-aux-family-retry-scheduler.py` (джерело воріт у
+  ланцюгу), `prepare-mt7603-checked-off-candidate.py` (`CHECKED_OFF`),
+  `check-mt7603-checked-off.py` (нові випадки),
+  `prepare-close-refusal-diagnostics.py` (якорі й текст).
+- **Перевірки (локально, `gcc:13`):** fixture PASS; `check-staged-radio-off`
+  на `prepared-source` з артефакту #1603 15859436311 — FAIL на старих
+  воротах, PASS на нових; діагностичний препаратор на ньому exit 0,
+  діагностовані тіла ASan/UBSan PASS.
+- **CI (optional, peer82, iot, лише звіти):**
+  [#1604 / 47379989176](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/47379989176)
+  на `35894636` і
+  [#1605 / 47384031752](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/47384031752)
+  на `d6d49094` — success; `verified_revision` збігається. У
+  `prepared-source` немає старої умови RX_START, а в #1605 є очікування
+  WPDMA. MIPS-модуль злінковано (#1605 SHA-256 `3ba5eabf…c4de`). Збірка
+  йшла з `LOAD_FW_ONE_TIME`, тому діагностичний режим і TRX з'являться лише
+  після злиття в `codex/wr1200js-iot-wg2-test`.
+- **Не перевірено:** MIPS-модуль і образ із виправленням; поведінку на
+  роутері, зокрема чи стане RX DMA idle після RXDIS.
+- **Не змінювалось:** роутер, credentials, `main`,
+  `codex/wr1200js-iot-wg2-test`.
+
+**Наступний крок (Sol):** `git fetch` у WSL-checkout, оновити
+`codex/wr1200js-iot-wg2-test` і запустити там optional reports-only збірку з
+`upload_iot_diagnostic_trx`. Діагностичний модуль має містити рядки
+`RX_START kept` і `post-ACK: WPDMA busy`. Після прошивання з дозволу
+власника журнал покаже, чи закриття проходить стадії 0–4 і чи радіо
+відновлюється. Наступний відомий ризик —
+`ARB_BCNQCR0` у `mbss_cr_disable` (див. документ).
+Прошивання — лише з окремого дозволу власника. IoT лишається призупиненим.
+
+## Передача від Claude Code до Sol — MT7603 main recovery escape, 2026-11-30
+
+Виконавець: Claude Code (тимчасова роль за дорученням власника, див.
+`docs/EXECUTION-ROLE.md`). Редагування припинено; роль повертається Sol.
+
+- **Гілка:** `fix/iot-main-recovery-escape` (від
+  `codex/wr1200js-release-audit` `ceef423a`). Робоча копія — Windows
+  `D:\My projects\padavan-4.4.198`; у WSL-checkout зміни потрапляють лише
+  через `git fetch`. Незакомічених змін немає.
+- **Коміти:** `04c94161` (шар і тести), `270acaa8` (зберегти ім'я
+  виконавця для ra2-binding), `77d0d877` (діагностики пакування),
+  `58c8777c` (докази #1571) та коміт цієї передачі. Усі опубліковані.
+- **PR:** [#3](https://github.com/Andrzej1973/padavan-4.4.198/pull/3) у
+  `codex/wr1200js-release-audit`, не злитий.
+- **Що зроблено:** промах RTNL не витрачає спробу (окремий бюджет ≈ 35 с);
+  `ndo_open` дозакриває відкладений `CLOSE_INCOMPLETE` під RTNL; журнал
+  стадій закриття і кожної спроби; бар'єр
+  `production-manifest-gate.py` не випускає IoT TRX, поки
+  `production_installed` не `true`. Деталі й межі —
+  `docs/iot/WR1200JS-MAIN-RECOVERY-ESCAPE.md`.
+- **Перевірки:**
+  - Локально, `gcc:13`, на артефакті #1526 і `c25283e` (блоби перевірено):
+    незмінений ланцюг відтворює `prepared-source` #1526 байт у байт. Нові
+    тести FAIL на коді #1526 і PASS із виправленням; наявні тести,
+    physical-stop suite (254) і повний ланцюг peer82 PASS.
+  - ABI [46446624733](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46446624733)
+    (`04c94161`): success; нові кроки виконані.
+  - Optional #1569 (`04c94161`) і #1570 (`270acaa8`): failure, причини
+    знайдено й виправлено (ra2 binding; рядок діагностики пакування).
+  - Optional [#1571 / 46468761618](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46468761618)
+    (`77d0d877`): success. MIPS `mt76x3_ap.ko` зібрано з шаром
+    (SHA-256 `56ab459b…46d2`); `main-recovery-escape.txt` 24 ok / 0 FAIL /
+    PASS; `WITHHELD isolated candidate TRX`, `trx_allowed: false`,
+    `*.trx` в артефакті немає.
+- **Не перевірено:** поведінку на роутері; транзитивну безпеку
+  inline-продовження під RTNL для command worker; першопричину відмови
+  підтвердження вимкнення радіо на #1526 (нова діагностика має її показати).
+- **Не змінювалось:** роутер, credentials, `main`, інші гілки.
+
+**Наступний крок:** власник сам зливає PR #3 у
+`codex/wr1200js-release-audit`. Після злиття Sol робить `git fetch` у
+WSL-checkout і продовжує з оновленої гілки. IoT лишається призупиненим
+(рішення 2026-11-24); фізичне приймання — лише з окремого дозволу власника.
+
 ## WR1200JS Classic-only WebUI — owner decision 2026-11-22
 
 Classic is the sole firmware WebUI. This supersedes the Hybrid Modern and
@@ -36489,3 +36667,107 @@ resource_retirement_verified=false. Compact evidence:
 `docs/evidence/WR1200JS-IOT-OPTIONAL-5D2A580-2026-11-09.json`.
 No artifact ZIP, module or extracted tree retained;0 disk scratch to remove.
 No device acceptance or safe late-TxS retirement claimed.
+
+## WR1200JS handoff (2026-12-13)
+
+The active device remains on #1682. Diagnostic image #1685 passed CI and
+its diagnostic messages were verified in ROMFS. See
+docs/iot/WR1200JS-CURRENT-VERIFICATION.md for the two runtime refusals,
+the no-flash readback checks, the verified TRX and the SSH Storage result.
+This commit adds first-failure logging, host checks, a bounded Band
+Steering retry and Classic SSH guidance. It does not resolve CR_DISABLE
+or the RAM-save refusal on hardware. Darija's 3df7e6d4 is a reference;
+the proposed ARB_BCNQCR0 relaxation is excluded. No new flash or reboot
+was requested. Device tests require the owner's authorization and a
+working recovery path.
+
+## OFF ra2: скидання черги маяків замість ARB_BCNQCR0 (Claude Code, 2026-12-13)
+
+Гілка `fix/mt7603-bcnq-flush-receipt` від `324f488b`, з дозволу власника на
+push, PR і збірку. У checked CLOSE `mbss_cr_disable` більше не відмовляє за
+зчитаним бітом запуску `ARB_BCNQCR0` (регістр лише вмикає черги: vendor і
+mainline тільки встановлюють біти й ніколи не беруть їх зчитування як доказ
+зупинки; той самий клас, що #5/#7). Натомість поза `BcnRingLock` черга маяків
+ra2 скидається через `ARB_BCNQCR1` з очікуванням до 10 мс; без підтвердження
+CLOSE, як і раніше, лишається невизначеним. Вимогу біт 17 = 0 прибрано також
+з перевірок закритого ra2 і стану перед BSS_UP. TBTT readback збережено.
+Закріплення `ap/ap_mbss.c` у `prepare-netdev-ops-lifetime.py` оновлено до
+`b94aabb6…381b`; ланцюжок на pinned c25283e відтворено локально (контроль на
+`324f488b` = `aa1beab9…`). Відмову редагування профілю зміна не зачіпає.
+Доказу на пристрої немає; RECONCILE не додано. Деталі —
+`docs/iot/WR1200JS-BCNQ-FLUSH-RECEIPT.md`.
+
+## #1686: редагування IoT, OFF на dnsmasq і перезавантаження (Claude Code, 2026-12-13)
+
+Гілка `fix/wr1200js-iot-off-dns-reboot` від `2a96330e`. На #1686 checked CLOSE
+ra2 уперше завершився. Три нові причини:
+1. Відмова редагування `active isolation filter` — гонка: rc є PID 1, і
+   обробник SIGCHLD з `init.c` (`waitpid(-1)`) забирав дочірній
+   `iptables-save` раніше за `wr_iot_filter_live`. Тепер SIGCHLD тримається
+   до власного `waitpid`. Хост: 0/40 → 40/40.
+2. OFF: після прибирання br-iot dnsmasq прив'язує DHCP до br0
+   (`SO_BINDTODEVICE`), і DHCPINFORM через loopback без відповіді. При одному
+   `interface=` DHCP-перевіркою є UDP-порт 67 dnsmasq, перевірка DNS лишається.
+3. Відкладене перезавантаження тепер обмежене 60 с, крок стоїть перед
+   ланцюжком прогресу.
+Новий read-only режим `iot-filter-snapshot`. Чотири перевірки завершення
+роботи падають однаково на базі й з пакетом. Доказу на пристрої ще немає.
+Деталі — `docs/iot/WR1200JS-OFF-DNS-REBOOT-FILTER.md`.
+
+## #1687: OFF зупиняється в SERVICES — dnsmasq.conf поза журналом (Claude Code, 2026-12-14)
+
+Гілка `fix/wr1200js-iot-off-dnsmasq-journal` від `e995ed2b`. Обидва OFF на
+#1687 пройшли CLOSE і release, але закінчилися `recovery_required`.
+Причина: за OFF `wr_iot_network_t` уже 0, тож `start_dns_dhcpd` переписував
+`/etc/dnsmasq.conf` поверх файлу, поза журналом прив'язаної DNS-транзакції.
+Через це seal відмовляв (EIO), а відновлення теж відмовляло
+(`DNS/DHCP recovery incomplete`), і транзакція лишалася активною (EBUSY).
+Тепер тимчасовий файл, `--test` і журнал вмикаються також, коли журнал
+прив'язаний (`wr_iot_writer_journal_bound()`). Звичайні перезапуски за
+вимкненого IoT не змінено. Локально пройшли `check-writer-journal` (механізм
+відтворено) і `prepare-dnsmasq-stage-check` на pinned `c25283e9`. Доказу на
+пристрої ще немає. Деталі — `docs/iot/WR1200JS-OFF-DNSMASQ-JOURNAL.md`.
+
+## #1689: сторінка IoT як ra1, межа 60 с, китайський текст (Claude Code, 2026-12-14)
+
+Гілка `fix/remove-chinese-text` поверх `7553cb75` (#1693). На #1689 обидва OFF
+пройшли фази 0→11. Лишилися три вади:
+1. «Застосувати» вмикала мережу лише без інших змін. Тепер вона зберігає в
+   RAM і одразу виконує OFF/ON (для нового пароля — RAM, OFF, ON). Стан
+   мережі береться з `wr_iot_profile_t/network_t/firewall_t`. «Записати»
+   вгорі записує у флеш. Кнопку «Прочитати налаштування» прибрано.
+2. Перезавантаження чекає 60 с (`active=1 pending=15`), коли IoT увімкнена:
+   відтворено двічі на #1689, із «Записати» і без нього. Власний OFF rc
+   проходить фази 0→11 за 2 с, а фізична зупинка радіо після нього не
+   завершується й нічого не пише. Межа тепер пише `holder:`, `fence=` і
+   окремий рядок `physical stop stage:` з кроком фізичної зупинки.
+3. Китайський текст прибирає `tools/prepare-remove-chinese-text.py` перед
+   `make`, а `--verify-image` перевіряє ROMFS.
+Відмови rc-перевірок ті самі, що на базі. Доказу на пристрої ще немає.
+Деталі — `docs/iot/WR1200JS-IOT-PAGE-APPLY-COMMIT.md`.
+
+## #1694: менше шуму драйвера 5 ГГц у журналі, GRE (Claude Code, 2026-12-14)
+
+Гілка `fix/quiet-kernel-log` від `a405ef40`. Новий read-only режим
+`log-noise` рахує шаблони рядків журналу з маскою адрес. Найбільше шуму йшло
+від `mt76x2` (5 ГГц): там повідомлення, які `mt76x3` друкує лише на TRACE,
+мали рівень `RT_DEBUG_OFF`. `tools/prepare-quiet-kernel-log.py` переводить
+11 таких рядків у TRACE. Крім того, rc завжди завантажує
+`nf_conntrack_proto_gre`. `mt76x3` не зачеплено через перевірку перетинів
+IoT-кандидата. Деталі — `docs/runtime/WR1200JS-QUIET-KERNEL-LOG.md`.
+
+## #1695 і далі: перезапуск 2,4 ГГц при вимкненій IoT, нові назва й пароль без перезавантаження (Claude Code, 2026-12-14)
+
+#1695 (`9c953f16`, PR #15) зібрано й перевірено в образі, не прошито.
+Наступний пакет:
+- **rc:** складений перезапуск 2,4 ГГц (OFF, потім ON з профілем із RAM),
+  коли IoT закрита або профіль у RAM відрізняється від робочого. Файли:
+  `restart-entry.c`, `rc-backend.c`, `rc-runtime.c`, `rc-physical-stop.c`.
+- **httpd:** `wr_iot_radio_restart.cgi` і `wr_iot_radio_state.cgi`
+  (`http-radio.inc`, `prepare-http.py`).
+- **Сторінка:** нові назва чи пароль: RAM, перезапуск 2,4 ГГц, очікування
+  ra0 і ra2.
+
+Тести на хості проходять. Вада 3 не виправлена в rc, але сторінка її
+оминає. Доказів із роутера ще немає. Деталі й план перевірки —
+`docs/iot/WR1200JS-IOT-RESTART-GAPS.md`.

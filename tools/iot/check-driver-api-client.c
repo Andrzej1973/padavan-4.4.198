@@ -8,20 +8,34 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <errno.h>
+#include <syslog.h>
 #include "driver-api-client.h"
 static unsigned sockets,calls,closes;static int socket_error,ioctl_error,close_error,bad_reply,open_only_error;
 static unsigned char observed_id[16];
 static int bad_closed_reply,current_only_error,current_close_error,current_response;
+static int initial_busy_error;
 static unsigned fail_socket_at;
 static int close_control_error;
+static unsigned close_logs;
+static int close_log_values[4];
+static void fake_syslog(int priority,const char *format,...){
+ va_list args;
+ if(strcmp(format,"IoT driver CLOSE submit: ioctl=%d errno=%d socket_close=%d errno=%d"))return;
+ assert(priority==LOG_NOTICE);
+ va_start(args,format);
+ for(unsigned i=0;i<4;i++)close_log_values[i]=va_arg(args,int);
+ va_end(args);
+ close_logs++;
+}
 static int fake_socket(int domain,int type,int protocol){
  assert(domain==AF_INET&&type==(SOCK_DGRAM|SOCK_CLOEXEC)&&!protocol);sockets++;
  return (socket_error||sockets==fail_socket_at)?-1:10;
 }
-static int fake_close(int fd){assert(fd==10);closes++;return (close_error||(current_close_error&&current_response))?-1:0;}
+static int fake_close(int fd){assert(fd==10);closes++;if(close_error)errno=EIO;return (close_error||(current_close_error&&current_response))?-1:0;}
 static int fake_ioctl(int fd,unsigned long command,...){
  va_list ap;va_start(ap,command);struct ifreq *r=va_arg(ap,struct ifreq *);va_end(ap);
  assert(fd==10&&!strcmp(r->ifr_name,"ra2"));calls++;current_response=0;
+ if(command==WR_IOT_DRIVER_IOCTL_CLOSED_CONFIG&&((unsigned char *)r->ifr_data)[4]==17&&initial_busy_error){errno=initial_busy_error;return -1;}
  if(command==WR_IOT_DRIVER_IOCTL_IDENTITY){
   unsigned char id[16];assert(wr_iot_driver_query_decode(id,(unsigned char *)r->ifr_data,32));
   assert(wr_iot_driver_identity_encode((unsigned char *)r->ifr_data,32,1,2));
@@ -74,6 +88,7 @@ static int fake_ioctl(int fd,unsigned long command,...){
 #define socket fake_socket
 #define close fake_close
 #define ioctl fake_ioctl
+#define syslog fake_syslog
 #include "driver-api-client.c"
 int main(void){
  unsigned char query_id[16]={1};struct wr_iot_driver_identity identity={99,99};struct wr_iot_driver_open_request q={0};
@@ -89,6 +104,22 @@ int main(void){
  close_error=1;assert(wr_iot_driver_open_submit(&q)==WR_IOT_DRIVER_OPEN_UNCERTAIN&&calls==before+2);close_error=0;
  assert(wr_iot_driver_open_submit(&q)==WR_IOT_DRIVER_OPEN_COMPLETED&&calls==before+4);
  assert(closes==calls);
+ {
+  struct wr_iot_idle_result idle={0};int retryable_busy=0;
+  initial_busy_error=EBUSY;
+  assert(!wr_iot_driver_initial_idle_read_ex(query_id,&idle,&retryable_busy)&&retryable_busy&&
+         !idle.epoch&&!idle.generation&&!idle.serial);
+  initial_busy_error=EIO;retryable_busy=1;
+  assert(!wr_iot_driver_initial_idle_read_ex(query_id,&idle,&retryable_busy)&&!retryable_busy&&
+         !idle.epoch&&!idle.generation&&!idle.serial);
+  initial_busy_error=EBUSY;close_error=1;retryable_busy=0;
+  assert(!wr_iot_driver_initial_idle_read_ex(query_id,&idle,&retryable_busy)&&!retryable_busy&&
+         !idle.epoch&&!idle.generation&&!idle.serial);
+  close_error=0;
+  initial_busy_error=0;
+  assert(wr_iot_driver_initial_idle_read_ex(query_id,&idle,&retryable_busy)&&!retryable_busy&&
+         idle.epoch==1&&idle.generation==2&&idle.serial==3);
+ }
  struct wr_iot_request requested={.enabled=1};
  const char *id="0123456789abcdef0123456789abcdef";
  memcpy(requested.ssid,"IoT",4);memcpy(requested.password,"password",9);
@@ -227,7 +258,7 @@ int main(void){
  for(unsigned mode=0;mode<3;mode++){
   for(unsigned fault=0;fault<8;fault++){
    struct wr_iot_driver_close_request input=close_request;
-   unsigned prior_calls=calls,prior_closes=closes;
+   unsigned prior_calls=calls,prior_closes=closes,prior_logs=close_logs;
    close_control_error=0;socket_error=close_error=0;
    switch(fault){
     case 1:input.open_token=0;break;
@@ -245,6 +276,13 @@ int main(void){
     (fault<=2||(!mode&&fault==5))?WR_IOT_DRIVER_CLOSE_NOT_SUBMITTED:
     mode&&(fault==3||fault==4)?WR_IOT_DRIVER_CLOSE_PENDING:WR_IOT_DRIVER_CLOSE_UNCERTAIN;
    assert(outcome==expected);
+   if(!mode&&fault>=3){
+    assert(close_logs==prior_logs+1);
+    assert(close_log_values[0]==(close_control_error?-1:0));
+    assert(close_log_values[1]==close_control_error);
+    assert(close_log_values[2]==(close_error?-1:0));
+    assert(close_log_values[3]==(close_error?EIO:0));
+   }else assert(close_logs==prior_logs);
    assert(calls==prior_calls+((fault==1||fault==2)?0:1));
    assert(closes==prior_closes+((fault==1||fault==2)?0:1));
    assert(!memcmp(&close_request,&(struct wr_iot_driver_close_request){{1},1,2,3},sizeof(close_request)));
@@ -256,5 +294,5 @@ int main(void){
  close_control_error=0;
  assert(wr_iot_driver_close_submit(NULL)==WR_IOT_DRIVER_CLOSE_NOT_SUBMITTED);
  assert(wr_iot_driver_close_progress_submit(NULL)==WR_IOT_DRIVER_CLOSE_NOT_SUBMITTED);
- puts("PASS actual RC API client: fixed ra2/CLOEXEC, strict identity response, no OPEN before validation, transaction ID/ON validation, one OPEN/no retry, uncertain ioctl/close outcomes and strict CLOSED configuration response; system calls injected, no device operation");return 0;
+ puts("PASS actual RC API client: initial ioctl EBUSY classified retryable only with successful socket close; fixed ra2/CLOEXEC, strict identity, no OPEN before validation, one OPEN/no retry and strict CLOSED responses; system calls injected, no device operation");return 0;
 }

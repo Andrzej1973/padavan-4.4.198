@@ -1,0 +1,62 @@
+[
+  {
+    "directory": "trunk/user/dropbear",
+    "filename": "dropbear-2024.85.tar.bz2",
+    "sha256": "86b036c433a69d89ce51ebae335d65c47738ccf90d13e5eb0fea832e556da502",
+    "origin": "https://matt.ucc.asn.au/dropbear/releases/dropbear-2024.85.tar.bz2"
+  },
+  {
+    "directory": "trunk/user/tcpdump",
+    "filename": "tcpdump-4.99.4.tar.gz",
+    "sha256": "0232231bb2f29d6bf2426e70a08a7e0c63a0d59a9b44863b7f5e2357a6e49fea",
+    "origin": "https://www.tcpdump.org/release/tcpdump-4.99.4.tar.gz"
+  },
+  {
+    "directory": "trunk/user/dosfstools",
+    "filename": "dosfstools-4.2.tar.gz",
+    "sha256": "64926eebf90092dca21b14259a5301b7b98e7b1943e8a201c7d726084809b527",
+    "origin": "https://github.com/dosfstools/dosfstools/releases/download/v4.2/dosfstools-4.2.tar.gz"
+  },
+  {
+    "directory": "trunk/user/inadyn",
+    "filename": "inadyn-2.12.0.tar.xz",
+    "sha256": "e64c4386b6f42bbace589b847f22823a755b59f14a277a5f556fef0d99069245",
+    "origin": "https://github.com/troglobit/inadyn/releases/download/v2.12.0/inadyn-2.12.0.tar.xz"
+  },
+  {
+    "directory": "trunk/user/miniupnpd",
+    "filename": "miniupnpd-2.3.6.tar.gz",
+    "sha256": "11ca7bf4d4ba6c6ba12c70c3041807f516f4d9f6b6697bea04e837626b9d679c",
+    "origin": "https://github.com/miniupnp/miniupnp/releases/download/miniupnpd_2_3_6/miniupnpd-2.3.6.tar.gz"
+  },
+  {
+    "directory": "trunk/user/stubby",
+    "filename": "getdns-1.7.3.tar.gz",
+    "sha256": "f1404ca250f02e37a118aa00cf0ec2cbe11896e060c6d369c6761baea7d55a2c",
+    "origin": "https://getdnsapi.net/dist/getdns-1.7.3.tar.gz"
+  },
+  {
+    "directory": "trunk/libs/libyaml",
+    "filename": "yaml-0.2.5.tar.gz",
+    "sha256": "c642ae9b75fee120b2d96c712538bd2cf283228d2337df2cf2988e3c02678ef4",
+    "origin": "https://pyyaml.org/download/libyaml/yaml-0.2.5.tar.gz"
+  },
+  {
+    "directory": "trunk/user/privoxy",
+    "filename": "privoxy-4.2.0-stable-src.tar.gz",
+    "sha256": "6f91267f81f626c416994db89ab62f4d09246eebf4754b81186e13a18ee9028f",
+    "origin": "https://www.privoxy.org/sf-download-mirror/Sources/4.2.0%20%28stable%29/privoxy-4.2.0-stable-src.tar.gz"
+  },
+  {
+    "directory": "trunk/user/ndisc6",
+    "filename": "ndisc6-1.0.8.tar.bz2",
+    "sha256": "1f2fb2dc1172770aa5a09d39738a44d8b753cc5e2e25e306ca78682f9fea0b4f",
+    "origin": "https://www.remlab.net/files/ndisc6-1.0.8.tar.bz2"
+  },
+  {
+    "directory": "trunk/libs/libudev",
+    "filename": "eudev-9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3.tar.gz",
+    "sha256": "00942d590301c1f18a744991f12e13f4dc146cfed737fa3409435ae155742580",
+    "origin": "https://codeload.github.com/eudev-project/eudev/tar.gz/9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3"
+  }
+]

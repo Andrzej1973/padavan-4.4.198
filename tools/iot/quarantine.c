@@ -3,6 +3,7 @@
 #include "bridge.h"
 #include "service-guard.h"
 #include <net/if.h>
+#include <syslog.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 static int eligible(int bridge_down){
@@ -29,7 +30,19 @@ int wr_iot_quarantine_can_reapply(void){return eligible(0);}
 int wr_iot_policy_can_apply(void){return eligible(0);}
 int wr_iot_quarantine_ready(void){return eligible(0)&&wr_iot_quarantine_live(0)&&wr_iot_quarantine_live(1);}
 int wr_iot_policy_rules_ready(const char *ipv4,const char *ipv6){
- return eligible(0)&&wr_iot_policy_live(0,ipv4)&&wr_iot_policy_live(1,ipv6);
+ if(!eligible(0)){
+  syslog(LOG_NOTICE,"IoT active policy: service guard, bridge ownership or ra2 state check failed");
+  return 0;
+ }
+ if(!wr_iot_policy_live(0,ipv4)){
+  syslog(LOG_NOTICE,"IoT active policy: IPv4 filter readback failed");
+  return 0;
+ }
+ if(!wr_iot_policy_live(1,ipv6)){
+  syslog(LOG_NOTICE,"IoT active policy: IPv6 filter readback failed");
+  return 0;
+ }
+ return 1;
 }
 int wr_iot_policy_rules_observed(const char *ipv4,const char *ipv6){
  int guard;

@@ -85,6 +85,18 @@ int main(void){
  assert(!chmod(directory,0755));assert(!wr_iot_mailbox_submit(&m,&request));assert(!chmod(directory,0700));
  assert(wr_iot_mailbox_submit(&m,&request));assert(wr_iot_mailbox_claim(&m,141,&claimed));
  assert(wr_iot_mailbox_finish(&m,request.id,WR_IOT_RESULT_RECOVERY,142));
+ {
+  char buffer_for_on[512];
+  struct wr_iot_control_request on={.id="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   .created=143,.request={.enabled=1,.ssid="Fixture",.password="fixture-pass",
+   .gateway="192.168.40.1",.mask="255.255.255.0",
+   .first="192.168.40.100",.last="192.168.40.199"}};
+  assert(wr_iot_control_encode(buffer_for_on,sizeof(buffer_for_on),&on));
+  assert(!wr_iot_mailbox_submit(&m,&on));
+  assert(!wr_iot_mailbox_finish_continued(&m,on.id,on.created,getpid(),WR_IOT_RESULT_APPLIED,144));
+  assert(wr_iot_mailbox_result(&m,&result)&&result.state==WR_IOT_RESULT_RECOVERY&&
+         !strcmp(result.id,request.id));
+ }
  assert(!wr_iot_mailbox_finish(&m,request.id,WR_IOT_RESULT_APPLIED,143));
  assert(!wr_iot_mailbox_finish_continued(&m,request.id,0,getpid(),WR_IOT_RESULT_APPLIED,143));
  assert(!wr_iot_mailbox_finish_continued(&m,request.id,request.created+1,getpid(),WR_IOT_RESULT_APPLIED,143));

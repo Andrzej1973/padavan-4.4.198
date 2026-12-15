@@ -2,6 +2,7 @@
 """Exercise preparation on an isolated copy of actual donor files."""
 import importlib.util
 from pathlib import Path
+import re
 import shutil
 import sys
 import tempfile
@@ -30,6 +31,9 @@ with tempfile.TemporaryDirectory() as tmp:
     upgrade = (root / files[2]).read_text(encoding='utf-8')
     assert 'style="width:50px display:none;"' not in upgrade
     assert "submitInternet('bigtmp');" in upgrade
+    instructions = upgrade.split('<#FW_desc1#>', 1)[1].split('</ol>', 1)[0]
+    assert re.findall(r'<li><#(FW_desc\d+)#>', instructions) == [
+        'FW_desc3', 'FW_desc4', 'FW_desc5', 'FW_desc6', 'FW_desc7']
     for name in files[3:]:
         content = (root / name).read_text(encoding='utf-8')
         for key in ('TMP_btn', 'FW_desc7', 'TMP_result_ok', 'TMP_result_memory', 'TMP_result_failed'):

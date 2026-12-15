@@ -20,6 +20,8 @@ prefix=r'''
 #include "tasklet-schedule-owner.h"
 #include "mcu-sender-owner.h"
 typedef int BOOLEAN;typedef unsigned long ULONG;
+#define KERN_WARNING ""
+#define printk_ratelimited(...) fprintf(stderr, __VA_ARGS__)
 #define TRUE 1
 #define FALSE 0
 #define fRTMP_ADAPTER_INTERRUPT_IN_USE 1

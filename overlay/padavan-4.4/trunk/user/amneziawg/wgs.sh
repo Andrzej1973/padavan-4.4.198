@@ -34,12 +34,19 @@ else
 fi
 
 IF_PRIVATE=$(nvram get vpns_wg_private)
+wg_commit_if_auto()
+{
+    if [ "$(nvram get nvram_manual)" = 0 ]; then
+        nvram commit
+    fi
+}
+
 if [ ! "$IF_PRIVATE" ]; then
     [ "$1" != "export" ] || exit 1
     IF_PRIVATE="$($WG genkey)"
     nvram set vpns_wg_private="$IF_PRIVATE"
     nvram set vpns_wg_public="$(echo $IF_PRIVATE | $WG pubkey)"
-    nvram commit
+    wg_commit_if_auto
 fi
 
 EXPORT_CONF="/tmp/client-wg.conf"
@@ -192,7 +199,7 @@ wg_setconf()
                 echo "$peers")
     done
 
-    [ "$nvram_modified" ] && nvram commit
+    [ "$nvram_modified" ] && wg_commit_if_auto
 
     cat > "/tmp/${IF_NAME}.conf.$$" <<EOF
 [Interface]
@@ -233,9 +240,19 @@ wg_start_abort()
     die "$1"
 }
 
+wg_check_wg2_port()
+{
+    [ -x /usr/bin/wg2-server.sh ] || return 0
+    wg2_port=$(/usr/bin/wg2-server.sh listen-port 2>/dev/null) || return 0
+    if [ "$PORT" -eq "$wg2_port" ] 2>/dev/null; then
+        die "server port already used by wg2"
+    fi
+}
+
 wg_start()
 {
     is_started && die "already started"
+    wg_check_wg2_port
     if [ "$MODULE" = "amneziawg" ]; then
         wg_awg_options >/dev/null || error "invalid AmneziaWG server parameters"
     fi
@@ -293,7 +310,7 @@ wg_addclient()
     nvram set vpns_rnet_x$max=""
     nvram set vpns_rmsk_x$max=""
     nvram set vpns_num_x=$((max+1))
-    nvram commit
+    wg_commit_if_auto
 
     wg_setconf || return
 
@@ -394,7 +411,7 @@ wg_export()
 
     max="$(nvram get vpns_num_x)"
     for i in $(seq 0 $((max-1))); do
-        [ ! "$(nvram get vpns_user_x$i)" == "$1" ] && continue
+        [ "$(nvram get vpns_user_x$i)" = "$1" ] || continue
 
         tee "$EXPORT_CONF" <<EOF
 [Interface]
@@ -424,12 +441,18 @@ case "$1" in
     ;;
 
     restart)
+        wg_check_wg2_port
         wg_stop
         wg_start
     ;;
 
     export)
-        wg_export "$2"
+        if [ -n "$3" ]; then
+            EXPORT_CONF="$3"
+            wg_export "$2" >/dev/null
+        else
+            wg_export "$2"
+        fi
     ;;
 
     status)

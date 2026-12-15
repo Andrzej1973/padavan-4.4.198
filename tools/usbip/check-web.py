@@ -18,7 +18,7 @@ files = {
  'shared/notify_rc.h': '#define RCN_RESTART_IPERF3 "restart_iperf3"\n',
  'httpd/variables.c': '#if defined(APP_IPERF3)\n\t\t\t{"iperf3_enable", "", NULL, EVM_RESTART_IPERF3},\n#endif\n#if defined(APP_IPERF3)\n\t\t{EVM_RESTART_IPERF3, EVT_RESTART_IPERF3, RCN_RESTART_IPERF3, 0},\n#endif\n',
  'rc/rc.c': '\t\t\trestart_usb_printer_spoolers();\n',
- 'www/n56u_ribbon_fixed/Advanced_Printer_others.asp': '                                        <tr><th><#WRUSBIPCore#></th></tr>\n',
+ 'www/n56u_ribbon_fixed/Advanced_Printer_others.asp': "\tinit_itoggle('lprd_enable');\n                                        <tr><th><#WRUSBIPCore#></th></tr>\n",
  'www/dict/EN.footer': '', 'www/dict/UK.dict': '', 'www/dict/RU.dict': '',
 }
 for name, text in files.items():
@@ -52,6 +52,12 @@ assert '"usbip_restore", "", NULL, EVM_RESTART_SPOOLER' in after['httpd/variable
 assert 'name="usbip_restore"' in after['www/n56u_ribbon_fixed/Advanced_Printer_others.asp']
 assert 'eval("/usr/sbin/wr-usbip", "reconcile")' in after['rc/rc.c']
 assert 'name="usbip_enable"' in after['www/n56u_ribbon_fixed/Advanced_Printer_others.asp']
+page = after['www/n56u_ribbon_fixed/Advanced_Printer_others.asp']
+for key in ('usbip_enable', 'usbip_restore'):
+    assert f"init_itoggle('{key}');" in page
+    assert f'id="{key}_fake"' in page
+    for value in (0, 1):
+        assert f'type="radio" value="{value}" name="{key}"' in page
 for name in ['EN.footer', 'UK.dict', 'RU.dict']:
     assert 'WRUSBIPEnableNote=' in after['www/dict/'+name]
     assert 'WRUSBIPRestoreNote=' in after['www/dict/'+name]

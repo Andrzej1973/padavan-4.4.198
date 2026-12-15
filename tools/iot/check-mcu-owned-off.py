@@ -32,7 +32,8 @@ typedef struct {
 } RTMP_ADAPTER;
 struct cmd_msg {int need_wait,need_retransmit,need_rsp,cmd_type,ext_cmd_type,wr_iot_checked;};
 static int transition_held,sender_held,atomic_context,irq_off,finish_wait,invalidate_wait;
-static int sent,freed,wakes,transport_result;
+static int sent,freed,wakes,transport_result,scheduled;
+static struct cmd_msg *tx_done;
 #define in_atomic() atomic_context
 #define irqs_disabled() irq_off
 #define RTMP_IRQ_LOCK(l,f) do{(void)(l);(f)=0;assert(!transition_held&&!sender_held);transition_held=1;}while(0)
@@ -55,7 +56,16 @@ static int wr_iot_mcu_send_body(RTMP_ADAPTER *ad,struct cmd_msg *msg){
  assert(!transition_held&&!sender_held&&s->closed&&s->off_active&&!s->inflight);
  assert(msg->wr_iot_checked&&!msg->need_retransmit);
  assert(!wr_iot_mcu_sender_enter(s)&&!wr_iot_mcu_sender_release_claim(s));
- sent++;free(msg);return transport_result;
+ assert(!tx_done);
+ assert(wr_iot_mcu_message_enter(s));
+ tx_done=msg;sent++;return transport_result;
+}
+static void AndesBhSchedule(RTMP_ADAPTER *ad){
+ struct wr_iot_mcu_sender_owner *s=&ad->wr_iot_mcu_sender_owner;
+ assert(!transition_held&&!sender_held&&s->off_active);
+ assert(sent==scheduled+1&&tx_done&&s->messages==1);
+ free(tx_done);tx_done=NULL;
+ assert(wr_iot_mcu_message_leave(s));scheduled++;
 }
 '''
 source += drain.read_text() + '\n' + owned.read_text() + r'''
@@ -74,6 +84,7 @@ int main(void){
  init(&ad);assert(wr_iot_mcu_sender_enter(&ad.wr_iot_mcu_sender_owner));finish_wait=1;
  assert(wr_iot_mcu_send_owned_off(&ad,message(),&t)==0);
  assert(sent==1&&wakes==1&&ad.wr_iot_mcu_sender_owner.off_done);
+ assert(!tx_done&&!ad.wr_iot_mcu_sender_owner.messages);
  finish_wait=0;assert(wr_iot_mcu_send_owned_off(&ad,message(),&t)==-1&&sent==1);
  assert(!wr_iot_mcu_sender_enter(&ad.wr_iot_mcu_sender_owner));
  init(&ad);transport_result=-9;
@@ -96,7 +107,7 @@ int main(void){
  assert(wr_iot_mcu_send_owned_off(&ad,message(),&t)==-1&&!ad.wr_iot_mcu_sender_owner.closed);
  irq_off=0;struct cmd_msg *m=message();m->need_retransmit=1;
  assert(wr_iot_mcu_send_owned_off(&ad,m,&t)==-1&&!ad.wr_iot_mcu_sender_owner.closed);
- assert(!transition_held&&!sender_held&&freed==8);
+ assert(!transition_held&&!sender_held&&freed==8&&scheduled==2);
  puts("PASS owned OFF: drain, ticket revalidation, exclusive lease, no replay, failure retention and consumed-message lifetime; mocked transport only");
 }
 '''

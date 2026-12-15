@@ -11,13 +11,15 @@
 #include "rc-runtime.h"
 #include "radio-on-owner.h"
 #include "cold-on-entry.h"
+#include "request.h"
 static void entry_wipe(void*p,size_t n)
 {volatile unsigned char*b=p;while(n--)*b++=0;}
 enum wr_iot_radio_entry_result wr_iot_restart_entry(int radio_on,int reload)
 {
  struct wr_iot_control_request off={0};struct wr_iot_rc_mode a={0},b={0};
  struct wr_iot_rc_physical_intent intent={1,1,0};struct timespec now;
- unsigned char bytes[32]={0};unsigned i,nonzero=0;int guard,valid=0;enum wr_iot_radio_entry_result result=WR_RADIO_ENTRY_REFUSED;
+ unsigned char bytes[32]={0};unsigned i,nonzero=0;int guard,valid=0,compose=-1;enum wr_iot_radio_entry_result result=WR_RADIO_ENTRY_REFUSED;
+ struct wr_iot_request saved={0};
  static const char hex[]="0123456789abcdef";
  if(radio_on!=1||!wr_iot_rc_restart_owned())return WR_RADIO_ENTRY_NATIVE;
  if((reload!=0&&reload!=1)||wr_iot_rc_shutdown.active||wr_iot_rc_shutdown.pending||
@@ -31,11 +33,17 @@ enum wr_iot_radio_entry_result wr_iot_restart_entry(int radio_on,int reload)
  if(!wr_iot_rc_mode_read(&b)||a.router!=b.router||a.radio!=b.radio||a.mode!=b.mode)goto release;
  for(i=0;i<16;i++){off.id[2*i]=hex[bytes[i]>>4];off.id[2*i+1]=hex[bytes[i]&15];}
  off.created=(unsigned long long)now.tv_sec;intent.reload=(unsigned)reload;valid=1;
- release:wr_iot_service_guard_leave(guard);
+ /* Closed IoT, or RAM differing from the active request: the owned restart
+  * has no resume branch, so compose OFF + saved ON (RAM applies, fresh ra2
+  * identity). Unreadable RAM keeps the owned restart path. */
+ if(wr_iot_rc_radio_on_saved_request(&saved))compose=wr_iot_rc_restart_compose_needed(&saved);
+ release:wr_iot_service_guard_leave(guard);entry_wipe(&saved,sizeof(saved));
  /* Physical controller must acquire its own outer admission/guard. Never
   * hold a borrowed guard across its fence or copy a live physical context. */
- if(valid&&!wr_iot_rc_shutdown.active&&!wr_iot_rc_shutdown.pending)
-  result=wr_iot_rc_physical_begin_quiesce(&intent,&off)?WR_RADIO_ENTRY_OWNED:WR_RADIO_ENTRY_REFUSED;
+ if(valid&&!wr_iot_rc_shutdown.active&&!wr_iot_rc_shutdown.pending){
+  if(compose==1)result=wr_iot_rc_restart_compose_begin(&off,reload)?WR_RADIO_ENTRY_OWNED:WR_RADIO_ENTRY_REFUSED;
+  else result=wr_iot_rc_physical_begin_quiesce(&intent,&off)?WR_RADIO_ENTRY_OWNED:WR_RADIO_ENTRY_REFUSED;
+ }
  entry_wipe(bytes,sizeof(bytes));entry_wipe(&off,sizeof(off));return result;
 }
 

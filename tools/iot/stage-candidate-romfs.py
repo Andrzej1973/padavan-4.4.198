@@ -22,6 +22,42 @@ def snapshot(root):
    records[n]=item
  return records
 
+def installation_manifest(romfs, pair, *, production=False):
+ """Verify installed artifact identity for an explicitly selected production build."""
+ targets = {
+     'driver:mt76x3_ap': 'lib/modules/4.4.198/kernel/drivers/net/wireless/mediatek/mt76x3_ap/mt76x3_ap.ko',
+     'sbin/rc': 'sbin/rc',
+     'usr/sbin/httpd': 'usr/sbin/httpd',
+ }
+ verified = {}
+ if romfs.is_dir() and not romfs.is_symlink():
+  modules_root = romfs / 'lib/modules'
+  modules = []
+  if not (romfs / 'lib').is_symlink() and not modules_root.is_symlink():
+   for directory, _, files in os.walk(modules_root, followlinks=False):
+    if 'mt76x3_ap.ko' in files:
+     modules.append((Path(directory) / 'mt76x3_ap.ko').relative_to(romfs).as_posix())
+  if len(modules) == 1:
+   targets['driver:mt76x3_ap'] = modules[0]
+  for key, name in targets.items():
+   if key == 'driver:mt76x3_ap' and len(modules) != 1:
+    continue
+   path = romfs / name
+   record = pair['files'][key]
+   if any((romfs / parent).is_symlink() for parent in Path(name).parents):
+    continue
+   if (not path.is_symlink() and path.is_file() and
+       (key == 'driver:mt76x3_ap' or path.stat().st_mode & 0o111) and
+       file_sha256(path) == record['sha256']):
+    verified[name] = record['sha256']
+ return {
+     'source_revision': pair['source_revision'],
+     'installed_sha256': verified,
+     'missing_or_mismatched': sorted(set(targets.values()) - verified.keys()),
+     'production_installed': production and len(verified) == len(targets),
+ }
+
+
 def stage(baseline,results,manifest,revision,kernel_config,output):
  baseline=baseline.resolve();results=results.resolve()
  if output.exists() or output.is_symlink():raise ValueError('Output must not exist')
@@ -65,9 +101,12 @@ def stage(baseline,results,manifest,revision,kernel_config,output):
    if after[name]['sha256']!=replacements[name]['sha256'] or before[name]['mode']!=after[name]['mode']:
     raise ValueError('Replacement/mode mismatch '+name)
   elif before[name]!=after[name]:raise ValueError('Unrelated ROMFS content changed '+name)
+ installed=installation_manifest(output,expected)
+ if installed['missing_or_mismatched']:
+  raise ValueError('Staged artifacts failed installation verification: '+', '.join(installed['missing_or_mismatched']))
  if before!=snapshot(baseline):raise ValueError('Baseline changed during staging')
  return {'board':'WR1200JS','source_revision':revision,'module_destination':modules[0],
-         'replacement_sha256':{n:r['sha256'] for n,r in replacements.items()},
+         'replacement_sha256':{name:after[name]['sha256'] for name in replacements},
          'unrelated_entries_preserved':len(before)-len(replacements),
          'baseline_unchanged':True,'isolated_romfs_staged':True,'dependency_closure_at_image_paths_verified':False,
          'trx_built':False,'production_installed':False,'physical_runtime_verified':False}

@@ -1,3 +1,4 @@
+#include <syslog.h>
 #include "network-check.h"
 #include "bridge.h"
 #include "route-snapshot.h"
@@ -14,9 +15,19 @@ int wr_iot_network_check(const char *gateway,const char *mask,const char *start,
  if(wr_iot_bridge_is_owned()) {
   owned_index=if_nametoindex("br-iot");if(!owned_index)return 0;
  }
- if(!wr_iot_inventory_interfaces(&inventory,owned_index!=0)||
-    !wr_iot_route_snapshot_owned(&inventory,owned_index,plan.network,plan.mask))return 0;
- return wr_iot_subnet_plan(&plan,gateway,mask,start,end,inventory.ranges,inventory.count);
+ if(!wr_iot_inventory_interfaces(&inventory,owned_index!=0)){
+  syslog(LOG_NOTICE,"IoT network check: IPv4 interface inventory unavailable");
+  return 0;
+ }
+ if(!wr_iot_route_snapshot_owned(&inventory,owned_index,plan.network,plan.mask)){
+  syslog(LOG_NOTICE,"IoT network check: IPv4 route snapshot unavailable");
+  return 0;
+ }
+ if(!wr_iot_subnet_plan(&plan,gateway,mask,start,end,inventory.ranges,inventory.count)){
+  syslog(LOG_NOTICE,"IoT network check: subnet overlaps an active IPv4 range");
+  return 0;
+ }
+ return 1;
 }
 
 int wr_iot_network_services_ready(const char *gateway) {
@@ -32,7 +43,18 @@ int wr_iot_network_services_ready(const char *gateway) {
     inet_pton(AF_INET,address,&actual)!=1||actual.s_addr!=expected.s_addr)return 0;
  /* Socket ownership is necessary but not sufficient: require real replies.
   * DHCPINFORM does not allocate a lease. IoT uses fixed DNS/DHCP ports 53/67. */
- return wr_iot_dns_selected_sockets(WR_IOT_DNSMASQ_EXECUTABLE,&sockets)&&
-        sockets.dns_port==53&&wr_iot_dns_has_udp_port(&sockets,67)&&
-        wr_iot_dns_handler_ready_at(gateway,53)&&wr_iot_dhcp_ready_at(gateway,67);
+ if(!wr_iot_dns_selected_sockets(WR_IOT_DNSMASQ_EXECUTABLE,&sockets)||
+    sockets.dns_port!=53||!wr_iot_dns_has_udp_port(&sockets,67)){
+  syslog(LOG_NOTICE,"IoT network check: dnsmasq listeners unavailable");
+  return 0;
+ }
+ if(!wr_iot_dns_handler_ready_at(gateway,53)){
+  syslog(LOG_NOTICE,"IoT network check: DNS readiness probe failed");
+  return 0;
+ }
+ if(!wr_iot_dhcp_ready_at(gateway,67)){
+  syslog(LOG_NOTICE,"IoT network check: DHCP readiness probe failed");
+  return 0;
+ }
+ return 1;
 }

@@ -31,5 +31,17 @@ int main(void)
  snprintf(changed,sizeof(changed),"wr_iot_request_enable=1&wr_iot_request_ssid=IoT&wr_iot_request_psk=new-password&wr_iot_request_gateway=192.168.50.1&wr_iot_request_mask=255.255.255.0&wr_iot_request_start=192.168.50.20&wr_iot_request_end=192.168.50.200&token=%s&revision=ffffffffffffffffffffffffffffffff&key_action=replace",token);
  assert(!wr_iot_http_edit_request_read(&output,1,"POST","application/x-www-form-urlencoded",token,changed,strlen(changed),WR_IOT_EDIT_RUNTIME));
  assert(!memcmp(&output,&before,sizeof(output)));
+ {
+  const char *remove="wr_iot_request_enable=0&wr_iot_request_ssid=&wr_iot_request_psk=&"
+   "wr_iot_request_gateway=&wr_iot_request_mask=&wr_iot_request_start=&wr_iot_request_end=&"
+   "token=0123456789abcdef0123456789abcdef&revision=ffffffffffffffffffffffffffffffff&key_action=delete";
+  for(int mode=0;mode<4;mode++)
+   assert(wr_iot_http_edit_request_read(&output,1,"POST","application/x-www-form-urlencoded",
+                                        token,remove,strlen(remove),mode)==(mode==WR_IOT_EDIT_RAM));
+  assert(output.action==WR_IOT_CONFIG_KEY_DELETE);
+  strcpy(changed,remove);changed[strlen("wr_iot_request_enable=")]='1';
+  assert(!wr_iot_http_edit_request_read(&output,1,"POST","application/x-www-form-urlencoded",
+                                       token,changed,strlen(changed),WR_IOT_EDIT_RAM));
+ }
  puts("PASS edit POST parser: exact complete fields, KEEP without key, endpoint-owned mode, no caller transaction identity, auth/CSRF/duplicate/truncation/unknown-field refusal; no HTTP binding");return 0;
 }

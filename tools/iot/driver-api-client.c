@@ -1,3 +1,4 @@
+#include <syslog.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
 #include <net/if.h>
@@ -214,6 +215,7 @@ static enum wr_iot_driver_close_submit_result wr_iot_driver_close_exchange(
 {
  struct ifreq request={0};unsigned char wire[WR_IOT_DRIVER_CLOSE_REQUEST_BYTES];
  int fd,result,closed,saved_error;
+ static int progress_error=-1,release_error=-1;
  if(!wr_iot_driver_close_request_encode(wire,sizeof(wire),input))
   return WR_IOT_DRIVER_CLOSE_NOT_SUBMITTED;
  wire[4]=operation;
@@ -221,7 +223,24 @@ static enum wr_iot_driver_close_submit_result wr_iot_driver_close_exchange(
  if(fd<0)return WR_IOT_DRIVER_CLOSE_NOT_SUBMITTED;
  memcpy(request.ifr_name,"ra2",4);request.ifr_data=(char *)wire;
  result=ioctl(fd,WR_IOT_DRIVER_IOCTL_CLOSED_CONFIG,&request);
- saved_error=errno;closed=close(fd);
+ saved_error=result<0?errno:0;closed=close(fd);
+ if(operation==WR_IOT_DRIVER_CLOSE_DEFER_REQUEST_OPCODE){
+  progress_error=release_error=-1;
+  int close_error=closed<0?errno:0;
+  if(result||closed)
+   syslog(LOG_NOTICE,"IoT driver CLOSE submit: ioctl=%d errno=%d socket_close=%d errno=%d",
+          result,saved_error,closed,close_error);
+ }
+ if(operation==WR_IOT_DRIVER_CLOSE_PROGRESS_OPCODE||operation==WR_IOT_DRIVER_CLOSE_RELEASE_OPCODE){
+  int *previous=operation==WR_IOT_DRIVER_CLOSE_PROGRESS_OPCODE?&progress_error:&release_error;
+  int observed=closed?-2:result?saved_error:0;
+  if(observed!=*previous){
+   syslog(LOG_NOTICE,"IoT driver CLOSE %s: ioctl=%d errno=%d socket_close=%d",
+          operation==WR_IOT_DRIVER_CLOSE_PROGRESS_OPCODE?"progress":"release",
+          result,saved_error,closed);
+   *previous=observed;
+  }
+ }
  if(closed)return WR_IOT_DRIVER_CLOSE_UNCERTAIN;
  if(!result)return WR_IOT_DRIVER_CLOSE_CALL_COMPLETED;
  /* Paired driver contract: request EBUSY is exclusively pre-admission;
@@ -251,15 +270,34 @@ enum wr_iot_driver_close_submit_result wr_iot_driver_close_release_submit(
  return wr_iot_driver_close_exchange(input,WR_IOT_DRIVER_CLOSE_RELEASE_OPCODE);
 }
 
-int wr_iot_driver_initial_idle_read(const unsigned char *nonce,struct wr_iot_idle_result *out)
+int wr_iot_driver_initial_idle_read_ex(const unsigned char *nonce,
+ struct wr_iot_idle_result *out,int *retryable_busy)
 {
- struct ifreq request={0};unsigned char wire[64]={0};int fd,result,closed;
+ struct ifreq request={0};unsigned char wire[64]={0};
+ int fd,result,closed,ioctl_error,close_error;
+ if(retryable_busy)*retryable_busy=0;
  if(!out)return 0;
  memset(out,0,sizeof(*out));
  if(!wr_iot_idle_query_encode(wire,sizeof(wire),nonce))return 0;
- fd=socket(AF_INET,SOCK_DGRAM|SOCK_CLOEXEC,0);if(fd<0)return 0;
+ fd=socket(AF_INET,SOCK_DGRAM|SOCK_CLOEXEC,0);if(fd<0){syslog(LOG_NOTICE,"IoT initial idle: socket failed (errno=%d)",errno);return 0;}
  memcpy(request.ifr_name,"ra2",4);request.ifr_data=(char *)wire;
- result=ioctl(fd,WR_IOT_DRIVER_IOCTL_CLOSED_CONFIG,&request);closed=close(fd);
- if(result||closed)return 0;
- return wr_iot_idle_reply_decode(out,nonce,wire,sizeof(wire));
+ result=ioctl(fd,WR_IOT_DRIVER_IOCTL_CLOSED_CONFIG,&request);
+ ioctl_error=result<0?errno:0;
+ closed=close(fd);close_error=closed<0?errno:0;
+ if(result){
+  if(retryable_busy&&result==-1&&ioctl_error==EBUSY&&!closed)*retryable_busy=1;
+  syslog(LOG_NOTICE,"IoT initial idle: ioctl failed (result=%d errno=%d)",result,ioctl_error);
+  if(closed)syslog(LOG_NOTICE,"IoT initial idle: socket close failed (errno=%d)",close_error);
+  return 0;
+ }
+ if(closed){syslog(LOG_NOTICE,"IoT initial idle: close failed (errno=%d)",close_error);return 0;}
+ if(!wr_iot_idle_reply_decode(out,nonce,wire,sizeof(wire))){
+  syslog(LOG_NOTICE,"IoT initial idle: invalid driver reply");
+  return 0;
+ }
+ return 1;
+}
+int wr_iot_driver_initial_idle_read(const unsigned char *nonce,struct wr_iot_idle_result *out)
+{
+ return wr_iot_driver_initial_idle_read_ex(nonce,out,NULL);
 }

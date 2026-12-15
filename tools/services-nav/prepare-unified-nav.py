@@ -28,6 +28,10 @@ KEYS = {
     "WRServicesNavVPNServerTab": ("VPN server (WireGuard, AmneziaWG)", "VPN-сервер (WireGuard, AmneziaWG)", "VPN-сервер (WireGuard, AmneziaWG)"),
     "WRServicesNavVPNClient": ("VPN client", "VPN-клієнт", "VPN-клиент"),
     "WRServicesNavTunnels": ("Tunneling services", "Служби тунелювання", "Службы туннелирования"),
+    "WRServicesNavWGServer": ('WireGuard server', 'Сервер WireGuard', 'Сервер WireGuard'),
+    "WRServicesNavAWGServer": ('AmneziaWG server', 'Сервер AmneziaWG', 'Сервер AmneziaWG'),
+    "WRServicesNavWGClient": ('WireGuard client', 'Клієнт WireGuard', 'Клиент WireGuard'),
+    "WRServicesNavAWGClient": ('AmneziaWG client', 'Клієнт AmneziaWG', 'Клиент AmneziaWG'),
     "WRServicesNavStatus": ("Status", "Стан", "Состояние"),
     "WRServicesNavZeroTier": ("ZeroTier", "ZeroTier", "ZeroTier"),
     "WRServicesNavEoIP": ("EoIP", "EoIP", "EoIP"),
@@ -124,6 +128,7 @@ def service_tabs(config: set[str], current: str) -> str:
 
 def rendered_groups(www: Path, config: set[str], excluded_services: set[str] | None = None) -> str:
     excluded_services = excluded_services or set()
+    split = split_tunnels(www, config)
     chunks = []
     for heading, entries in GROUPS:
         links = []
@@ -137,6 +142,8 @@ def rendered_groups(www: Path, config: set[str], excluded_services: set[str] | N
                 if enabled(config, capability):
                     raise SystemExit(f"Enabled service route is missing: {route}")
                 continue
+            if split:
+                route = VPN_PICKERS.get(route, route)
             links.append(f'<a class="btn btn-mini btn-primary wr-service-link" href="/{html.escape(route, quote=True)}"><#{label_key}#></a>')
         if links:
             link_class = "wr-service-links"
@@ -248,6 +255,14 @@ def prepare_legacy_vpn_tabs(www: Path, config: set[str]) -> None:
     """Point the inherited WireGuard tab to the actual WG/AWG profile UI."""
     zerotier = www / "Advanced_zerotier.asp"
     legacy = www / "Advanced_wireguard.asp"
+    if not (www / "help_b.js").is_file():
+        stale_script = '<script type="text/javascript" src="/help_b.js"></script>'
+        for path in (zerotier, legacy):
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8")
+            if stale_script in text:
+                path.write_text(text.replace(stale_script + "\n", ""), encoding="utf-8", newline="\n")
     if not enabled(config, "CONFIG_FIRMWARE_INCLUDE_WIREGUARD"):
         return
     old = '<a href="Advanced_wireguard.asp"><#menu5_35_1#></a>'
@@ -277,6 +292,213 @@ def prepare_legacy_vpn_tabs(www: Path, config: set[str]) -> None:
         if count != 1:
             raise SystemExit(f"VPN server tab anchor changed in {path.name}")
         path.write_text(text, encoding="utf-8", newline="\n")
+
+
+TUNNEL_PAGES = (
+    ("Advanced_zerotier.asp", "WRServicesNavZeroTier"),
+    ("wireguard-server.asp", "WRServicesNavWGServer"),
+    ("amneziawg-server.asp", "WRServicesNavAWGServer"),
+    ("wireguard-client.asp", "WRServicesNavWGClient"),
+    ("amneziawg-client.asp", "WRServicesNavAWGClient"),
+)
+VPN_PICKERS = {"vpnsrv.asp": "vpn-servers.asp", "vpncli.asp": "vpn-clients.asp"}
+
+
+def split_tunnels(www: Path, config: set[str]) -> bool:
+    return all(enabled(config, "CONFIG_FIRMWARE_INCLUDE_" + name)
+               for name in ("WIREGUARD", "AMNEZIAWG", "ZEROTIER")) and (
+        'id="wg2_server_panel"' in (www / "vpnsrv.asp").read_text(encoding="utf-8")
+    )
+
+
+def tunnel_tabs(current: str) -> str:
+    items = []
+    for name, label in TUNNEL_PAGES:
+        active = ' class="active"' if name == current else ""
+        aria = ' aria-current="page"' if name == current else ""
+        items.append(f'<li{active}><a href="/{name}"{aria}><#{label}#></a></li>')
+    return '<ul class="nav nav-tabs wr-tunnel-tabs">' + "".join(items) + '</ul>'
+
+
+def isolate_client_profiles(text: str) -> str:
+    settings = '<div class="round_bottom">'
+    profiles = '<div id="wr_vpn_profiles" class="well"'
+    if text.count(settings) != 1 or text.count(profiles) != 1:
+        raise SystemExit("VPN client content panel anchors changed")
+    text = text.replace(settings, settings + '<div id="wr_vpn_client_settings">', 1)
+    text = text.replace(profiles, '</div><div id="wr_vpn_profiles" hidden class="well"', 1)
+    script = """<style>
+#wr_vpn_client_settings[hidden], #wr_vpn_profiles[hidden],
+#wr_vpn_observation[hidden], #wr_vpn_client_settings #wr_vpn_observation { display:none!important; }
+</style>
+<script>
+(function(){
+    var settings=document.getElementById('wr_vpn_client_settings');
+    var profiles=document.getElementById('wr_vpn_profiles');
+    var status=document.getElementById('wr_vpn_observation');
+    status.hidden=true;
+    settings.parentNode.insertBefore(status, profiles);
+    function selectSection(){
+        var hash=location.hash;
+        var active=hash==='#wr_vpn_profiles'||hash==='#wr_vpn_observation'?hash:'#tbl_vpnc_config';
+        settings.hidden=active!=='#tbl_vpnc_config';
+        profiles.hidden=active!=='#wr_vpn_profiles';
+        status.hidden=active!=='#wr_vpn_observation';
+        document.querySelectorAll('.wr-vpn-client-sections a').forEach(function(link){
+            var selected=link.getAttribute('href')===active;
+            link.parentNode.classList.toggle('active', selected);
+            if(selected)link.setAttribute('aria-current','location');
+            else link.removeAttribute('aria-current');
+        });
+    }
+    window.addEventListener('hashchange',selectSection);
+    selectSection();
+})();
+</script>
+"""
+    return text.replace("</body>", script + "</body>", 1)
+
+
+def section_menu(entries: tuple[tuple[str, str], ...]) -> str:
+    return '<ul class="nav nav-tabs">' + ''.join(
+        f'<li><a href="#{fragment}"><#{label}#></a></li>'
+        for fragment, label in entries
+    ) + '</ul>'
+
+
+def prepare_split_tunnels(www: Path) -> None:
+    zero = www / TUNNEL_PAGES[0][0]
+    text = zero.read_text(encoding="utf-8")
+    text, count = re.subn(
+        r'<ul\b[^>]*>(?:(?!</ul>).)*WRServicesNavVPNServerTab(?:(?!</ul>).)*</ul>',
+        lambda _: tunnel_tabs(zero.name), text, count=1, flags=re.S,
+    )
+    if count != 1:
+        raise SystemExit("ZeroTier tunnel tab anchor changed")
+    status = 'id="zerotier_state_info"'
+    settings = 'id="zerotier_enable_on_of"'
+    if text.count(status) != 1 or text.count(settings) != 1:
+        raise SystemExit("ZeroTier section anchors changed")
+    text = text.replace(tunnel_tabs(zero.name), tunnel_tabs(zero.name) + section_menu((
+        ("zerotier_enable_on_of", "Settings"), ("zerotier_state_info", "WRServicesNavStatus"),
+    )), 1)
+    zero.write_text(text, encoding="utf-8")
+    for route, label in TUNNEL_PAGES[1:]:
+        server = route.endswith("-server.asp")
+        source = "vpnsrv.asp" if server else "vpncli.asp"
+        text = (www / source).read_text(encoding="utf-8")
+        anchor = '<div id="tabMenu"></div>'
+        if text.count(anchor) != 1:
+            raise SystemExit(f"Unexpected tunnel menu anchor: {source}")
+        text = text.replace(anchor, anchor + tunnel_tabs(route), 1)
+        text = text.replace(source, route)
+        text = re.sub(r'(<h2 class="box_head round_top">).*?(</h2>)',
+                      lambda m: m[1] + f"<#{label}#>" + m[2], text, count=1, flags=re.S)
+        awg = route.startswith("amneziawg")
+        if server and not awg:
+            css = ".round_bottom > :not(#wg2_server_panel){display:none!important}"
+        else:
+            prefix = "vpns" if server else "vpnc"
+            protocol = "amneziawg" if awg else "wireguard"
+            # The dedicated form has one valid type even before its first Apply.
+            # Remove the legacy unset-selection guard only from this copy.
+            unset_selection = (
+                f'\tif ("<% nvram_get_x("", "{prefix}_type"); %>" != "3")\n'
+                f'\t\tdocument.form.{prefix}_type.selectedIndex = -1;'
+            )
+            if text.count(unset_selection) != 1:
+                raise SystemExit(f"Legacy VPN type initialization changed: {source}")
+            text = text.replace(unset_selection, "", 1)
+            css = '#wg2_server_panel{display:none!important}'
+            if server:
+                # Submit the fixed protocol and existing AWG values with Apply,
+                # without exposing the inherited protocol/advanced settings row.
+                row = r'(<tr>)(\s*<th width="50%"><#VPNS_Type#></th>\s*<td>\s*<select[^>]*id="vpns_type")'
+                text, count = re.subn(row, r'<tr class="wr-awg-inherited-settings">\2', text)
+                if count != 1:
+                    raise SystemExit("AmneziaWG inherited settings row changed")
+                css += '.wr-awg-inherited-settings{display:none!important}'
+                text = text.replace('<p class="help-block"><#WRVPNExplicitType#></p>', '')
+
+            if not server:
+                row = r'(<tr>)(\s*<th width="50%"><#VPNC_Type#></th>\s*<td>\s*<select[^>]*id="vpnc_type")'
+                text, count = re.subn(row, r'<tr class="wr-fixed-client-protocol">\2', text)
+                if count != 1:
+                    raise SystemExit("Dedicated VPN client protocol row changed")
+                css += ('.wr-fixed-client-protocol{display:none!important}'
+                        '#row_vpnc_wg input{max-width:100%;box-sizing:border-box}'
+                        '#row_vpnc_wg th,#row_vpnc_wg td{vertical-align:middle}')
+            if not server and not awg:
+                css += '#tbl_vpnc_amnezia{display:none!important}'
+            if not server:
+                peer = '<th><#VPNC_Peer#></th>'
+                start = text.index('id="row_vpnc_wg"')
+                end = text.index('</table>', start)
+                first = text[start:end]
+                if first.count(peer) != 1:
+                    raise SystemExit("VPN client endpoint row changed")
+                first = first.replace(peer,
+                    '<th colspan="2" style="background-color:#E3E3E3"><#VPNC_VPNS#></th>'
+                    '</tr><tr>' + peer, 1)
+                text = text[:start] + first + text[end:]
+            for selector, value in ((prefix + "_type", "3"),
+                                    (prefix + "_wg_protocol", protocol),
+                                    ("wr_vpn_create_protocol", protocol)):
+                attrs = r'(?:<#.*?#>|<%.*?%>|[^>])*?'
+                pattern = rf'(<select\b{attrs}id="{selector}"{attrs}>)(.*?)(</select>)'
+                def pin_option(match):
+                    option = re.search(rf'<option value="{value}".*?</option>', match[2], re.S)
+                    if not option:
+                        raise SystemExit(f"Missing {value} option in {selector}")
+                    title = re.sub(r'<%.*?%>', '', option[0], flags=re.S).split(">", 1)[1]
+                    return match[1] + f'<option value="{value}" selected>' + title + match[3]
+                text = re.sub(pattern, pin_option, text, count=1, flags=re.S)
+        if not server:
+            sections = (
+                ("tbl_vpnc_config", "Settings"),
+                ("wr_vpn_profiles", "WRVPN_PROFILES_TITLE"),
+                ("wr_vpn_observation", "WRServicesNavStatus"),
+            )
+            for fragment, _ in sections:
+                if text.count(f'id="{fragment}"') != 1:
+                    raise SystemExit(f"VPN client section anchor changed: {fragment}")
+            menu = section_menu(sections).replace('class="nav nav-tabs"',
+                                                   'class="nav nav-tabs wr-vpn-client-sections"', 1)
+            text = text.replace(tunnel_tabs(route), tunnel_tabs(route) + menu, 1)
+            text = isolate_client_profiles(text)
+            for old, new in (
+                ('<% wr_vpn_profile_rows(); %>', f'<% wr_vpn_profile_rows("0", "{protocol}"); %>'),
+                ("output: 'wr_vpn_profile_rows', arg0: page",
+                 f"output: 'wr_vpn_profile_rows', arg0: page, arg1: '{protocol}'"),
+            ):
+                if text.count(old) != 1:
+                    raise SystemExit(f"Profile list anchor changed: {source}")
+                text = text.replace(old, new)
+        text = text.replace("</head>", "<style>" + css + "</style></head>", 1)
+        (www / route).write_text(text, encoding="utf-8")
+    catalog = (www / CATALOG).read_text(encoding="utf-8")
+    for source, picker in VPN_PICKERS.items():
+        server = source == "vpnsrv.asp"
+        role = "-server.asp" if server else "-client.asp"
+        label = "WRServicesNavVPNServer" if server else "WRServicesNavVPNClient"
+        choices = " ".join(
+            f'<a class="btn btn-primary" href="/{route}"><#{title}#></a>'
+            for route, title in TUNNEL_PAGES if route.endswith(role)
+        )
+        panel = (f'<nav class="well" aria-label="<#{label}#>"><h3><#{label}#></h3>'
+                 f'<p>{choices}</p><a href="/{CATALOG}"><#WRServicesNavCatalog#></a></nav>')
+        (www / picker).write_text(re.sub(r'<nav id="wr_services_nav"[^>]*>.*?</nav>',
+                                       lambda _: panel, catalog, count=1, flags=re.S), encoding="utf-8")
+    state = www / "state.js"
+    text = state.read_text(encoding="utf-8")
+    text = text.replace('"vpnsrv.asp"', '"vpn-servers.asp"').replace('"vpncli.asp"', '"vpn-clients.asp"')
+    anchor = '$("subMenu").innerHTML = menu2_code;'
+    if text.count(anchor) != 1:
+        raise SystemExit("Classic sidebar anchor changed")
+    text = text.replace(anchor, r"""if (found_app_zerotier())
+        menu2_code = menu2_code.replace(/href="(?:Advanced_wireguard|Advanced_ddnsto|Advanced_aliddns)\.asp"/, 'href="Advanced_zerotier.asp"');
+    """ + anchor, 1)
+    state.write_text(text, encoding="utf-8")
 
 
 def legacy_vpn_tab_contract_error(name: str, text: str) -> str | None:
@@ -380,12 +602,16 @@ def verify(www: Path, config: set[str], *, image: bool = False,
                 )
         elif MARKER in text:
             raise SystemExit(f"Unexpected top catalog shortcut in {name}")
+        if image and name in {"Advanced_zerotier.asp", "Advanced_wireguard.asp"}:
+            if 'src="/help_b.js"' in text and not (www / "help_b.js").is_file():
+                raise SystemExit(f"Missing help_b.js referenced by {name}")
         if status_panel_contract_error(text):
             raise SystemExit(f"Service status blue-panel grouping or styles absent from {name}")
         if enabled(config, "CONFIG_FIRMWARE_INCLUDE_WIREGUARD") and name in {
             "Advanced_zerotier.asp", "Advanced_wireguard.asp"
         }:
-            error = legacy_vpn_tab_contract_error(name, text)
+            error = (None if name == "Advanced_zerotier.asp" and split_tunnels(www, config)
+                     else legacy_vpn_tab_contract_error(name, text))
             if error:
                 raise SystemExit(f"Legacy VPN submenu contract failed in {name}: {error}")
         if name == "Advanced_Services_Content.asp":
@@ -427,6 +653,17 @@ def verify(www: Path, config: set[str], *, image: bool = False,
                 anchor = re.compile(r'''\b(?:id|name)\s*=\s*(["'])''' + re.escape(fragment) + r'''\1''')
                 if not anchor.search(target_text):
                     raise SystemExit(f"Navigation links to a missing anchor in {name}: {route}#{fragment}")
+    if split_tunnels(www, config):
+        for route, _ in TUNNEL_PAGES:
+            text = (www / route).read_text(encoding="utf-8")
+            if text.count(tunnel_tabs(route)) != 1:
+                raise SystemExit(f"Missing split tunnel tabs: {route}")
+        if image:
+            clients = (www / "device-map/clients.asp").read_text(encoding="utf-8")
+            required = ("appendTunnelClients(table1);", "/wr_devices.json",
+                        " WG2PeerEndpoints ", "/vpn_clients.asp")
+            if any(clients.count(marker) != 1 for marker in required):
+                raise SystemExit("Classic Network Map is missing an IoT or VPN client integration")
     for key in KEYS:
         for lang in ("EN.footer", "UK.dict", "RU.dict"):
             # EN.footer is a source fragment; the image build concatenates it
@@ -478,6 +715,102 @@ def main() -> None:
     catalog.write_bytes(Path(__file__).with_name(CATALOG).read_bytes())
     for name in pages:
         inject(www / name, nav, service_tabs(config, name))
+    if split_tunnels(www, config):
+        prepare_split_tunnels(www)
+        page = www / "device-map/clients.asp"
+        contents = page.read_text(encoding="utf-8")
+        anchor = 'table2.style.display = hasBlocked ? "inline" : "none";'
+        if contents.count(anchor) != 1:
+            raise SystemExit("Classic client table anchor changed")
+        contents = contents.replace(anchor, """appendTunnelClients(table1);
+	"""+anchor, 1)
+        anchor = "function show_clients(){"
+        if contents.count(anchor) != 1:
+            raise SystemExit("Classic client renderer anchor changed")
+        contents = contents.replace(anchor, r"""
+var tunnelClientGeneration = 0;
+function appendTunnelClients(table) {
+    var generation = ++tunnelClientGeneration;
+    var now = Math.floor(Date.now() / 1000);
+    function endpointIP(value) {
+        if (typeof value !== 'string') return '';
+        var ipv6 = /^\[([a-fA-F0-9:.]+)\]:\d{1,5}$/.exec(value);
+        if (ipv6) return ipv6[1];
+        var ipv4 = /^(\d{1,3}(?:\.\d{1,3}){3}):\d{1,5}$/.exec(value);
+        return ipv4 && ipv4[1].split('.').every(function (part) { return Number(part) <= 255; }) ? ipv4[1] : '';
+    }
+    function add(label, address, stamp, endpoint) {
+        if (generation !== tunnelClientGeneration || !/^[0-9]{1,12}$/.test(String(stamp)) ||
+            Number(stamp) <= 0 || Number(stamp) > now || now - Number(stamp) > 300 ||
+            typeof address !== 'string' || !/^\d{1,3}(?:\.\d{1,3}){3}\/32$/.test(address)) return;
+        var ip = address.slice(0, -3);
+        if (ip.split('.').some(function (part) { return Number(part) > 255; })) return;
+        appendRow(label, ip, endpointIP(endpoint));
+    }
+    function appendRow(label, ip, peerAddress) {
+        if (generation !== tunnelClientGeneration) return;
+        var empty = table.querySelector('.wr-map-empty');
+        if (empty) empty.parentNode.removeChild(empty);
+        var row = table.insertRow(-1);
+        for (var i = 0; i < 6; i++) row.insertCell(-1);
+        row.cells[0].textContent = label;
+        row.cells[2].textContent = ip;
+        row.cells[3].textContent = peerAddress;
+    }
+    function read(action) {
+        return $j.ajax({url:'/apply.cgi', type:'POST', dataType:'text', timeout:4000,
+            data:{action_mode:action}});
+    }
+    function fields(value) {
+        if (typeof value !== 'string' || value.indexOf('ok\n') !== 0) return [];
+        return value.slice(3).trim().split('\n').map(function (row) { return row.split('\t'); });
+    }
+    $j.ajax({url:'/vpn_clients.asp', dataType:'text', timeout:4000}).done(function (value) {
+        var peers;
+        try { peers = JSON.parse(value.trim().replace(/;$/, '')); } catch (error) { return; }
+        if (Array.isArray(peers)) peers.forEach(function (peer) {
+            if (Array.isArray(peer)) add('AmneziaWG', peer[0], peer[3], peer[1]);
+        });
+    });
+    $j.ajax({url:'/wr_devices.json', dataType:'json', cache:false, timeout:4000}).done(function (snapshot) {
+        if (!snapshot || snapshot.cacheState !== 'current' || !Array.isArray(snapshot.devices)) return;
+        var displayed = Object.create(null);
+        snapshot.devices.forEach(function (device) {
+            if (!device || device.networkRole !== 'iot' || device.presence !== 'associated' ||
+                !/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(device.mac) ||
+                typeof device.ip !== 'string' || displayed[device.mac]) return;
+            displayed[device.mac] = true;
+            appendRow('IoT (2.4 GHz)', device.ip, device.mac);
+        });
+    });
+    read(' ListWG2Peers ').done(function (value) {
+        var peers = fields(value);
+        if (!peers.some(function (pair) { return pair.length === 2; })) return;
+        read(' WG2PeerHandshakes ').done(function (reply) {
+            var stamps = Object.create(null);
+            fields(reply).forEach(function (pair) {
+                if (pair.length === 2) stamps[pair[0]] = pair[1];
+            });
+            function render(reply) {
+                var endpoints = Object.create(null);
+                fields(reply).forEach(function (pair) {
+                    if (pair.length === 2) endpoints[pair[0]] = pair[1];
+                });
+                peers.forEach(function (pair) {
+                    if (pair.length === 2) add('WireGuard', pair[0], stamps[pair[1]], endpoints[pair[1]]);
+                });
+            }
+            read(' WG2PeerEndpoints ').done(render).fail(function () { render(''); });
+        });
+    });
+}
+"""+anchor, 1)
+        anchor = '$j("#Clients_table tbody").append(NDRow);'
+        if contents.count(anchor) != 1:
+            raise SystemExit("Classic client empty row anchor changed")
+        contents = contents.replace(anchor, '$j("#Clients_table tbody").append($j(NDRow).addClass("wr-map-empty"));', 1)
+        page.write_text(contents, encoding="utf-8")
+
     dictionary_root = args.source / "trunk/user/www/dict"
     translations = {
         "EN.footer": 0,

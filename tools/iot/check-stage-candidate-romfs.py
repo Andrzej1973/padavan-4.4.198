@@ -11,7 +11,7 @@ source=source[:position]+r'''
  # Keep every fixture within the owning TemporaryDirectory.
  baseline=root/'baseline';baseline.mkdir()
  paths={'sbin/rc':b'old rc','usr/sbin/httpd':b'old httpd','usr/bin/iappd.sh':b'old script',
-        'lib/modules/4.4.198/kernel/drivers/net/wireless/mt76x3_ap.ko':b'old module',
+        'lib/modules/4.4.198/kernel/drivers/net/wireless/mediatek/mt76x3_ap/mt76x3_ap.ko':b'old module',
         'etc/defaults':b'saved defaults preserved','www/index.asp':b'classic preserved'}
  for n,b in paths.items():
   p=baseline/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);p.chmod(0o755 if n.startswith(('sbin/','usr/')) else 0o644)
@@ -29,6 +29,47 @@ source=source[:position]+r'''
  assert report['isolated_romfs_staged'] and report['baseline_unchanged'] and not report['trx_built']
  assert snapshot(baseline)==before and os.readlink(root/'output/init')=='sbin/rc'
  assert (root/'output/sbin/rc').read_bytes()==rc
+ assert report['replacement_sha256']=={
+     report['module_destination'] if name=='driver:mt76x3_ap' else name:record['sha256']
+     for name,record in pair['files'].items()}
+ verify_installation=runpy.run_path(str(here/'stage-candidate-romfs.py'))['installation_manifest']
+ staged=root/'output'
+ isolated=verify_installation(staged,pair)
+ assert len(isolated['installed_sha256'])==3 and isolated['production_installed'] is False
+ assert verify_installation(staged,pair,production=True)['production_installed'] is True
+ duplicate=staged/'lib/modules/4.4.198/mt76x3_ap.ko'
+ duplicate.write_bytes((staged/report['module_destination']).read_bytes())
+ assert verify_installation(staged,pair,production=True)['production_installed'] is False
+ duplicate.unlink()
+ for name in (report['module_destination'],'sbin/rc','usr/sbin/httpd'):
+  target=staged/name
+  original=target.read_bytes()
+  target.write_bytes(b'wrong artifact')
+  failed=verify_installation(staged,pair,production=True)
+  assert failed['production_installed'] is False and failed['missing_or_mismatched']==[name]
+  target.write_bytes(original)
+  target.unlink()
+  assert verify_installation(staged,pair,production=True)['production_installed'] is False
+  target.write_bytes(original)
+  target.chmod(0o755)
+
+ for name in ('sbin/rc','usr/sbin/httpd'):
+  target=staged/name
+  mode=target.stat().st_mode
+  target.chmod(0o644)
+  failed=verify_installation(staged,pair,production=True)
+  assert failed['production_installed'] is False
+  assert failed['missing_or_mismatched']==[name]
+  target.chmod(mode)
+  alias=target.with_name(target.name+'.original')
+  target.rename(alias)
+  target.symlink_to(alias.name)
+  failed=verify_installation(staged,pair,production=True)
+  assert failed['production_installed'] is False
+  assert failed['missing_or_mismatched']==[name]
+  target.unlink()
+  alias.rename(target)
+
  assert (root/'output/etc/defaults').read_bytes()==b'saved defaults preserved'
  for fault in range(4):
   output=root/('refused-'+str(fault));restore=None

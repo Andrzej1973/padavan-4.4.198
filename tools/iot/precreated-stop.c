@@ -1,4 +1,5 @@
 #include <string.h>
+#include <syslog.h>
 #include <unistd.h>
 #include <net/if.h>
 #include "precreated-stop.h"
@@ -44,15 +45,26 @@ static int stop_closed_current(struct wr_iot_precreated_stop *s)
     (s->close_serial&&s->close_serial!=observed.close_serial))return 0;
  s->close_serial=observed.close_serial;return 1;
 }
+/* Diagnostics only: log a stalled OFF step once per change of reason/phase. */
+static void step_refused(const struct wr_iot_precreated_stop *s,const char *reason)
+{
+ static const char *last;static int last_phase=-1;
+ if(reason==last&&(!reason||(int)s->phase==last_phase))return;
+ last=reason;last_phase=(int)s->phase;
+ if(reason)syslog(LOG_NOTICE,"IoT OFF step refused: %s (stop phase=%d close phase=%d)",
+                  reason,(int)s->phase,(int)s->close.phase);
+}
 int wr_iot_precreated_stop_step(struct wr_iot_precreated_stop *s)
 {
  struct wr_iot_driver_open_current_result receipt;
  struct wr_iot_driver_open_recovery_result recovery;
  if(!s)return 0;
  if(s->phase==WR_IOT_STOP_COMPLETE)return s->owner==getpid()&&!s->guard;
- if(!stop_owned(s))return 0;
+ if(!stop_owned(s)){step_refused(s,"service guard or owner not held");return 0;}
  if(s->phase==WR_IOT_STOP_CLOSE_BEGIN){
-  if(!wr_iot_driver_open_recovery_read(&s->attempt,&recovery))return 0;
+  if(!wr_iot_driver_open_recovery_read(&s->attempt,&recovery)){
+   step_refused(s,"OPEN recovery receipt unreadable");return 0;
+  }
   receipt.adapter_epoch=recovery.adapter_epoch;
   receipt.device_generation=recovery.device_generation;
   receipt.open_token=recovery.open_token;
@@ -65,7 +77,10 @@ int wr_iot_precreated_stop_step(struct wr_iot_precreated_stop *s)
   return 0;
  }
  if(s->phase<WR_IOT_STOP_ISOLATE||s->phase>WR_IOT_STOP_COMMIT||
-    s->close.phase!=WR_IOT_CLOSE_OWNER_RELEASED||!stop_closed_current(s))return 0;
+    s->close.phase!=WR_IOT_CLOSE_OWNER_RELEASED){
+  step_refused(s,"phase or driver CLOSE owner not released");return 0;
+ }
+ if(!stop_closed_current(s)){step_refused(s,"CLOSED readback not current");return 0;}
  switch(s->phase){
  case WR_IOT_STOP_ISOLATE:
   if(!wr_iot_disable_services_isolate(&s->disable.services))return 0;

@@ -20,8 +20,9 @@ static int wr_vpn_web_label(const char *text,size_t length)
 /* Renders "id<TAB>label<TAB>revision" lines as table rows. Returns 1 with
  * rows, 0 when the list is empty, and -1 when any line is malformed or the
  * output would be truncated (no partial table is ever returned). */
-static inline int wr_vpn_web_render_window(const char *output,char *rows,size_t capacity,
-                                          unsigned int offset,unsigned int limit,unsigned int *total)
+static inline int wr_vpn_web_render_filtered_window(const char *output,char *rows,size_t capacity,
+                                          unsigned int offset,unsigned int limit,unsigned int *total,
+                                          const char *protocol)
 {
     const char *line=output;size_t used=0;int count=0;
     struct {const char *label;size_t length;unsigned long long revision;} entries[1000];
@@ -46,14 +47,14 @@ static inline int wr_vpn_web_render_window(const char *output,char *rows,size_t 
             if (errno || end!=(nl?nl:line+length) || !revision) return -1;
             entries[id].label=tab1+1;entries[id].length=(size_t)(tab2-(tab1+1));
             entries[id].revision=revision;
-            count++;
+            if (!protocol || !strncmp(tab1+1,protocol,strlen(protocol)))count++;
         }
         line=nl?nl+1:NULL;
     }
     if(total)*total=(unsigned int)count;
     for(id=1;id<=999;id++) {
         char row[896];int written;
-        if(entries[id].label) {
+        if(entries[id].label && (!protocol || !strncmp(entries[id].label,protocol,strlen(protocol)))) {
             unsigned int current=ordinal++;
             if(current<offset || current-offset>=limit)continue;
             written=snprintf(row,sizeof(row),
@@ -75,6 +76,10 @@ static inline int wr_vpn_web_render_window(const char *output,char *rows,size_t 
     rows[used]=0;
     return used?1:0;
 }
+
+static inline int wr_vpn_web_render_window(const char *output,char *rows,size_t capacity,
+                                          unsigned int offset,unsigned int limit,unsigned int *total)
+{ return wr_vpn_web_render_filtered_window(output,rows,capacity,offset,limit,total,NULL); }
 
 static inline int wr_vpn_web_render(const char *output,char *rows,size_t capacity)
 { return wr_vpn_web_render_window(output,rows,capacity,0,999,NULL); }

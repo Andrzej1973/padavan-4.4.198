@@ -39,6 +39,8 @@ struct wr_iot_main_recovery_owner {
  enum wr_iot_main_recovery_source source;
  enum wr_iot_main_recovery_phase phase;
  unsigned int deferred_owners,attempts,failed_submissions;
+ /* Worker callbacks that could not take RTNL; not execution attempts. */
+ unsigned int rtnl_misses;
  int close_ticket_valid,stop_requested,completed,module_pin_released;
  int schedule_recorded;
  int netdev_release_started;
@@ -49,7 +51,7 @@ static inline void wr_iot_main_recovery_init(
  owner->device=0;owner->generation=0;owner->open_token=0;
  owner->close_serial=0;owner->source=WR_MAIN_RECOVERY_UNCERTAIN;
  owner->phase=WR_MAIN_OWNER_IDLE;owner->deferred_owners=0;owner->attempts=0;
- owner->failed_submissions=0;owner->schedule_recorded=0;
+ owner->failed_submissions=0;owner->rtnl_misses=0;owner->schedule_recorded=0;
  owner->close_ticket_valid=0;owner->stop_requested=0;owner->completed=0;
  owner->last_release.valid=0;
  owner->module_pin_released=0;owner->netdev_release_started=0;
@@ -129,7 +131,7 @@ static inline int wr_iot_main_recovery_queue(
  owner->device=record->device;owner->generation=record->generation;
  owner->open_token=record->last_token;owner->source=source;
  owner->phase=WR_MAIN_OWNER_QUEUED;owner->deferred_owners=1;
- owner->attempts=0;owner->failed_submissions=0;
+ owner->attempts=0;owner->failed_submissions=0;owner->rtnl_misses=0;
  owner->schedule_recorded=0;owner->stop_requested=0;owner->completed=0;
  owner->last_release.valid=0;
  owner->module_pin_released=0;owner->netdev_release_started=0;owner->close_serial=0;
@@ -173,7 +175,7 @@ static inline int wr_iot_main_recovery_queue_close(
  owner->source=record->close_stage==1U?
   WR_MAIN_RECOVERY_CLOSE_UNCERTAIN:WR_MAIN_RECOVERY_CLOSE_INCOMPLETE;
  owner->phase=WR_MAIN_OWNER_QUEUED;owner->deferred_owners=1;
- owner->attempts=0;owner->failed_submissions=0;
+ owner->attempts=0;owner->failed_submissions=0;owner->rtnl_misses=0;
  owner->schedule_recorded=0;owner->stop_requested=0;owner->completed=0;
  owner->last_release.valid=0;
  owner->module_pin_released=0;owner->netdev_release_started=0;return 1;
@@ -199,17 +201,50 @@ static inline int wr_iot_main_recovery_schedule_result(
  owner->phase=WR_MAIN_OWNER_RETAINED;
  return 0;
 }
+/* RTNL misses spend a separate, time-based budget. Reaper delay after the
+ * n-th miss: 100 ms doubling to a 2 s cap; 20 misses cover about 35 s,
+ * instead of the former 3 x 100 ms that ended in a permanent retained owner. */
+#define WR_IOT_MAIN_RECOVERY_MAX_RTNL_MISSES 20U
+static inline unsigned int wr_iot_main_recovery_retry_delay_ms(
+ unsigned int rtnl_misses){
+ if(rtnl_misses>=5U)return 2000U;
+ return 100U<<rtnl_misses;
+}
+static inline int wr_iot_main_recovery_rtnl_budget_left(
+ const struct wr_iot_main_recovery_owner *owner,unsigned int max_misses){
+ return owner&&owner->rtnl_misses<max_misses;
+}
 /* A callback that cannot take RTNL must not block a cancel_work_sync join.
  * No hardware action began, so retain the same owner without spending an
- * execution attempt. An external owner may retry only after joining work. */
+ * execution attempt; the miss is charged to the separate RTNL budget.
+ * An external owner may retry only after joining work. */
 static inline int wr_iot_main_recovery_rtnl_unavailable(
  struct wr_iot_main_recovery_owner *owner){
  if(!owner||owner->phase!=WR_MAIN_OWNER_QUEUED||
     !owner->schedule_recorded||!owner->deferred_owners||
     owner->completed||owner->stop_requested)return 0;
- /* A worker that cannot acquire RTNL still consumes one retry. */
- if(owner->attempts!=~0U)owner->attempts++;
+ if(owner->rtnl_misses!=~0U)owner->rtnl_misses++;
  owner->phase=WR_MAIN_OWNER_RETAINED;return 1;
+}
+/* ndo_open (caller holds RTNL) may take over a deferred last-user close or
+ * reap an owner that already completed. PCI removal (stop_requested) wins. */
+static inline int wr_iot_main_recovery_open_takeover_wanted(
+ const struct wr_iot_main_recovery_owner *owner){
+ return owner&&owner->deferred_owners&&!owner->stop_requested&&
+  !owner->netdev_release_started&&
+  (owner->completed||owner->source==WR_MAIN_RECOVERY_CLOSE_INCOMPLETE);
+}
+/* After both callbacks are joined, claim a retained exact CLOSE_INCOMPLETE
+ * ticket for one inline run. An explicit reopen is a new external request,
+ * so neither budget applies; each ndo_open makes at most one attempt.
+ * Stage-1 uncertain closes and acquired opens are never claimed here. */
+static inline int wr_iot_main_recovery_claim_inline(
+ struct wr_iot_main_recovery_owner *owner,int callbacks_joined){
+ if(!owner||!callbacks_joined||owner->phase!=WR_MAIN_OWNER_RETAINED||
+    owner->stop_requested||owner->completed||!owner->deferred_owners||
+    owner->source!=WR_MAIN_RECOVERY_CLOSE_INCOMPLETE||
+    !owner->close_ticket_valid)return 0;
+ owner->phase=WR_MAIN_OWNER_QUEUED;owner->schedule_recorded=1;return 1;
 }
 /* The external reaper may cancel a queued item before its callback starts.
  * cancel_work_sync returning true proves the pending submission was canceled;

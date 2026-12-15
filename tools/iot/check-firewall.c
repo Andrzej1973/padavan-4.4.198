@@ -4,6 +4,8 @@
 #include "policy-normalize.h"
 #include "policy-check.h"
 int main(void) {
+ const char *wg2_web="-A INPUT -s 192.168.31.2/32 -d 192.168.31.1/32 "
+                     "-i wg2 -p tcp -m tcp --dport 80 -j ACCEPT\n";
  {
   char a[1024],b[1024];
   assert(wr_iot_policy_normalize(a,sizeof(a),"-A INPUT -i br-iot -d 192.168.50.1 -p udp --dport 53 -j ACCEPT"));
@@ -29,6 +31,10 @@ int main(void) {
   assert(wr_iot_policy_snapshot(snapshot,strlen(snapshot),out.ipv4));
   snprintf(bad,sizeof(bad),"*filter\n-A INPUT -j ACCEPT\n%sCOMMIT\n",out.ipv4);
   assert(!wr_iot_policy_snapshot(bad,strlen(bad),out.ipv4));
+  snprintf(bad,sizeof(bad),"*filter\n%s%sCOMMIT\n",wg2_web,out.ipv4);
+  assert(!wr_iot_policy_snapshot(bad,strlen(bad),out.ipv4));
+  snprintf(bad,sizeof(bad),"*filter\n%s%sCOMMIT\n",out.ipv4,wg2_web);
+  assert(wr_iot_policy_snapshot(bad,strlen(bad),out.ipv4));
   strcpy(bad,snapshot);port=strstr(bad,"--dport 53");assert(port);port[9]='4';
   assert(!wr_iot_policy_snapshot(bad,strlen(bad),out.ipv4));
   assert(!wr_iot_policy_snapshot(snapshot,strlen(snapshot)-8,out.ipv4));
@@ -57,6 +63,10 @@ int main(void) {
   assert(!wr_iot_quarantine_snapshot(rules,length-1));
   snprintf(bad,sizeof(bad),"*filter\n-A INPUT -j ACCEPT\n%s",strchr(rules,'\n')+1);
   assert(!wr_iot_quarantine_snapshot(bad,strlen(bad)));
+  snprintf(bad,sizeof(bad),"*filter\n%s%s",wg2_web,strchr(rules,'\n')+1);
+  assert(!wr_iot_quarantine_snapshot(bad,strlen(bad)));
+  snprintf(bad,sizeof(bad),"%.*s%sCOMMIT\n",(int)(length-strlen("COMMIT\n")),rules,wg2_web);
+  assert(wr_iot_quarantine_snapshot(bad,strlen(bad)));
   strcpy(bad,rules);memcpy(strstr(bad,"ra2"),"ra3",3);
   assert(!wr_iot_quarantine_snapshot(bad,strlen(bad)));
   snprintf(bad,sizeof(bad),"%s%s",rules,rules);

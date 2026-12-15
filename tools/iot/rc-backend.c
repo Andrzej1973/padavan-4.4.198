@@ -1,4 +1,5 @@
 #include "initial-shutdown-owner.h"
+#include <syslog.h>
 #include "initial-off.h"
 #include <time.h>
 #include <net/if.h>
@@ -171,6 +172,23 @@ int wr_iot_rc_backend_closed(struct wr_iot_driver_closed_result *out)
  memcpy(result.id,backend.stop.id,sizeof(result.id));
  result.created=backend.stop.created;result.state=WR_IOT_RESULT_APPLIED;
  return wr_iot_activation_owner_closed(&backend,&result,out);
+}
+
+int wr_iot_rc_restart_compose_needed(const struct wr_iot_request *saved)
+{
+ struct wr_iot_driver_closed_result closed={0};const struct wr_iot_request *active=NULL;
+ if(!saved||(saved->enabled!=0&&saved->enabled!=1)||backend.busy||
+    (rebind.owner&&(rebind.owner!=getpid()||rebind.busy)))return -1;
+ if(wr_iot_rc_backend_closed(&closed))return 1;
+ if(rebind.owner){if(rebind.phase==WR_REBIND_OWNER_ACTIVE)active=&rebind.start.input.request;}
+ else if(backend.phase==WR_IOT_OWNER_ACTIVE)active=&backend.start.input.request;
+ if(!active||active->enabled!=1)return -1;
+ if(!saved->enabled)return 1;
+#define COMPOSE_SAME(f) if(strncmp(saved->f,active->f,sizeof(saved->f)))return 1;
+ COMPOSE_SAME(ssid) COMPOSE_SAME(password) COMPOSE_SAME(gateway)
+ COMPOSE_SAME(mask) COMPOSE_SAME(first) COMPOSE_SAME(last)
+#undef COMPOSE_SAME
+ return 0;
 }
 
 static int quiesce_begin(struct wr_iot_rc_quiesce *s,
@@ -468,28 +486,48 @@ int wr_iot_rc_backend_applied_route(const char *id,unsigned long long created)
  done:wr_iot_service_guard_leave(guard);return ok;
 }
 
-int wr_iot_rc_config_backend_capture(struct wr_iot_config_backend *out)
+/* Diagnostics only: record why the current activation state could not be
+ * captured. Logged once per change because RC rechecks it on every step. */
+#define CAPTURE_REFUSED(text) do{*reason=(text);return 0;}while(0)
+static int config_backend_capture(struct wr_iot_config_backend *out,const char **reason,int *kind)
 {
  struct wr_iot_config_backend candidate={0};
  struct wr_iot_control_result result={0};int fd,active=0;
- if(!out||initial_restart_retained()||wr_iot_rc_shutdown.active!=1||
-    wr_iot_rc_shutdown.radio_on_owned||wr_iot_rc_shutdown.radio_off_owned||
-    !wr_iot_rc_normal_shutdown_terminal_arm_ready())return 0;
- fd=wr_iot_service_guard_dup();if(fd<0||close(fd))return 0;
+ if(!out)CAPTURE_REFUSED("no output");
+ if(initial_restart_retained())CAPTURE_REFUSED("initial restart retained");
+ if(wr_iot_rc_shutdown.active!=1)CAPTURE_REFUSED("mailbox admission not active");
+ if(wr_iot_rc_shutdown.radio_on_owned)CAPTURE_REFUSED("radio ON owned");
+ if(wr_iot_rc_shutdown.radio_off_owned)CAPTURE_REFUSED("radio OFF owned");
+ if(!wr_iot_rc_normal_shutdown_terminal_arm_ready())CAPTURE_REFUSED("normal shutdown route not ready");
+ fd=wr_iot_service_guard_dup();if(fd<0||close(fd))CAPTURE_REFUSED("service guard not held");
  if(rebind.owner){
-  if(rebind.owner!=getpid()||rebind.busy)return 0;
+  if(rebind.owner!=getpid())CAPTURE_REFUSED("rebind owned by another process");
+  if(rebind.busy)CAPTURE_REFUSED("rebind busy");
   if(rebind.phase==WR_REBIND_OWNER_ACTIVE){
    candidate.kind=WR_IOT_CONFIG_BACKEND_REBIND_ACTIVE;active=1;memcpy(result.id,rebind.start.input.id,sizeof(result.id));
    result.created=rebind.start.input.created;
   }else if(rebind.phase==WR_REBIND_OWNER_OFF){
    candidate.kind=WR_IOT_CONFIG_BACKEND_REBIND_OFF;memcpy(result.id,rebind.stop.id,sizeof(result.id));result.created=rebind.stop.created;
-  }else return 0;
+  }else {*kind=(int)rebind.phase;CAPTURE_REFUSED("rebind phase not editable");}
  }else{
-  if(backend.busy)return 0;
+  if(backend.busy)CAPTURE_REFUSED("activation backend busy");
   if(!backend.owner&&backend.phase==WR_IOT_OWNER_IDLE&&wr_iot_rc_boot_idle()){
    candidate.kind=WR_IOT_CONFIG_BACKEND_IDLE;*out=candidate;return 1;
   }
-  if(backend.owner!=getpid())return 0;
+  *kind=(int)backend.phase;
+  if(backend.owner!=getpid())CAPTURE_REFUSED("activation backend has no owner in this process");
+  if(backend.phase==WR_IOT_OWNER_REJECTED &&
+     backend.start.phase==WR_IOT_RUN_REJECTED &&
+     !backend.start.prior_closed.valid &&
+     !backend.start.admission.snapshot.active &&
+     !backend.start.admission.snapshot.token &&
+     !if_nametoindex("br-iot") && wr_iot_request_initial_off_current() &&
+     wr_iot_bss_is_down() && wr_iot_dns_activation_recovery_state()==0){
+   candidate.kind=WR_IOT_CONFIG_BACKEND_ROLLED_BACK;
+   memcpy(candidate.id,backend.start.input.id,sizeof(candidate.id));
+   candidate.created=backend.start.input.created;
+   *out=candidate;return 1;
+  }
   if(backend.phase==WR_IOT_OWNER_ACTIVE){
    candidate.kind=WR_IOT_CONFIG_BACKEND_ACTIVE;active=1;memcpy(result.id,backend.start.input.id,sizeof(result.id));
    result.created=backend.start.input.created;
@@ -497,13 +535,30 @@ int wr_iot_rc_config_backend_capture(struct wr_iot_config_backend *out)
    candidate.kind=WR_IOT_CONFIG_BACKEND_OFF;memcpy(result.id,backend.stop.id,sizeof(result.id));result.created=backend.stop.created;
   }else if(backend.phase==WR_IOT_OWNER_INITIAL_OFF){
    candidate.kind=WR_IOT_CONFIG_BACKEND_INITIAL_OFF;memcpy(result.id,backend.initial_off.id,sizeof(result.id));result.created=backend.initial_off.created;
-  }else return 0;
+  }else CAPTURE_REFUSED("activation phase not editable");
  }
- if(active&&!wr_iot_rc_shutdown.normal_route_armed)return 0;
+ *kind=(int)candidate.kind;
+ if(active&&!wr_iot_rc_shutdown.normal_route_armed)
+  CAPTURE_REFUSED("active network has no armed normal shutdown route");
  result.state=WR_IOT_RESULT_APPLIED;
- if(!wr_iot_rc_backend_observed(&result))return 0;
+ if(!wr_iot_rc_backend_observed(&result))CAPTURE_REFUSED("current activation readback refused");
  memcpy(candidate.id,result.id,sizeof(candidate.id));candidate.created=result.created;
  *out=candidate;return 1;
+}
+#undef CAPTURE_REFUSED
+int wr_iot_rc_config_backend_capture(struct wr_iot_config_backend *out)
+{
+ static const char *last_reason;static int last_kind=-1;
+ const char *reason=NULL;int kind=-1,ok;
+ ok=config_backend_capture(out,&reason,&kind);
+ if(ok){last_reason=NULL;last_kind=-1;return 1;}
+ if(reason!=last_reason||kind!=last_kind){
+  /* code: owner phase before backend selection, backend kind after it. */
+  syslog(LOG_NOTICE,"IoT configuration: activation state capture refused: %s (code=%d)",
+         reason?reason:"unknown",kind);
+  last_reason=reason;last_kind=kind;
+ }
+ return 0;
 }
 int wr_iot_rc_config_backend_current(const struct wr_iot_config_backend *expected)
 {

@@ -12,7 +12,8 @@ static inline int wr_iot_main_recovery_allows_reopen(
  return owner&&owner->phase==WR_MAIN_OWNER_IDLE&&!owner->device&&
   !owner->generation&&!owner->open_token&&!owner->close_serial&&
   !owner->close_ticket_valid&&!owner->deferred_owners&&!owner->attempts&&
-  !owner->failed_submissions&&!owner->stop_requested&&!owner->completed&&
+  !owner->failed_submissions&&!owner->rtnl_misses&&
+  !owner->stop_requested&&!owner->completed&&
   !owner->module_pin_released&&!owner->schedule_recorded&&
   !main_work_busy&&!reaper_work_busy&&!aux_deferred_owners&&!aux_work_busy;
 }

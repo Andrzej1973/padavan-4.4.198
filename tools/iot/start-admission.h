@@ -12,6 +12,9 @@ struct wr_iot_start_admission {
  int reopened; /* Post-CLOSE admission: never call initial-idle paths. */
 };
 int wr_iot_start_admission_begin(struct wr_iot_start_admission *,const unsigned char *);
+/* Returns 1 when admitted. On a clean pre-mutation ioctl EBUSY, returns 0 and
+ * sets retryable_busy=1 after releasing every temporary snapshot/guard. */
+int wr_iot_start_admission_begin_ex(struct wr_iot_start_admission *,const unsigned char *,int *retryable_busy);
 /* Stage once through the existing guarded writer. Marks possible mutation
  * BEFORE dispatch, retaining baseline even if the writer partially fails. */
 int wr_iot_start_admission_stage(struct wr_iot_start_admission *,const unsigned char *,

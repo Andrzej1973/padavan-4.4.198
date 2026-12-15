@@ -23,7 +23,8 @@ int wr_band_service_start(struct wr_band_service_owner *owner,
                           const char *radio2g, const char *radio5g)
 {
     if (!owner || owner->pid) { errno = EINVAL; return -1; }
-    return wr_band_child_start_verified(&owner->pid, radio2g, radio5g, 5000);
+    return wr_band_child_start_verified(&owner->pid, radio2g, radio5g,
+                                        WR_BAND_START_TIMEOUT_MS);
 }
 
 struct apply_context {

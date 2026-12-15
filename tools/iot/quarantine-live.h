@@ -26,13 +26,20 @@ static inline long long wr_iot_quarantine_clock(void){
 }
 static inline int wr_iot_filter_live(int ipv6,const char *expected){
  const size_t limit=256U*1024U;char *data;int pipes[2],status=0,exited=0,eof=0,ok=0;
- pid_t child;size_t used=0;long long start,now;
+ pid_t child;size_t used=0;long long start,now;sigset_t reap,previous;
  const char *path=ipv6?WR_IOT_IP6TABLES_SAVE:WR_IOT_IPTABLES_SAVE;
  if(ipv6!=0&&ipv6!=1)return 0;
  start=wr_iot_quarantine_clock();if(start<0)return 0;
  data=malloc(limit+1);if(!data)return 0;
  if(pipe(pipes)){free(data);return 0;}
  if(fcntl(pipes[0],F_SETFL,O_NONBLOCK)<0){close(pipes[0]);close(pipes[1]);free(data);return 0;}
+ /* rc is PID 1 and its SIGCHLD handler reaps every child with waitpid(-1).
+  * If it wins, waitpid(child) sees ECHILD, the exit status is lost and the
+  * readback fails: one-shot callers (IoT profile edit) were refused almost
+  * every time while retried activation steps eventually won. Hold SIGCHLD
+  * until this child is reaped here; the stock reaper runs once unblocked. */
+ sigemptyset(&reap);sigaddset(&reap,SIGCHLD);
+ if(sigprocmask(SIG_BLOCK,&reap,&previous)){close(pipes[0]);close(pipes[1]);free(data);return 0;}
  child=fork();
  if(child==0){
   DIR *directory;struct dirent *entry;int nullfd;
@@ -47,10 +54,12 @@ static inline int wr_iot_filter_live(int ipv6,const char *expected){
    char *end;long fd=strtol(entry->d_name,&end,10);
    if(!*end&&fd>2&&fd!=dirfd(directory))close((int)fd);
   }
-  closedir(directory);execve(path,argv,environment);_exit(127);
+  closedir(directory);
+  if(sigprocmask(SIG_SETMASK,&previous,NULL))_exit(127);
+  execve(path,argv,environment);_exit(127);
  }
  close(pipes[1]);
- if(child<0){close(pipes[0]);free(data);return 0;}
+ if(child<0){(void)sigprocmask(SIG_SETMASK,&previous,NULL);close(pipes[0]);free(data);return 0;}
  while(1){
   struct pollfd ready={pipes[0],POLLIN,0};ssize_t n;pid_t result;
   now=wr_iot_quarantine_clock();if(now<0||now-start>=3000)break;
@@ -74,6 +83,7 @@ static inline int wr_iot_filter_live(int ipv6,const char *expected){
   if(poll(&ready,1,20)<0&&errno!=EINTR)break;
  }
  if(!exited){kill(child,SIGKILL);while(waitpid(child,&status,0)<0&&errno==EINTR){} }
+ (void)sigprocmask(SIG_SETMASK,&previous,NULL);
  close(pipes[0]);free(data);return ok;
 }
 static inline int wr_iot_quarantine_live(int ipv6){return wr_iot_filter_live(ipv6,NULL);}

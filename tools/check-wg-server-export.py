@@ -31,8 +31,18 @@ nvram(){
  case "$2" in
  vpns_num_x) echo 1;;
  vpns_user_x0) echo client;;
- vpns_pass_x0) echo AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=;;
- vpns_public_x0|vpns_wg_public) echo BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=;;
+ vpns_pass_x0)
+  if test -n "${READY_FILE:-}"; then
+   : > "$READY_FILE" || return 1
+   for attempt in 1 2 3 4 5; do
+    test -f "$PEER_READY_FILE" && break
+    sleep 1
+   done
+   test -f "$PEER_READY_FILE" || return 1
+  fi
+  echo "${CLIENT_PRIVATE:-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}";;
+ vpns_public_x0) echo BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=;;
+ vpns_wg_public) printf "%s" "${CACHED_SERVER_PUBLIC:-}";;
  vpns_vnet) echo 10.0.0.0;;
  vpns_addr_x0) echo 2;;
  lan_ipaddr) echo 10.0.0.1;;
@@ -64,6 +74,7 @@ fixture_wg(){
  scenarios=[
   ('amneziawg',{'JCVALUE':'4'},True),
   ('wireguard',{'JCVALUE':'invalid'},True),
+  ('wireguard',{'CACHED_SERVER_PUBLIC':'D'*43+'='},True),
   ('amneziawg',{'JCVALUE':'4\nH1=9'},False),
   ('amneziawg',{'JCVALUE':'x'},False),
   ('amneziawg',{'JCVALUE':'1'*11},False),
@@ -83,7 +94,7 @@ fixture_wg(){
   if not qemu or not binary.is_file():raise SystemExit('Exact image BusyBox and target QEMU required')
   shell=[qemu,'-L',str(romfs),str(binary),'sh']
   providers=root/'providers';providers.mkdir()
-  applets=('awk','cat','chmod','cp','rm','sed','seq','tee','wc')
+  applets=('awk','cat','chmod','cp','rm','sed','seq','sleep','tee','wc')
   inventory=subprocess.run([*shell[:-1],'--list'],capture_output=True,text=True,timeout=15)
   missing=set(applets)-set(inventory.stdout.splitlines())
   if inventory.returncode or missing:raise SystemExit('Required target applets unavailable: '+','.join(sorted(missing)))
@@ -109,7 +120,40 @@ fixture_wg(){
    line=key+' = '+expected[key]
    assert (line in server.read_text())==(module=='amneziawg')
    assert (line in client.read_text())==(module=='amneziawg')
+  assert 'PublicKey = '+'B'*43+'=' in client.read_text().splitlines()
   assert result.stdout==client.read_text()
+ # Exercise the actual dispatch branch used by the WebUI.
+ dispatch_start=source.index('    export)\n', source.index('\ncase "$1" in\n'))
+ dispatch_end=source.index('    ;;\n',dispatch_start)+len('    ;;\n')
+ script.write_text(prelude+helper+export+'\ncase "$1" in\n'+source[dispatch_start:dispatch_end]+'esac\n')
+ explicit=root/'explicit.conf'
+ client.unlink(missing_ok=True)
+ result=subprocess.run([*shell,str(script),'export','client',str(explicit)],
+                       env=dict(env,MODULE='wireguard',JCVALUE='invalid'),
+                       capture_output=True,text=True,timeout=30)
+ assert result.returncode==0 and not result.stdout and not result.stderr
+ assert explicit.stat().st_mode & 0o777 == 0o600 and not client.exists()
+ assert 'PrivateKey = '+'A'*43+'=' in explicit.read_text().splitlines()
+ concurrent = [(root / 'request-a.conf', 'A' * 43 + '='),
+               (root / 'request-b.conf', 'D' * 43 + '=')]
+ with subprocess.Popen([*shell, str(script), 'export', 'client', str(concurrent[0][0])],
+                       env=dict(env, MODULE='wireguard', CLIENT_PRIVATE=concurrent[0][1],
+                                READY_FILE=str(root / 'ready-0'),
+                                PEER_READY_FILE=str(root / 'ready-1')),
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE) as first:
+  second = subprocess.run([*shell, str(script), 'export', 'client', str(concurrent[1][0])],
+                          env=dict(env, MODULE='wireguard', CLIENT_PRIVATE=concurrent[1][1],
+                                READY_FILE=str(root / 'ready-1'),
+                                PEER_READY_FILE=str(root / 'ready-0')),
+                          capture_output=True, timeout=30)
+  stdout, stderr = first.communicate(timeout=30)
+  assert first.returncode == second.returncode == 0
+  assert not (stdout or stderr or second.stdout or second.stderr)
+ for output, key in concurrent:
+  assert output.stat().st_mode & 0o777 == 0o600
+  assert [line for line in output.read_text().splitlines()
+          if line.startswith('PrivateKey = ')] == ['PrivateKey = ' + key]
+ assert not client.exists()
  # Exercise actual startup control flow with all network operations mocked.
  startup=source[source.index('wg_start_abort()'):source.index('wg_addclient()')]
  events=root/'events'
@@ -152,4 +196,19 @@ ip(){
  events.write_text('')
  result=subprocess.run([*shell,str(script)],env=dict(env,EVENTS=str(events),FAIL='setconf',CLEANUP_FAIL='1'),capture_output=True,text=True,timeout=30)
  assert result.returncode!=0 and 'log synthetic startup cleanup failed' in events.read_text()
+ # An active wg2 on the requested port must prevent stopping wg1.
+ probe=root/'wg2-server'
+ probe.write_text('#!/bin/sh\nprintf "%s\\n" "$WG2_PORT"\n')
+ probe.chmod(0o700)
+ guard=startup[startup.index('wg_check_wg2_port()'):startup.index('wg_start()')]
+ guard=guard.replace('/usr/bin/wg2-server.sh',str(probe))
+ restart=source.split('    restart)\n',1)[1].split('    ;;',1)[0]
+ script.write_text(startup_prelude+guard+
+                   '\nwg_stop(){ log stop; }\nwg_start(){ log start; }\n'+restart)
+ for port, expected in [('51820', []), ('51821', ['log stop', 'log start'])]:
+  events.write_text('')
+  result=subprocess.run([*shell,str(script)],env=dict(env,EVENTS=str(events),WG2_PORT=port),
+                        capture_output=True,text=True,timeout=30)
+  assert (result.returncode==0)==bool(expected),result.stderr
+  assert events.read_text().splitlines()==expected
 print(('TARGET BusyBox/QEMU: ' if romfs else 'HOST shell: ')+'PASS synthetic server/export functions: AWG validation, WG exclusion and failed-start cleanup; real network lifecycle unverified')

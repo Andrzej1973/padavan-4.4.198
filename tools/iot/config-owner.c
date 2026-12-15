@@ -1,4 +1,5 @@
 #include <string.h>
+#include <syslog.h>
 #include <unistd.h>
 #include "config-owner.h"
 #include "control-record.h"
@@ -19,16 +20,38 @@ static int held(const struct wr_iot_config_owner *owner)
  fd=wr_iot_service_guard_dup();return fd>=0&&close(fd)==0;
 }
 static int begin(struct wr_iot_config_owner *owner,const char *id,
- unsigned long long created,const struct wr_iot_saved_config *config,int admitted)
+ unsigned long long created,const struct wr_iot_saved_config *config,int admitted,int deleting)
 {
  int token,pending;struct wr_iot_config_backend baseline={0};
- if(!owner||owner->owner||owner->self||owner->token||owner->admitted||owner->phase||
-    owner->busy||owner->owns_admission||owner->store.owner||owner->store.self||owner->store.token||owner->store.phase||
-    !id||!wr_iot_control_id(id)||!created||!config||
-    wr_iot_rc_shutdown.radio_on_owned||wr_iot_rc_shutdown.radio_off_owned||
-    (admitted?wr_iot_rc_shutdown.active!=1:!wr_iot_rc_shutdown_begin()))return 0;
+ const char *reason=NULL;
+ if(!owner||!id||!wr_iot_control_id(id))return 0;
+ /* Same refusals in the same order as before; only the reason is recorded.
+  * The shutdown admission is still taken last and only when all others pass. */
+ if(owner->owner||owner->self||owner->token||owner->admitted||owner->phase||
+    owner->busy||owner->owns_admission)reason="RAM write owner still holds a previous request";
+ else if(owner->store.owner||owner->store.self||owner->store.token||owner->store.phase)
+  reason="RAM write store still holds a previous request";
+ else if(!created||(!config&&!deleting))reason="RAM write request incomplete";
+ else if(wr_iot_rc_shutdown.radio_on_owned)reason="RAM write blocked by radio ON ownership";
+ else if(wr_iot_rc_shutdown.radio_off_owned)reason="RAM write blocked by radio OFF ownership";
+ else if(admitted?wr_iot_rc_shutdown.active!=1:!wr_iot_rc_shutdown_begin())
+  reason="RAM write admission unavailable";
+ if(reason){
+  syslog(LOG_NOTICE,"IoT configuration %s: %s",id,reason);
+  return 0;
+ }
  token=wr_iot_service_guard_enter(1);
- if(token!=1||!wr_iot_rc_config_backend_capture(&baseline)){
+ if(token!=1)reason="RAM write service guard unavailable";
+ else if(!wr_iot_rc_config_backend_capture(&baseline))
+  reason="RAM write could not confirm the current activation state";
+ else if(deleting&&baseline.kind!=WR_IOT_CONFIG_BACKEND_IDLE&&
+     baseline.kind!=WR_IOT_CONFIG_BACKEND_INITIAL_OFF&&
+     baseline.kind!=WR_IOT_CONFIG_BACKEND_OFF&&
+     baseline.kind!=WR_IOT_CONFIG_BACKEND_REBIND_OFF&&
+     baseline.kind!=WR_IOT_CONFIG_BACKEND_ROLLED_BACK)
+  reason="RAM delete requires an inactive network";
+ if(reason){
+  syslog(LOG_NOTICE,"IoT configuration %s: %s",id,reason);
   if(token==1)wr_iot_service_guard_leave(token);
   pending=admitted?0:wr_iot_rc_shutdown_end();
   if(pending)raise(pending);
@@ -40,19 +63,25 @@ static int begin(struct wr_iot_config_owner *owner,const char *id,
  owner->owns_admission=!admitted;
  memcpy(owner->id,id,sizeof(owner->id));owner->created=created;owner->backend=baseline;
  owner->phase=WR_IOT_CONFIG_REJECTED;
- if(wr_iot_saved_store_begin(&owner->store,id,created,config))owner->phase=WR_IOT_CONFIG_WRITING;
+ if(deleting?wr_iot_saved_store_begin_delete(&owner->store,id,created):
+             wr_iot_saved_store_begin(&owner->store,id,created,config))owner->phase=WR_IOT_CONFIG_WRITING;
+ else syslog(LOG_NOTICE,"IoT configuration %s: RAM store refused preparation before SET",id);
  return 1;
 }
 int wr_iot_config_owner_begin(struct wr_iot_config_owner *owner,const char *id,
  unsigned long long created,const struct wr_iot_saved_config *config)
-{return begin(owner,id,created,config,0);}
+{return begin(owner,id,created,config,0,0);}
 int wr_iot_config_owner_begin_admitted(struct wr_iot_config_owner *owner,const char *id,
  unsigned long long created,const struct wr_iot_saved_config *config)
-{return begin(owner,id,created,config,1);}
+{return begin(owner,id,created,config,1,0);}
+int wr_iot_config_owner_begin_delete_admitted(struct wr_iot_config_owner *owner,
+ const char *id,unsigned long long created)
+{return begin(owner,id,created,NULL,1,1);}
 enum wr_iot_config_phase wr_iot_config_owner_step(struct wr_iot_config_owner *owner,
  const char *id,unsigned long long created,int cancel)
 {
  enum wr_iot_saved_store_phase phase;
+ const char *reason="backend changed before RAM write";
  if(!identity(owner,id,created)||owner->busy||!held(owner))return WR_IOT_CONFIG_RECOVERY;
  owner->busy=1;
  if(!wr_iot_rc_config_backend_current(&owner->backend))goto recovery;
@@ -60,15 +89,23 @@ enum wr_iot_config_phase wr_iot_config_owner_step(struct wr_iot_config_owner *ow
  if((cancel||wr_iot_rc_shutdown.pending)&&wr_iot_saved_store_cancel(&owner->store)){
   owner->phase=WR_IOT_CONFIG_REJECTED;goto done;
  }
+ reason="RAM write cancelled before SET";
  if((cancel||wr_iot_rc_shutdown.pending)&&!owner->store.attempted)goto recovery;
  phase=wr_iot_saved_store_step(&owner->store);
  if(phase==WR_IOT_SAVED_NO_SPACE&&wr_iot_saved_store_cancel(&owner->store)){
+  syslog(LOG_NOTICE,"IoT configuration %s: insufficient NVRAM space for RAM write",id);
   owner->phase=WR_IOT_CONFIG_REJECTED;goto done;
  }
+ reason="RAM record readback not confirmed";
  if(phase!=WR_IOT_SAVED_RAM_READY)goto recovery;
+ reason="backend changed after RAM write";
  if(!wr_iot_rc_config_backend_current(&owner->backend))goto recovery;
  owner->phase=WR_IOT_CONFIG_RAM_READY;goto done;
- recovery:owner->phase=WR_IOT_CONFIG_RECOVERY;
+ recovery:
+ if(owner->phase!=WR_IOT_CONFIG_RECOVERY)
+  syslog(LOG_NOTICE,"IoT configuration %s: %s (store phase=%d attempted=%d)",
+         id,reason,(int)owner->store.phase,owner->store.attempted);
+ owner->phase=WR_IOT_CONFIG_RECOVERY;
  done:owner->busy=0;return owner->phase;
 }
 int wr_iot_config_owner_observed(struct wr_iot_config_owner *owner,const char *id,

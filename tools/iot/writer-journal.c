@@ -44,6 +44,9 @@ int wr_iot_writer_journal_end(unsigned int mask){
  return ok;
 }
 int wr_iot_writer_journal_failed(void){return bound&&failed;}
+/* A bound transaction owns every tracked file, so writers stage through the
+ * journal even when the IoT network gate is already off (OFF transaction). */
+int wr_iot_writer_journal_bound(void){return bound!=NULL;}
 
 int wr_iot_writer_journal_bind_state(struct wr_iot_service_state *state){
  if(!state||!state->tracked||state->kernel_pending||state->recover_started||

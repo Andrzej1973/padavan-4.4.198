@@ -12,6 +12,10 @@ static const char *requested_id="0123456789abcdef0123456789abcdef";
 static int status_calls,status_available=1;
 static unsigned long long result_observed=145;
 static int result_state=3;
+static int nvram_get_int(const char *key){
+ assert(!strcmp(key,"wr_iot_profile_t"));
+ return 0;
+}
 static const char *websGetVar(FILE *stream,const char *key,const char *fallback){
  (void)stream;assert(!strcmp(key,"id"));return requested_id?requested_id:fallback;
 }
@@ -72,6 +76,13 @@ static void output(void){
  assert(!wr_iot_http_length&&!wr_iot_http_body[0]);
 }
 int main(void){
+ FILE *banner=tmpfile();
+ char status[32];
+ assert(banner);
+ wr_iot_http_status_output(NULL,banner);
+ rewind(banner);
+ assert(fgets(status,sizeof(status),banner)&&!strcmp(status,"{\"active\":false}"));
+ assert(!fclose(banner));
  const char *body="wr_iot_request_enable=1&wr_iot_request_ssid=IoT"
   "&wr_iot_request_psk=password123&wr_iot_request_gateway=192.168.50.1"
   "&wr_iot_request_mask=255.255.255.0&wr_iot_request_start=192.168.50.20"

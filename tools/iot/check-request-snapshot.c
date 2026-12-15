@@ -170,16 +170,24 @@ int main(void){
   assert(depth==1&&bridge_index==7&&stop.settings.active&&!dns_prepares);
   quarantine_ready=1;assert(wr_iot_disable_services_isolate(&stop)&&quarantine_calls==2);
   quarantine_ready=0;assert(!wr_iot_disable_services_apply(&stop));
+  int quarantine_failure=stop.last_failure_stage;
+  assert(quarantine_failure&&stop.last_failure_result==0);
+  assert(!wr_iot_disable_services_apply(&stop)&&stop.last_failure_stage==quarantine_failure);
   assert(!dns_prepares&&depth==1&&stop.settings.active&&bridge_index==7);
   quarantine_ready=1;
   dns_prepare_error=1;
   assert(!wr_iot_disable_services_apply(&stop)&&dns_prepares==1&&!dns_commits&&depth==1);
+  int prepare_failure=stop.last_failure_stage;
+  assert(prepare_failure&&prepare_failure!=quarantine_failure&&stop.last_failure_result==1);
   assert(!wr_iot_disable_services_finish(&stop));
   dns_prepare_error=0;dns_commit_ready=0;
   assert(!wr_iot_disable_services_apply(&stop)&&dns_prepares==2&&dns_commits==1);
+  assert(stop.last_failure_stage&&stop.last_failure_stage!=prepare_failure&&
+         stop.last_failure_stage!=quarantine_failure&&stop.last_failure_result==0);
   assert(!wr_iot_disable_services_finish(&stop)&&stop.settings.active);
   dns_commit_ready=1;assert(wr_iot_disable_services_apply(&stop)&&stop.committed);
   assert(dns_prepares==3&&dns_commits==2);
+  assert(!stop.last_failure_stage&&!stop.last_failure_result);
   assert(wr_iot_disable_services_apply(&stop)&&dns_prepares==3&&dns_commits==2);
   assert(!wr_iot_disable_services_finish(&stop)&&depth==1);
   bridge_index=0;assert(wr_iot_disable_services_finish(&stop)&&!depth&&!stop.settings.active&&!stop.committed);

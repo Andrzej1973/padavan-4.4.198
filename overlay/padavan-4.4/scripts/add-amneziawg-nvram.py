@@ -26,6 +26,18 @@ for relative, category in (("user/shared/defaults.c", "defaults"),
             raise SystemExit("Missing or ambiguous insertion anchor: " + prefix)
         rows = [row for row in schema[category] if '"' + prefix + "_" in row]
         addition = "\n#if defined(APP_AMNEZIAWG)\n" + "\n".join(rows) + "\n#endif"
+        if category == "defaults" and prefix == "vpns":
+            if any(f'"{key}"' in text for key in ("wg2_enable", "wg2_address")):
+                raise SystemExit("Existing independent WireGuard server defaults")
+            addition += ('\n#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
+                         '	{"wg2_enable", "0"},\n'
+                         '	{"wg2_address", ""},\n'
+                         '	{"wg2_mtu", "1420"},\n'
+                         '	{"wg2_port", ""},\n'
+                         '	{"wg2_endpoint", ""},\n'
+                         '	{"wg2_access", "internet"},\n'
+                         '	{"wg2_client_dns", ""},\n'
+                         '#endif')
         match = matches[0]
         text = text[:match.end()] + addition + text[match.end():]
     path.write_text(text)
@@ -77,3 +89,25 @@ if "APP_AMNEZIAWG" in text:
 path.write_text(text.rstrip() + "\n\nifeq ($(CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG),y)\n"
                 "CFLAGS += -DAPP_AMNEZIAWG\nendif\n")
 print("Preserved", len(schema["defaults"]), "AmneziaWG NVRAM fields")
+
+
+# Preserve existing CLI behavior for callers that ignore NVRAM failures.
+# WG2 Apply needs the underlying result to decide whether to roll back.
+path = trunk / "user/nvram/nvram.c"
+text = path.read_text()
+anchor = '\t\telse if (!strcmp(*argv, "set")) {'
+if text.count(anchor) != 1 or '"set-checked"' in text or '"commit-checked"' in text:
+    raise SystemExit("Unexpected NVRAM CLI dispatch")
+checked = r"""		else if (!strcmp(*argv, "set-checked")) {
+			char *key = *++argv;
+			char *separator;
+			if (!key || !(separator = strchr(key, '=')) || separator == key)
+				return 2;
+			*separator = '\0';
+			return nvram_set(key, separator + 1) != 0;
+		}
+		else if (!strcmp(*argv, "commit-checked")) {
+			return nvram_commit() != 0;
+		}
+"""
+path.write_text(text.replace(anchor, checked + anchor, 1))

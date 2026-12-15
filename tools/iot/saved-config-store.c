@@ -1,5 +1,6 @@
 #include <stdio.h> /* Vendor rc.h/shared declarations use FILE. */
 #include <string.h>
+#include <syslog.h>
 #include <unistd.h>
 #include "rc.h"
 #include "control-record.h"
@@ -13,6 +14,8 @@
 /* Installation requires the existing Band Steering _nvram_getall ENOSPC
  * transform. An unpatched native dump can silently omit tuples and must not
  * certify absence. Use the existing owned, wiped snapshot implementation. */
+/* Nonsecret reason for the latest read_record_budget refusal; diagnostics only. */
+static const char *budget_refusal;
 static int read_record_budget(char record[WR_IOT_SAVED_CONFIG_MAX],int *present,
  const char *replacement,int *fits)
 {
@@ -20,13 +23,18 @@ static int read_record_budget(char record[WR_IOT_SAVED_CONFIG_MAX],int *present,
  struct wr_band_settings_snapshot snapshot={0};
  struct wr_iot_saved_config checked={0};const char *value;int ok=0;
  size_t used=0,projected;
+ budget_refusal="NVRAM space constants invalid";
  if(WR_IOT_NATIVE_NVRAM_SPACE<=WR_IOT_NATIVE_NVRAM_HEADER_BYTES+2||
     WR_IOT_NATIVE_NVRAM_SPACE>0x20000)return 0;
+ budget_refusal="NVRAM snapshot capture failed";
  if(wr_band_snapshot_capture(&snapshot,0x20000,nvram_getall))return 0;
+ budget_refusal=NULL;
  value=wr_band_snapshot_get(&snapshot,WR_IOT_SAVED_CONFIG_KEY);
  if(!value){record[0]=0;*present=0;ok=1;goto budget;}
+ budget_refusal="existing saved record unreadable";
  if(!wr_iot_request_copy(record,WR_IOT_SAVED_CONFIG_MAX,value)||
     !wr_iot_saved_config_decode(&checked,record,strlen(record)))goto done;
+ budget_refusal=NULL;
  *present=1;ok=1;
  budget:
  if(replacement&&fits){
@@ -39,7 +47,8 @@ static int read_record_budget(char record[WR_IOT_SAVED_CONFIG_MAX],int *present,
  done:wr_band_snapshot_release(&snapshot);
  wr_iot_saved_wipe(&checked,sizeof(checked));return ok;
 #else
- (void)record;(void)present;(void)replacement;(void)fits;return 0;
+ (void)record;(void)present;(void)replacement;(void)fits;
+ budget_refusal="saved configuration snapshot not prepared";return 0;
 #endif
 }
 static int read_record(char record[WR_IOT_SAVED_CONFIG_MAX],int *present)
@@ -70,50 +79,74 @@ static void release(struct wr_iot_saved_store *store)
  int token=store->token;
  wr_iot_saved_wipe(store,sizeof(*store));wr_iot_service_guard_leave(token);
 }
-int wr_iot_saved_store_begin(struct wr_iot_saved_store *store,const char *id,
- unsigned long long created,const struct wr_iot_saved_config *config)
+static int begin(struct wr_iot_saved_store *store,const char *id,
+ unsigned long long created,const struct wr_iot_saved_config *config,int deleting)
 {
  struct wr_iot_saved_store candidate={0};int ok=0,fits=0;
+ const char *reason="store busy, admission or request invalid";
  if(!store||store->owner||store->self||store->token||store->phase||
-    !id||!wr_iot_control_id(id)||!created||!config||!admitted()||
-    wr_iot_rc_shutdown.pending)return 0;
- if(!wr_iot_saved_config_encode(candidate.desired,sizeof(candidate.desired),config))goto done;
+    !id||!wr_iot_control_id(id)||!created||(!config&&!deleting)||!admitted()||
+    wr_iot_rc_shutdown.pending){
+  if(id&&wr_iot_control_id(id))
+   syslog(LOG_NOTICE,"IoT configuration %s: RAM store preparation refused: %s",id,reason);
+  return 0;
+ }
+ reason="profile encoding failed";
+ if(!deleting&&!wr_iot_saved_config_encode(candidate.desired,sizeof(candidate.desired),config))goto done;
+ reason="service guard unavailable";
  candidate.token=wr_iot_service_guard_enter(1);if(candidate.token!=1)goto done;
- if(!admitted()||wr_iot_rc_shutdown.pending||
-    !read_record_budget(candidate.prior,&candidate.prior_present,candidate.desired,&fits))goto done;
- if(!fits&&(!candidate.prior_present||strcmp(candidate.prior,candidate.desired)))goto done;
+ reason="admission changed or shutdown pending";
+ if(!admitted()||wr_iot_rc_shutdown.pending)goto done;
+ if(!read_record_budget(candidate.prior,&candidate.prior_present,deleting?NULL:candidate.desired,&fits)){
+  reason=budget_refusal?budget_refusal:"NVRAM record read failed";goto done;
+ }
+ if(!deleting&&!fits&&(!candidate.prior_present||strcmp(candidate.prior,candidate.desired))){
+  syslog(LOG_NOTICE,"IoT configuration %s: insufficient NVRAM space during RAM write preparation",id);
+  reason=NULL;goto done;
+ }
  candidate.owner=getpid();candidate.self=(uintptr_t)store;
  memcpy(candidate.id,id,sizeof(candidate.id));candidate.created=created;
  candidate.phase=WR_IOT_SAVED_PREPARED;*store=candidate;candidate.token=0;ok=1;
- done:if(candidate.token==1)wr_iot_service_guard_leave(candidate.token);
+ done:if(!ok&&reason)
+  syslog(LOG_NOTICE,"IoT configuration %s: RAM store preparation refused: %s",id,reason);
+ if(candidate.token==1)wr_iot_service_guard_leave(candidate.token);
  wr_iot_saved_wipe(&candidate,sizeof(candidate));return ok;
 }
+int wr_iot_saved_store_begin(struct wr_iot_saved_store *store,const char *id,
+ unsigned long long created,const struct wr_iot_saved_config *config)
+{return begin(store,id,created,config,0);}
+int wr_iot_saved_store_begin_delete(struct wr_iot_saved_store *store,const char *id,
+ unsigned long long created)
+{return begin(store,id,created,NULL,1);}
+static int same_desired(const struct wr_iot_saved_store *store,const char *record,int present)
+{return store->desired[0]?present&&!strcmp(record,store->desired):!present;}
 enum wr_iot_saved_store_phase wr_iot_saved_store_step(struct wr_iot_saved_store *store)
 {
  char record[WR_IOT_SAVED_CONFIG_MAX]={0};int present=0,result,fits=0;
  enum wr_iot_saved_store_phase phase=WR_IOT_SAVED_UNCERTAIN;
  if(!owned(store))return phase;
- if(!read_record_budget(record,&present,store->desired,&fits))goto done;
+ if(!read_record_budget(record,&present,store->desired[0]?store->desired:NULL,&fits))goto done;
  if(store->phase==WR_IOT_SAVED_CONFLICT||store->phase==WR_IOT_SAVED_NO_SPACE){phase=store->phase;goto done;}
  if(store->attempted||store->phase==WR_IOT_SAVED_RAM_READY){
-  if(present&&!strcmp(record,store->desired))store->phase=WR_IOT_SAVED_RAM_READY;
+  if(same_desired(store,record,present))store->phase=WR_IOT_SAVED_RAM_READY;
   else if(!same_prior(store,record,present))store->phase=WR_IOT_SAVED_CONFLICT;
   phase=store->phase;goto done;
  }
  if(!same_prior(store,record,present)){
   phase=store->phase=WR_IOT_SAVED_CONFLICT;goto done;
  }
- if(present&&!strcmp(record,store->desired)){
+ if(same_desired(store,record,present)){
   phase=store->phase=WR_IOT_SAVED_RAM_READY;goto done;
  }
- if(!fits){phase=store->phase=WR_IOT_SAVED_NO_SPACE;goto done;}
+ if(store->desired[0]&&!fits){phase=store->phase=WR_IOT_SAVED_NO_SPACE;goto done;}
  if(wr_iot_rc_shutdown.pending)goto done; /* No new SET during cancellation. */
  store->attempted=1;store->phase=WR_IOT_SAVED_UNCERTAIN;
- result=nvram_set(WR_IOT_SAVED_CONFIG_KEY,store->desired);
+ result=store->desired[0]?nvram_set(WR_IOT_SAVED_CONFIG_KEY,store->desired):
+                         nvram_unset(WR_IOT_SAVED_CONFIG_KEY);
  /* SET is attempted once. An error can follow a completed mutation; later
   * steps only observe it and never replay SET or restore foreign data. */
  if(!read_record(record,&present))goto done;
- if(!present||strcmp(record,store->desired)){
+ if(!same_desired(store,record,present)){
   if(!same_prior(store,record,present))store->phase=WR_IOT_SAVED_CONFLICT;
  }else if(result==0)store->phase=WR_IOT_SAVED_RAM_READY;
  phase=store->phase;
@@ -125,7 +158,7 @@ static int end(struct wr_iot_saved_store *store,int cancel)
  if(!owned(store))return 0;
  if(!cancel&&store->phase!=WR_IOT_SAVED_RAM_READY)return 0;
  if(!read_record(record,&present))goto done;
- if(cancel?!same_prior(store,record,present):(!present||strcmp(record,store->desired)))goto done;
+ if(cancel?!same_prior(store,record,present):!same_desired(store,record,present))goto done;
  release(store);ok=1;
  done:wr_iot_saved_wipe(record,sizeof(record));return ok;
 }
@@ -136,7 +169,7 @@ int wr_iot_saved_record_current(const char *expected)
  char record[WR_IOT_SAVED_CONFIG_MAX]={0};int present=0,fd,ok=0;
  if(!expected||!memchr(expected,0,WR_IOT_SAVED_CONFIG_MAX))return 0;
  fd=wr_iot_service_guard_dup();if(fd<0||close(fd))return 0;
- ok=read_record(record,&present)&&present&&!strcmp(record,expected);
+ ok=read_record(record,&present)&&(expected[0]?present&&!strcmp(record,expected):!present);
  wr_iot_saved_wipe(record,sizeof(record));return ok;
 }
 

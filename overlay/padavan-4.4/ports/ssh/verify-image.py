@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify SSH, Cron, discovery-service and watchdog module observers are packaged."""
+"""Verify SSH, Cron, discovery-service observers and the watchdog backend are packaged."""
 import argparse
 import json
 from pathlib import Path
@@ -43,15 +43,6 @@ try:
         'vlmcsd_note_translation': '<#WRVLMCSObservedNote#>',
         'lltd_present_translation': '<#WRLLDTPresent#>',
         'adsc_present_translation': '<#WRADSCPresent#>',
-        'watchdog_status_element': 'wrWatchdog_process_status',
-        'watchdog_http_handler': '<% wr_watchdog_module_state(); %>',
-        'watchdog_off_translation': '<#WRWDGOff#>',
-        'watchdog_present_translation': '<#WRWDGPresent#>',
-        'watchdog_missing_translation': '<#WRWDGMissing#>',
-        'watchdog_unknown_translation': '<#WRWDGUnknown#>',
-        'watchdog_still_present_translation': '<#WRWDGStillPresent#>',
-        'watchdog_refresh_translation': '<#WRWDGRefresh#>',
-        'watchdog_note_translation': '<#WRWDGObservedNote#>',
     }
     for name, marker in discovery_markers.items():
         checks['discovery_process_ui_' + name] = marker in page
@@ -128,11 +119,11 @@ except (OSError, UnicodeError) as exc:
 else:
     error = None
 args.report.write_text(json.dumps({
-    'scope': 'SSH and Cron process observers, LLTD/ASUS discovery process observers, and watchdog module-presence observer; protocol exchanges and hardware timer operation unverified',
+    'scope': 'SSH and Cron process observers, LLTD/ASUS discovery process observers, and watchdog module-presence backend; protocol exchanges and hardware timer operation unverified',
     'checks': checks,
     'error': error,
 }, indent=2) + '\n')
 failed = [name for name, value in checks.items() if not value]
 if failed:
     raise SystemExit('SSH image check failed: ' + ', '.join(failed))
-print('SSH, Cron, LLTD/ASUS and watchdog module observers plus EN/UK/RU labels found in ROMFS; protocol exchanges and hardware timer operation remain unverified')
+print('SSH, Cron, LLTD/ASUS observers and watchdog backend plus EN/UK/RU labels found in ROMFS; protocol exchanges and hardware timer operation remain unverified')

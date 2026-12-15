@@ -34,7 +34,8 @@ replacements = {
         '    struct wr_wifi_apply_context context = {radio2g, radio5g, &snapshot};',
     '''    wr_wifi_applying = 1;
     status = wr_band_service_apply(&wr_wifi_owner, IFNAME_2G_MAIN, IFNAME_5G_MAIN,
-                                  &ops, &context, enabled, result);
+                                  &ops, &context, enabled, &wr_wifi_apply_result);
+    *result = wr_wifi_apply_result;
     if (wr_wifi_owner.pid > 1) wr_wifi_last_owner_pid = wr_wifi_owner.pid;
     wr_wifi_applying = 0;
     return status;''':
@@ -54,7 +55,8 @@ replacements = {
         return -1;
     }
     status = wr_band_service_apply(&wr_wifi_owner, IFNAME_2G_MAIN, IFNAME_5G_MAIN,
-                                  &ops, &context, enabled, result);
+                                  &ops, &context, enabled, &wr_wifi_apply_result);
+    *result = wr_wifi_apply_result;
     if (wr_wifi_owner.pid > 1) wr_wifi_last_owner_pid = wr_wifi_owner.pid;
     /* Unbind before wiping the capture; every service failure follows this
      * cleanup path. Neither validation nor both writes read live NVRAM. */

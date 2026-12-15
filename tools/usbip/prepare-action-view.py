@@ -13,7 +13,18 @@ replacements=[
  (' $j("#wr_usbip_daemon").text(wrUSBIPValue(value.daemon, true));', ' $j("#wr_usbip_daemon").text(wrUSBIPValue(value.daemon, true));\n wrUSBIPActionDaemon=value.daemon;wrUSBIPActionUpdate();'),
  ('                                        <tr><th><#WRUSBIPCore#>', '''                                        <tr><th><#WRUSBIPActionTitle#></th><td>
                                             <select id="wr_usbip_device_select" onchange="wrUSBIPActionUpdate()" disabled></select>
-                                            <label><input type="checkbox" id="wr_usbip_ack" onchange="wrUSBIPActionUpdate()"> <#WRUSBIPActionAck#></label>
+                                            <style>
+.wr-usbip-ack { position: relative; }
+.wr-usbip-ack input { position: absolute; opacity: 0; margin: 0; }
+.wr-usbip-ack label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.wr-usbip-ack label span { width: 59px; height: 27px; flex: none;
+    background: url(/bootstrap/img/itoggle.png) 100% -27px no-repeat; }
+.wr-usbip-ack input:checked + label span { background-position: 0 -27px;
+    filter: hue-rotate(-75deg) saturate(1.15); }
+.wr-usbip-ack input:focus + label span { outline: 2px solid #005580; outline-offset: 2px; }
+.wr-usbip-ack input:disabled + label { opacity: .55; cursor: default; }
+</style>
+<div class="wr-usbip-ack"><input type="checkbox" role="switch" id="wr_usbip_ack" onchange="wrUSBIPActionUpdate()"><label for="wr_usbip_ack"><span aria-hidden="true"></span><#WRUSBIPActionAck#></label></div>
                                             <button type="button" class="btn" id="wr_usbip_bind" onclick="wrUSBIPActionSubmit('bind')" disabled><#WRUSBIPBind#></button>
                                             <button type="button" class="btn" id="wr_usbip_unbind" onclick="wrUSBIPActionSubmit('unbind')" disabled><#WRUSBIPUnbind#></button>
                                             <p id="wr_usbip_action_result" role="status"><#WRUSBIPActionUnknown#></p>

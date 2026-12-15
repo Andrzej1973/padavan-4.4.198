@@ -54,6 +54,7 @@ version_output=run(['--help'])
 version_text=(version_output.stdout+version_output.stderr).decode(errors='replace')
 version=re.search(r'^BusyBox v([^\s]+)',version_text,re.MULTILINE)
 report['busybox_version']=version.group(1) if version else None
+report['busybox_version_banner'] = version_text[version.start():].splitlines()[0] if version else None
 report['checks']['busybox_version_identified']=version is not None
 report['checks']['shell_type_builtin']=run(['sh','-c','type type >/dev/null 2>&1']).returncode==0
 report['checks']['mwan_shell_arithmetic']=run(['sh','-c','i=1; count=$((i-1)); last=$i; j=$((i-1)); test "$count:$last:$j" = "0:1:0"']).returncode==0
@@ -346,7 +347,7 @@ service_entrypoints=(
     ('usbip',('CONFIG_FIRMWARE_INCLUDE_USBIP',),
         ('usr/libexec/wr-usbip/device-action.sh','usr/libexec/wr-usbip/device-policy.sh',
          'usr/libexec/wr-usbip/firewall-policy.sh','usr/libexec/wr-usbip/restore.sh','usr/sbin/wr-usbip')),
-    ('vlmcsd',('CONFIG_FIRMWARE_INCLUDE_VLMCSD',),('usr/bin/vlmcsd.sh',)),
+    ('vlmcsd',('CONFIG_FIRMWARE_INCLUDE_VLMCSD',),('usr/bin/vlmcsd','usr/bin/vlmcsd.sh')),
     ('u2ec',('CONFIG_FIRMWARE_INCLUDE_U2EC',),('usr/sbin/u2ec',)),
     ('sqm',('CONFIG_FIRMWARE_INCLUDE_SQM',),
         ('usr/lib/sqm/run.sh','bin/tc','bin/ip','sbin/rc','www/Advanced_SQM.asp')),

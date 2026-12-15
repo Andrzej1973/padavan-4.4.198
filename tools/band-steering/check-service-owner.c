@@ -25,7 +25,7 @@ int wr_band_child_quiesce(pid_t *pid, const char *a, const char *b)
 }
 int wr_band_child_start_verified(pid_t *pid, const char *a, const char *b, unsigned timeout)
 {
-    assert(!*pid && a && b && timeout == 5000); ++starts;
+    assert(!*pid && a && b && timeout == WR_BAND_START_TIMEOUT_MS); ++starts;
     *pid = 42; return start_result;
 }
 int main(void)

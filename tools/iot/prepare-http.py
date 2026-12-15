@@ -62,11 +62,14 @@ handler = (local/'http-handler.inc').read_text(encoding='utf-8').replace(
 handler = handler.replace('#include "control-record.h"','#include "wr-iot/control-record.h"',1)
 for header in ('http-view-request.h','config-view-json.h','config-view-client.h','http-edit-request.h'):
     handler=handler.replace('#include "'+header+'"','#include "wr-iot/'+header+'"',1)
+# 2.4 GHz restart for a new IoT name/password, plus read-only radio progress.
+handler += '\n' + (local/'http-radio.inc').read_text(encoding='utf-8')
 web = once(web, 'struct mime_handler mime_handlers[] = {',
            '#if defined(BOARD_WR1200JS)\n'+handler + '\n#endif\nstruct mime_handler mime_handlers[] = {')
 route = '\t{ "update.cgi*",'
 web = once(web, route,
            '#if defined(BOARD_WR1200JS)\n'
+           '\t{ "wr_iot_status.cgi", "application/json", no_cache_IE, NULL, wr_iot_http_status_output, 1 },\n'
            '\t{ "wr_iot_token.cgi", "application/json", no_cache_IE, NULL, wr_iot_http_token_output, 1 },\n'
            '\t{ "wr_iot_view.cgi", "application/json", no_cache_IE, wr_iot_http_apply_input, wr_iot_http_view_output, 1 },\n'
            '\t{ "wr_iot_edit_ram.cgi", "application/json", no_cache_IE, wr_iot_http_apply_input, wr_iot_http_edit_ram_output, 1 },\n'
@@ -77,6 +80,8 @@ web = once(web, route,
            '\t{ "wr_iot_config.cgi", "application/json", no_cache_IE, wr_iot_http_apply_input, wr_iot_http_config_output, 1 },\n'
            '\t{ "wr_iot_save_auto.cgi", "application/json", no_cache_IE, wr_iot_http_apply_input, wr_iot_http_save_auto_output, 1 },\n'
            '\t{ "wr_iot_save.cgi", "application/json", no_cache_IE, wr_iot_http_apply_input, wr_iot_http_save_explicit_output, 1 },\n'
+           '\t{ "wr_iot_radio_restart.cgi", "application/json", no_cache_IE, wr_iot_http_apply_input, wr_iot_http_radio_restart_output, 1 },\n'
+           '\t{ "wr_iot_radio_state.cgi", "application/json", no_cache_IE, NULL, wr_iot_http_radio_state_output, 1 },\n'
            '\t{ "wr_iot_result.cgi", "application/json", no_cache_IE, NULL, wr_iot_http_result_output, 1 },\n#endif\n' + route)
 validation = root/'shared-wifi/validate.h'
 expected = (local.parent/'shared-wifi/validate.h').read_bytes()
@@ -95,12 +100,23 @@ for name in header_names:
         raise SystemExit('Refusing linked IoT HTTP header: ' + name)
     if destination.exists() and destination.read_bytes() != (local/name).read_bytes():
         raise SystemExit('Existing IoT HTTP header differs; preserve it: ' + name)
+# Candidate-only device map and interface status, when the WR hooks are staged.
+radio_path = root / 'ralink.c'
+if 'wr_device_iot_addresses' in web:
+    radio = radio_path.read_text(encoding='utf-8')
+    if 'wr_device_print_iot_status' not in radio:
+        raise SystemExit('IoT device status hooks must be staged together')
+    enable_status = '#define WR_DEVICE_IOT_STATUS 1\n'
+    radio = enable_status + radio
+    web = enable_status + web
 # All collision checks precede the first write to the source tree.
 headers.mkdir(exist_ok=True)
 for name in header_names:
     (headers/name).write_bytes((local/name).read_bytes())
 (root/'shared-wifi').mkdir(exist_ok=True)
 validation.write_bytes(expected)
+if 'wr_device_iot_addresses' in web:
+    radio_path.write_text(radio, encoding='utf-8')
 main_path.write_text(main,encoding='utf-8')
 web_path.write_text(web,encoding='utf-8')
 print('Prepared authenticated IoT CGI candidate; RC transport/result backend still required')

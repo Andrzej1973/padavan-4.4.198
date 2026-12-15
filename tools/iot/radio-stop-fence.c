@@ -5,6 +5,8 @@
 #include "rc-shutdown-admission.h"
 static pid_t fence_owner;
 static unsigned fence_depth;
+/* Deadline diagnostics: an open fence holds the shutdown admission. */
+unsigned int wr_iot_radio_stop_fence_depth(void){return fence_owner==getpid()?fence_depth:0;}
 static int fence_finishing;
 static sigset_t saved_mask;
 static int fence_begin(struct wr_iot_radio_stop_fence *s,int routed)

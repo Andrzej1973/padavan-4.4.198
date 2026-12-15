@@ -50,3 +50,24 @@ with tempfile.TemporaryDirectory(prefix='iot-quarantine-reapply-') as d:
                         '-fsanitize=address,undefined','-fno-pie','-no-pie',
                         *(['-DUSE_IPV6'] if ipv6 else []),str(unit),'-o',str(binary)],check=True)
         subprocess.run([str(binary)],check=True)
+
+
+def wg2_order(rules, port=80):
+    snapshot = "\n".join(("*filter", *rules, "COMMIT", ""))
+    return subprocess.check_output(
+        ["awk", "-v", f"port={port}", "-f", str(here / "wg2-input-order.awk")],
+        input=snapshot, text=True,
+    ).splitlines()
+
+
+wg2_web = "-s 192.0.2.2/32 -d 192.0.2.1/32 -i wg2 -p tcp -m tcp --dport 80 -j ACCEPT"
+bridge_drop = "-A INPUT -i br-iot -j DROP"
+direct_drop = "-A INPUT -i ra2 -j DROP"
+legacy_rule = "-A INPUT " + wg2_web
+assert wg2_order([legacy_rule, bridge_drop, direct_drop]) == [
+    "*filter", "-D INPUT " + wg2_web, "-I INPUT 3 " + wg2_web, "COMMIT",
+]
+assert not wg2_order([bridge_drop, direct_drop, legacy_rule])
+assert not wg2_order([legacy_rule, bridge_drop])
+assert not wg2_order([legacy_rule, bridge_drop, direct_drop], port=443)
+print("PASS WG2 WebUI rule moves below complete IoT quarantine; ordered, partial and wrong-port snapshots remain untouched")

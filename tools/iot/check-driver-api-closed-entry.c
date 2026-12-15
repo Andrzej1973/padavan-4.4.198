@@ -91,7 +91,7 @@ int main(void){
   switch(fault){
    case 1:permitted=0;break;case 2:id[0]=2;break;case 3:r->close_stage=3;break;
    case 4:ad.wr_iot_driver_owner.receipt.valid=0;break;case 5:ad.wr_iot_transition.epoch++;break;
-   case 6:dma=1;break;case 7:queue|=1U<<17;break;case 8:copy_in_error=1;break;
+   case 6:dma=1;break;case 7:tbtt=1;break;case 8:copy_in_error=1;break;
    case 9:copy_out_error=1;break;case 10:copy_out_error=1;break;case 11:drift=6;break;case 12:drift=5;break;
   }
   assert(wr_iot_driver_closed_query_encode(wire,64,id));

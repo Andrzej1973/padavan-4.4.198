@@ -52,8 +52,22 @@ int main(void){
   if(fault==8)assert(result==-EUCLEAN&&probe.active&&ad->wr_iot_control_poisoned);
   else assert(!probe.active);
   if(fault==1||fault==2||fault==11)assert(!reads);
+  if(!fault){
+   const unsigned long long epoch=probe.ticket.epoch;
+   const unsigned long long first_serial=probe.ticket.serial;
+   assert(wr_iot_precreated_idle_probe_driver(ad,&iot_dev,&probe,2)==0);
+   assert(probe.accepted&&probe.ticket.epoch==epoch&&probe.ticket.serial>first_serial);
+   const unsigned long long second_serial=probe.ticket.serial;
+   fault=4;
+   assert(wr_iot_precreated_idle_probe_driver(ad,&iot_dev,&probe,2)==-EAGAIN);
+   assert(!probe.active&&!probe.accepted&&probe.ticket.serial>second_serial);
+   fault=0;
+   assert(wr_iot_precreated_idle_probe_driver(ad,&iot_dev,&probe,2)==0);
+   assert(probe.accepted&&probe.ticket.epoch==epoch&&probe.ticket.serial>second_serial);
+   assert(!ad->BcnRingLock&&!ad->wr_iot_transition_lock&&main_dev.running);
+  }
  }
- puts("PASS actual initial-idle binding plus existing observer: privilege-owner refusal, unknown MMIO/DMA/TxS, reset/control/producer drift, disjoint locks and persistent foreign-ticket poison; register/ring results injected");
+ puts("PASS actual initial-idle binding plus existing observer: privilege-owner refusal, unknown MMIO/DMA/TxS, reset/control/producer drift, disjoint locks and persistent foreign-ticket poison, repeated reads and recovery after DMA refusal; register/ring results injected");
  return 0;
 }
 '''

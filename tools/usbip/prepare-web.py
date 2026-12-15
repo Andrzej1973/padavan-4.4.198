@@ -38,20 +38,24 @@ insert('rc/rc.c', '\t\t\trestart_usb_printer_spoolers();',
        '\t\t\t\tlogmessage("USB/IP", "Apply failed; inspect service state and wr-usbip log");\n'
        '#endif\n')
 page = 'www/n56u_ribbon_fixed/Advanced_Printer_others.asp'
+def classic_switch(key, label):
+    return f"""                                        <tr><th><label for="{key}_fake"><#{label}#></label></th><td>
+                                            <div class="main_itoggle"><div id="{key}_on_of">
+                                                <input type="checkbox" id="{key}_fake" <% nvram_match_x("General", "{key}", "1", "value=1 checked"); %><% nvram_match_x("General", "{key}", "0", "value=0"); %>>
+                                            </div></div>
+                                            <div style="position: absolute; margin-left: -10000px;">
+                                                <input type="radio" value="1" name="{key}" id="{key}_1" class="input" <% nvram_match_x("General", "{key}", "1", "checked"); %>/><#checkbox_Yes#>
+                                                <input type="radio" value="0" name="{key}" id="{key}_0" class="input" <% nvram_match_x("General", "{key}", "0", "checked"); %>/><#checkbox_No#>
+                                            </div>
+                                            <p class="help-block"><#{label}Note#></p>
+                                        </td></tr>
+"""
+
+insert(page, "\tinit_itoggle('lprd_enable');",
+       "\tinit_itoggle('usbip_enable');\n\tinit_itoggle('usbip_restore');\n")
 insert(page, '                                        <tr><th><#WRUSBIPCore#>',
-       '''                                        <tr><th><#WRUSBIPEnable#></th><td>
-                                            <select name="usbip_enable">
-                                                <option value="0" <% nvram_match_x("General", "usbip_enable", "0", "selected"); %>><#checkbox_No#></option>
-                                                <option value="1" <% nvram_match_x("General", "usbip_enable", "1", "selected"); %>><#checkbox_Yes#></option>
-                                            </select><p class="help-block"><#WRUSBIPEnableNote#></p>
-                                        </td></tr>
-                                        <tr><th><#WRUSBIPRestore#></th><td>
-                                            <select name="usbip_restore">
-                                                <option value="0" <% nvram_match_x("General", "usbip_restore", "0", "selected"); %>><#checkbox_No#></option>
-                                                <option value="1" <% nvram_match_x("General", "usbip_restore", "1", "selected"); %>><#checkbox_Yes#></option>
-                                            </select><p class="help-block"><#WRUSBIPRestoreNote#></p>
-                                        </td></tr>
-''')
+       classic_switch('usbip_enable', 'WRUSBIPEnable') +
+       classic_switch('usbip_restore', 'WRUSBIPRestore'))
 for filename, title, note in [
     ('EN.footer', 'Enable USB/IP server', 'Saved request, separate from observed process state. Apply starts or stops the server. Automatic export requires the separate restore setting. LAN clients may access exported devices; no per-user authentication is provided.'),
     ('UK.dict', 'Увімкнути сервер USB/IP', 'Збережене налаштування, окреме від фактичного стану процесу. Застосувати запускає або зупиняє сервер. Автоматичний експорт потребує окремого налаштування відновлення. Клієнти LAN можуть отримати доступ до експортованих пристроїв; автентифікації користувачів немає.'),

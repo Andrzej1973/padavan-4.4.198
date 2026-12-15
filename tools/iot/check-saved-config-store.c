@@ -45,6 +45,11 @@ int nvram_set(const char *key,const char *value)
  if(set_mode==4)read_error=1;
  return set_mode==2?-1:0;
 }
+int nvram_unset(const char *key)
+{
+ assert(!strcmp(key,WR_IOT_SAVED_CONFIG_KEY));
+ assert(++writes==1);present=0;return 0;
+}
 static struct wr_iot_saved_config config={.profile={.enabled=0,.ssid="Configured IoT",
  .password="valid-password",.gateway="192.168.50.1",.mask="255.255.255.0",
  .first="192.168.50.20",.last="192.168.50.200"}};
@@ -78,6 +83,14 @@ int main(void)
  }
  puts("PASS unprepared saved store/capture refuse before native reads or writes");return 0;
 #endif
+ reset();present=1;strcpy(native_record,foreign);
+ assert(wr_iot_saved_store_begin_delete(&s,id,1)&&present&&!writes);
+ assert(wr_iot_saved_store_step(&s)==WR_IOT_SAVED_RAM_READY&&!present&&writes==1);
+ assert(wr_iot_saved_store_finish(&s));empty(&s);
+ reset();
+ assert(wr_iot_saved_store_begin_delete(&s,id,1));
+ assert(wr_iot_saved_store_step(&s)==WR_IOT_SAVED_RAM_READY&&!writes);
+ assert(wr_iot_saved_store_finish(&s));empty(&s);
  reset();wr_iot_rc_shutdown.active=0;assert(!wr_iot_saved_store_begin(&s,id,1,&config));
  wr_iot_rc_shutdown.active=1;wr_iot_rc_shutdown.pending=SIGTERM;
  assert(!wr_iot_saved_store_begin(&s,id,1,&config)&&!reads&&!writes);empty(&s);

@@ -5,6 +5,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
+#include <syslog.h>
 #include <linux/wireless.h>
 
 int wr_band_send(int fd, enum wr_band_protocol protocol,
@@ -21,6 +22,13 @@ int wr_band_send(int fd, enum wr_band_protocol protocol,
     wrq.u.data.pointer = payload;
     wrq.u.data.length = (unsigned short)length;
     wrq.u.data.flags = 0x0950 | 0x8000;
-    if (ioctl(fd, SIOCIWFIRSTPRIV + 1, &wrq) < 0) return -1;
+    if (ioctl(fd, SIOCIWFIRSTPRIV + 1, &wrq) < 0) {
+        if (errno == EBUSY) {
+            syslog(LOG_NOTICE, "Band Steering: driver busy on %.15s command=%d",
+                   request->interface_name, (int)request->command);
+            errno = EBUSY;
+        }
+        return -1;
+    }
     return 0;
 }

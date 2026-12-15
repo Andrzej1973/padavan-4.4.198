@@ -25,18 +25,43 @@ def stage(romfs,metadata):
     if page in before and (romfs/page).read_bytes()!=original:raise ValueError('Classic pending page differs')
     text=original.decode()
     text=text.replace('<script>','<script src="/classic-iot-config.js"></script>\n<script>',1)
-    text=text.replace('show_footer(); }','show_footer(); wrIotConfig.init(); }',1)
+    shell_init='function initial() { show_banner(1); show_menu(5,0,0); show_footer(); }'
+    if text.count(shell_init)!=1:
+        raise ValueError('Classic IoT initialization changed')
+    text=text.replace(shell_init, '''function initial() {
+    try {
+        show_banner(1);
+        show_menu(5,0,0);
+        show_footer();
+    } finally {
+        wrIotConfig.init();
+    }
+}''',1)
     text=text.replace('<div class="alert alert-info"><#WR_IOT_CLASSIC_Pending#></div>',(here/'classic-config-form.html').read_text(),1)
     state_text+='''
 // WR Classic IoT navigation: no configuration changes.
+window.wrIotBannerStatus = true;
 (function () {
  var s = document.createElement('script');
  s.src = '/classic-iot-navigation.js'; s.async = false;
  document.getElementsByTagName('head')[0].appendChild(s);
 }());
 '''
-    payload={page:text.encode(),script:(here/'classic-config.js').read_bytes(),
+    # Keep localized fallback strings independent of the HTTP charset.
+    config_script=(here/'classic-config.js').read_text(encoding='utf-8')
+    payload={page:text.encode(),script:config_script.encode('ascii', errors='backslashreplace'),
              state:state_text.encode(),navigation:(here/'classic-navigation.js').read_bytes()}
+    labels=json.loads((here/'classic-config-labels.json').read_text(encoding='utf-8'))
+    for lang, entries in labels.items():
+        name=f'www/{lang}.dict'
+        if before.get(name,{}).get('type')!='file':
+            raise ValueError('Missing Classic dictionary: '+name)
+        original=(romfs/name).read_bytes()
+        if any((key+'=').encode() in original for key in entries):
+            raise ValueError('IoT dictionary keys already installed: '+name)
+        newline = bytes([10])
+        payload[name] = original.rstrip(newline) + newline + b''.join(
+            f'{key}={value}'.encode('utf-8') + newline for key, value in entries.items())
     for name,data in payload.items():(romfs/name).write_bytes(data)
     (romfs/script).chmod(0o644)
     (romfs/navigation).chmod(0o644)

@@ -128,7 +128,7 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
   python3 tools/iot/check-precreated-idle-binding.py
   python3 tools/iot/check-initial-idle-lifetime.py
   python3 tools/iot/check-initial-idle-join.py
-  for fixture in check-mcu-sender-owner check-start-commit check-start-runner check-start-runner-commit-composition check-mcu-sender-wrapper check-mcu-sender-drain check-mcu-sender-release check-mcu-message-lifetime check-mcu-sequence-reservation check-precreated-profile check-precreated-bss-admission check-activation check-precreated-activation check-precreated-mbss-composition check-precreated-first-beacon check-precreated-first-beacon-kernel check-precreated-first-beacon-wait check-first-beacon-owner-snapshot check-precreated-loaded-config check-precreated-open-proof check-precreated-profile-request check-precreated-boot-request check-precreated-entropy check-driver-api-wire check-driver-api-open-entry check-driver-api-owner check-driver-api-owner-binding check-driver-api-client check-driver-close-controller check-driver-open-controller check-precreated-stop check-precreated-idle-entry check-precreated-idle-wire check-precreated-idle-reference check-precreated-idle-probe check-service-guard check-driver-api-incarnation check-mbss-close-receipt check-mt7603-closed-observe check-mbss-closed-probe check-mt7603-closed-binding check-driver-api-receipt check-driver-api-closed-entry check-driver-api-close-admission check-driver-api-close-owner check-driver-api-close-progress-match check-driver-api-close-progress-wire check-driver-api-close-progress-ioctl check-driver-api-close-join check-driver-api-close-synchronous-put check-driver-api-close-synchronous-chain check-driver-api-close-retirement check-driver-api-close-retirement-binding check-driver-api-close-retirement-create check-driver-api-close-retirement-start check-driver-api-close-retirement-thread-entry check-driver-api-close-retirement-thread-body check-driver-api-close-enter check-driver-api-close-completion check-driver-api-close-recovery check-driver-api-close-recovery-binding check-driver-api-close-reserved-recovery check-close-reserved-executor check-driver-api-close-entry check-driver-api-close-binding check-driver-api-close-wire check-driver-api-open-current-wire check-driver-api-open-current check-driver-api-open-current-entry check-driver-api-open-recovery-wire check-driver-api-open-recovery-entry; do
+  for fixture in check-mcu-sender-owner check-start-commit check-start-runner check-start-runner-commit-composition check-mcu-sender-wrapper check-mcu-sender-drain check-mcu-sender-release check-mcu-message-lifetime check-mcu-sequence-reservation check-precreated-profile check-precreated-bss-admission check-activation check-precreated-activation check-precreated-mbss-composition check-precreated-first-beacon check-precreated-first-beacon-kernel check-precreated-first-beacon-wait check-first-beacon-owner-snapshot check-precreated-loaded-config check-precreated-open-proof check-precreated-profile-request check-precreated-boot-request check-precreated-entropy check-driver-api-wire check-driver-api-open-entry check-driver-api-owner check-driver-api-owner-binding check-driver-api-client check-driver-close-controller check-driver-open-controller check-precreated-stop check-precreated-idle-entry check-precreated-idle-wire check-precreated-idle-reference check-precreated-idle-probe check-service-guard check-driver-api-incarnation check-mbss-close-receipt check-mt7603-closed-observe check-mbss-closed-probe check-mt7603-closed-binding check-driver-api-receipt check-driver-api-closed-entry check-driver-api-close-admission check-driver-api-close-owner check-driver-api-close-progress-match check-driver-api-close-progress-wire check-driver-api-close-progress-ioctl check-driver-api-close-join check-driver-api-close-synchronous-put check-driver-api-close-synchronous-chain check-driver-api-close-retirement check-driver-api-close-retirement-binding check-driver-api-close-retirement-create check-driver-api-close-retirement-start check-driver-api-close-retirement-thread-entry check-driver-api-close-retirement-thread-body check-driver-api-close-enter check-driver-api-close-completion check-driver-api-close-recovery check-driver-api-close-recovery-binding check-driver-api-close-reserved-recovery check-close-reserved-executor check-driver-api-close-entry check-driver-api-close-binding check-driver-api-close-wire check-driver-api-open-current-wire check-driver-api-open-current check-driver-api-open-current-entry check-driver-api-open-recovery-wire check-driver-api-open-recovery-entry check-rc-shutdown-deadline check-dns-single-interface check-filter-live-reaper; do
     gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
       -Itools/iot "tools/iot/$fixture.c" -o "$results/$fixture"
     "$results/$fixture"
@@ -297,6 +297,11 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
   python3 tools/iot/check-close-bundle-assets.py
   python3 tools/iot/check-close-probe-codegen.py > "$results/close-probe-codegen.txt"
   python3 tools/iot/prepare-driver-api.py "$merged" --install-isolated
+  # Last rt_main_dev.c layer: RTNL-miss budget, ndo_open takeover of a
+  # deferred last-user close and per-attempt diagnostics (router #1526 latch).
+  python3 tools/iot/prepare-main-recovery-escape.py "$merged"
+  python3 -B tools/iot/check-main-recovery-escape.py "$merged" \
+    > "$results/main-recovery-escape.txt"
   python3 -B tools/iot/check-ra2-arbitration-source.py "$pristine" --prepared-driver "$merged" \
     --output "$results/ra2-arbitration-source.json"
   python3 -B tools/iot/check-assoc-stale-retirement.py > "$results/assoc-stale-retirement.txt"
@@ -583,6 +588,23 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
   python3 tools/iot/prepare-physical-initial-storage.py "$experiment" "$candidate/physical-initial" \
     --bind-main --install-endpoint
   experiment="$candidate/physical-initial"
+  python3 -B tools/iot/prepare-close-refusal-diagnostics.py "$experiment"
+  # Preserve the final CLOSE source separately from the earlier merged snapshot.
+  python3 - "$experiment" "$results/final-close-source" <<'PY_CAPTURE_CLOSE'
+import hashlib, json, sys
+from pathlib import Path
+
+source, output = map(Path, sys.argv[1:])
+manifest = json.loads(source.with_suffix(".manifest.json").read_text())
+name = "hw_ctrl/cmm_asic_mt.c"
+data = (source / name).read_bytes()
+checksum = hashlib.sha256(data).hexdigest()
+if checksum != manifest["candidate_driver_sha256"][name]:
+    raise SystemExit("Final MT7603 CLOSE source does not match the candidate manifest")
+output.mkdir()
+(output / "cmm_asic_mt.c").write_bytes(data)
+(output / "cmm_asic_mt.c.sha256").write_text(f"{checksum}  cmm_asic_mt.c\n")
+PY_CAPTURE_CLOSE
   cp "$experiment/initial-storage-manifest.json" "$results/initial-physical-staging.json"
   cp "$experiment.manifest.json" "$results/ra2-no-host-source-manifest.json"
   python3 tools/iot/check-ra2-beacon-no-host-status.py "$driver/mac/mt_mac.c" \

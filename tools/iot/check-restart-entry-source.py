@@ -64,13 +64,22 @@ int main(void){restart_wifi_rt(1,1);assert(legacy==1&&!on_entry_calls);restart_w
   subprocess.run([str(b)],check=True,timeout=5)
  (rc/'wr-iot/restart-iapp-policy.h').write_text('#define WR_IOT_IAPP_POLICY_PREPARED 1\n')
 
- # Compile the actual newly staged entry translation unit, not the hook actor.
+ # The profile-enabled generated code must expose a ticket only for the
+ # physical restart paths. An unrelated accepted radio-on isn't completion.
  for header in here.glob('*.h'):
   target=rc/'wr-iot'/header.name
   if not target.exists():target.write_bytes(header.read_bytes())
  (rc/'shared-wifi').mkdir(exist_ok=True)
  for header in (here.parent/'shared-wifi').glob('*.h'):
   (rc/'shared-wifi'/header.name).write_bytes(header.read_bytes())
+ profiled='#define USE_WR_BAND_STEERING_PROFILE\n#include <stdint.h>\nuint64_t wr_iot_rc_physical_restart_ticket(void){return 73;}\n'+code
+ profiled=profiled.replace('assert(!legacy&&on_entry_calls==1);','assert(!legacy&&on_entry_calls==1&&wr_steering_restart_result==WR_RADIO_ENTRY_OWNED&&!wr_steering_restart_ticket);')
+ profiled=profiled.replace('claimed=WR_RADIO_ENTRY_OWNED;restart_wifi_rt(1,1);assert(!legacy);','wr_steering_restart_ticket=0;claimed=WR_RADIO_ENTRY_OWNED;restart_wifi_rt(1,1);assert(!legacy&&wr_steering_restart_result==WR_RADIO_ENTRY_OWNED&&wr_steering_restart_ticket==73);')
+ p.write_text(profiled)
+ subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-I'+str(rc),str(p),'-o',str(b)],check=True)
+ subprocess.run([str(b)],check=True,timeout=5)
+
+ # Compile the actual newly staged entry translation unit, not the hook actor.
  for name in ['restart-entry','initial-restart-entry']:
   subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-I'+str(rc),'-c',str(rc/('wr-iot-'+name+'.c')),'-o',str(root/(name+'.o'))],check=True)
  header=rc/'wr-iot/restart-entry.h';saved=header.read_bytes();header.write_bytes(saved.replace(b'enum wr_iot_radio_entry_result wr_iot_restart_entry',b'int wr_iot_restart_entry'))

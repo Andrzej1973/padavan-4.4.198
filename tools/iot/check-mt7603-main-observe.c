@@ -34,7 +34,7 @@ int main(void){
   if(mode>=2&&mode<=7)a.flags|=1U<<mode;
   if(mode==8)reg_value=0xffffffffU;
   if(mode==9)reg_value=0;
-  if(mode==10)reg_value=1U|(1U<<(2U+15U));
+  if(mode==10)reg_value=1U|(1U<<(2U+15U)); /* left set by an earlier close */
   if(mode==11)iot.running=1; /* __dev_open sets START before ndo_open */
   if(mode==12)a.ApCfg.MBSSID[2].bcn_buf.bBcnSntReq=1;
   if(mode==13)a.ApCfg.BssidNum=4;
@@ -44,7 +44,7 @@ int main(void){
   if(mode==17)reg_value=5; /* bit 2 is not the IoT beacon-queue bit */
   /* Mode 7 tests an unrelated flag, which must not cause rejection. */
   assert(wr_iot_mt7603_main_config_observed(&a)==
-   (mode==0||mode==7||mode==11||mode==17));
+   (mode==0||mode==7||mode==10||mode==11||mode==17));
   assert(!a.BcnRingLock&&reads<=1);
  }
  for(int mode=0;mode<12;mode++){

@@ -401,7 +401,10 @@ for name in ('network-check.h','bridge.h','route-snapshot.h','subnet.h','dns-rea
 m.write_text(m.read_text(encoding='utf-8').replace('wr-iot-dhcp.o','wr-iot-dhcp.o wr-iot-network.o'),encoding='utf-8')
 report['dhcp_network_inventory_check']=True
 report['network_activation_guard']='wr_iot_network_t; interface and all-table route precheck installed; serialization and startup still pending'
-# Stage the main config only for the internal IoT gate; legacy OFF path is retained.
+# Stage the main config for the internal IoT gate, and also inside a bound IoT
+# DNS transaction (OFF: gate already 0). An unjournaled in-place rewrite there
+# breaks the transaction's identity of /etc/dnsmasq.conf: seal and recovery
+# both refuse, OFF stays in SERVICES (#1687). Unbound starts keep the legacy path.
 service=f.read_text(encoding='utf-8')
 begin=service.index('int\nstart_dns_dhcpd(int is_ap_mode)')
 end=service.index('\nvoid\nstop_dns_dhcpd(void)',begin)
@@ -425,7 +428,7 @@ part=part.replace(anchor,anchor+'\n#if defined(BOARD_WR1200JS)\n char iot_candid
 anchor='\tif (!(fp = fopen("/etc/dnsmasq.conf", "w")))\n\t\treturn errno;'
 if part.count(anchor)!=1:raise SystemExit('DHCP config open anchor changed')
 opening=r"""#if defined(BOARD_WR1200JS)
- if (nvram_get_int("wr_iot_network_t") == 1) {
+ if (nvram_get_int("wr_iot_network_t") == 1 || wr_iot_writer_journal_bound()) {
   int fd,saved;
   strcpy(iot_candidate,"/etc/dnsmasq.iot.XXXXXX");
   fd=mkstemp(iot_candidate);if(fd<0)return errno;
@@ -720,6 +723,15 @@ static int wr_iot_active_filter_plan(struct wr_iot_firewall *rules,const char *l
      !wr_iot_inventory_interfaces(&inventory,1)||
      !wr_iot_route_snapshot_owned(&inventory,index,subnet.network,subnet.mask)||
      !wr_iot_firewall_plan(rules,1,lan,wan,values[0],values[1],values[2],values[3],inventory.ranges,inventory.count))return 0;
+  /* Readback and the builder must agree on the complete IPv4 prefix. */
+  {
+   static const char direct_drop[]="-A INPUT -i ra2 -j DROP\n"
+      "-A FORWARD -i ra2 -j DROP\n-A FORWARD -o ra2 -j DROP\n";
+   size_t length=strlen(rules->ipv4);
+   if(length+sizeof(direct_drop)>sizeof(rules->ipv4))return 0;
+   memmove(rules->ipv4+sizeof(direct_drop)-1,rules->ipv4,length+1);
+   memcpy(rules->ipv4,direct_drop,sizeof(direct_drop)-1);
+  }
   return 1;
  }
  return 0;
@@ -737,9 +749,7 @@ static int wr_iot_firewall_quarantine(FILE *fp,int allow_policy,const char *lan,
  /* Keep an unbridged ra2 path blocked after the br-iot allow policy is
   * installed too. Routed IoT packets use br-iot as their ingress device. */
  if(allow_policy&&wr_iot_active_filter_plan(&rules,lan,wan))
-  return fputs("-A INPUT -i ra2 -j DROP\n"
-               "-A FORWARD -i ra2 -j DROP\n"
-               "-A FORWARD -o ra2 -j DROP\n",fp)>=0 && fputs(rules.ipv4,fp)>=0;
+  return fputs(rules.ipv4,fp)>=0;
  return fputs("-A INPUT -i br-iot -j DROP\n"
               "-A FORWARD -i br-iot -j DROP\n"
               "-A FORWARD -o br-iot -j DROP\n"
@@ -780,6 +790,25 @@ for name,marker,result,arguments in [('ipt_filter_rules','\t// maclist chain','r
  body=firewall[begin:end]
  if body.count(marker)!=1:raise SystemExit('Firewall rule insertion anchor changed: '+name)
  hook='#if defined(BOARD_WR1200JS)\n\tif(!wr_iot_firewall_quarantine(fp,'+arguments+')){fclose(fp);logmessage("IoT Wi-Fi","Firewall quarantine write failed");'+result+'}\n#endif\n'
+ if name=='ipt_filter_rules' and '-I %s 1 -i wg2' in body:
+  # Emit WG2 dispatch immediately after IoT rules, before general forwarding.
+  # Preserve the effective order of the former head insertions.
+  vpn_anchor="\t\t/* Accept VPN server client's outbound traffic */"
+  vpn_end=body.index(vpn_anchor)
+  vpn_start=body.rindex('#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)',0,vpn_end)
+  vpn=body[vpn_start:vpn_end]
+  drop_start=vpn.index('\t\tif (*wan_if)')
+  lan_start=vpn.index('\t\tfprintf(fp, "-I %s 1 -i wg2 -o br0')
+  drop=vpn[drop_start:lan_start]
+  lan_end=vpn.index('\n',lan_start)+1
+  lan=vpn[lan_start:lan_end]
+  end_if=vpn.rindex('#endif')
+  if vpn.count('-I %s 1 -i wg2')!=4:
+   raise SystemExit('WG2 forwarding insertion changed')
+  ordered=vpn[:drop_start]+vpn[lan_end:end_if]+lan+drop+vpn[end_if:]
+  ordered=ordered.replace('-I %s 1 -i wg2','-A %s -i wg2').replace(', dtype', ', "FORWARD"')
+  body=body[:vpn_start]+body[vpn_end:]
+  hook+=ordered
  body=body.replace(marker,hook+marker,1);firewall=firewall[:begin]+body+firewall[end:]
 anchor='\t\t/* masquerade WAN connection for LAN clients */'
 if firewall.count(anchor)!=1:raise SystemExit('WAN NAT insertion anchor changed')
@@ -824,6 +853,33 @@ make=make.replace('wr-iot-network.o','wr-iot-network.o wr-iot-quarantine.o\nLDFL
 m.write_text(make,encoding='utf-8')
 report['quarantine_readback_object_linked']=True
 firewall=path.read_text(encoding='utf-8')
+# Correct the narrowly recognized legacy rule after the saved hooks run.
+wg2_hook_anchor = '\t\tdoSystem("%s update", opt_iptables_script);\n'
+if firewall.count(wg2_hook_anchor) != 1:
+ raise SystemExit('Post-firewall hook anchor changed')
+wg2_order = (local/'wg2-input-order.awk').read_text(encoding='utf-8')
+if "'" in wg2_order or '%' in wg2_order:
+ raise SystemExit('Unexpected quoting in fixed WG2 rule order program')
+wg2_command = (
+ "snapshot=$(/bin/iptables-save -t filter) || exit 1; "
+ "changes=$(printf '%s\\n' \"$snapshot\" | awk -v port=\"$1\" '" + wg2_order +
+ "') || exit 1; if [ -n \"$changes\" ]; then "
+ "printf '%s\\n' \"$changes\" | /bin/iptables-restore -n; fi"
+)
+wg2_hook = (
+ '#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
+ '\tif (nvram_match("http_proto", "0") || nvram_match("http_proto", "2")) {\n'
+ '\t\tint port = nvram_get_int("http_lanport");\n'
+ '\t\tif (port > 0 && port <= 65535) {\n'
+ '\t\t\tchar port_arg[6];\n'
+ '\t\t\tsnprintf(port_arg, sizeof(port_arg), "%u", (unsigned)port);\n'
+ '\t\t\tif (eval("/bin/sh", "-c", ' +
+ json.dumps(wg2_command) + ', "wg2-input-order", port_arg))\n'
+ '\t\t\t\tlogmessage("IoT Wi-Fi", "WG2 INPUT order correction failed");\n'
+ '\t\t}\n'
+ '\t}\n#endif\n'
+)
+firewall = firewall.replace(wg2_hook_anchor, wg2_hook_anchor + wg2_hook, 1)
 if 'int wr_iot_quarantine_apply(void)' in firewall:raise SystemExit('Quarantine apply already installed')
 firewall+='\n'+(local/'quarantine-apply.inc').read_text(encoding='utf-8')
 path.write_text(firewall,encoding='utf-8')

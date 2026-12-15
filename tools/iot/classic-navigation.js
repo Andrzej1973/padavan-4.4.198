@@ -1,4 +1,4 @@
-/* Classic navigation only. This asset never reads or writes router settings. */
+/* Classic navigation and read-only banner status. */
 (function () {
     'use strict';
     var pairs = [
@@ -43,12 +43,31 @@
             var band5 = document.getElementById(band5Id);
             if (!band5 || document.getElementById(iotId)) return;
             var link = document.createElement('a');
-            link.id = iotId; link.className = 'btn btn-mini' + (isIot ? ' btn-info' : '');
+            link.id = iotId; link.className = 'btn btn-mini';
             link.setAttribute('href', '/Advanced_IoT_Content.asp');
             link.appendChild(document.createTextNode('IoT'));
             if (isIot) link.setAttribute('aria-current', 'page');
             band5.parentNode.appendChild(document.createTextNode(' '));
             band5.parentNode.appendChild(link);
+            if (!window.wrIotBannerStatus || !window.jQuery) return;
+            function refresh() {
+                if (document.hidden) {
+                    window.setTimeout(refresh, 2000);
+                    return;
+                }
+                window.jQuery.ajax({
+                    url: '/wr_iot_status.cgi',
+                    dataType: 'json',
+                    cache: false,
+                    timeout: 4000,
+                    success: function (status) {
+                        link.className = 'btn btn-mini' + (status && status.active === true ? ' btn-info' : '');
+                    },
+                    error: function () { link.className = 'btn btn-mini'; },
+                    complete: function () { window.setTimeout(refresh, 2000); }
+                });
+            }
+            refresh();
         }
         addIotShortcut('wifi5_b', 'wifi_iot_b');
         var main2 = document.getElementById('wifi2_b');

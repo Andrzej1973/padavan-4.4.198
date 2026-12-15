@@ -81,6 +81,14 @@ def main():
     for key, expected in nat_policy.items():
         if kernel.get(key) != expected:
             errors.append(key)
+    vpn_policy = {}
+    if effective.get('CONFIG_FIRMWARE_INCLUDE_WIREGUARD') == 'y':
+        vpn_policy['CONFIG_IP_MULTIPLE_TABLES'] = 'y'
+        if effective.get('CONFIG_FIRMWARE_ENABLE_IPV6') == 'y':
+            vpn_policy['CONFIG_IPV6_MULTIPLE_TABLES'] = 'y'
+    for key, expected in vpn_policy.items():
+        if kernel.get(key) != expected:
+            errors.append(key)
     # Compile-time inclusion is separate from the factory runtime switch.
     # Required components for both upload and IFB download shaping must exist.
     if requested.get('CONFIG_FIRMWARE_INCLUDE_SQM') == 'y':
@@ -88,8 +96,18 @@ def main():
         for key, expected in sqm_kernel.items():
             if kernel.get(key) != expected:
                 errors.append(key)
+    security_options = (
+        'CONFIG_DEVMEM', 'CONFIG_DEVKMEM', 'CONFIG_STRICT_DEVMEM',
+        'CONFIG_MODULE_SIG', 'CONFIG_MODULE_SIG_FORCE', 'CONFIG_SECCOMP',
+        'CONFIG_CC_STACKPROTECTOR_REGULAR', 'CONFIG_CC_STACKPROTECTOR_STRONG',
+        'CONFIG_SECURITY', 'CONFIG_SECURITY_DMESG_RESTRICT', 'CONFIG_SYN_COOKIES',
+    )
     report = {'board': 'wr1200js', 'scope': 'Requested versus effective configuration; not package, runtime or complete-port proof',
               'mismatches': errors, 'options': rows,
+              'kernel_security_config': {key: kernel.get(key) for key in security_options},
+              'vpn_policy_routing': {
+                  'required': vpn_policy,
+                  'effective': {key: kernel.get(key) for key in vpn_policy}},
               'iot_hwnat_kernel_policy': {
                   'required': nat_policy,
                   'effective': {key: kernel.get(key) for key in nat_policy},

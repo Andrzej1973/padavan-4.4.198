@@ -24,7 +24,7 @@ struct adapter {
  struct wr_iot_mbss_recovery_owner wr_iot_mbss_recovery[2];
  struct wr_iot_mbss_work_context wr_iot_mbss_work[2];
 };
-static int held,fail,cr_calls,vendor_calls,down_calls,module_refs;
+static int held,fail,cr_calls,queue_stops,vendor_calls,down_calls,module_refs;
 #define RTMP_OS_NETDEV_GET_PRIV(dev) ((dev)->ad)
 #define VIRTUAL_IF_NUM(ad) ((ad)->count)
 #define RTMP_IRQ_LOCK(lock,flags) do{(void)(lock);(flags)=0;assert(!held);held=1;}while(0)
@@ -34,7 +34,7 @@ static unsigned work_busy(struct work_struct *w){assert(held);return w->busy;}
 static int wr_iot_os_join_context(void){return 0;}
 static int cr_disable(RTMP_ADAPTER *ad){assert(!held);cr_calls++;if(fail==5)ad->wr_iot_interface_refs[1].generation++;return fail==1?-1:0;}
 #define RTMP_AP_IoctlHandle(a,b,c,d,e,f) ((void)(a),(void)(b),(void)(c),(void)(d),(void)(e),(void)(f),cr_disable(a))
-#define RTMP_OS_NETDEV_STOP_QUEUE(dev) do{assert(dev&&!held);}while(0)
+#define RTMP_OS_NETDEV_STOP_QUEUE(dev) do{assert(dev&&!held);queue_stops++;}while(0)
 static int MBSS_Close(PNET_DEV dev){assert(dev&&!held);vendor_calls++;if(fail==6)dev->ad->wr_iot_interface_refs[1].generation++;return fail==2?-1:0;}
 static int RT28xx_MBSS_IdxGet(RTMP_ADAPTER *ad,PNET_DEV dev){assert(ad&&dev&&!held);return 2;}
 #define MAX_MBSSID_NUM(ad) ((ad)->ApCfg.BssidNum)
@@ -49,7 +49,7 @@ int main(void){
  for(fail=0;fail<7;fail++){
   RTMP_ADAPTER ad={0};struct device main={&ad},dev={&ad};unsigned long seq=0;
   struct wr_iot_driver_close_owner close={0};
-  held=cr_calls=vendor_calls=down_calls=0;module_refs=2;
+  held=cr_calls=queue_stops=vendor_calls=down_calls=0;module_refs=2;
   ad.net_dev=&main;ad.count=2;ad.ApCfg.BssidNum=3;
   wr_iot_radio_transition_init(&ad.wr_iot_transition);ad.wr_iot_transition.phase=WR_RADIO_READY;ad.wr_iot_transition.main_ready=1;
   struct wr_iot_interface_ref *m=wr_iot_registry_add_family(ad.wr_iot_interface_refs,2,&seq,&main,WR_REF_FAMILY_MAIN);
@@ -63,6 +63,7 @@ int main(void){
   assert(wr_iot_driver_close_transfer_recovery(&close,owner,r,&ad.wr_iot_transition));
   wr_iot_mbss_recovery_work_fn(&ad.wr_iot_mbss_work[1].work);
   assert(!held&&ad.wr_iot_transition.serial==serial&&cr_calls==1);
+  assert(queue_stops==(fail==1?0:1));
   assert(close.active&&close.module_held&&close.recovery_netdev_transferred);
   if(fail==0){assert(owner->completed&&r->close_stage==4&&module_refs==1&&down_calls==1&&vendor_calls==1);}
   else{
@@ -83,6 +84,7 @@ int main(void){
     unsigned calls=(unsigned)(cr_calls+vendor_calls);
     assert(wr_iot_mbss_recovery_requeue(owner,3));wr_iot_mbss_recovery_work_fn(&ad.wr_iot_mbss_work[1].work);
     assert((unsigned)(cr_calls+vendor_calls)==calls&&!owner->completed&&module_refs==2);
+    assert(queue_stops==(fail==1?0:1));
    }
   }
  }

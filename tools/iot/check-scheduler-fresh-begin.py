@@ -17,6 +17,7 @@ static int test_entropy(void*b,unsigned n,unsigned f){assert(n==32&&f==1);entrop
 static int test_clock(clockid_t c,struct timespec*t){assert(c==CLOCK_MONOTONIC);t->tv_sec=20;t->tv_nsec=0;return clock_ok?0:-1;}
 #define WR_IOT_GETRANDOM(b,n,f) test_entropy(b,n,f)
 #define clock_gettime test_clock
+uint64_t wr_iot_rc_physical_restart_ticket(void){return 73;}
 int wr_iot_rc_physical_restart_ready(struct wr_iot_rc_physical_intent*i){i->restart=1;i->radio_on=radio_on;return ready;}
 int wr_iot_restart_resume_begin(struct wr_iot_restart_resume*s,const unsigned char*id,unsigned long long created){for(unsigned i=0;i<16;i++)assert(id[i]==9);assert(created==20);begins++;s->owner=getpid();s->phase=retain?WR_RESUME_RETAINED:WR_RESUME_RESTORE;return !retain;}
 int wr_iot_restart_resume_step(struct wr_iot_restart_resume*s){(void)s;return 0;}

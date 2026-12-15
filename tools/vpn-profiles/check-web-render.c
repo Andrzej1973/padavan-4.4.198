@@ -34,6 +34,18 @@ int main(void)
         assert(wr_vpn_web_render_window("1\tWG1\t1\n1\tWG1\t2\n",page,sizeof(page),0,10,&total)==-1);
         assert(wr_vpn_web_render("1\tWG1\t18446744073709551616\n",rows,sizeof(rows))==-1);
     }
-    puts("PASS VPN web render: exact rows, empty list and malformed/truncated refusal");
+    {
+        const char *profiles = "1\tAWG1\t1\n2\tWG2\t2\n3\tWG3\t3\n";
+        unsigned int total = 0;
+        assert(wr_vpn_web_render_filtered_window(profiles, rows, sizeof rows, 0, 1, &total, "WG") == 1);
+        assert(total == 2 && strstr(rows, ">WG2<") && !strstr(rows, ">AWG1<") && !strstr(rows, ">WG3<"));
+        assert(wr_vpn_web_render_filtered_window(profiles, rows, sizeof rows, 1, 1, &total, "WG") == 1);
+        assert(total == 2 && strstr(rows, ">WG3<") && !strstr(rows, ">WG2<"));
+        assert(wr_vpn_web_render_filtered_window(profiles, rows, sizeof rows, 0, 10, &total, "AWG") == 1);
+        assert(total == 1 && strstr(rows, ">AWG1<") && !strstr(rows, ">WG2<"));
+        assert(wr_vpn_web_render_filtered_window("1\tWG1\t1\n", rows, sizeof rows, 0, 1, &total, "AWG") == 0);
+        assert(total == 0 && !rows[0]);
+    }
+    puts("PASS VPN web render: exact rows, protocol pagination, empty list and malformed/truncated refusal");
     return 0;
 }

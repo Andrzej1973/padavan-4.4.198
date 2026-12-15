@@ -9,6 +9,10 @@
 *.diff text eol=lf
 Makefile text eol=lf
 
+# Firmware packaging verifies these notices against upstream archive bytes.
+sources/licenses/dropbear-2024.85-LICENSE -text !eol
+sources/licenses/tcpdump-4.99.4-LICENSE -text !eol
+
 # Keep the reviewed vendor-driver overlay text-viewable while preserving
 # inherited vendor whitespace; its manifest hashes the LF checkout bytes.
 tools/iot/candidates/aux-remove-close-v39/** text eol=lf whitespace=-trailing-space,-blank-at-eof,-space-before-tab
@@ -33,3 +37,8 @@ tools/iot/candidates/aux-remove-close-v39/** text eol=lf whitespace=-trailing-sp
 
 # Preserve native SDK context whitespace in the reviewed association patch.
 docs/iot/WR1200JS-ASSOC-GENERATION.patch whitespace=-trailing-space,-space-before-tab
+
+# Preserve upstream context whitespace in the IPv4 stable backport.
+overlay/padavan-4.4/patches/ipv4-raw-bind-lock.patch whitespace=-trailing-space,-space-before-tab
+# Bootloader and firmware images: never convert line endings.
+*.bin binary

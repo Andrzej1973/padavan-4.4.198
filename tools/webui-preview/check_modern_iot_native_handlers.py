@@ -14,10 +14,10 @@ source=source.replace('0123456789abcdef0123456789abcdef','cccccccccccccccccccccc
 source=source.replace("memset(revision,'f',32)","memset(revision,'b',32)",1)
 start=source.index('view->key_present=1;view->enabled=0;strcpy(view->ssid,')
 end=source.index(';',start+len('view->key_present=1;view->enabled=0;'))+1
-source=source[:start]+'view->key_present=1;view->enabled=0;snprintf(view->ssid,sizeof(view->ssid),"%s",fixture_ssid);'+source[end:]
+source=source[:start]+'view->key_present=1;view->enabled=fixture_enabled;snprintf(view->ssid,sizeof(view->ssid),"%s",fixture_ssid);'+source[end:]
 start=source.index('static const char *fixture_ssid;')
 end=source.index('static int view_calls',start)
-source=source[:start]+'static const char *fixture_ssid;\n'+source[end:]
+source=source[:start]+'static const char *fixture_ssid;\nstatic int fixture_enabled;\n'+source[end:]
 client=(iot/'control-client.c').read_text()
 submit_start=client.index('static int random_id(')
 submit_end=client.index('static int wr_iot_submit_request(',submit_start)
@@ -32,6 +32,8 @@ main=r'''
 int main(int argc,char **argv){
  const char *route;if(argc!=7)return 2;
  route=argv[1];mime=argv[2];fixture_ssid=argv[5];
+ /* The view route has no edit mode: argv[6] carries the stored on/off state. */
+ fixture_enabled=!strcmp(argv[6],"on");
  snprintf(wr_iot_http_csrf,sizeof(wr_iot_http_csrf),"%s",argv[4]);
  if(!strcmp(route,"/wr_iot_token.cgi"))wr_iot_http_token_output(route,NULL);
  else if(!strncmp(route,"/wr_iot_result.cgi?id=",22)){

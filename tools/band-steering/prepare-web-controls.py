@@ -44,6 +44,16 @@ caps = caps.replace(cap_anchor,
     '#ifdef APP_WR_BAND_STEERING\n'
     '\t/* One coordinated control on the 2G settings page; hide legacy 5G. */\n'
     '\thas_2g_band_steering = 1;\n\thas_5g_band_steering = 0;\n#endif\n'+cap_anchor)
+# The Wi-Fi dispatcher requires both the event mask and a change class.
+# The coordinated key has no rt_ prefix, so classify it explicitly.
+wifi_class_anchor = 'if (!strncmp(v->name, "rt_", 3) && strcmp(v->name, "rt_ssid2"))'
+if caps.count(wifi_class_anchor) != 1:
+    raise ValueError('Wi-Fi change classification anchor changed; no files written')
+caps = caps.replace(wifi_class_anchor,
+    '#ifdef APP_WR_BAND_STEERING\n'
+    '\t\tif (!strcmp(v->name, "wr_bs_enable"))\n'
+    '\t\t\trt_modified |= WIFI_COMMON_CHANGE_BIT;\n'
+    '#endif\n\t\t' + wifi_class_anchor)
 translations = {
     'EN.footer': ('Band Steering (2.4 GHz + 5 GHz)',
                   'Requested setting. Use the same SSID and security on both bands. Disabled by default; client roaming behavior varies.'),
