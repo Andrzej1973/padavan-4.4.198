@@ -63,7 +63,6 @@
     "origin": "https://getdnsapi.net/dist/getdns-1.7.3.tar.gz",
     "repository_archive": "sources/archives/getdns-1.7.3.tar.gz",
     "archive_license_files": [
-      "getdns-1.7.3/COPYING",
       "getdns-1.7.3/LICENSE",
       "getdns-1.7.3/stubby/COPYING",
       "getdns-1.7.3/src/jsmn/LICENSE",

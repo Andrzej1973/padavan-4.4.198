@@ -300,7 +300,6 @@
       "repository_archive": "sources/archives/getdns-1.7.3.tar.gz",
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
-        "getdns-1.7.3/COPYING",
         "getdns-1.7.3/LICENSE",
         "getdns-1.7.3/stubby/COPYING",
         "getdns-1.7.3/src/jsmn/LICENSE",
