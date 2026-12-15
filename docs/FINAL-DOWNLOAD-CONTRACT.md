@@ -1,4 +1,25 @@
-# Final firmware download contract
+# Завантаження прошивок WR1200JS
+
+## Єдиний пакет релізу
+
+Погоджений результат для WR1200JS — один GitHub Release з одним ZIP. Усі три TRX у пакеті мають походити з одного коміту.
+
+- `standard/` — Classic без ізольованої IoT і CAKE/SQM.
+- `sqm/` — Classic із CAKE/SQM, заводський стан OFF.
+- `iot-diagnostic/` — Classic з ізольованою IoT ra2 без CAKE/SQM. Цю назву використовує поточний тестовий пакет CI.
+
+У ZIP перевіряємо три TRX, файл `SHA256SUMS`, звіти перевірки, посібники Standard і SQM та інструкції ra2 українською й англійською. Публікуємо спільний ZIP після фізичного приймання ra2. [Журнал змін і статус перевірки](../CHANGELOG.md)
+
+## Де збирається пакет
+
+[Workflow трьох образів](../.github/workflows/build-wr1200js-three-images.yml) створює `WR1200JS-three-images.zip` після успіху всіх трьох завдань. [Пакувальник](../tools/package-wr1200js-three-images.py) звіряє розмір і SHA-256 кожного TRX зі звітом його завдання. GitHub Actions також зберігає проміжні артефакти для перевірок.
+
+[Ручний workflow](../.github/workflows/build-multiple-boards.yml) зберігає власний шлях завантаження окремого профілю.
+
+## Історичний контракт від 4 жовтня 2026 року
+
+Нижче збережено вимоги та спостереження для тодішнього ZIP одного профілю.
+
 
 User-confirmed 2026-10-04: at project delivery, a successful firmware build exposes exactly one user-download ZIP artifact. For WR1200JS it contains exactly the firmware TRX and matching central requested build config, with no logs, reports, toolchain data or duplicate download bundles. Build reports and checksums can be displayed in the job summary/logs.
 
