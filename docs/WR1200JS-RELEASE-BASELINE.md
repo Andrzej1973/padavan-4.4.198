@@ -1,72 +1,42 @@
 # WR1200JS release baseline
 
-Owner decision, 2026-11-24, reaffirmed for the technical audit on 2026-11-25.
-This file is the current release-policy source for WR1200JS. Older planning
-notes remain in the repository as history and are superseded where they differ
-from this baseline.
+Owner decision updated 2026-12-15. One GitHub Release contains one ZIP with three Classic images from the same commit.
 
-## Standard image
+## Release profiles
 
-- Classic WebUI.
-- Main and Guest Wi-Fi.
-- Isolated IoT Wi-Fi and its `ra2` payload excluded.
-- CAKE/SQM excluded.
-- Existing production services retained according to the board's supported
-  kernel, backend, configuration and image contents.
-- Factory defaults do not enable experimental services or overwrite saved
-  user selections.
+| Profile | WebUI | CAKE/SQM | Isolated IoT ra2 |
+|---|---|---|---|
+| Standard | Classic | Excluded | Excluded |
+| SQM | Classic | Included, factory OFF | Excluded |
+| IoT | Classic | Excluded | Included, isolated 2.4 GHz |
 
-The default Standard workflow input is `sqm_profile=excluded` and does not run
-experimental candidate checks. `candidate_scope=iot` only selects an isolated
-candidate compilation when `run_candidate_checks=true`; it does not add IoT to
-the Standard image.
+The shared ZIP contains three TRX images, SHA256SUMS, build verification reports, the router/service guide and Ukrainian and English ra2 instructions. The workflow is the WR1200JS three-image bundle. It builds every profile from one source revision and verifies each image before packaging.
 
-## Experimental candidates
+## Verified CI package
 
-Isolated IoT/MT7603 work and the optional SQM image remain development
-candidates. The SQM candidate is selected explicitly with `sqm_profile=profile`
-and keeps runtime `sqm_enable=0` by default. Neither candidate is part of the
-Standard release image.
+Run 49540326707 passed Standard, SQM, IoT and bundle jobs on revision fdf515bdc4f0835532dc51538e2cd41e1667d842. The artifact was downloaded and inspected. All three extracted TRX hashes matched SHA256SUMS.
 
-## Verified CI candidates
+- Standard WR1200JS_4.4.198.9-15_fdf515bd.trx: 2e123076a8cc29fdf9a9eeba9dfebec3de0cce8162cfe6cdc34b5f4dfc443d26
+- SQM WR1200JS_4.4.198.9-15_fdf515bd.trx: 92acd249a6385384a0389396f9dde92a1899fa3a8362e7314c1787cb8050eb00
+- IoT diagnostic WR1200JS-IoT-CANDIDATE-fdf515bd.trx: 2fe58b3e6cb845deb635cd4c44123cf8424bde7672ece731e5af9ae9d72143e8
 
-- [Standard #1543](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46121413500)
-  and [SQM #1545](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46127361867)
-  each produced matching TRX SHA-256 values across two successful attempts on
-  d93e0ac8. The SQM image passed the factory-OFF check.
-- [Service CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46131574569)
-  passed on 4c95cef6. [Standard #1546](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46131780143)
-  passed image verification on that revision. Its 13,065,507-byte TRX
-  leaves 3,121,885 bytes in Firmware. The linked image and final-content
-  reports confirm both CRCs, declared length, Classic-only, IoT and SQM
-  exclusion, and the exact VPN service script from that revision.
-- [SQM #1547](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46133859566)
-  passed on the same 4c95cef6 revision. The 13,100,191-byte TRX leaves
-  3,087,201 bytes in Firmware. TRX, ROMFS and CAKE reports agree on SHA-256
-  `66b91cc43c458c486d3ec0b07e59c62625cdd1b3e64662fdda1999f435e24dec`.
-  Classic-only, IoT exclusion and SQM factory OFF passed, and the VPN
-  service digest matches Standard #1546. The reproducibility result from
-  SQM #1545 applies to d93e0ac8.
+The IoT image is classified as diagnostic in its verification report. The successful bundle job does not itself constitute approval to publish a release.
 
-See [PROJECT_STATUS.md](../PROJECT_STATUS.md) for hashes and test scope.
+## IoT physical acceptance on #1696
 
-The matching hashes on d93e0ac8 establish reproducibility for those CI inputs.
-The two profiles on 4c95cef6 have one verified build each.
-The workflow still installs runner packages and can fetch missing pinned
-source archives. A full network-disabled build has yet to be verified.
-See [sources.lock.json](../sources.lock.json) for source pins and
-the recorded self-contained build status.
+Firmware 4.4.198.9-1696_1e036a1c was tested on the physical WR1200JS over WG2 on 2026-12-15.
 
-## Acceptance evidence
+- OFF, Commit and reboot: the new boot ID and IoT boot saved profile disabled were observed. ra2 was DOWN, br-iot absent, and ra0 had carrier.
+- ON, Commit and reboot: the first attempt loaded OFF for an undetermined reason. On a repeat with Apply and flash-save confirmation checked separately, the log said IoT boot activation queued. ra2 returned to br-iot with carrier 1, ra0 had carrier 1, and WG2 access returned.
+- Editing SSID and password while ON returned stored_in_ram, then OFF reached phase 11 and ra0, ra1 and ra2 stayed DOWN. WebUI reported no response to the IoT authorization request. Reboot restored ra0, ra2 and WG2. The old SSID remained.
+- Editing SSID and password with IoT OFF also left all three interfaces DOWN. Commit had no confirmation. After reboot, the new SSID appeared, ra2 remained OFF and ra0 recovered. Password persistence was not verified.
 
-For each candidate, bind the build and artifact to the exact source commit,
-toolchain and effective configuration. Inspect the final TRX size and SHA-256,
-ROMFS feature inventory and the release gates. CI success and image inspection
-do not establish physical router operation.
+The tested operating rule is Apply, confirm, Commit, confirm, full reboot after every ra2 profile or credential change. Wait until startup completes before changing ra0 or ra1. When ra2 remains saved OFF with an unchanged profile, ordinary ra0/ra1 changes use normal Padavan Apply. See the detailed technical acceptance report and the ra2 guides.
 
-Physical acceptance applies to the selected Standard TRX without CAKE/SQM.
-Record ACCEPTED only after the agreed tests pass on that exact image. SQM with
-factory default OFF retains its CI evidence and a physical status of NOT RUN.
-Do not mark the Standard image READY FOR RELEASE
-while required IPv6 routing/cleanup, current-HEAD CI, image composition or
-critical security findings remain unresolved.
+## Source and offline build status
+
+The nested archive manifest and package preparation tool verified all 16 owned dependency archives in a clean SDK staging tree with a fresh cache. ZeroTier source preparation also passed from a local bare mirror in an isolated network namespace. A full SDK acquisition, toolchain setup, compilation and TRX packaging have not been verified end to end with networking disabled.
+
+## Release gate
+
+Publish the single three-image release after the remaining IoT physical acceptance items pass on the selected release revision. Bind release artifacts to the exact commit, toolchain and effective config. Preserve the three image reports, final ZIP manifest and service/router documentation with the release.
