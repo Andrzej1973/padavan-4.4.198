@@ -268,14 +268,19 @@ evidence records remain local, intentionally untracked. No source archives,
 owner data or unique evidence deleted. Preservation decisions and limits:
 docs/LOCAL-MERGE-AUDIT-2026-11-21.md and private per-file disposition.
 
-Nilabsent comparison is documented in docs/NILABSENT-ARCHITECTURE-ANALYSIS.md.
-Bounded Phase1 catalog/audit extraction preserves the stable CLI and board
-admission; broader path moves require a separate Phase1A dependency review.
-See docs/REPOSITORY-PHASE1A-START-2026-11-08.md. No3.4 kernel transplant,
-Docker build replacement or bulk move. WR1200JS4.4.198 stays primary; IoT,
-Hybrid Modern, Band Steering, Zapret2, settings and four-variant requirements
-remain. Retired v39-v42 standalone workflow paths were removed by owner request;
-live donor dependencies and legacy control retained. Further work stays on main.
+Nilabsent comparison and adaptation decisions are consolidated in
+docs/PADAVAN-NG-TRANSFORMATION-PLAN.md. Phase 1 catalog/audit results are
+preserved in docs/REPOSITORY-MIGRATION-REPORT.md. The local 243-call/232-path
+snapshot remains in docs/evidence/REPOSITORY-PHASE1A-BUILD-CALLS-2026-11-08.json;
+it is a static inventory, not a complete execution graph.
+No 3.4 kernel transplant, Docker build replacement or bulk move is authorized.
+The current WR1200JS scope is Classic-only, with IoT, Band Steering and Zapret2
+required and settings preserved. The two profiles include CAKE/SQM (factory
+OFF) or omit CAKE/SQM. This 2026-11-21 checkpoint's Hybrid Modern/four-variant
+wording is superseded by the 2026-11-22 owner decision in AGENTS.md. Mi Mini
+follows WR1200JS acceptance. Retired v39-v42 standalone workflow paths were
+removed by owner request; live donor dependencies and legacy control are
+retained. Further work stays on main.
 
 Cleanup: verification ZIPs read in memory, temporary object/fixture trees
 removed automatically. Historical/unfinished scratch retained by explicit

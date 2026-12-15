@@ -30,7 +30,7 @@ def asset():
   const url=options.url+(method==='GET'&&values.size?'?'+values.toString():'');
   const request={method,credentials:'same-origin',cache:'no-store',signal:abort.signal};
   if(method==='POST'){
-   request.headers={'Content-Type':'application/x-www-form-urlencoded'};
+   request.headers={'Content-Type':options.contentType};
    request.body=values.toString();
   }
   fetch(url,request).then(response=>{

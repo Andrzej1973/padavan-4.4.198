@@ -196,46 +196,42 @@ if len(matches)!=1:raise SystemExit('Missing MBSS header record')
 matches[0]['stage']+=' + checked-remove-result'
 matches[0]['sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
 
-# A successful CR-disable ioctl must show the per-BSS TBTT control bits
-# cleared and a completed per-BSS beacon queue flush before the checked-close
-# path can advance. ARB_BCNQCR0 is a queue start register: vendor beacon
-# recovery and mainline mt7603 only OR start bits in and never read one back
-# as a stop receipt (same class as RX_START #5 and ARB_TQCR0 #7), so its
-# readback is not a gate. bBcnSntReq is cleared under BcnRingLock first, so
-# neither beacon update nor recovery restarts the queue before the flush.
-# None of this retires RX TxS reports or proves that RF transmission stopped.
+# A successful CR-disable ioctl must show the per-BSS queue/TBTT control
+# bits cleared before the checked-close path can advance. Register readback
+# does not retire RX TxS reports or prove that RF transmission has stopped.
 path=out/'driver/ap/ap_mbss.c'
 text=path.read_text(encoding='utf-8')
 sig='INT mbss_cr_disable(PNET_DEV pDev)'
 old=selected(text,sig)
-new=old.replace('UINT32 Value;','UINT32 Value, Readback, Flush, Poll;',1)
+new=old.replace('UINT32 Value;','UINT32 Value, Readback;',1)
 anchor=('        RTMP_IO_WRITE32(pAd, ARB_BCNQCR0, Value);\n'
         '    }\n\n    RTMP_SEM_UNLOCK(&pAd->BcnRingLock);')
 readback=('        RTMP_IO_WRITE32(pAd, ARB_BCNQCR0, Value);\n'
           '        RTMP_IO_READ32(pAd, (bssid_reg_base + (BssId - 1) * (0x4)), &Readback);\n'
           '        if (Readback & (TBTT0_n_INT_EN | PRE_TBTT0_n_INT_EN)) {\n'
           '            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n'
+          '            printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: TBTT BSS=%d readback=%08x\\n", BssId, Readback);\n'
           '            return -1;\n'
           '        }\n'
-          '    }\n\n    RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n'
-          '    if (BssId >= 1) {\n'
-          '        /* Flush outside BcnRingLock: bBcnSntReq is already FALSE, so\n'
-          '         * nothing restarts this queue. A timeout keeps CLOSE uncertain. */\n'
-          '        Flush = 0x1U << (BssId + 15);\n'
-          '        RTMP_IO_WRITE32(pAd, ARB_BCNQCR1, Flush);\n'
-          '        for (Poll = 0; Poll < 1000; Poll++) {\n'
-          '            RTMP_IO_READ32(pAd, ARB_BCNQCR1, &Readback);\n'
-          '            if (Readback != 0xffffffffU && !(Readback & Flush))\n'
-          '                break;\n'
-          '            RtmpusecDelay(10);\n'
-          '        }\n'
-          '        if (Poll == 1000) {\n'
+          '        RTMP_IO_READ32(pAd, ARB_BCNQCR0, &Readback);\n'
+          '        if (Readback & (0x1U << (BssId + 15))) {\n'
+          '            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n'
+          '            printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: ARB_BCNQCR0 BSS=%d readback=%08x\\n", BssId, Readback);\n'
           '            return -1;\n'
           '        }\n'
-          '    }')
+          '    }\n\n    RTMP_SEM_UNLOCK(&pAd->BcnRingLock);')
 if old.count('UINT32 Value;')!=1 or old.count(anchor)!=1:
     raise SystemExit('Changed MBSS CR-disable readback anchor')
 new=new.replace(anchor,readback,1)
+index_refusal=('        BssId >= pAd->ApCfg.BssidNum) {\n'
+               '        return -1;')
+if new.count(index_refusal)!=1:
+    raise SystemExit('Changed MBSS CR-disable index guard')
+new=new.replace(index_refusal,
+    '        BssId >= pAd->ApCfg.BssidNum) {\n'
+    '        printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: invalid BSS=%d count=%u\\n",\n'
+    '                           BssId, (unsigned int)pAd->ApCfg.BssidNum);\n'
+    '        return -1;',1)
 text=text.replace(old,new,1)
 path.write_text(text,encoding='utf-8', newline='\r\n')
 for record in records:
@@ -248,6 +244,13 @@ path=out/'driver/ap/ap_mbss_inf.c'
 text=path.read_text(encoding='utf-8');sig='INT MBSS_VirtualIF_Open(PNET_DEV pDev)'
 old=selected(text,sig)
 raw=old.replace(sig,'static INT wr_iot_mbss_open_raw(PNET_DEV pDev)',1)
+# The admission wrapper treats -2 as an uncertain abort and retains ownership.
+abort_log = next(line for line in raw.splitlines() if 'MBSS open abort failed' in line)
+abort_branch = chr(9)*2+'    != NDIS_STATUS_SUCCESS)'+chr(10)+abort_log
+if raw.count(abort_branch)!=1:
+    raise ValueError('Changed legacy MBSS abort failure branch')
+raw=raw.replace(abort_branch, abort_branch.replace('SUCCESS)', 'SUCCESS) {', 1)+
+                chr(10)+chr(9)*3+'return -2;'+chr(10)+chr(9)*2+'}',1)
 raw=guard_cr_enable(raw)
 text=text.replace(old,raw+'\n#include "wr-iot-mbss-open-admission.inc"\n',1)
 path.write_text(text,encoding='utf-8', newline='\r\n')
@@ -700,6 +703,12 @@ name='include/rtmp.h';path=out/'driver'/name
 header=path.read_text(encoding='utf-8')
 anchor='VOID RTMPHandleBcnDmaDoneInterrupt(RTMP_ADAPTER *pAd);'
 if header.count(anchor)!=1:raise SystemExit('Changed beacon DMA declaration')
+# Checked MBSS close wakes ticket waiters independently of TX drain.
+ticket_field = 'wait_queue_head_t wr_iot_tx_drain_wait;'
+if header.count(ticket_field) != 1 or 'wr_iot_ticket_wait' in header:
+    raise SystemExit('Changed legacy ticket wait declaration anchor')
+header = header.replace(ticket_field, ticket_field + chr(10) + chr(9) +
+                        'wait_queue_head_t wr_iot_ticket_wait;', 1)
 header=header.replace(anchor,anchor+'\n#ifdef CONFIG_AP_SUPPORT\nINT32 WrBeaconDmaOutstanding(RTMP_ADAPTER *pAd, UINT32 BssId);\n#endif',1)
 path.write_text(header,encoding='utf-8', newline='\r\n')
 matches=[record for record in records if record['path']==name]
@@ -713,6 +722,11 @@ matches[0]['sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
 path=out/'driver/common/rtmp_init.c'
 text=path.read_text(encoding='utf-8');anchor='\t\t\t\t\t\tMlmePeriodicExec(pAd, cmdqelmt);'
 if text.count(anchor)!=1:raise SystemExit('Changed periodic MLME dispatch hook')
+ticket_init = 'init_waitqueue_head(&pAd->wr_iot_tx_drain_wait);'
+if text.count(ticket_init) != 1 or 'wr_iot_ticket_wait' in text:
+    raise SystemExit('Changed legacy ticket wait initialization anchor')
+text = text.replace(ticket_init, ticket_init + chr(10) + chr(9)*2 +
+                    'init_waitqueue_head(&pAd->wr_iot_ticket_wait);', 1)
 text=text.replace(anchor,anchor+'\n#if defined(MT7603) && defined(DMA_RESET_SUPPORT)\n\t\t\t\t\t\twr_iot_radio_reset_drain(pAd);\n#endif',1)
 path.write_text(text,encoding='utf-8', newline='\r\n')
 for record in records:

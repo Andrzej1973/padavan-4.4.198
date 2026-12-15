@@ -5,6 +5,7 @@ from pathlib import Path
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('source',type=Path)
+p.add_argument('--with-sqm', action='store_true')
 a=p.parse_args()
 here=Path(__file__).resolve().parent
 root=a.source.resolve(strict=True)
@@ -34,6 +35,8 @@ if 'do_wr_modern_json' in source:
  p.error('Modern JSON route already present')
 
 hook=(here/'wr-modern-http.inc').read_text(encoding='utf-8')
+if a.with_sqm:
+ hook='#define WR_MODERN_INCLUDE_SQM 1\n'+hook
 static_routes={
  'index.html':'text/html', 'app.js':'text/javascript',
  'wifi.js':'text/javascript', 'shared-wifi.js':'text/javascript',

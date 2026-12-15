@@ -20,15 +20,15 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   await tick();
   assert.equal(calls,1);assert.equal(timers.size,1);
   [...timers.values()][0]();
-  // The read failed: Apply is the user's retry; nothing retries by itself.
-  assert(signal.aborted);assert(!nodes['iot-ram'].disabled);
+  assert(signal.aborted);assert(!nodes['iot-refresh'].disabled);
+  assert(nodes['iot-ram'].disabled);
   const message=nodes['iot-message'].textContent;
   const reply={token:'a'.repeat(32)};
   resolveLate(stage==='headers'?{ok:true,json:async()=>reply}:reply);
   await tick();await tick();
   assert.equal(calls,1,'late token must not launch view request');
   assert.equal(nodes['iot-message'].textContent,message);
-  assert(!nodes['iot-ram'].disabled);assert.equal(timers.size,0);
+  assert(nodes['iot-ram'].disabled);assert.equal(timers.size,0);
  }
- console.log('PASS Modern IoT timeout: headers/body stalls terminate once, abort signal, Apply re-enabled for a manual retry, late token ignored, no follow-up request');
+ console.log('PASS Modern IoT timeout: headers/body stalls terminate once, abort signal, controls recover, late token ignored, no follow-up request');
 })().catch(e=>{console.error(e);process.exitCode=1;});

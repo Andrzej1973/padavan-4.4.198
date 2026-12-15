@@ -86,4 +86,4 @@ untracked-path list is retained locally because it includes owner-provided and
 unfinished workspace material; it is not a repository artifact. Duplicate bytes
 in donor snapshots or dated evidence are not automatically redundant: deleting
 them can break provenance or citations.
-[Migration plan](REPOSITORY-MIGRATION-PLAN.md) explains the no-mass-move decision.
+The [Padavan NG transformation plan](PADAVAN-NG-TRANSFORMATION-PLAN.md) describes the staged architecture; the [Phase 1 report](REPOSITORY-MIGRATION-REPORT.md) records the completed no-mass-move decision.

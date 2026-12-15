@@ -13,7 +13,21 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 першим пріоритетом, замінено цим рішенням. Докладно див.
 [звіт про призупинення IoT](runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
-## Чинний WR1200JS delivery scope — рішення власника 2026-11-22
+## MT7603 IoT recovery diagnosis and Classic recovery baseline
+
+Instrument the exact refused Main recovery predicate and capture the
+auxiliary slot state, radio busy flag, close ticket/stage, and actual
+versus expected vendor reference count. Verify that RC Band Steering
+waits for the terminal asynchronous restart result. Cover retained
+CLOSE and unmatched references before target CI. Keep IoT candidates
+off the working router pending a separate owner decision.
+
+Review the verified Classic recovery image in a loopback browser preview
+with synthetic runtime data before deciding whether to publish it.
+
+## Історичний WR1200JS delivery scope — рішення 2026-11-22; superseded
+
+Поточну політику випуску задає [WR1200JS release baseline](WR1200JS-RELEASE-BASELINE.md). Наступні пункти з IoT як обов'язковою релізною функцією зберігаються як історичні вимоги та не є активними release gates.
 
 Classic — єдиний firmware WebUI і залишається в обох релізних профілях:
 із CAKE/SQM (заводський стан OFF) та без CAKE/SQM. IoT обов'язковий в обох
@@ -34,17 +48,21 @@ OFF не повинен перезаписувати збережений виб
 ## WebUI scope
 
 Classic is the only active WR1200JS firmware WebUI. Modern assets and evidence
-remain preserved for reference; they are not active delivery work. IoT remains
-first priority and must be managed through supported Classic controls.
+remain preserved for reference; they are not active delivery work. The current
+baseline excludes isolated IoT and CAKE/SQM from the Standard image. IoT
+development remains archived and experimental. See the [WR1200JS release
+baseline](WR1200JS-RELEASE-BASELINE.md).
 
 
 The former WebUI release matrix is superseded. See
 [current release profiles](WR1200JS-FINAL-WEBUI-RELEASE-VARIANTS.md).
 
 
-Classic IoT controls must only expose operations supported by the board's
-kernel/driver, backend, saved configuration and final image. UI presentation
-alone is not evidence that IoT is active or safely applied.
+If an isolated IoT candidate is prepared for review, its Classic controls must
+only expose operations supported by the board's kernel/driver, backend, saved
+configuration and final image. Those candidate controls are not present in the
+Standard release. UI presentation alone is not evidence that IoT is active or
+safely applied.
 
 
 ## Historical Mi Mini schedule — superseded 2026-11-17
@@ -92,11 +110,11 @@ under the active thread objective reaffirmed on 2026-10-08. Earlier CAKE
 proposals below are retained as history and are outside the current delivery.
 Compilation alone does not establish a successful device port.
 
-User instruction, 2026-10-14: consolidate and adopt the best suitable solutions
-from previously reviewed donors. See [donor adoption plan](DONOR-ADOPTION-PLAN.md)
-for decisions, integration order and evidence requirements. Prefer proven
-target-compatible behavior over version numbers; existing exclusions and
-explicitly deferred stages remain applicable.
+User instruction, 2026-10-14: consolidate and adopt suitable donor solutions.
+The per-repository findings remain in the [donor audit index](donor-audits/README.md);
+the former general adoption queue is retired. Evaluate any future candidate
+against current board capability, source/license provenance and the integration
+and evidence gates in [Padavan NG transformation plan](PADAVAN-NG-TRANSFORMATION-PLAN.md).
 
 ## VPN scope replacement — owner instruction 2026-10-16
 
@@ -146,6 +164,22 @@ no automatic source-profile removal is authorized. The owner reports about
 300 Mbit/s with WireGuard on this router's old 3.4 firmware versus about
 150 Mbit/s on the current AWG connection; retain this as an owner-reported
 benchmark reference, not a verified limit or performance promise for 4.4.
+
+### Remaining work for a second inbound VPN server
+
+The independent profile manager can configure its own interface and
+`ListenPort`. The production WAN firewall still reads only the Classic
+server's `vpns_wg_port`, and its server forwarding path names `wg1`.
+A profile created in the manager therefore does not by itself provide a
+second WAN-accessible server.
+
+The server lifecycle must reserve a distinct UDP port and subnet, bind
+ingress permission to that server, preserve its local port through DMZ
+processing, and apply LAN access policy to its own interface. Verify rule
+reconstruction after a firewall reload and removal on stop while the
+original AmneziaWG session remains connected. Record a handshake and LAN
+traffic through each server separately. Use the legacy server's current
+route and peer state as the baseline before changing either profile.
 
 Historical baseline before independent-profile integration: one shared client role (wg0) and one shared server
 role (wg1), not a multi-profile manager. The client additionally hard-codes
@@ -463,8 +497,10 @@ start repository creation and source preservation now, alongside the port.
 Target: Andrzej1973/padavan-4.4.198, explicitly approved as Public. Preserve
 history and existing configs. Provide a supported-board config catalogue,
 one dispatch building multiple independent board images, and a final common
-download index with per-board images/checksums/status. See
-REPOSITORY-MIGRATION-PLAN.md for the implementation contract. Mi Mini must
+download index with per-board images/checksums/status. Current sequencing is in
+the [Padavan NG transformation plan](PADAVAN-NG-TRANSFORMATION-PLAN.md); per-board
+admission and evidence requirements remain in
+[board profile architecture](BOARD-PROFILE-ARCHITECTURE.md). Mi Mini must
 complete its real board port before appearing as a successful firmware target.
 
 1. A separate self-contained repository under the user's GitHub account.
@@ -585,11 +621,21 @@ Retain the pinned donor audits and original reference configurations. When time 
 Keep verified findings, remaining checks and adoption decisions in docs/donor-audits. Source flags and successful compilation are separate from device runtime verification. Secondary Mi Mini and other accepted later work remain scheduled after the WR1200JS priority stage.
 
 
-## Separate IoT Wi-Fi — user-approved WR1200JS deliverable, 2026-10-08
+## Historical separate IoT Wi-Fi request — superseded 2026-11-24
 
-Add a third main use-case network alongside the existing primary and guest Wi-Fi; preserve both existing networks and their configuration. Schedule within the WR1200JS Wi-Fi/WebUI stage. The pinned ralink.c currently generates BssidNum=2 (AP plus GuestAP); a third network is not yet implemented or proven supported.
+The design and diagnostic requirements below are preserved as experimental
+development history. They are not Standard image release requirements. The
+current policy and recovery findings are in the [release baseline](WR1200JS-RELEASE-BASELINE.md)
+and [IoT suspension report](runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
 
-Project-wide rule, 2026-10-24: every router accepted into this project must include a real IoT network as a standard firmware capability alongside primary and guest Wi-Fi. Board/build configuration must not offer an option to omit IoT. This applies to WR1200JS, Mi Mini and every later board profile. A board is not release-ready until its own driver, network isolation, defaults, WebUI, image and device tests establish that capability. An unsupported board must remain pending rather than ship a cosmetic IoT control or silently omit the feature. The user-facing runtime enable switch is distinct from a build-time omission and remains available. Provisioning must never advertise an unprotected IoT SSID; enabling it by factory default requires safe distinct credentials and working isolation. The currently IoT-excluded test image is transitional and does not meet this release rule.
+Historical design request: add a third main-use-case network alongside primary
+and guest Wi-Fi. It remains archived for experimental work, together with its
+hardware constraints and unresolved driver behavior.
+
+The project-wide IoT-required rule from 2026-10-24 was superseded by the
+owner's 2026-11-24 decision. Isolated IoT is excluded from the WR1200JS
+Standard image. The earlier driver, isolation, defaults and device-acceptance
+criteria remain archived candidate requirements. See the [release baseline](WR1200JS-RELEASE-BASELINE.md).
 
 - Confirm effective MT7603E/MT7612E virtual-AP limits, interface allocation and compatibility with existing guest AP, Band Steering and optional roaming before claiming support.
 - Provide a dedicated IoT WebUI section with enable switch, SSID, password, authenticated local QR, persistence and actual status. A released board must provision IoT by default; activate it at factory defaults only after distinct safe credentials and isolation are verified. During development, keep it OFF rather than broadcast an insecure network. Do not repurpose the guest network.
@@ -952,14 +998,13 @@ screenshots, logs or private router settings.
   HNAT drop messages. Correlate them with association/reconnect events, traffic
   and acceleration state; do not equate a warning with a proven kthread hang.
   Retain the runtime Wi-Fi HNAT verification requirement.
-- **IoT remains required:** the DNS/access recovery work does not remove the
-  separate IoT SSID, isolation, DHCP/DNS, local QR, WebUI lifecycle and
-  simultaneous main/guest/IoT device acceptance already specified above.
+- **Historical IoT acceptance:** the DNS/access recovery notes below were
+  written under the superseded IoT-required project policy. They do not override
+  the current release baseline.
 
-Complete these in the WR1200JS stage before Mi Mini and offline preservation.
-Source presence, visible buttons and successful compilation are not substitutes
-for working device behavior. Main acceptance remains stability and preserved
-management/internet access.
+The preceding IoT acceptance note is historical. It does not gate the current
+WR1200JS or Mi Mini sequence. Current acceptance is defined in the
+[WR1200JS release baseline](WR1200JS-RELEASE-BASELINE.md).
 
 ## Shared Wi-Fi asymmetric Apply defect — device report 2026-10-11
 
@@ -1190,7 +1235,10 @@ pre-compilation checks cover commented `=y`, active `=n`/`=y`, and service
 return navigation. The local fixture passes; a new firmware image and browser
 review are still required. See [navigation evidence](evidence/WR1200JS-SERVICE-NAV-LAYOUT-2026-10-18.md).
 
-## Classic IoT navigation — owner confirmation 2026-10-20
+## Historical Classic IoT navigation — owner confirmation 2026-10-20; superseded
+
+The candidate usability notes below are archived and are not active Standard
+image work under the current release baseline.
 
 Add this requirement to the existing IoT deliverable without changing the
 approved execution order. Continue points 4–8 in their current sequence;

@@ -1,47 +1,223 @@
 # WR1200JS release baseline
 
-Owner decision updated 2026-12-15. One GitHub Release contains one ZIP with three Classic images from the same commit.
+## Рішення власника від 2026-11-30 щодо IoT Wi-Fi
 
-## Release profiles
+Відновлення IoT Wi-Fi (ra2) є першим пріоритетом розробки WR1200JS у межах чинного аудиту. Рішення від 2026-11-24 про призупинення розробки замінено. Standard зберігає Classic і Main/Guest без CAKE/SQM. Включення IoT у Standard потребує фізичного підтвердження стабільності на актуальній ревізії. SQM залишається окремим профілем із заводським OFF. Фізичні дії потребують окремого дозволу власника.
 
-| Profile | WebUI | CAKE/SQM | Isolated IoT ra2 |
-|---|---|---|---|
-| Standard | Classic | Excluded | Excluded |
-| SQM | Classic | Included, factory OFF | Excluded |
-| IoT | Classic | Excluded | Included, isolated 2.4 GHz |
+Owner decision, 2026-11-24, reaffirmed for the technical audit on 2026-11-25.
+This file is the current release-policy source for WR1200JS. Older planning
+notes remain in the repository as history and are superseded where they differ
+from this baseline.
 
-The shared ZIP contains three TRX images, SHA256SUMS, build verification reports, the router/service guide and Ukrainian and English ra2 instructions. The workflow is the WR1200JS three-image bundle. It builds every profile from one source revision and verifies each image before packaging.
+## Standard image
 
-## Verified CI package
+- Classic WebUI.
+- Main and Guest Wi-Fi.
+- Isolated IoT Wi-Fi and its `ra2` payload excluded.
+- CAKE/SQM excluded.
+- Existing production services retained according to the board's supported
+  kernel, backend, configuration and image contents.
+- Factory defaults do not enable experimental services or overwrite saved
+  user selections.
 
-Run 49540326707 passed Standard, SQM, IoT and bundle jobs on revision fdf515bdc4f0835532dc51538e2cd41e1667d842. The artifact was downloaded and inspected. All three extracted TRX hashes matched SHA256SUMS.
+The default Standard workflow input is `sqm_profile=excluded` and does not run
+experimental candidate checks. `candidate_scope=iot` only selects an isolated
+candidate compilation when `run_candidate_checks=true`; it does not add IoT to
+the Standard image.
 
-- Standard WR1200JS_4.4.198.9-15_fdf515bd.trx: 2e123076a8cc29fdf9a9eeba9dfebec3de0cce8162cfe6cdc34b5f4dfc443d26
-- SQM WR1200JS_4.4.198.9-15_fdf515bd.trx: 92acd249a6385384a0389396f9dde92a1899fa3a8362e7314c1787cb8050eb00
-- IoT diagnostic WR1200JS-IoT-CANDIDATE-fdf515bd.trx: 2fe58b3e6cb845deb635cd4c44123cf8424bde7672ece731e5af9ae9d72143e8
+## Experimental candidates
 
-The IoT image is classified as diagnostic in its verification report. The successful bundle job does not itself constitute approval to publish a release.
+Isolated IoT/MT7603 work and the optional SQM image remain development
+candidates. The SQM candidate is selected explicitly with `sqm_profile=profile`
+and keeps runtime `sqm_enable=0` by default. Neither candidate is part of the
+Standard release image.
 
-## IoT physical acceptance on #1696
+## Verified CI candidates
 
-Firmware 4.4.198.9-1696_1e036a1c was tested on the physical WR1200JS over WG2 on 2026-12-15.
+- [Standard #1543](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46121413500)
+  and [SQM #1545](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46127361867)
+  each produced matching TRX SHA-256 values across two successful attempts on
+  d93e0ac8. The SQM image passed the factory-OFF check.
+- [Service CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46131574569)
+  passed on 4c95cef6. [Standard #1546](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46131780143)
+  passed image verification on that revision. Its 13,065,507-byte TRX
+  leaves 3,121,885 bytes in Firmware. The linked image and final-content
+  reports confirm both CRCs, declared length, Classic-only, IoT and SQM
+  exclusion, and the exact VPN service script from that revision.
+- [SQM #1547](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46133859566)
+  passed on the same 4c95cef6 revision. The 13,100,191-byte TRX leaves
+  3,087,201 bytes in Firmware. TRX, ROMFS and CAKE reports agree on SHA-256
+  `66b91cc43c458c486d3ec0b07e59c62625cdd1b3e64662fdda1999f435e24dec`.
+  Classic-only, IoT exclusion and SQM factory OFF passed, and the VPN
+  service digest matches Standard #1546. The reproducibility result from
+  SQM #1545 applies to d93e0ac8.
 
-- OFF, Commit and reboot: the new boot ID and IoT boot saved profile disabled were observed. ra2 was DOWN, br-iot absent, and ra0 had carrier.
-- ON, Commit and reboot: the first attempt loaded OFF for an undetermined reason. On a repeat with Apply and flash-save confirmation checked separately, the log said IoT boot activation queued. ra2 returned to br-iot with carrier 1, ra0 had carrier 1, and WG2 access returned.
-- Editing SSID and password while ON returned stored_in_ram, then OFF reached phase 11 and ra0, ra1 and ra2 stayed DOWN. WebUI reported no response to the IoT authorization request. Reboot restored ra0, ra2 and WG2. The old SSID remained.
-- Editing SSID and password with IoT OFF also left all three interfaces DOWN. Commit had no confirmation. After reboot, the new SSID appeared, ra2 remained OFF and ra0 recovered. Password persistence was not verified.
+See [PROJECT_STATUS.md](../PROJECT_STATUS.md) for hashes and test scope.
 
-The tested operating rule is Apply, confirm, Commit, confirm, full reboot after every ra2 profile or credential change. Wait until startup completes before changing ra0 or ra1. When ra2 remains saved OFF with an unchanged profile, ordinary ra0/ra1 changes use normal Padavan Apply. See the detailed technical acceptance report and the ra2 guides.
+The matching hashes on d93e0ac8 establish reproducibility for those CI inputs.
+The two profiles on 4c95cef6 have one verified build each.
+The workflow still installs runner packages and can fetch missing pinned
+source archives. A full network-disabled build has yet to be verified.
+One enabled dependency outside the five owned build archives is
+`vlmcsd-svn1113.tar.gz`. When absent from the assembled SDK, the workflow
+fetches it from Wind4's GitHub `svn1113` tag and verifies SHA-256
+`62f55c48f5de1249c2348ab6b96dabbe7e38899230954b0c8774efb01d9c42cc`.
+The verified local SDK archive recorded in `sources.lock.json` already
+contains `trunk/user/vlmcsd/vlmcsd-svn1113.tar.gz`. Its embedded archive
+matches the expected digest, so this SDK supplies the package offline.
 
-## Source and offline build status
+The current workflow also fetches two Git trees directly: the Padavan
+SDK at `c25283e915a2a00a763774dd255b14aff997285e` and the nilabsent
+donor at `d2c5846299949c57a4e867284069900b561dd2a4`. The donor uses a sparse
+partial checkout. An offline build needs the blobs for all selected donor
+paths as well as the pinned commit. The compiler cache and the five local
+package archives do not supply these source trees.
+The eight donor paths selected by the workflow contain 172 Git blobs
+totaling 64,129,460 bytes at the pinned revision. This inventory used
+individual directory queries and complete subtrees. The historical
+nilabsent reference ZIP has a different revision and lacks most of these
+paths. The selected donor files are available locally in
+`.scratch/nilabsent-d2c58462-wr1200js-donor.tar` (64,266,240 bytes,
+SHA-256 `105c3eaf95742e21e04ea5320175f0f2d3e71b549268167b9635e9b61ec8c5a2`).
+All 172 members were verified against the
+[donor manifest](../sources/wr1200js-nilabsent-donor.lock.json) after writing
+the archive. In a temporary SDK extracted from the pinned base, all five
+donor consumer scripts passed with networking disabled:
+`add-amneziawg.py`, `prepare-openssl35.py`, `prepare-quic.py`,
+`add-logo-ddns-selectors.py`, and `integrate-dnsmasq-regex.py`.
+After applying the integration scripts to the pinned SDK, the resulting
+`download_test` and `extract_test` targets passed without networking
+for OpenSSL 3.5, curl with QUIC selected, nghttp2, nghttp3, ngtcp2, and
+dnsmasq 2.93. No patch reject files were produced. The original donor
+curl recipe also passed with each explicit `SSL_VER` value (1.1 and 3.5).
+These checks verify source preparation through extraction and patching.
+The production workflow still fetches the donor over Git, and the
+complete offline build has not been run.
 
-The package preparation tool verified 17 direct and nested dependency
-archives in a clean SDK staging tree with a fresh cache. The ZeroTier source
-recipe also prepared its pinned Git archive in an isolated network namespace
-and reused the prepared tree on the second invocation. Full SDK acquisition,
-toolchain setup, firmware compilation and TRX packaging have not been verified
-end to end with networking disabled.
+The local source compiler archive and its producer report match
+`configs/owned-source-toolchain.json`. The relocated GCC 10.5.0 toolchain
+passed the MIPS32r2 O32 C/C++ link and QEMU probes with uClibc 1.0.48 and
+Linux 4.4.198 headers. The local probe report is
+`.scratch/toolchain-audit-4381588/verification/verification.json`.
+The runner still provisions host packages through APT. Offline qualification
+needs a preprovisioned runner or a verified package bundle and a full run
+with networking disabled.
 
-## Release gate
+The audited Ubuntu 24.04 amd64 WSL environment had 39 of the 41 packages
+explicitly listed by the runner installer. APT simulation with repository
+sources disabled and downloads disallowed resolved the remaining requirements
+using these three local packages in `.scratch/wr1200js-noble-host-debs/`:
 
-Publish the single three-image release after the remaining IoT physical acceptance items pass on the selected release revision. Bind release artifacts to the exact commit, toolchain and effective config. Preserve the three image reports, final ZIP manifest and service/router documentation with the release.
+| Package | Version | SHA-256 |
+| --- | --- | --- |
+| libgcrypt20-dev | 1.10.3-2ubuntu0.2 | `06cecc29957bdf1a2731dc74e12c64af7d8ef67798c9225aeb211f3d5b9f7f7c` |
+| libgpg-error-dev | 1.47-3build2.1 | `54e6a40671bd698e260be85765429fe42111b2aac3357c89ee3e1d78a5379b7b` |
+| libncurses-dev | 6.4+20240113-1ubuntu2.2 | `2c32ce182e90e6636ddb037ba2810cace9e1f076b13fac89034277d8ba943c38` |
+
+The simulation planned three additions and no upgrades or removals. This
+package set supplements the audited WSL installation. A clean runner requires
+its own dependency inventory.
+
+Two enabled SDK recipes need additional source archives. The local copies
+in `.scratch/wr1200js-nested-sources/` passed decompression checks and
+match the checksums published in the corresponding Buildroot package updates:
+
+| Archive | SHA-256 | Checksum record |
+| --- | --- | --- |
+| `dropbear-2024.85.tar.bz2` | `86b036c433a69d89ce51ebae335d65c47738ccf90d13e5eb0fea832e556da502` | [Dropbear](https://lists.busybox.net/pipermail/buildroot/2024-May/752445.html) |
+| `tcpdump-4.99.4.tar.gz` | `0232231bb2f29d6bf2426e70a08a7e0c63a0d59a9b44863b7f5e2357a6e49fea` | [tcpdump](https://lists.buildroot.org/pipermail/buildroot/2023-May/352498.html) |
+
+To seed the five nested archives along with the five bundled dependencies, run
+the following from the repository root with an assembled SDK tree:
+
+```bash
+python3 -B tools/prepare-owned-build-dependencies.py "$sdk" "$cache" \
+  --wr1200js-nested-bundle .scratch/wr1200js-nested-sources
+```
+
+The script verifies the [nested archive manifest](../configs/wr1200js-nested-source-archives.json)
+before using the staged archives. With an empty cache, local preparation
+verified all ten archives. The original `download_test` targets for
+Dropbear, tcpdump, dosfstools, Inadyn, and MiniUPnPd passed with `wget`
+unavailable in PATH. The manifest records checksums for all five nested
+archives.
+The ten archive preparations and all five `download_test` targets also
+passed under `unshare --user --map-root-user --net`. The five SDK
+`extract_test` targets passed in the same network isolation with
+`TAR_OPTIONS=--no-same-owner` and produced no patch reject files. Without
+that setting, GNU tar attempted to restore the dosfstools archive's
+UID/GID 1000, which were unmapped in the temporary user namespace.
+Upstream signatures and a full network-disabled build remain unverified.
+
+For an offline qualification run, use the preparation order in
+`build-padavan-4.4-wr1200js.yml`. Its build entry point is
+`make WR1200JS TOOLCHAIN=mipsel-linux-uclibc CONFIG_CCACHE=y` in the
+prepared SDK, with `SOURCE_DATE_EPOCH` set by the workflow. The repository's
+historical `pre-build.sh` is a different entry point and clones the
+Hadzhioglu tree for USB/IP; running it against the local archives does
+not reproduce the current Standard lane.
+Both archives contain a top-level `LICENSE`. The Dropbear license SHA-256
+is `a99ce657d790b761c132ee7e0de18edb437ae6361e536d991c6a12f36e770445`,
+matching the Buildroot license record. The tcpdump BSD license SHA-256 is
+`8a54594d257e14a5260ac770f1633516cb51e3fc28c40136ce2697014eda7afd`.
+The pinned SDK already contains `trunk/libs/libpcap/libpcap-1.10.4.tar.gz`.
+Its top-level `LICENSE` has the same SHA-256 as the tcpdump notice, so the
+two source archives carry identical license text. The control TRX #1528
+contains `lib/libpcap.so.1.10.4`, whose ELF SONAME matches tcpdump's
+`libpcap.so.1` dependency. Running the extracted `tcpdump --version`
+with the image libraries in MIPS QEMU reported tcpdump 4.99.4 and
+libpcap 1.10.4 and exited 0. The package component list names both
+components and points to their shared license text. Packet capture and
+attribution across the full dependency set remain open.
+The control TRX #1528 (`a8e25769`) contains the Dropbear and tcpdump
+binaries. Its SquashFS listing has no separate license path named for
+either component. The local WR1200JS packaging change stages both notices
+beside the TRX, requested configuration and setup guide.
+[`stage-firmware-download.py`](../tools/stage-firmware-download.py) checks
+both SHA-256 digests before creating the output directory. Local staging
+with #1528 passed, and a modified tcpdump notice was rejected before
+package creation. The reusable workflow also checks the assembled SDK
+recipe versions and notice digests before including the notices in the
+primary artifact. The combined download inherits them when it copies the
+primary artifact. For historical builds, the workflow loads notices from
+the dispatch revision. The staging commands passed locally with both
+notice layouts. A local ZIP round trip preserved both notice hashes.
+Verify the notices in both GitHub Actions download artifacts before
+qualifying a release package.
+
+| Donor path at the pinned revision | Git tree SHA |
+| --- | --- |
+| `trunk/linux-3.4.x/net/amneziawg` | `b21a61370c52a0dabb5037e648dd77d75ebe386a` |
+| `trunk/libs/libssl/3.5` | `746dc45e67137fc72716df52e807507d882810ed` |
+| `trunk/libs/libcurl` | `629a44d60f42a7896b99ca4aea23f6facbbc6b4a` |
+| `trunk/libs/libnghttp2` | `1025aaf350e2e169c566268322df04c6df25cbc8` |
+| `trunk/libs/libnghttp3` | `03cac861f472a3fecdb90f1ba8d93d9b108aa316` |
+| `trunk/libs/libngtcp2` | `7f3f480606c3458c4f3f4319b953ff754a9c988d` |
+| `trunk/user/www/logo` | `1f03d65459787a69794b0260a1bca6f162803730` |
+| `trunk/user/dnsmasq` | `e86d5afd3e21079cd4f8d0889854436981def891` |
+See [sources.lock.json](../sources.lock.json) for source pins and
+the recorded self-contained build status.
+
+### Build evidence for 363346cc
+
+[Standard #1560](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46265965409)
+and [SQM #1561](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46266517245)
+passed with compilation inside a network namespace after dependency staging.
+A local Standard build at eb89aa66 with the ipt2socks recipe correction also
+passed offline compilation and TRX/ZIP verification. CI runner setup can still
+require network access. Audit branch commit b85cb86f changes AGENTS.md and this
+policy only. The firmware evidence above identifies 363346cc.
+
+## Acceptance evidence
+
+For each candidate, bind the build and artifact to the exact source commit,
+toolchain and effective configuration. Inspect the final TRX size and SHA-256,
+ROMFS feature inventory and the release gates. CI success and image inspection
+do not establish physical router operation.
+
+Physical acceptance applies to the selected Standard TRX without CAKE/SQM.
+Record ACCEPTED only after the agreed tests pass on that exact image. SQM with
+factory default OFF retains its CI evidence and a physical status of NOT RUN.
+Do not mark the Standard image READY FOR RELEASE
+while required IPv6 routing/cleanup, current-HEAD CI, image composition or
+critical security findings remain unresolved.

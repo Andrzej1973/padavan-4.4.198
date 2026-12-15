@@ -42,6 +42,13 @@ replaces compiled DTB and image checks in the assembled build.
 5. Add and verify an isolated recipe before enabling image admission; require
    device evidence separately before calling a board supported.
 
+For future multi-board matrix jobs, explicitly bind board ID, config, source
+revision, port entry point and image verifier. Give each job an isolated source
+tree/ROMFS, retain `fail-fast: false`, and collect requested/effective configs,
+checksums, product identity, CRC and partition-bound checks. Admit only after a
+complete Linux 4.4 port and image checks; a Linux 3.4 fallback is a separately
+labeled product, not a Linux 4.4 board port.
+
 IoT inclusion is mandatory for every admitted release board; runtime default
 OFF is a different setting. See the [IoT contract](IOT-WIFI-IMPLEMENTATION-CONTRACT.md).
 The current validator deliberately admits only the existing WR1200JS recipe.

@@ -106,7 +106,7 @@
     },
     "lan": {
       "title": "Локальна мережа (LAN)",
-      "classic": "Advanced_APLAN_Content.asp",
+      "classic": "Advanced_LAN_Content.asp",
       "description": "DEMO-значення для перевірки компонування.",
       "fields": [
         { "label": "IP-адреса роутера", "value": "192.168.1.1" },
@@ -119,7 +119,7 @@
     },
     "vpn": {
       "title": "VPN",
-      "classic": "vpncli.asp / Advanced_zerotier.asp",
+      "classic": "vpncli.asp / vpnsrv.asp / Advanced_zerotier.asp",
       "description": "Структура керування VPN; перемикачі не запускають служби.",
       "services": [
         { "name": "WireGuard", "state": "Налаштування доступні" },
@@ -188,7 +188,7 @@
     },
     "firewall": {
       "title": "Брандмауер",
-      "classic": "Advanced_Firewall_Content.asp",
+      "classic": "Advanced_BasicFirewall_Content.asp",
       "description": "Структурний DEMO-екран; правила не створюються.",
       "fields": [
         { "label": "IPv4 firewall", "value": "Увімкнено (макет)" },
@@ -223,13 +223,13 @@
     { "name": "iPerf3", "detail": "Тест швидкості LAN", "icon": "gear", "href": "Advanced_Services_Content.asp#row_iperf3", "availableInBuild": true, "runtimeVerified": false },
     { "name": "Cron", "detail": "Планувальник", "icon": "server", "href": "Advanced_Services_Content.asp#crond_enable_on_of", "availableInBuild": true, "runtimeVerified": false },
     { "name": "KMS", "detail": "Активація KMS", "icon": "check", "href": "Advanced_Services_Content.asp#vlmcsd_enable_on_of", "availableInBuild": true, "runtimeVerified": false },
-    { "name": "Zapret2", "detail": "NFQUEUE / nfqws2", "icon": "shield", "href": "Advanced_Services_Content.asp#zapret2_enable_on_of", "availableInBuild": true, "runtimeVerified": false }
+    { "name": "Zapret2", "detail": "NFQUEUE / nfqws2", "icon": "shield", "href": "Advanced_Services_Content.asp#row_zapret2", "availableInBuild": true, "runtimeVerified": false }
   ],
   "classicPages": [
     { "label": "Інтернет", "file": "Advanced_WAN_Content.asp" },
     { "label": "Бездротова мережа", "file": "Advanced_Wireless2g_Content.asp / Advanced_Wireless_Content.asp" },
-    { "label": "Локальна мережа", "file": "Advanced_APLAN_Content.asp" },
-    { "label": "Брандмауер", "file": "Advanced_Firewall_Content.asp" },
+    { "label": "Локальна мережа", "file": "Advanced_LAN_Content.asp" },
+    { "label": "Брандмауер", "file": "Advanced_BasicFirewall_Content.asp" },
     { "label": "QoS", "file": "Advanced_SQM.asp" },
     { "label": "Система", "file": "Advanced_System_Content.asp / Advanced_Services_Content.asp" },
     { "label": "Журнал", "file": "Main_LogStatus_Content.asp" }

@@ -101,6 +101,10 @@ with tempfile.TemporaryDirectory(prefix='wr-iot-flash-') as tmp:
     assert compare(with_record(on), on) == 2
     assert compare(with_record(off), on) == 1
     assert compare(image(b'other=keep\0\0'), off) == 0
+    assert compare(image(b'other=keep\0\0'), b'') == 0
+    assert compare(with_record(off), b'') == 1
+    assert compare(with_record(b''), b'') == -1
+    assert compare(bytes(24), b'') == -1
     assert compare(with_record(b'malformed'), off) == -1
     assert compare(with_record(off), b'malformed') == -1
     assert compare(with_record(b''), off) == -1

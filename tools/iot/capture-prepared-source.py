@@ -4,10 +4,17 @@
 Usage: capture-prepared-source.py MANIFEST DRIVER OUTPUT
 Source/host evidence only; compilation and runtime are verified separately.
 """
-import hashlib, json, pathlib, sys
-manifest = json.load(open(sys.argv[1], encoding='utf-8'))
-driver = pathlib.Path(sys.argv[2])
-snapshot = pathlib.Path(sys.argv[3])
+import argparse, hashlib, json, pathlib
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('manifest', type=pathlib.Path)
+parser.add_argument('driver', type=pathlib.Path)
+parser.add_argument('snapshot', type=pathlib.Path)
+parser.add_argument('--variant', choices=('legacy', 'peer82'), default='peer82')
+args = parser.parse_args()
+manifest = json.loads(args.manifest.read_text(encoding='utf-8'))
+driver = args.driver
+snapshot = args.snapshot
 selected = {
     'mac/mt_mac.c', 'tx_rx/txs.c', 'common/cmm_data_pci.c',
     'ap/ap_connect.c', 'ap/ap_mbss.c', 'hw_ctrl/cmm_asic_mt.c',
@@ -32,9 +39,14 @@ for name, expected in manifest['candidate_driver_sha256'].items():
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != expected:
         raise SystemExit('Isolated source copy mismatch: ' + name)
+hashes = manifest['candidate_driver_sha256'] if args.variant == 'legacy' else manifest['merged_driver_sha256']
+if args.variant == 'legacy':
+    selected &= hashes.keys()
+    if not selected:
+        raise SystemExit('No legacy diagnostic sources recorded in manifest')
 pending = {}
 for name in sorted(selected):
-    expected = manifest['merged_driver_sha256'].get(name)
+    expected = hashes.get(name)
     # Earlier producer stages have not installed all successor headers yet.
     if expected is None:
         if name in {'include/ra2-rekey-admission.h', 'include/assoc-generation.h',

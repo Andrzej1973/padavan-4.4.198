@@ -15,13 +15,13 @@ const flatten=n=>[n,...n.children.flatMap(flatten)];
 for(const demo of [true,false]) {
   for(const route of ['vpn','iot']) {
     const mount=new Node('main');
-    const page={title:'test',description:'test',classic:'vpncli.asp / Advanced_zerotier.asp / https://bad.example / ../apply.cgi / javascript:bad'};
+    const page={title:'test',description:'test',classic:'vpncli.asp / vpnsrv.asp / Advanced_zerotier.asp / https://bad.example / ../apply.cgi / javascript:bad'};
     const context=vm.createContext({dashboardData:{demo,pages:{[route]:page}},byId:()=>mount,document:{createElement:t=>new Node(t)},openUnavailable(){}});
     vm.runInContext(renderer,context);
     assert.equal(vm.runInContext(`renderGenericPage('${route}')`,context),true);
     const nodes=flatten(mount);
     const links=nodes.filter(n=>n.tagName==='A');
-    assert.deepEqual(links.map(n=>n.href),demo||route==='iot'?[]:['/vpncli.asp','/Advanced_zerotier.asp']);
+    assert.deepEqual(links.map(n=>n.href),demo||route==='iot'?[]:['/vpncli.asp','/vpnsrv.asp','/Advanced_zerotier.asp']);
     assert.equal(nodes.filter(n=>n.tagName==='BUTTON').length,demo&&route!=='iot'?1:0);
   }
 }

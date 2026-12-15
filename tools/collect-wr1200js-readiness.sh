@@ -119,8 +119,8 @@ for name in reset wps fn1 fn2; do
         if type od >/dev/null 2>&1; then
             for property in gpios linux,code; do
                 if [ -r "$node/$property" ]; then
-                    printf '%s (raw bytes, device-tree big endian): ' "$property"
-                    od -An -tx1 "$node/$property"
+                    printf '%s (octal bytes, device-tree big endian): ' "$property"
+                    od -v -b "$node/$property"
                 fi
             done
         fi

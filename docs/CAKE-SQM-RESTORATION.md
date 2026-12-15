@@ -1,4 +1,13 @@
-# WR1200JS CAKE/SQM — included, factory OFF
+# Historical WR1200JS CAKE/SQM restoration note — superseded 2026-11-24
+
+This document records the earlier request to include CAKE/SQM in the standard
+WR1200JS image. The current owner decision excludes CAKE/SQM from the Standard
+image. A separate optional candidate can include it with runtime factory OFF.
+See the [current release baseline](WR1200JS-RELEASE-BASELINE.md). The technical
+implementation and test notes below remain historical evidence, not current
+release policy.
+
+## Historical request: WR1200JS CAKE/SQM included, factory OFF
 
 Owner clarification2026-11-11 supersedes older "without CAKE" goal/scope text.
 Include the backported kernel module, compatible tc/SQM lifecycle and existing

@@ -28,8 +28,8 @@ serve distinct provenance paths; untracked files include unfinished shared work.
 No donor, source, historical evidence, archive or other task's files were deleted.
 
 Our repository assembles a pinned 4.4 tree; current nilabsent contains a full
-3.4 source tree. [The comparison](NILABSENT-ARCHITECTURE-ANALYSIS.md) records
-upstream c29b12da69b1593a6e8cf65cd43767fc99bb6386. Keep stable overlay/config
+3.4 source tree. The [current comparison and adaptation decisions](PADAVAN-NG-TRANSFORMATION-PLAN.md)
+use upstream c29b12da69b1593a6e8cf65cd43767fc99bb6386. Keep stable overlay/config
 paths and explicit source transforms. Copying trunk or relocating all board
 files would introduce extensive workflow/script dependencies without proving
 hardware support. There is no new common/SoC placeholder directory.
@@ -46,12 +46,14 @@ hardware support. There is no new common/SoC placeholder directory.
   and broken local links. No new Python packages are required.
 - .github/workflows/build-multiple-boards.yml runs validation before selection,
   preserves the report and includes the module in its push path filters.
-- Updated docs/README.md, REPOSITORY-STRUCTURE.md, REPOSITORY-MIGRATION-PLAN.md
-  and BUILD-SYSTEM.md; added REPOSITORY-ARCHITECTURE.md,
-  NILABSENT-ARCHITECTURE-ANALYSIS.md, BOARD-PROFILE-ARCHITECTURE.md and this report.
+- Updated docs/README.md, REPOSITORY-STRUCTURE.md, the contemporaneous Phase 1
+  plan and BUILD-SYSTEM.md; added REPOSITORY-ARCHITECTURE.md,
+  BOARD-PROFILE-ARCHITECTURE.md and this report. The nilabsent comparison is now
+  consolidated in docs/PADAVAN-NG-TRANSFORMATION-PLAN.md.
 - Added scoped validation and public CI evidence under docs/evidence. The local
   inventory, which includes untracked owner/workspace paths, is retained outside
-  Git; the Phase 1A call-site report is also retained locally.
+  Git; the detailed Phase 1A call-site inventory remains as the untracked
+  `docs/evidence/REPOSITORY-PHASE1A-BUILD-CALLS-2026-11-08.json` evidence file.
 
 No board catalogue admission, requested board configuration, driver, Wi-Fi/IoT
 runtime, bootloader or flash layout was changed. Mi Mini and Mi-4 remain pending.

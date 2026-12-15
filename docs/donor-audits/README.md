@@ -12,11 +12,11 @@ Record each supplied repository at an exact revision, distinguish source flags f
 
 - [lekswrt Padavan / Prometheus](LEKSWRT-PROMETHEUS-2026-10-27.md): interactive build-workflow and historical skins; WSL and offline-build limitations, deferred adoption gate.
 
-## Adoption priority
+## Current use
 
-Owner update, 2026-10-14: [consolidated adoption plan](../DONOR-ADOPTION-PLAN.md)
-now selects suitable solutions from all recorded donors for incremental work.
-It supersedes the blanket deferral below for focused fixes within WR1200JS;
-toolchain/offline migration and unrelated board expansion remain later stages.
-
-Complete and verify the current WR1200JS firmware first. Keep donor improvements as recorded candidates for later evaluation when time and credits permit. No production toolchain/libc migration or extra router build is implied by these audits.
+The former consolidated adoption queue has been retired. Per-repository source
+findings and decision limits remain in the linked audit records above. Evaluate
+any future candidate against the current [Padavan NG transformation plan](../PADAVAN-NG-TRANSFORMATION-PLAN.md),
+board capability, exact source revision and license, with integration, image
+and runtime evidence at the appropriate level. These audits do not authorize
+automatic source transfer, production toolchain/libc migration or another board build.
