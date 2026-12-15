@@ -35,7 +35,12 @@ The tested operating rule is Apply, confirm, Commit, confirm, full reboot after 
 
 ## Source and offline build status
 
-The nested archive manifest and package preparation tool verified all 16 owned dependency archives in a clean SDK staging tree with a fresh cache. ZeroTier source preparation also passed from a local bare mirror in an isolated network namespace. A full SDK acquisition, toolchain setup, compilation and TRX packaging have not been verified end to end with networking disabled.
+The package preparation tool verified 17 direct and nested dependency
+archives in a clean SDK staging tree with a fresh cache. The ZeroTier source
+recipe also prepared its pinned Git archive in an isolated network namespace
+and reused the prepared tree on the second invocation. Full SDK acquisition,
+toolchain setup, firmware compilation and TRX packaging have not been verified
+end to end with networking disabled.
 
 ## Release gate
 

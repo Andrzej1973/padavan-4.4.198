@@ -6,7 +6,7 @@ Padavan firmware for **YOUHUA WR1200JS**, based on [vipshmily/padavan-4.4](https
 
 - **Standard:** Classic, основна й гостьова Wi-Fi, без ізольованої IoT та CAKE/SQM.
 - **SQM:** Classic з CAKE/SQM, заводський стан OFF, без ізольованої IoT.
-- **IoT:** Classic з ізольованою мережею 2,4 ГГц (ra2), без CAKE/SQM. Профіль проходить фізичне приймання.
+- **IoT:** Classic with isolated 2.4 GHz ra2 and no CAKE/SQM. ON/OFF persistence passed on #1696. Editing the SSID and password still caused a radio restart failure. [Device report](docs/runtime/WR1200JS-1696-RA2-ACCEPTANCE.md)
 
 ## Що змінилося
 
@@ -39,7 +39,7 @@ The [WR1200JS configuration](configs.build/wr1200js.config) enables:
 - **USB and storage:** USBIP, USB printer sharing, HID, NTFS-3G, filesystem tools and zram.
 - **Wi-Fi and interface:** Band Steering integration (off by default), local Wi-Fi QR previews, vendor logo, Ukrainian and Russian translations.
 
-Commented options are excluded. The standard WR1200JS profile excludes CAKE/SQM and isolated IoT. A separate opt-in SQM candidate is available with factory runtime OFF. TOR and legacy ZAPRET remain excluded. Package selection and successful compilation do not prove device operation; see the [release baseline](docs/WR1200JS-RELEASE-BASELINE.md) for acceptance status.
+The three-image workflow builds Standard, SQM factory OFF and a diagnostic IoT profile from one revision. The base board config is Standard. SQM and isolated IoT are selected by workflow profile. The IoT image remains diagnostic until the recorded profile-edit failure is resolved and physical acceptance is complete. Package selection and successful compilation do not prove device operation; see the [release baseline](docs/WR1200JS-RELEASE-BASELINE.md).
 
 ## Build and download
 
@@ -51,6 +51,6 @@ WR1200JS is the active target. Mi Mini and Mi 4 profiles are pending; other boar
 
 ## Sources and offline builds
 
-Source revisions are recorded in [sources.lock.json](sources.lock.json). Complete offline source preservation and a verified WSL 2 build command are final project deliverables; the offline instructions will be added here after verification.
+Source revisions and archive hashes are recorded in [sources.lock.json](sources.lock.json). The offline seeder verified five direct and twelve nested source archives with a fresh cache. ZeroTier source preparation passed from its pinned Git archive in an isolated network namespace. A complete firmware build with networking disabled is still unverified.
 
 See [project scope](docs/PROJECT-DELIVERY-SCOPE.md) for remaining work. Upstream licenses apply to their respective components.
