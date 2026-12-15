@@ -1,6 +1,22 @@
-## Рішення власника від 2026-11-30 щодо IoT Wi-Fi
+## Чинне рішення власника — 2026-12-15
 
-Відновлення IoT Wi-Fi (ra2) є першим пріоритетом розробки WR1200JS у межах чинного аудиту. Рішення від 2026-11-24 про призупинення розробки замінено. Standard зберігає Classic і Main/Guest без CAKE/SQM. Включення IoT у Standard потребує фізичного підтвердження стабільності на актуальній ревізії. SQM залишається окремим профілем із заводським OFF. Фізичні дії потребують окремого дозволу власника.
+Підготувати один GitHub Release WR1200JS Padavan Classic і один ZIP із трьома образами з однієї ревізії.
+
+| Профіль | Склад |
+|---|---|
+| Standard | Classic, Main і Guest, без ізольованої IoT та CAKE/SQM |
+| SQM | Classic, Main і Guest, CAKE/SQM із заводським OFF, без IoT |
+| IoT | Classic, Main, Guest та ізольована IoT 2,4 ГГц (ra2), без CAKE/SQM |
+
+Публікувати один реліз і спільний ZIP після фізичного приймання ra2 на WR1200JS. Пакет має містити три TRX, маніфест SHA-256, посібник роутера/служб і інструкції ra2 українською та англійською. Поточна політика описана в docs/WR1200JS-RELEASE-BASELINE.md.
+
+Після будь-якої зміни ON/OFF/SSID/пароля ra2 виконати Apply, дочекатися результату, Commit, дочекатися підтвердження флеш-запису, перезавантажити роутер і перевірити стан. До завершення завантаження не змінювати ra0/ra1. Коли ra2 збережена OFF і її профіль незмінний, ra0/ra1 застосовуються штатно. Фізичне тестування клієнта/пароля та редагування профілю має відкриті пункти.
+
+Рішення 2026-11-24 та 2026-11-30 замінені цим трьохпрофільним рішенням. Спостереження та межі перевірок зафіксовані у docs/runtime і docs/iot.
+
+## Історичне рішення власника від 2026-11-30 — superseded
+
+Відновлення IoT Wi-Fi (ra2) було першим пріоритетом аудиту. Профіль Standard тоді планувався без IoT до фізичного підтвердження стабільності. Це проміжне рішення замінене трьохпрофільним релізним планом вище.
 
 ## Історичне рішення власника — 2026-11-24; superseded
 
@@ -21,7 +37,7 @@ CAKE/SQM (заводський OFF) залишається в плані вип�
 
 ## Історичне рішення власника — 2026-11-22; superseded
 
-The current release policy is in [docs/WR1200JS-RELEASE-BASELINE.md](docs/WR1200JS-RELEASE-BASELINE.md). The previous 2026-11-22 IoT-required matrix below is retained as history and is superseded by the 2026-11-24 owner decision recorded above.
+The current release policy is in [docs/WR1200JS-RELEASE-BASELINE.md](docs/WR1200JS-RELEASE-BASELINE.md). The 2026-11-22 matrix below is retained as history and is superseded by the 2026-12-15 owner decision above.
 
 Classic є єдиним WebUI для WR1200JS. Це рішення замінює попередні вимоги
 щодо Hybrid Modern та чотирьох варіантів. Потрібні два образи Classic:
@@ -47,18 +63,16 @@ Classic є єдиним WebUI для WR1200JS. Це рішення заміню�
 Зберігати всі наявні зміни, незакомічені та untracked-файли. Перед передачею роботи зафіксувати гілку, HEAD, стан, виконані перевірки та наступний крок.
 
 ## 3. Пріоритети проєкту
-1. **IoT Wi-Fi** — головний пріоритет.
-2. **WR1200JS Classic-only release** — прийняти два профілі: Classic із
-   CAKE/SQM (заводський OFF) і Classic без CAKE/SQM. Classic залишається в
-   обох образах. Hybrid Modern не входить до поточного firmware scope.
-3. Перейти до Mi Mini після WR1200JS acceptance за чинним двопрофільним scope.
+1. **WR1200JS repository alignment and three-image release.** Keep Classic in
+   Standard, SQM and isolated-IoT profiles, all built from one source revision.
+2. **Repository structure and documentation.** Follow the staged Padavan NG
+   transformation plan while preserving board-specific provenance and history.
+3. Continue Mi Mini after the WR1200JS release gates are satisfied.
 
-Усі підтримувані плати повинні мати Main, Guest та IoT Wi-Fi. Не додавати конфігурацій, які виключають IoT.
-
-IoT є обов'язковим у двох релізних профілях і керується через Classic.
-Recovery-образ без ізольованого IoT payload є окремим recovery-кандидатом,
-а не завершеним релізним профілем. Прошивання, перезавантаження та інші зміни
-роутера потребують окремого дозволу.
+Не вимагати IoT від усіх плат без підтвердження їхніх board capabilities.
+Для WR1200JS ізольована IoT входить лише до окремого IoT-профілю й керується
+через Classic. Прошивання, перезавантаження та інші зміни роутера потребують
+окремого дозволу.
 
 ## 4. Обов'язкові вимоги IoT
 - Дотримуватися контрактів vendor SDK MediaTek mt76x3 та реального володіння ресурсами.
@@ -74,11 +88,12 @@ Recovery-образ без ізольованого IoT payload є окреми�
 
 | Профіль | WebUI | CAKE/SQM |
 |---|---|---|
-| 1 | Classic | Так, заводський OFF |
-| 2 | Classic | Ні |
+| Standard | Classic | Ні |
+| SQM | Classic | Так, заводський OFF |
+| IoT | Classic | Ні |
 
-Обидва профілі мають містити IoT, Band Steering, Zapret2, сумісність
-налаштувань і доступ до роутера.
+Усі три образи зберігають Classic, Band Steering, Zapret2, сумісність
+налаштувань і доступ до роутера. Ізольована IoT присутня лише в IoT-образі.
 
 Профіль із CAKE має підтримувати явне ввімкнення/вимкнення. У профілі без
 CAKE не повинно бути робочого вигляду його керування. Зберігати налаштування
