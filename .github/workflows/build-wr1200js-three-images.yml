@@ -1,0 +1,46 @@
+name: WR1200JS three-image bundle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [standard, sqm, iot]
+    uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
+    with:
+      verification_revision: ${{ github.sha }}
+      artifact_suffix: ${{ format('-{0}', matrix.profile) }}
+      sqm_profile: ${{ matrix.profile == 'sqm' && 'profile' || 'excluded' }}
+      evidence_only: ${{ matrix.profile == 'iot' }}
+      run_candidate_checks: ${{ matrix.profile == 'iot' }}
+      upload_iot_diagnostic_trx: ${{ matrix.profile == 'iot' }}
+      iot_candidate_variant: ${{ matrix.profile == 'iot' && 'peer82' || 'legacy' }}
+
+  bundle:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: padavan-linux-4.4.198-wr1200js-*
+          path: staging
+      - uses: actions/download-artifact@v8
+        with:
+          name: WR1200JS-IoT-WG2-DIAGNOSTIC-TRX-iot
+          path: staging/iot
+      - name: Verify and package three images
+        run: python3 tools/package-wr1200js-three-images.py staging WR1200JS-three-images.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: WR1200JS-three-images
+          path: WR1200JS-three-images.zip
+          archive: false
+          if-no-files-found: error
