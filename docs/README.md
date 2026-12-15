@@ -2,6 +2,12 @@
 
 - [WebUI — збережений стан, макети й призупинення](webui/README.md)
 
+## Користування роутером
+
+- [Налаштування WR1200JS і служб](setup/WR1200JS.md)
+- [IoT ra2 українською](WR1200JS-RA2-USER-GUIDE-UK.md) · [IoT ra2 in English](WR1200JS-RA2-USER-GUIDE-EN.md)
+- [Фізична перевірка IoT на #1696](runtime/WR1200JS-1696-RA2-ACCEPTANCE.md)
+
 ## Почати тут
 
 - [Карта репозиторію](REPOSITORY-STRUCTURE.md)
