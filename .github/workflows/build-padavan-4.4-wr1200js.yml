@@ -779,7 +779,7 @@ jobs:
       - name: Seed verified owned source archives
         run: |
           python3 tools/check-owned-build-dependencies.py
-          python3 tools/prepare-owned-build-dependencies.py padavan-4.4 .cache/owned-build-dependencies
+          python3 tools/prepare-owned-build-dependencies.py padavan-4.4 .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives
       - name: Set stable kernel build metadata
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}

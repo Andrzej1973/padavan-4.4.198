@@ -61,12 +61,15 @@ run from the project root:
 python3 -B tools/prepare-owned-build-dependencies.py /path/to/assembled-sdk /path/to/archive-cache --wr1200js-nested-bundle /path/to/wr1200js-offline-source-bundle
 ```
 
-With a fresh cache, the preparer verifies and installs five repository archives
-and eleven local archives. Missing or mismatched archives fail the command.
+With a fresh cache, the preparer verifies and installs five direct archives
+and twelve nested archives from sources/archives, including ZeroTier's pinned
+git-archive tar. The ZeroTier package recipe verifies the tar checksum and
+embedded Git commit ID, then prepares it without git fetch. Missing or mismatched archives fail the command.
 The command passed with these sixteen archives in a test SDK directory at
-revision `e8eb40b1`. A full build still needs the SDK, donor sources, host
-dependencies and toolchain. End-to-end compilation and TRX packaging with
-network access disabled remain unverified.
+revision `e8eb40b1`. A full build still needs the pinned SDK, donor sources, host dependencies and
+toolchain. The WSL source bundle for ZeroTier is stored outside this repository.
+End-to-end compilation and TRX packaging with networking disabled remain
+unverified.
 
 ### Prepare ZeroTier offline
 
