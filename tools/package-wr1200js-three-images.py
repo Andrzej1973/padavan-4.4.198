@@ -29,6 +29,12 @@ with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
         checksums.append(f"{digest}  {target}")
         for guide in folder.rglob("SETUP_WR1200JS.*"):
             archive.write(guide, f"{profile}/{guide.name}")
+    # Standard shares the base services of the IoT image. The separate ra2
+    # guides cover the additional feature and its device-specific limitations.
+    standard = root / profiles["standard"][0]
+    for name in ("SETUP_WR1200JS.md", "SETUP_WR1200JS.txt"):
+        guide, = standard.rglob(name)
+        archive.write(guide, f"iot-diagnostic/{name}")
     for lang in ("UK", "EN"):
         guide = repo / "docs" / f"WR1200JS-RA2-USER-GUIDE-{lang}.md"
         archive.write(guide, f"iot-diagnostic/{guide.name}")
