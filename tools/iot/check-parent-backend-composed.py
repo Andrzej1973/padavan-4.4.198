@@ -50,13 +50,22 @@ backend=backend.replace('bridge_index=7;rollback_dns=0;', 'bridge_index=7;rollba
 backend+='\nstatic int actual_dns_commits; int wr_iot_dns_activation_commit(void){assert(depth&&rollback_dns==1);actual_dns_commits++;if(getenv("WR_INITIAL_UNCERTAIN_CANCEL_TEST"))return 0;rollback_dns=0;return 1;}\n'
 backend=backend.replace('(struct wr_iot_driver_open_recovery_result){1,2,3}', '(struct wr_iot_driver_open_recovery_result){2,2,3}')
 backend=backend.replace('s->attempt=(struct wr_iot_driver_attempt){{1,2},{1}}','s->attempt=(struct wr_iot_driver_attempt){{2,2},{1}}').replace('live_token=3,live_epoch=1','live_token=3,live_epoch=2')
-prefix='#define wr_iot_driver_initial_idle_read fixture_old_idle\n'+bn['ns']['prefix']+'\n#undef wr_iot_driver_initial_idle_read\n'
+prefix='#define wr_iot_driver_initial_idle_read fixture_old_idle\n#define wr_iot_driver_initial_idle_read_ex fixture_old_idle_ex\n'+bn['ns']['prefix']+'\n#undef wr_iot_driver_initial_idle_read\n#undef wr_iot_driver_initial_idle_read_ex\n'
 prefix=prefix.replace('static int rollback_dns,abort_calls;', 'static int rollback_dns,abort_calls,uncertain_abort_fail;').replace('abort_calls++;rollback_dns=0;return 1;', 'if(uncertain_abort_fail)return 0;abort_calls++;rollback_dns=0;return 1;')
 prefix=prefix.replace('a->identity.adapter_epoch==1&&', 'a->identity.adapter_epoch==2&&').replace('(struct wr_iot_driver_closed_result){1,2,3,observed_serial}', '(struct wr_iot_driver_closed_result){2,2,3,observed_serial}')
 prefix+='''void admission_fault_guard(int);
 static int admission_fault_taken;
 static int cancel_idle_failure;
-int wr_iot_driver_initial_idle_read(const unsigned char *n,struct wr_iot_idle_result *r){unsigned char actor_nonce[16];assert(n&&n[0]==7);memcpy(actor_nonce,n,16);actor_nonce[0]=1;int ok=fixture_old_idle(actor_nonce,r);if(ok)r->epoch=2;if(getenv("WR_INITIAL_ADMISSION_CANCEL_TEST")&&idle_reads==2&&!admission_fault_taken){admission_fault_taken=1;if(!strcmp(getenv("WR_INITIAL_ADMISSION_CANCEL_TEST"),"retained"))admission_fault_guard(1);return 0;}if(cancel_idle_failure==1)return 0;if(cancel_idle_failure==2)r->serial=1;if(cancel_idle_failure==3)r->epoch=99;return ok;}\n'''
+int wr_iot_driver_initial_idle_read(const unsigned char *n,struct wr_iot_idle_result *r){unsigned char actor_nonce[16];assert(n&&n[0]==7);memcpy(actor_nonce,n,16);actor_nonce[0]=1;int ok=fixture_old_idle(actor_nonce,r);if(ok)r->epoch=2;if(getenv("WR_INITIAL_ADMISSION_CANCEL_TEST")&&idle_reads==2&&!admission_fault_taken){admission_fault_taken=1;if(!strcmp(getenv("WR_INITIAL_ADMISSION_CANCEL_TEST"),"retained"))admission_fault_guard(1);return 0;}if(cancel_idle_failure==1)return 0;if(cancel_idle_failure==2)r->serial=1;if(cancel_idle_failure==3)r->epoch=99;return ok;}
+int wr_iot_driver_initial_idle_read_ex(const unsigned char *nonce,struct wr_iot_idle_result *result,int *retryable_busy){
+ if(retryable_busy)*retryable_busy=0;
+ if(!idle_busy_remaining)return wr_iot_driver_initial_idle_read(nonce,result);
+ unsigned char actor_nonce[16];
+ assert(nonce&&nonce[0]==7);
+ memcpy(actor_nonce,nonce,sizeof(actor_nonce));
+ actor_nonce[0]=1;
+ return fixture_old_idle_ex(actor_nonce,result,retryable_busy);
+}\n'''
 backend+=r'''
 void admission_fault_guard(int value){guard_invalid=value;}
 void parent_fixture_prepare(struct wr_iot_restart_restore *,const char *);
