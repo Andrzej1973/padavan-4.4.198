@@ -4,7 +4,7 @@
 struct device {unsigned id;};typedef struct device *PNET_DEV;
 #define Ndis802_11AuthModeWPA2PSK 7
 #define Ndis802_11AESEnable 3
-typedef struct {unsigned char Ssid[32],SsidLen,PMK[32];struct {PNET_DEV if_dev;unsigned AuthMode,WepStatus,GroupKeyWepStatus,IEEE8021X;} wdev;} BSS_STRUCT;
+typedef struct {unsigned char Ssid[32],SsidLen,PMK[32],WPAKeyString[65];struct {PNET_DEV if_dev;unsigned AuthMode,WepStatus,GroupKeyWepStatus,IEEE8021X;} wdev;} BSS_STRUCT;
 typedef struct {int mt7603;struct {unsigned BssidNum;BSS_STRUCT MBSSID[4];} ApCfg;} RTMP_ADAPTER,*PRTMP_ADAPTER;
 #define IS_MT7603(ad) ((ad)->mt7603)
 #include "precreated-loaded-config.h"

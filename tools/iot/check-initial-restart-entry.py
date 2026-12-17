@@ -33,6 +33,6 @@ int main(void){
 '''
 with tempfile.TemporaryDirectory(prefix='wr-initial-entry-') as d:
  p=Path(d)/'test.c';p.write_text(body);b=Path(d)/'test'
- subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+str(here),str(p),'-o',str(b)],check=True)
+ subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-DWR_IOT_RADIO_REOPEN_ALLOWED=1','-I'+str(here),str(p),'-o',str(b)],check=True)
  subprocess.run([str(b)],check=True,timeout=10)
 print('PASS INITIAL tri-state entry: existing owned path delegates, failed entropy/proof/claim refuse without legacy fallback, exact selection passed to physical claim; adapters injected, net_wifi unbound')

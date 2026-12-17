@@ -144,9 +144,13 @@ a0=s.index(' admitted=wr_iot_radio_begin(');b0=s.index(' RTMP_IRQ_UNLOCK(',a0)
 s=s[:a0]+' admitted=observe_iot;\n if(!observe_iot){\n'+s[a0:b0]+' }\n'+s[b0:]
 old='ret=!observe_iot||WR_IOT_MBSS_OBSERVE_MAIN(adapter);'
 if s.count(old)!=1:p.error('Main observation anchor changed')
-s=s.replace(old,'''ret=!observe_iot||(api_request&&wr_iot_precreated_key_matches(adapter,pDev,
+# A new IoT name/password is stored into the closed third BSS here instead of
+# refusing the open: no AP or 2.4 GHz restart (precreated-key-match.h).
+s=s.replace(old,'''ret=!observe_iot||(api_request&&(wr_iot_precreated_key_matches(adapter,pDev,
   api_request->ssid,api_request->ssid_length,(const char *)api_request->password,
-  api_request->password_length)&&WR_IOT_MBSS_OBSERVE_MAIN(adapter));''',1)
+  api_request->password_length)||wr_iot_precreated_key_apply(adapter,pDev,
+  api_request->ssid,api_request->ssid_length,(const char *)api_request->password,
+  api_request->password_length))&&WR_IOT_MBSS_OBSERVE_MAIN(adapter));''',1)
 old='if(!ret||adapter->wr_iot_transition.busy!=WR_RADIO_BSS_OPEN||'
 if s.count(old)!=1:p.error('MBSS pre-mutation revalidation changed')
 s=s.replace(old,'''if(!ret||(observe_iot&&!wr_iot_virtual_open_claim_matches(
