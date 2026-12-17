@@ -29,13 +29,6 @@ int wr_iot_radio_stop_fence_end_cleanup(struct wr_iot_radio_stop_fence *s,void(*
 int wr_iot_service_guard_dup(void){assert(0);return -1;}
 void wr_iot_service_guard_leave(int token){(void)token;assert(0);}
 #endif
-#ifndef WR_IOT_RUNTIME_FIXTURE_EXTERNAL_ENTRY
-/* Composed restart: ON entry is reached only after a composed OFF. */
-enum wr_iot_radio_entry_result wr_iot_radio_on_entry(int on,int reload){(void)on;(void)reload;assert(0);return WR_RADIO_ENTRY_REFUSED;}
-#endif
-#ifndef WR_IOT_RUNTIME_FIXTURE_EXTERNAL_TICKET
-uint64_t wr_iot_rc_physical_restart_ticket_assign(void){assert(0);return 0;}
-#endif
 #ifndef WR_IOT_RUNTIME_FIXTURE_EXTERNAL_ON_OWNER
 int wr_iot_radio_on_off_ready(void){return 0;}
 int wr_iot_radio_on_pending(void){return 0;}

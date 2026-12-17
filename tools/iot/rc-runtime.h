@@ -24,9 +24,5 @@ int wr_iot_rc_radio_on_rollback_receipt(const struct wr_iot_on_generation *);
 /* Private process-context admission only; no stock/UI OFF entry binding.
  * Terminal owner retained for the future verified SDK follow-up consumer. */
 int wr_iot_rc_radio_off_begin(const struct wr_iot_control_request *,int);
-/* 2.4 GHz restart composed as owned OFF, then the saved-profile ON entry
- * after the OFF receipt. Carries the band-steering restart ticket; reports
- * completion once. Caller released its service guard. 1: owned. */
-int wr_iot_rc_restart_compose_begin(const struct wr_iot_control_request *,int);
 void wr_iot_rc_wait(const sigset_t *,const volatile int *,const volatile int *);
 #endif

@@ -39,16 +39,6 @@ function page(runtime) {
         assert.strictEqual(poll.data.id, id.repeat(32));
         poll.success({id: id.repeat(32), state});
     };
-    // 2.4 GHz restart: token-only request, then radio state polls (null = error).
-    p.restart = function (states) {
-        const r = calls.shift(); assert.strictEqual(r.url, '/wr_iot_radio_restart.cgi');
-        assert.deepStrictEqual(Object.keys(r.data), ['token']); r.success({accepted: true});
-        states.forEach((s, i) => {
-            if (i) { assert.strictEqual(timers.length, 1); timers.shift()(); }
-            const c = calls.shift(); assert.strictEqual(c.url, '/wr_iot_radio_state.cgi');
-            if (s === null) c.error(); else c.success(s);
-        });
-    };
     // The message the user sees: one line, never the same text twice.
     p.shown = function () {
         const top = ids['iot-message'].textContent, bottom = ids['iot-write-message'].textContent;
@@ -71,14 +61,13 @@ assert(p.id('password').disabled && p.shown().includes('завантажено')
 p.id('ram').onclick();
 assert.strictEqual(p.calls.length, 0); assert(p.shown().includes('Змін немає'));
 
-// Password change while the network runs: RAM, then a 2.4 GHz restart. The
-// driver opens ra2 only with the key loaded at radio start (#1694); RC turns
-// the radio OFF and ON with the RAM profile, so the new key applies.
+// Password change while the network runs: RAM, IoT OFF, IoT ON. The driver
+// stores the new key for the closed ra2; the 2.4 GHz radio is not restarted.
 p.id('action').value = 'replace'; p.id('action').onchange();
 p.id('password').value = 'new-password'; p.id('password').type = 'text';
 p.id('ram').onclick();
 assert.strictEqual(p.id('password').value, ''); assert.strictEqual(p.id('password').type, 'password');
-assert(p.id('ram').disabled && p.shown().startsWith('1/2'));
+assert(p.id('ram').disabled && p.shown().startsWith('1/3'));
 p.view(true, true);
 let write = p.accept('/wr_iot_edit_ram.cgi', '1');
 assert.strictEqual(write.data.key_action, 'replace'); assert.strictEqual(write.sent.wr_iot_request_psk, 'new-password');
@@ -87,11 +76,14 @@ assert.strictEqual(write.data.wr_iot_request_enable, '1'); assert.strictEqual(wr
 assert.strictEqual(write.data.wr_iot_request_start, '192.168.50.20'); assert.strictEqual(write.data.revision, 'b'.repeat(32));
 p.result('1', 'queued'); assert.strictEqual(p.timers.length, 1); p.timers.shift()();
 p.result('1', 'stored_in_ram');
-p.view(true, true); assert(p.shown().startsWith('2/2') && p.shown().includes('2,4 ГГц'));
-// Up before the restart, unreadable, down, Main back without IoT, then IoT.
-p.restart([{main: true, iot: true}, null, {main: false, iot: false}, {main: true, iot: false}, {main: true, iot: true}]);
-assert.strictEqual(p.timers.length, 0); p.view(true, true);
-assert(p.shown().includes('з новими') && p.shown().includes('Записати'));
+p.view(true, true); assert(p.shown().startsWith('2/3'));
+write = p.accept('/wr_iot_edit_runtime.cgi', '2'); assert.strictEqual(write.data.wr_iot_request_enable, '0');
+assert.strictEqual(write.data.wr_iot_request_psk, ''); assert.strictEqual(write.data.key_action, 'keep');
+p.result('2', 'applied'); assert(p.id('runtime-state').textContent.includes('вимкнена'));
+p.view(true, true); assert(p.shown().startsWith('3/3'));
+write = p.accept('/wr_iot_edit_runtime.cgi', '3'); assert.strictEqual(write.data.wr_iot_request_enable, '1');
+p.result('3', 'applied'); p.view(true, true);
+assert(p.shown().includes('увімкнена') && p.shown().includes('Записати'));
 assert(p.id('runtime-state').textContent.includes('працює'));
 assert(!p.id('ram').disabled && p.id('action').value === 'keep');
 assert.strictEqual(p.calls.length, 0);
@@ -106,16 +98,12 @@ write = p.accept('/wr_iot_edit_runtime.cgi', '5'); assert.strictEqual(write.data
 p.result('5', 'applied'); p.view(true, false);
 assert(p.shown().includes('вимкнена')); assert.strictEqual(p.calls.length, 0);
 
-// New name while off and staying off: RAM, then the restart loads it; IoT
-// is not expected to carry traffic.
+// New name while off and staying off: RAM only; it applies at the next ON.
 p.id('ssid').value = 'Changed';
 p.id('ram').onclick(); p.view(true, false);
 write = p.accept('/wr_iot_edit_ram.cgi', '6'); assert.strictEqual(write.data.wr_iot_request_ssid, 'Changed');
 p.result('6', 'stored_in_ram'); p.view(true, false, Object.assign({}, FIELDS, {ssid: 'Changed'}));
-p.restart([{main: false, iot: false}, {main: true, iot: false}]);
-p.view(true, false, Object.assign({}, FIELDS, {ssid: 'Changed'}));
-assert(p.shown().includes('завантажено') && p.shown().includes('вимкнена'));
-assert.strictEqual(p.calls.length, 0);
+assert(p.shown().includes('коли ви ввімкнете')); assert.strictEqual(p.calls.length, 0);
 
 // Turning on: RAM with enable=1, then runtime ON.
 p.id('enabled').checked = true; p.id('enabled').onchange(); assert(!p.id('settings').hidden);
@@ -223,35 +211,18 @@ assert(p.id('runtime-state').textContent.includes('працює'));
 assert(p.shown().includes('увімкнена') && p.shown().includes('Записати'));
 assert.strictEqual(p.calls.length, 0);
 
-// A new name while off, then switching on in the same Apply: RAM, restart; IoT comes up.
+// A new name while off, then switching on in the same Apply: RAM, then ON.
 p = page('000'); p.view(true, false);
 const renamed = Object.assign({}, FIELDS, {ssid: 'IoT renamed'});
 p.id('ssid').value = 'IoT renamed'; p.id('enabled').checked = true; p.id('ram').onclick();
 assert(p.shown().startsWith('1/2'));
 p.view(true, false); write = p.accept('/wr_iot_edit_ram.cgi', '5');
 assert.strictEqual(write.data.wr_iot_request_enable, '1'); assert.strictEqual(write.data.wr_iot_request_ssid, 'IoT renamed');
-p.result('5', 'stored_in_ram'); p.view(true, true, renamed);
-p.restart([{main: false, iot: false}, {main: true, iot: true}]); p.view(true, true, renamed);
-assert(p.shown().includes('з новими')); assert(p.id('runtime-state').textContent.includes('працює'));
-assert.strictEqual(p.calls.length, 0);
-
-// Radio switched off in Wireless settings: the restart is refused, nothing repeats.
-p = page('111'); p.view(true, true);
-p.id('ssid').value = 'IoT again'; p.id('ram').onclick(); p.view(true, true);
-p.accept('/wr_iot_edit_ram.cgi', '6'); p.result('6', 'stored_in_ram');
-p.view(true, true, Object.assign({}, FIELDS, {ssid: 'IoT again'}));
-write = p.calls.shift(); assert.strictEqual(write.url, '/wr_iot_radio_restart.cgi'); write.success({error: 'radio_off'});
-assert(p.shown().includes('вимкнене')); assert(!p.id('ram').disabled);
-assert.strictEqual(p.calls.length, 0); assert.strictEqual(p.timers.length, 0);
-
-// No Main DOWN seen within 30 s: the restart is reported unconfirmed, never resent.
-p = page('111'); p.view(true, true);
-p.id('ssid').value = 'IoT once'; p.id('ram').onclick(); p.view(true, true);
-p.accept('/wr_iot_edit_ram.cgi', '7'); p.result('7', 'stored_in_ram');
-p.view(true, true, Object.assign({}, FIELDS, {ssid: 'IoT once'}));
-p.restart(Array(31).fill({main: true, iot: true}));
-assert(p.shown().includes('не підтверджено')); assert(!p.id('ram').disabled);
-assert.strictEqual(p.calls.length, 0); assert.strictEqual(p.timers.length, 0);
+p.result('5', 'stored_in_ram'); p.view(true, true, renamed); assert(p.shown().startsWith('2/2'));
+write = p.accept('/wr_iot_edit_runtime.cgi', '6'); assert.strictEqual(write.data.wr_iot_request_enable, '1');
+assert.strictEqual(write.data.wr_iot_request_ssid, 'IoT renamed');
+p.result('6', 'applied'); p.view(true, true, renamed);
+assert(p.shown().includes('увімкнена')); assert.strictEqual(p.calls.length, 0);
 
 // Field checks before any request: the router counts bytes, not letters.
 p = page('111'); p.view(true, true);
@@ -262,11 +233,17 @@ p.id('ssid').value = 'Ж'.repeat(16); p.id('action').value = 'replace'; p.id('ac
 p.id('password').value = 'short12';
 p.id('ram').onclick(); assert.strictEqual(p.calls.length, 0); assert(p.shown().includes('від 8 до 63'));
 assert.strictEqual(p.id('password').value, 'short12');
-p.id('password').value = 'Ж'.repeat(32);
-p.id('ram').onclick(); assert.strictEqual(p.calls.length, 0); assert(p.shown().includes('від 8 до 63'));
-p.id('password').value = 'Ж'.repeat(31);
+// WPA2 passphrase: printable ASCII only (the driver derives the key from it).
+for (const bad of ['Ж'.repeat(8), 'пароль12', 'pass\u0001word', 'x'.repeat(64), 'y'.repeat(65)]) {
+    p.id('password').value = bad;
+    p.id('ram').onclick(); assert.strictEqual(p.calls.length, 0); assert(p.shown().includes('без кирилиці'));
+    assert.strictEqual(p.id('password').value, bad);
+}
+p.id('password').value = '~ Pass word 1!' + 'x'.repeat(49);
+p.ram = p.id('password').value;
 p.id('ram').onclick(); assert.strictEqual(p.calls.length, 1); assert.strictEqual(p.id('password').value, '');
 p.view(true, true); write = p.accept('/wr_iot_edit_ram.cgi', 'd');
-assert.strictEqual(write.sent.wr_iot_request_ssid, 'Ж'.repeat(16)); assert.strictEqual(write.sent.wr_iot_request_psk, 'Ж'.repeat(31));
+assert.strictEqual(write.sent.wr_iot_request_ssid, 'Ж'.repeat(16)); assert.strictEqual(write.sent.wr_iot_request_psk, p.ram);
+assert.strictEqual(p.ram.length, 63);
 
-console.log('PASS Classic IoT page: Apply = RAM write plus radio switch (OFF then ON for new addresses; new name or key: RAM then 2.4 GHz restart confirmed by Main down/up and IoT traffic, radio-off refusal and unconfirmed restart reported once), Commit = flash, automatic reads with busy retry, readback and drift checks, no write retry, secret clearing; simulated network only');
+console.log('PASS Classic IoT page: Apply = RAM write plus IoT switch (OFF then ON for a new name, key or addresses, no 2.4 GHz restart; while off only stored), WPA2 ASCII password rule, Commit = flash, automatic reads with busy retry, readback and drift checks, no write retry, secret clearing; simulated network only');

@@ -33,12 +33,6 @@ int wr_iot_rc_backend_shutdown_initial_request(const struct wr_iot_initial_shutd
 struct wr_iot_request;
 /* Caller holds service/config guard; copied stable saved ON/OFF intent. */
 int wr_iot_rc_radio_on_saved_request(struct wr_iot_request *);
-/* 2.4 GHz restart routing; caller holds the service guard and passes the
- * saved (RAM) request it read. 1: the IoT backend is closed, or the saved
- * request differs from the active one; the owned restart has no resume
- * branch for these, so RC composes OFF + saved ON. 0: active and equal.
- * -1: busy or another state; the existing owned restart path decides. */
-int wr_iot_rc_restart_compose_needed(const struct wr_iot_request *);
 struct wr_iot_control_request;
 struct wr_iot_physical_stop_request;
 /* Private resume admission: exact retained old OFF/physical RELEASE tuple,
