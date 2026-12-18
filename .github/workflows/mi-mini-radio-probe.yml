@@ -467,6 +467,11 @@ jobs:
           python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
             "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file sbin/rc --require-romfs-file usr/bin/mimini-apcli-status --require-romfs-file usr/bin/mimini-boot-status --require-romfs-file usr/bin/mimini-switch-plan --require-romfs-file usr/bin/mimini-switch-stage --require-romfs-file usr/sbin/swconfig --require-romfs-file lib/libnl-tiny.so \
             | tee mi-mini-trx-validation.txt
+          rootfs_offset="$(python3 -c 'import struct,sys; f=open(sys.argv[1],"rb"); f.seek(60); print(struct.unpack(">I",f.read(4))[0])' "$trx_source")"
+          unsquashfs -cat -o "$rootfs_offset" "$trx_source" www/Advanced_WAN_Content.asp > mi-mini-packed-wan.asp
+          grep -F 'id="mimini_wan_socket_help"' mi-mini-packed-wan.asp >/dev/null
+          unsquashfs -cat -o "$rootfs_offset" "$trx_source" sbin/rc > mi-mini-packed-rc
+          LC_ALL=C grep -aF '/usr/bin/mimini-switch-stage' mi-mini-packed-rc >/dev/null
           if python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
                "$trx_source" --layout stock-os1 --verify-romfs \
                > mi-mini-stock-os1-validation.txt 2>&1; then
