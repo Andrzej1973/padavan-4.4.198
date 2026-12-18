@@ -46,8 +46,26 @@ for password,ssid in vectors:
  pmk=hashlib.pbkdf2_hmac('sha1',password,ssid,4096,32)
  fixture+='{unsigned char expected[32]={'+','.join(map(str,pmk))+'};char pass[]='+json.dumps(password.decode())+';unsigned char ssid[]='+json.dumps(ssid.decode())+';\n'
  fixture+='memcpy(b->Ssid,ssid,sizeof(ssid)-1);b->SsidLen=sizeof(ssid)-1;memcpy(b->PMK,expected,32);assert(wr_iot_precreated_key_matches(&ad,&dev,ssid,sizeof(ssid)-1,pass,sizeof(pass)-1));pass[0]^=1;assert(!wr_iot_precreated_key_matches(&ad,&dev,ssid,sizeof(ssid)-1,pass,sizeof(pass)-1));}\n'
+# New name/password stored into the closed third BSS (no radio restart).
+apply_pmk=hashlib.pbkdf2_hmac('sha1',b'12345678',b'IoT-new',4096,32)
+fixture+='{unsigned char expected[32]={'+','.join(map(str,apply_pmk))+'};'+r'''
+ char pass[]="12345678",bad[]="1234567\x01";unsigned char ssid[]="IoT-new";struct device other={2};
+ memset(b->Ssid,'x',32);b->SsidLen=32;memset(b->PMK,0,32);memset(b->WPAKeyString,0,65);
+ assert(!wr_iot_precreated_key_matches(&ad,&dev,ssid,7,pass,8));
+ assert(!wr_iot_precreated_key_apply(&ad,&other,ssid,7,pass,8)&&b->SsidLen==32&&b->Ssid[0]=='x');
+ b->wdev.AuthMode=0;assert(!wr_iot_precreated_key_apply(&ad,&dev,ssid,7,pass,8)&&b->SsidLen==32);b->wdev.AuthMode=7;
+ b->wdev.IEEE8021X=1;assert(!wr_iot_precreated_key_apply(&ad,&dev,ssid,7,pass,8)&&b->SsidLen==32);b->wdev.IEEE8021X=0;
+ assert(!wr_iot_precreated_key_apply(&ad,&dev,ssid,7,bad,8)&&b->SsidLen==32&&b->Ssid[0]=='x');
+ assert(!wr_iot_precreated_key_apply(&ad,&dev,ssid,7,pass,7)&&b->SsidLen==32);
+ assert(!wr_iot_precreated_key_apply(&ad,&dev,ssid,0,pass,8)&&b->SsidLen==32);
+ assert(wr_iot_precreated_key_apply(&ad,&dev,ssid,7,pass,8));
+ assert(b->SsidLen==7&&!memcmp(b->Ssid,"IoT-new",7));for(unsigned i=7;i<32;i++)assert(!b->Ssid[i]);
+ assert(!memcmp(b->PMK,expected,32)&&!strcmp((char *)b->WPAKeyString,"12345678"));
+ assert(wr_iot_precreated_key_matches(&ad,&dev,ssid,7,pass,8));
+ pass[0]^=1;assert(!wr_iot_precreated_key_matches(&ad,&dev,ssid,7,pass,8));}
+'''
 fixture+='''{char hex[64];for(unsigned i=0;i<64;i++)hex[i]="0123456789abcdef"[i%16];for(unsigned i=0;i<32;i++)b->PMK[i]=(unsigned char)(((i*2)%16)*16+((i*2+1)%16));assert(wr_iot_precreated_key_matches(&ad,&dev,b->Ssid,b->SsidLen,hex,64));hex[63]='z';assert(!wr_iot_precreated_key_matches(&ad,&dev,b->Ssid,b->SsidLen,hex,64));}
-puts("PASS actual vendor SHA1/HMAC/PBKDF matches4 independent vectors; requested passphrase/raw64 PMK matcher rejects wrong keys. Host injected BSS, not live identity/ownership proof.");return 0;}
+puts("PASS actual vendor SHA1/HMAC/PBKDF matches4 independent vectors; requested passphrase/raw64 PMK matcher rejects wrong keys; new name/key apply writes SSID/PMK only for this WPA2-PSK/AES third BSS and valid input, then matches. Host injected BSS, not live identity/ownership proof.");return 0;}
 '''
 with tempfile.TemporaryDirectory(prefix='wr-key-derivation-') as td:
  c=Path(td)/'check.c';c.write_text(prefix+header+constants+functions+fixture)

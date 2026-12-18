@@ -20,6 +20,6 @@ assert a in code
 code=code.replace(a,b,1)
 with tempfile.TemporaryDirectory(prefix='wr-initial-entry-compose-') as d:
  p=Path(d)/'test.c';p.write_text(code);b=Path(d)/'test'
- subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+str(here),str(p),str(here/'physical-stop-session.c'),str(here/'radio-stop-fence.c'),str(here/'initial-restart-select.c'),'-o',str(b)],check=True)
+ subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-DWR_IOT_RADIO_REOPEN_ALLOWED=1','-I'+str(here),str(p),str(here/'physical-stop-session.c'),str(here/'radio-stop-fence.c'),str(here/'initial-restart-select.c'),'-o',str(b)],check=True)
  for args in [[],['1'],['2'],['3'],['4'],['5']]:subprocess.run([str(b)]+args,check=True,timeout=15)
 print('PASS actual INITIAL entry/selector/physical claim: double fresh selection, exact claim-time epoch/generation/serial; post-selection drift/TERM/read failure owned cleanup without ARM/DOWN or legacy fallback; driver/software actors')
