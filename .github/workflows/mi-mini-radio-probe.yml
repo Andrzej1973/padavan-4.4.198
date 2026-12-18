@@ -336,14 +336,26 @@ jobs:
 
           path = Path(sys.argv[1])
           source = path.read_text()
-          anchor = "\t\t/* set switch bridge mode to LLLLL */\n\t\tphy_bridge_mode(SWAPI_WAN_BRIDGE_DISABLE_WAN, SWAPI_WAN_BWAN_ISOLATION_NONE);"
-          if source.count(anchor) != 1:
-              raise SystemExit("Unexpected Mi Mini AP Ethernet initialization")
-          path.write_text(source.replace(anchor,
-              "\t\t/* R1CM keeps the CPU link tagged on VLAN 1 in AP mode. */\n"
-              "\t\tif (eval(\"/usr/bin/mimini-switch-stage\", \"--verify\", \"repeater\") != 0 &&\n"
-              "\t\t    eval(\"/usr/bin/mimini-switch-stage\", \"--change\", \"0\", \"repeater\") != 0)\n"
-              "\t\t\tsyslog(LOG_ERR, \"Mi Mini: could not configure all Ethernet sockets for AP mode\");"))
+          start = source.index("\tif (!is_ap_mode)\n", source.index("\ninit_bridge(int is_ap_mode)"))
+          end = source.index("\n#if BOARD_RAM_SIZE", start)
+          old = source[start:end]
+          if old.count("switch_config_vlan(1);") != 1 or old.count("SWAPI_WAN_BRIDGE_DISABLE_WAN") != 1:
+              raise SystemExit("Unexpected Mi Mini Ethernet initialization")
+          replacement = (
+              "\t{\n"
+              "\t\tconst char *mode = nvram_safe_get(\"wan_src_phy\");\n"
+              "\n"
+              "\t\tif (is_ap_mode)\n"
+              "\t\t\tmode = \"repeater\";\n"
+              "\t\telse if (strcmp(mode, \"1\") != 0 && strcmp(mode, \"2\") != 0)\n"
+              "\t\t\tmode = \"0\";\n"
+              "\n"
+              "\t\t/* R1CM keeps the CPU link tagged on VLAN 1 in both modes. */\n"
+              "\t\tif (eval(\"/usr/bin/mimini-switch-stage\", \"--verify\", mode) != 0 &&\n"
+              "\t\t    eval(\"/usr/bin/mimini-switch-stage\", \"--change\", \"0\", mode) != 0)\n"
+              "\t\t\tsyslog(LOG_ERR, \"Mi Mini: could not configure Ethernet topology %s\", mode);\n"
+              "\t}\n")
+          path.write_text(source[:start] + replacement + source[end:])
           PY
           # Use the source checked against the pinned SDK earlier in this job.
           install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
