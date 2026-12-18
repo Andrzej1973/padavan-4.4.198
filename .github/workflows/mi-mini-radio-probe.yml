@@ -330,6 +330,21 @@ jobs:
               "\trestart_usb_printer_spoolers();\n"
               "#endif\n"))
           PY
+          python3 - "$sdk/user/rc/net_lan.c" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          anchor = "\t\t/* set switch bridge mode to LLLLL */\n\t\tphy_bridge_mode(SWAPI_WAN_BRIDGE_DISABLE_WAN, SWAPI_WAN_BWAN_ISOLATION_NONE);"
+          if source.count(anchor) != 1:
+              raise SystemExit("Unexpected Mi Mini AP Ethernet initialization")
+          path.write_text(source.replace(anchor,
+              "\t\t/* R1CM keeps the CPU link tagged on VLAN 1 in AP mode. */\n"
+              "\t\tif (eval(\"/usr/bin/mimini-switch-stage\", \"--verify\", \"repeater\") != 0 &&\n"
+              "\t\t    eval(\"/usr/bin/mimini-switch-stage\", \"--change\", \"0\", \"repeater\") != 0)\n"
+              "\t\t\tsyslog(LOG_ERR, \"Mi Mini: could not configure all Ethernet sockets for AP mode\");"))
+          PY
           # Use the source checked against the pinned SDK earlier in this job.
           install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
