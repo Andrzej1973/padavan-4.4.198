@@ -24,6 +24,14 @@ on:
         description: Compile isolated experimental candidates after firmware verification
         type: boolean
         default: false
+      bundle_intermediates:
+        description: Use short retention for firmware artifacts consumed by the bundle job
+        type: boolean
+        default: false
+      iot_package_only:
+        description: Build and verify the IoT image without standalone experimental diagnostics
+        type: boolean
+        default: false
       disable_compiler_cache:
         description: Bypass ccache for a reproducibility check
         type: boolean
@@ -32,6 +40,14 @@ on:
         description: Upload the checked IoT diagnostic TRX on the isolated test branch
         type: boolean
         default: false
+      cold_compiler_cache:
+        description: Run ccache without restoring or saving cache data in reports-only builds
+        type: boolean
+        default: false
+      comparison_build_number:
+        description: Fixed firmware number for reports-only reproducibility
+        type: string
+        default: ''
       evidence_only:
         description: Keep TRX images on the runner and upload verification reports
         type: boolean
@@ -78,9 +94,29 @@ jobs:
           case "$BUILD_HOST" in ubuntu-22.04|ubuntu-24.04) ;; *) exit 1;; esac
           cat /etc/os-release
           case "$VARIANT:$SUFFIX" in
-            pinned:|pinned:-control|source:|source:-source) ;;
+            pinned:|pinned:-control|source:|source:-source|source:-standard|source:-sqm|source:-iot) ;;
             *) echo 'Unsupported toolchain comparison lane' >&2; exit 1;;
           esac
+      - name: Select firmware build number
+        env:
+          COLD_CACHE: ${{ inputs.cold_compiler_cache }}
+          DISABLE_CACHE: ${{ inputs.disable_compiler_cache }}
+          COMPARISON_BUILD_NUMBER: ${{ inputs.comparison_build_number }}
+          EVIDENCE_ONLY: ${{ inputs.evidence_only }}
+        run: |
+          if [[ "$COLD_CACHE" == true && ( "$EVIDENCE_ONLY" != true || "$DISABLE_CACHE" == true ) ]]; then
+            echo 'Cold ccache requires reports-only mode with ccache enabled' >&2
+            exit 1
+          fi
+          number="$GITHUB_RUN_NUMBER"
+          if [[ -n "$COMPARISON_BUILD_NUMBER" ]]; then
+            if [[ "$EVIDENCE_ONLY" != true || ! "$COMPARISON_BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}$ ]]; then
+              echo 'Fixed firmware number requires reports-only mode and one to four digits' >&2
+              exit 1
+            fi
+            number="$COMPARISON_BUILD_NUMBER"
+          fi
+          printf 'FIRMWARE_BUILD_NUMBER=%s\n' "$number" >> "$GITHUB_ENV"
       - name: Record exact checked-out source revision
         id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -92,10 +128,11 @@ jobs:
           CANDIDATE_CHECKS: ${{ inputs.run_candidate_checks }}
           EVIDENCE_ONLY: ${{ inputs.evidence_only }}
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          RELEASE_BUNDLE: ${{ startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)) }}
         run: |
           if [[ "$CANDIDATE_VARIANT" != peer82 || "$CANDIDATE_CHECKS" != true ||
                 "$EVIDENCE_ONLY" != true || "$SOURCE_SHA" != "$GITHUB_SHA" ||
-                "$GITHUB_REF" != refs/heads/codex/wr1200js-iot-wg2-test ]]; then
+                ( "$GITHUB_REF" != refs/heads/codex/wr1200js-iot-wg2-test && "$RELEASE_BUNDLE" != true ) ]]; then
             echo 'Diagnostic TRX requires peer82, candidate checks, evidence-only, and the exact IoT/WG2 test branch revision.' >&2
             exit 1
           fi
@@ -193,7 +230,7 @@ jobs:
         run: echo "CCACHE_DISABLE=1" >> "$GITHUB_ENV"
 
       - name: Restore compiler cache
-        if: ${{ !inputs.disable_compiler_cache }}
+        if: ${{ !inputs.disable_compiler_cache && !inputs.cold_compiler_cache }}
         id: compiler_cache
         uses: actions/cache/restore@v6
         with:
@@ -215,7 +252,7 @@ jobs:
           fi
 
       - name: Check IoT host compiler compatibility early
-        if: ${{ inputs.run_candidate_checks }}
+        if: ${{ inputs.run_candidate_checks && !inputs.iot_package_only }}
         run: |
           if [ -f tools/iot/check-host-compatibility.py ]; then
             python3 -B tools/iot/check-host-compatibility.py
@@ -290,7 +327,7 @@ jobs:
           python3 tools/prepare-mt76x2-file-read.py padavan-4.4
           python3 tools/prepare-mwan-shell.py padavan-4.4
           python3 tools/prepare-build-identity.py padavan-4.4 \
-            --number "$GITHUB_RUN_NUMBER" --commit "$SOURCE_SHA"
+            --number "$FIRMWARE_BUILD_NUMBER" --commit "$SOURCE_SHA"
           patch --batch --forward -p1 -d padavan-4.4 \
             < overlay/padavan-4.4/patches/zram-service.diff
           # Runtime WAN role override: lets rc move the WAN role to another
@@ -778,7 +815,7 @@ jobs:
       - name: Seed verified owned source archives
         run: |
           python3 tools/check-owned-build-dependencies.py
-          python3 tools/prepare-owned-build-dependencies.py padavan-4.4 .cache/owned-build-dependencies
+          python3 tools/prepare-owned-build-dependencies.py padavan-4.4 .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives
       - name: Set stable kernel build metadata
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
@@ -1465,7 +1502,7 @@ jobs:
         run: |
           python3 tools/generate-router-guide.py firmware-effective.config \
             --model WR1200JS \
-            --build-number "$GITHUB_RUN_NUMBER" --commit "$SOURCE_SHA" \
+            --build-number "$FIRMWARE_BUILD_NUMBER" --commit "$SOURCE_SHA" \
             --markdown SETUP_WR1200JS.md \
             --text SETUP_WR1200JS.txt \
             --report router-guide-report.json
@@ -1798,6 +1835,12 @@ jobs:
           set -o pipefail
           python3 tools/check-wg-server-export.py --target-root padavan-4.4/trunk/romfs | tee target-wg-export-check.txt
 
+      - name: Check shipped wg2 lifecycle with exact target BusyBox
+        run: |
+          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y' padavan-4.4/trunk/.config; then
+            python3 -B tools/check-wg2-server.py --target-root padavan-4.4/trunk/romfs
+          fi
+
       - name: Check USBIP restore orchestration with exact target BusyBox
         run: |
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_USBIP=y$' configs.build/wr1200js.config; then
@@ -2123,7 +2166,7 @@ jobs:
           report = {
               'source_sha': os.environ['SOURCE_SHA'],
               'compiler_cache_mode': 'disabled' if os.environ.get('CCACHE_DISABLE') == '1' else 'enabled',
-              'firmware_build_number': os.environ['GITHUB_RUN_NUMBER'],
+              'firmware_build_number': os.environ['FIRMWARE_BUILD_NUMBER'],
               'build_host': {
                   'requested': os.environ['BUILD_HOST'],
                   'image_version': os.environ.get('ImageVersion', ''),
@@ -2144,22 +2187,31 @@ jobs:
               'image_sha256': contents['image_sha256'],
               'squashfs_created_epoch': contents['squashfs_created_epoch'],
           }
-          binary = Path('padavan-4.4/trunk/romfs/usr/sbin/nfqws2')
-          if binary.is_file():
-              import re
+          import re
 
+          pattern = r'^\s*\[\s*\d+\]\s+(\S+)\s+(\S+)\s+[0-9a-fA-F]+\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)'
+          report['reproducibility_elf_sections_sha256'] = {}
+          for name in ('usr/sbin/nfqws2', 'sbin/rc', 'lib/libcurl.so.4.8.0',
+                       'lib/libmbedtls.so.2.28.8'):
+              image_hash = contents['squashfs_regular_files_sha256'].get(name)
+              if image_hash is None:
+                  continue
+              binary = Path('padavan-4.4/trunk/romfs') / name
               data = binary.read_bytes()
-              if hashlib.sha256(data).hexdigest() != contents['files_sha256']['usr/sbin/nfqws2']:
-                  raise SystemExit('nfqws2 diagnostic refers to a different binary')
+              if hashlib.sha256(data).hexdigest() != image_hash:
+                  raise SystemExit('ELF diagnostic refers to a different binary: ' + name)
               sections = subprocess.check_output([readelf, '-SW', binary], text=True)
-              pattern = r'^\s*\[\s*\d+\]\s+(\S+)\s+(\S+)\s+[0-9a-fA-F]+\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)'
-              report['nfqws2_elf_sections_sha256'] = {
-                  name: hashlib.sha256(data[int(offset, 16):int(offset, 16) + int(size, 16)]).hexdigest()
-                  for name, kind, offset, size in re.findall(pattern, sections, re.M)
+              section_hashes = {
+                  section: hashlib.sha256(data[int(offset, 16):int(offset, 16) + int(size, 16)]).hexdigest()
+                  for section, kind, offset, size in re.findall(pattern, sections, re.M)
                   if kind not in ('NULL', 'NOBITS')
               }
-              if '.text' not in report['nfqws2_elf_sections_sha256']:
-                  raise SystemExit('Missing nfqws2 ELF text section')
+              if '.text' not in section_hashes:
+                  raise SystemExit('Missing ELF text section: ' + name)
+              if name == 'usr/sbin/nfqws2':
+                  report['nfqws2_elf_sections_sha256'] = section_hashes
+              else:
+                  report['reproducibility_elf_sections_sha256'][name] = section_hashes
           Path('wr1200js-build-inputs.json').write_text(json.dumps(report, indent=2) + '\n')
           PY
 
@@ -2209,6 +2261,18 @@ jobs:
           cmp distribution-notices/dropbear-2024.85-LICENSE padavan-4.4/trunk/user/dropbear/dropbear-2024.85/LICENSE
           cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/user/tcpdump/tcpdump-4.99.4/LICENSE
           cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/libs/libpcap/libpcap-1.10.4/LICENSE
+
+      - name: Verify VPN tool license texts for audit
+        if: ${{ inputs.evidence_only }}
+        run: |
+          trunk=padavan-4.4/trunk
+          for spec in             'usr/bin/wg-standard|user/wireguard-tools/wireguard-tools-1.0.20210914|wireguard-tools-1.0.20210914-COPYING'             'usr/bin/awg|user/amneziawg/amneziawg-tools-ee0f0a9aa34ff0a0da4b3433b9512781cfe02843|amneziawg-tools-ee0f0a9a-COPYING'; do
+            IFS='|' read -r executable source notice <<< "$spec"
+            if [ -x "$trunk/romfs/$executable" ]; then
+              printf '%s  %s\n' 8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643                 "$trunk/$source/COPYING" | sha256sum --check --strict
+              cp -- "$trunk/$source/COPYING" "distribution-notices/$notice"
+            fi
+          done
 
       - name: Preserve verified distribution notices
         if: ${{ inputs.evidence_only }}
@@ -2291,7 +2355,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: padavan-linux-4.4.198-wr1200js${{ inputs.artifact_suffix }}
-          retention-days: 14
+          retention-days: ${{ inputs.bundle_intermediates && 3 || 14 }}
           path: |
             padavan-4.4/trunk/images/*.trx
             distribution-notices/dropbear-2024.85-LICENSE
@@ -2424,14 +2488,28 @@ jobs:
         if: ${{ inputs.run_candidate_checks && (inputs.candidate_scope == 'iot' || inputs.candidate_scope == 'all') && (!cancelled() && steps.firmware_build.conclusion == 'success') }}
         env:
           IOT_CANDIDATE_VARIANT: ${{ inputs.iot_candidate_variant }}
-          IOT_WG2_EXPERIMENT: ${{ github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' && inputs.evidence_only }}
+          IOT_WG2_EXPERIMENT: ${{ (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)))) && inputs.evidence_only }}
           CANDIDATE_SCOPE: ${{ inputs.candidate_scope }}
           CANDIDATE_SHA: ${{ steps.source.outputs.sha }}
-          IOT_CHECKED_FW_RELOAD: ${{ github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' && inputs.evidence_only }}
+          IOT_CHECKED_FW_RELOAD: ${{ (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)))) && inputs.evidence_only }}
+          IOT_PACKAGE_ONLY: ${{ inputs.iot_package_only }}
+          IOT_EVIDENCE_ONLY: ${{ inputs.evidence_only }}
         run: bash tools/iot/ci-compile-merged-candidate.sh
 
+      - name: Upload verified IoT and WG2 diagnostic TRX
+        if: ${{ success() && inputs.upload_iot_diagnostic_trx && inputs.evidence_only && inputs.run_candidate_checks && (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)))) && steps.source.outputs.sha == github.sha }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: WR1200JS-IoT-WG2-DIAGNOSTIC-TRX${{ inputs.artifact_suffix }}
+          retention-days: ${{ inputs.bundle_intermediates && 3 || 14 }}
+          path: |
+            iot-merged-driver-results/isolated-image/*.trx
+            iot-merged-driver-results/isolated-image.sha256
+            iot-merged-driver-results/isolated-image-verification.json
+          if-no-files-found: error
+
       - name: Upload isolated merged IoT driver diagnostics
-        if: ${{ inputs.run_candidate_checks && (inputs.candidate_scope == 'iot' || inputs.candidate_scope == 'all') && (always()) }}
+        if: ${{ inputs.run_candidate_checks && (inputs.candidate_scope == 'iot' || inputs.candidate_scope == 'all') && !cancelled() && (!inputs.iot_package_only || failure()) }}
         uses: actions/upload-artifact@v7
         with:
           name: iot-merged-driver-probe${{ inputs.artifact_suffix }}
@@ -2439,17 +2517,6 @@ jobs:
             iot-merged-driver-results/
             !iot-merged-driver-results/**/*.trx
           if-no-files-found: ignore
-
-      - name: Upload verified IoT and WG2 diagnostic TRX
-        if: ${{ success() && inputs.upload_iot_diagnostic_trx && inputs.evidence_only && inputs.run_candidate_checks && github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' && steps.source.outputs.sha == github.sha }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: WR1200JS-IoT-WG2-DIAGNOSTIC-TRX${{ inputs.artifact_suffix }}
-          path: |
-            iot-merged-driver-results/isolated-image/*.trx
-            iot-merged-driver-results/isolated-image.sha256
-            iot-merged-driver-results/isolated-image-verification.json
-          if-no-files-found: error
 
       - name: Compile complete isolated rc with steering profile integration
         if: ${{ inputs.run_candidate_checks && inputs.candidate_scope == 'all' && (!cancelled() && steps.firmware_build.conclusion == 'success' && steps.steering_prepare.outputs.enabled != 'y') }}
@@ -2778,7 +2845,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Save compiler cache
-        if: ${{ !cancelled() && steps.compiler_cache_setup.outcome == 'success' && steps.compiler_cache.outcome == 'success' && (steps.firmware_build.outcome == 'success' || steps.firmware_build.outcome == 'failure') && steps.compiler_cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && !inputs.cold_compiler_cache && steps.compiler_cache_setup.outcome == 'success' && steps.compiler_cache.outcome == 'success' && (steps.firmware_build.outcome == 'success' || steps.firmware_build.outcome == 'failure') && steps.compiler_cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}

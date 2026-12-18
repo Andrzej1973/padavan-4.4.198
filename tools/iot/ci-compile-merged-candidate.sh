@@ -3,7 +3,8 @@
 set -euo pipefail
 # Reject retired selectors before creating or compiling any candidate tree.
 case "${IOT_CANDIDATE_VARIANT:-}" in
-  legacy|peer82) ;;
+  legacy) ;;
+  peer82) python3 -B tools/iot/check-production-manifest-gate.py ;;
   *) echo 'Unsupported IoT candidate variant; use legacy or peer82' >&2; exit 1 ;;
 esac
 root="$RUNNER_TEMP/wr1200js-steering-driver-probe"
@@ -94,6 +95,9 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
   python3 tools/iot/check-start-commit-composition.py
   python3 tools/iot/check-start-dns-commit-composition.py
   python3 tools/iot/check-start-runner-composition.py
+  gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -Itools/iot tools/iot/check-start-admission.c -o "$results/check-start-admission"
+  "$results/check-start-admission"
   python3 tools/iot/check-start-runner-close-composition.py
   python3 tools/iot/check-start-runner-off-composition.py
   python3 tools/iot/check-active-stop-composition.py
@@ -203,7 +207,7 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
   merged="$candidate/mbss-poll-caller"
   cp "$candidate/peer/peer-chain.json" "$results/peer-chain.json"
 elif [ "$IOT_CANDIDATE_VARIANT" = legacy ]; then
-  python3 tools/iot/prepare-radio-queue-candidate.py "$pristine" "$candidate"
+  python3 tools/iot/prepare-radio-queue-candidate.py "$pristine" "$candidate" --legacy-ticket-wait
 else
   echo 'Unsupported IoT candidate variant' >&2
   exit 1
@@ -363,8 +367,8 @@ for name, expected in manifest['candidate_driver_sha256'].items():
         raise SystemExit('Isolated source copy mismatch: ' + name)
     path.touch()
 PY
-python3 tools/iot/capture-prepared-source.py "$results/merged-source-manifest.json" "$driver" "$results/prepared-source"
-python3 tools/iot/check_mbss_cr_enable.py "$driver/ap/ap_mbss_inf.c" \
+python3 tools/iot/capture-prepared-source.py "$results/merged-source-manifest.json" "$driver" "$results/prepared-source" --variant "$IOT_CANDIDATE_VARIANT"
+python3 tools/iot/check_mbss_cr_enable.py "$driver/ap/ap_mbss_inf.c" --variant "$IOT_CANDIDATE_VARIANT" \
   --compiler "$(command -v gcc)"
 compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" \
   -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
@@ -494,7 +498,7 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
     "$results/mt76x3-symbols.txt"
 fi
 cp "$module" "$results/"
-python3 tools/iot/check-radio-off-module.py "$module" "$results/radio-off-capability.json" --cross "$cross"
+python3 tools/iot/check-radio-off-module.py "$module" "$results/radio-off-capability.json" --cross "$cross" --variant "$IOT_CANDIDATE_VARIANT"
 cp "$kernel/.config" "$results/kernel.config"
 sha256sum -c "$results/config-before.sha256"
 python3 - "$results" "$IOT_CANDIDATE_VARIANT" "$CANDIDATE_SHA" <<'PY'
@@ -618,9 +622,11 @@ PY_CAPTURE_CLOSE
     --kernel "$kernel" --driver "$driver" --experiment "$experiment" \
     --compiler "$compiler" --output "$results/ra2-no-host-target"
   bash tools/iot/ci-compile-ra2-no-host-module.sh "$kernel" "$compiler" "$experiment" "$results/ra2-no-host-module"
-  bash tools/iot/ci-compile-wsc-feature.sh "$kernel" "$compiler" "$results/wsc-feature"
-  bash tools/iot/ci-compile-reload-feature.sh "$kernel" "$compiler" "$results/reload-feature"
-  bash tools/iot/ci-compile-psm-diagnostics.sh "$kernel" "$compiler" "$results/psm-diagnostics"
+  if [ "${IOT_PACKAGE_ONLY:-false}" != true ]; then
+    bash tools/iot/ci-compile-wsc-feature.sh "$kernel" "$compiler" "$results/wsc-feature"
+    bash tools/iot/ci-compile-reload-feature.sh "$kernel" "$compiler" "$results/reload-feature"
+    bash tools/iot/ci-compile-psm-diagnostics.sh "$kernel" "$compiler" "$results/psm-diagnostics"
+  fi
 fi
 
 # Full user-space candidate link is separate from driver and image acceptance.

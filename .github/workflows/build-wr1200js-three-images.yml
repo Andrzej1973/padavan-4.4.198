@@ -1,0 +1,66 @@
+name: WR1200JS three-image bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      full_iot_diagnostics:
+        description: Run standalone WSC, reload and PSM diagnostics with the IoT build
+        type: boolean
+        default: false
+  push:
+    branches: [codex/wr1200js-three-image-bundle]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [standard, sqm, iot]
+    uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
+    with:
+      verification_revision: ${{ github.sha }}
+      bundle_intermediates: true
+      artifact_suffix: ${{ format('-{0}', matrix.profile) }}
+      sqm_profile: ${{ matrix.profile == 'sqm' && 'profile' || 'excluded' }}
+      evidence_only: ${{ matrix.profile == 'iot' }}
+      iot_package_only: ${{ matrix.profile == 'iot' && !inputs.full_iot_diagnostics }}
+      run_candidate_checks: ${{ matrix.profile == 'iot' }}
+      upload_iot_diagnostic_trx: ${{ matrix.profile == 'iot' }}
+      iot_candidate_variant: ${{ matrix.profile == 'iot' && 'peer82' || 'legacy' }}
+
+  bundle:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: padavan-linux-4.4.198-wr1200js-*
+          path: staging
+      - uses: actions/download-artifact@v8
+        with:
+          name: WR1200JS-IoT-WG2-DIAGNOSTIC-TRX-iot
+          path: staging/iot
+      - name: Verify and package three images
+        run: python3 tools/package-wr1200js-three-images.py staging WR1200JS-three-images.zip "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: WR1200JS-three-images
+          path: WR1200JS-three-images.zip
+          archive: false
+          if-no-files-found: error
+      - name: Summarize firmware download
+        run: |
+          {
+            echo '## WR1200JS firmware bundle'
+            echo
+            echo 'Download **WR1200JS-three-images.zip** from the Artifacts section of this run.'
+            echo
+            printf -- '- Source revision: `%s`\n' "$GITHUB_SHA"
+            printf -- '- ZIP SHA-256: `%s`\n' "$(sha256sum WR1200JS-three-images.zip | cut -d ' ' -f 1)"
+            echo '- Profiles: Standard, SQM (factory OFF), and isolated IoT.'
+          } >> "$GITHUB_STEP_SUMMARY"

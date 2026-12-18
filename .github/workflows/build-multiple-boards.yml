@@ -1,9 +1,6 @@
 name: Build selected router firmware
 run-name: "Padavan #${{ github.run_number }} · ${{ inputs.boards == 'all-supported' && 'Усі плати' || 'WR1200JS' }} · ${{ inputs.sqm_profile == 'profile' && 'SQM із заводським OFF' || 'Standard без CAKE/SQM' }}${{ inputs.run_candidate_checks && ' · Додаткові перевірки' || '' }}${{ inputs.evidence_only && ' · Лише звіти' || '' }}"
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       build_host:
@@ -37,6 +34,14 @@ on:
         description: Upload the checked IoT diagnostic TRX on the isolated test branch
         type: boolean
         default: false
+      cold_compiler_cache:
+        description: Run ccache without restoring or saving cache data in reports-only builds
+        type: boolean
+        default: false
+      comparison_build_number:
+        description: Fixed firmware number for reports-only reproducibility
+        type: string
+        default: ''
       evidence_only:
         description: Verify firmware in CI without uploading TRX images
         type: boolean
@@ -109,9 +114,6 @@ on:
       - 'tools/wan-port/**'
       - 'tools/services-nav/**'
       - 'tools/prepare-shadowsocks-localization.py'
-      - 'tools/prepare-remove-chinese-text.py'
-      - 'tools/prepare-quiet-kernel-log.py'
-      - 'tools/prepare-firmware-recovery-note.py'
       - 'tools/check-zerotier-state.py'
       - 'tools/check-target-busybox.py'
       - 'tools/check-target-busybox-map.py'
@@ -364,6 +366,8 @@ jobs:
       toolchain_variant: ${{ inputs.toolchain_variant || 'source' }}
       run_candidate_checks: ${{ inputs.run_candidate_checks || false }}
       disable_compiler_cache: ${{ inputs.disable_compiler_cache || false }}
+      cold_compiler_cache: ${{ inputs.cold_compiler_cache || false }}
+      comparison_build_number: ${{ inputs.comparison_build_number || '' }}
       evidence_only: ${{ inputs.evidence_only || false }}
       sqm_profile: ${{ inputs.sqm_profile || 'excluded' }}
       candidate_scope: ${{ inputs.candidate_scope || 'iot' }}

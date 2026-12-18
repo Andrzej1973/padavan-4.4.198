@@ -277,6 +277,10 @@ function renderGenericPage(route) {
 function renderRoute() {
   if (!dashboardData) return;
   const route = location.hash.replace(/^#\/?/, "");
+  if (route === "iot" && !dashboardData.demo) {
+    location.replace("#wifi/iot");
+    return;
+  }
   const home = byId("modern-home");
   const wifi = byId("modern-wifi");
   const page = byId("modern-page");
@@ -378,7 +382,13 @@ document.querySelectorAll(".nav-item[data-route]").forEach((button) => {
   });
 });
 window.addEventListener("hashchange", renderRoute);
-byId("theme-button").addEventListener("click", () => openUnavailable("Padavan Classic", "працює у прошивці; ASP/CGI не запускаються локально"));
+byId("theme-button").addEventListener("click", () => {
+  if (dashboardData && !dashboardData.demo) {
+    location.assign("/index.asp");
+    return;
+  }
+  openUnavailable("Padavan Classic", "працює у прошивці; ASP/CGI не запускаються локально");
+});
 byId("close-dialog").addEventListener("click", () => dialog.close());
 byId("dialog-ok").addEventListener("click", () => dialog.close());
 dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });

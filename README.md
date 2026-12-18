@@ -2,45 +2,41 @@
 
 Padavan firmware for **YOUHUA WR1200JS**, based on [vipshmily/padavan-4.4](https://github.com/vipshmily/padavan-4.4/tree/c25283e915a2a00a763774dd255b14aff997285e), with selected components from [nilabsent/padavan-ng](https://github.com/nilabsent/padavan-ng). Original project: [Padavan / rt-n56u](https://bitbucket.org/padavan/rt-n56u).
 
-## Поточний профіль WR1200JS
+## Завантажити, встановити або зібрати
 
-Classic з основною та гостьовою Wi-Fi. Стандартний образ не містить ізольованої IoT-мережі або CAKE/SQM. [Поточна політика випуску](docs/WR1200JS-RELEASE-BASELINE.md) і [архів діагностики IoT](docs/runtime/WR1200JS-IOT-SUSPENSION-2026-11-24.md).
+- **YOUHUA WR1200JS** — основна плата. Опублікована [робоча збірка №488](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-v4.4.198.9-build-474-working). Спільний ZIP трьох профілів на базі №1704 готується. [GitHub Releases](https://github.com/Andrzej1973/padavan-4.4.198/releases)
+- **Xiaomi Mi Mini** — порт у розробці. Діагностичні збірки використовуються для перевірки плати. Стабільного релізу поки немає.
+- **Xiaomi Mi 4** — є конфігурація пакетів. Стабільного релізу поки немає.
+- **Інші плати** — [довідкові профілі upstream](reference/boards). Допуск до основної збірки визначає [boards.json](boards.json).
 
-## Working on this repository
+[Встановити або оновити WR1200JS](docs/BUILD-SYSTEM.md#install-wr1200js) · [Зібрати у своєму форку](docs/BUILD-SYSTEM.md#build-in-a-fork) · [Налаштувати роутер і служби](docs/setup/WR1200JS.md)
 
-Start with [docs/AGENT-BOOTSTRAP.md](docs/AGENT-BOOTSTRAP.md). It records the
-approved goal, the agent roles, the current verified and unverified state, the
-environment quirks of the development machine and the first checks to run.
+## Як вибрати профіль WR1200JS
 
-## Навігація проєктом
+- **Standard** — Classic, основна й гостьова Wi-Fi, без ізольованої IoT і CAKE/SQM.
+- **SQM** — Classic з CAKE/SQM для керування чергами трафіку. Заводський стан OFF. Ізольована IoT відсутня.
+- **IoT** — Classic з окремою мережею 2,4 ГГц для IoT-пристроїв (`ra2`), без CAKE/SQM. [Інструкція українською](docs/WR1200JS-RA2-USER-GUIDE-UK.md) · [English guide](docs/WR1200JS-RA2-USER-GUIDE-EN.md)
 
-- [Індекс документації](docs/README.md)
-- [Карта репозиторію](docs/REPOSITORY-STRUCTURE.md)
+Новий пакет готується на базі №1704. Він міститиме три TRX з однієї ревізії, `SHA256SUMS`, посібник роутера й служб та обидві інструкції `ra2`. На №1704 зафіксовано підключення телефона з новим паролем після зміни `ra2`. [Результати №1704](docs/iot/WR1200JS-IOT-RESTART-GAPS.md) · [Релізна політика](docs/WR1200JS-RELEASE-BASELINE.md)
+
+## Документація
+
+- [Покажчик документації, звітів і матеріалів розробки](docs/README.md)
+- [Журнал змін](CHANGELOG.md)
 - [Правила внесення змін](CONTRIBUTING.md)
-- [Поточний статус](PROJECT_STATUS.md) і [передача роботи](CODEX_HANDOFF.md)
 
 ## Selected packages and features
 
 The [WR1200JS configuration](configs.build/wr1200js.config) enables:
 
-- **VPN and networking:** WireGuard, AmneziaWG, ZeroTier, strongSwan/IPsec, EoIP, Shadowsocks local/redir, TPROXY, IPSet, QoS, IMQ, IFB, SFE and FQ-CoDel.
+- **VPN and networking:** WireGuard, AmneziaWG, ZeroTier, strongSwan/IPsec, EoIP, Shadowsocks local/redir, Zapret2, TPROXY, IPSet, QoS, IMQ, IFB, SFE and FQ-CoDel.
 - **DNS and TLS:** Stubby, DoH proxy, Privoxy, OpenSSL 3.5, curl, QUIC support, HTTPS administration and DDNS over TLS.
-- **Administration and tools:** Dropbear SSH, WPA supplicant, iPerf3, tcpdump, socat, ndisc6/rdisc6, Lua and QR encoding.
+- **Administration and tools:** Dropbear SSH, WPA supplicant, iPerf3, tcpdump, socat, ndisc6/rdisc6, Lua, vlmcsd and QR encoding.
 - **USB and storage:** USBIP, USB printer sharing, HID, NTFS-3G, filesystem tools and zram.
 - **Wi-Fi and interface:** Band Steering integration (off by default), local Wi-Fi QR previews, vendor logo, Ukrainian and Russian translations.
 
-Commented options are excluded. The standard WR1200JS profile excludes CAKE/SQM and isolated IoT. A separate opt-in SQM candidate is available with factory runtime OFF. TOR and legacy ZAPRET remain excluded. Package selection and successful compilation do not prove device operation; see the [release baseline](docs/WR1200JS-RELEASE-BASELINE.md) for acceptance status.
-
-## Build and download
-
-Fork the repository, edit `configs.build/wr1200js.config`, then run **Actions → Build selected router firmware → Run workflow → wr1200js**.
-
-Download the artifact named after the firmware image: its ZIP contains the **`.trx` firmware and the build configuration**.
-
-WR1200JS is the active target. Mi Mini and Mi 4 profiles are pending; other boards are available as [upstream references](reference/boards).
-
 ## Sources and offline builds
 
-Source revisions are recorded in [sources.lock.json](sources.lock.json). Complete offline source preservation and a verified WSL 2 build command are final project deliverables; the offline instructions will be added here after verification.
+Source revisions and archive hashes are recorded in [sources.lock.json](sources.lock.json). The offline seeder verified five direct and twelve nested source archives with a fresh cache. ZeroTier source preparation passed from its pinned Git archive in an isolated network namespace. A complete firmware build with networking disabled is still unverified.
 
 See [project scope](docs/PROJECT-DELIVERY-SCOPE.md) for remaining work. Upstream licenses apply to their respective components.

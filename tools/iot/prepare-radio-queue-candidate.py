@@ -17,6 +17,8 @@ from mbss_cr_enable import guard_cr_enable
 p=argparse.ArgumentParser()
 p.add_argument('source',type=Path,help='exact pinned mt76x3 source directory')
 p.add_argument('output',type=Path,help='new separate candidate bundle')
+p.add_argument('--legacy-ticket-wait', action='store_true',
+               help='add the ticket wait queue when skipping main-open composition')
 a=p.parse_args();root=a.source.resolve();out=a.output.resolve()
 if out.exists() or out==root or root in out.parents or out in root.parents:
     raise SystemExit('Output must be new and separate')
@@ -248,6 +250,15 @@ path=out/'driver/ap/ap_mbss_inf.c'
 text=path.read_text(encoding='utf-8');sig='INT MBSS_VirtualIF_Open(PNET_DEV pDev)'
 old=selected(text,sig)
 raw=old.replace(sig,'static INT wr_iot_mbss_open_raw(PNET_DEV pDev)',1)
+# The peer82 claimed-open stage adds its own uncertain-abort return.
+if a.legacy_ticket_wait:
+    # The admission wrapper treats -2 as an uncertain abort and retains ownership.
+    abort_log = next(line for line in raw.splitlines() if 'MBSS open abort failed' in line)
+    abort_branch = chr(9)*2+'    != NDIS_STATUS_SUCCESS)'+chr(10)+abort_log
+    if raw.count(abort_branch)!=1:
+        raise ValueError('Changed legacy MBSS abort failure branch')
+    raw=raw.replace(abort_branch, abort_branch.replace('SUCCESS)', 'SUCCESS) {', 1)+
+                    chr(10)+chr(9)*3+'return -2;'+chr(10)+chr(9)*2+'}',1)
 raw=guard_cr_enable(raw)
 text=text.replace(old,raw+'\n#include "wr-iot-mbss-open-admission.inc"\n',1)
 path.write_text(text,encoding='utf-8', newline='\r\n')
@@ -700,6 +711,13 @@ name='include/rtmp.h';path=out/'driver'/name
 header=path.read_text(encoding='utf-8')
 anchor='VOID RTMPHandleBcnDmaDoneInterrupt(RTMP_ADAPTER *pAd);'
 if header.count(anchor)!=1:raise SystemExit('Changed beacon DMA declaration')
+if a.legacy_ticket_wait:
+    # Checked MBSS close wakes ticket waiters independently of TX drain.
+    ticket_field = 'wait_queue_head_t wr_iot_tx_drain_wait;'
+    if header.count(ticket_field) != 1 or 'wr_iot_ticket_wait' in header:
+        raise SystemExit('Changed legacy ticket wait declaration anchor')
+    header = header.replace(ticket_field, ticket_field + chr(10) + chr(9) +
+                            'wait_queue_head_t wr_iot_ticket_wait;', 1)
 header=header.replace(anchor,anchor+'\n#ifdef CONFIG_AP_SUPPORT\nINT32 WrBeaconDmaOutstanding(RTMP_ADAPTER *pAd, UINT32 BssId);\n#endif',1)
 path.write_text(header,encoding='utf-8', newline='\r\n')
 matches=[record for record in records if record['path']==name]
@@ -713,6 +731,12 @@ matches[0]['sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
 path=out/'driver/common/rtmp_init.c'
 text=path.read_text(encoding='utf-8');anchor='\t\t\t\t\t\tMlmePeriodicExec(pAd, cmdqelmt);'
 if text.count(anchor)!=1:raise SystemExit('Changed periodic MLME dispatch hook')
+if a.legacy_ticket_wait:
+    ticket_init = 'init_waitqueue_head(&pAd->wr_iot_tx_drain_wait);'
+    if text.count(ticket_init) != 1 or 'wr_iot_ticket_wait' in text:
+        raise SystemExit('Changed legacy ticket wait initialization anchor')
+    text = text.replace(ticket_init, ticket_init + chr(10) + chr(9)*2 +
+                        'init_waitqueue_head(&pAd->wr_iot_ticket_wait);', 1)
 text=text.replace(anchor,anchor+'\n#if defined(MT7603) && defined(DMA_RESET_SUPPORT)\n\t\t\t\t\t\twr_iot_radio_reset_drain(pAd);\n#endif',1)
 path.write_text(text,encoding='utf-8', newline='\r\n')
 for record in records:

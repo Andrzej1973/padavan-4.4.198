@@ -214,3 +214,122 @@ Independent SquashFS inspection found 1636 entries, Classic entry and
 IoT assets, and no named CAKE/SQM, Modern or Hybrid assets. The extracted
 RC, HTTP daemon, IAPP script and MT7603 module matched all four hashes
 in the pair manifest. Physical runtime and production promotion remain open.
+
+### Standard #1502 recovery image
+
+Run 45043629001 published artifact 14762759346. The downloaded ZIP digest
+matched GitHub. The WR1200JS_4.4.198.9-1502_4d2ac7e1.trx is 13055202
+bytes, SHA256 0a2accdf0881d7bd5de0e46b01ef77fff612756a73d42c21893118d2bfadf5b2.
+Independent SquashFS listing found 1634 entries, Classic index and the
+new service catalog. The catalog contains six service groups and the
+existing settings page contains no repeated groups. No named CAKE, SQM,
+IoT, Modern or Hybrid assets matched. This run precedes the Classic
+power-control change at 24e1f31b. Physical acceptance remains open.
+
+### Standard #1503 power controls and reboot readiness
+
+Firmware run 45044937711 and ABI run 45044937703 completed successfully
+for 24e1f31b. Artifact 14762539775 contains
+WR1200JS_4.4.198.9-1503_24e1f31b.trx, 13055414 bytes, SHA256
+eb54b3440f99ac7b3cf2646dfb27bad5e5da139a20202e09de28a1474b2a730b.
+The extracted state.js retains the reboot button and authenticated
+apply.cgi POST and omits the power-off button. The catalog is present.
+The 1634-entry ROMFS had no named CAKE, SQM, IoT, Modern or Hybrid
+assets. Extracted rc and MT7603 binaries lack the isolated wr_iot and
+retained-recovery markers and differ from the live router hashes.
+
+The current device remained on the prior boot and prior binaries. At
+19:08:10 router time, uptime was 1h07m. The fixed read-only reboot log
+query found the 18:01:25 retained recovery line and no surviving
+shutdown diagnostics. This cannot locate the stage of the earlier
+normal reboot failure. Standard #1503 is a distinct recovery candidate
+without the isolated shutdown path. A physical test must show a changed
+boot ID after the authenticated Classic button, followed by access
+recovery and 2.4/5 GHz association and data traffic. No device state
+changed in this audit.
+
+Preflash cross-check: live /proc/mtd reports mtd3 firmware size 0x00f70000
+(16187392 bytes). The #1503 TRX leaves 3131978 bytes. Independent Linux/MIPS
+U-Boot header CRC, payload length and payload CRC checks passed. The latest
+read-only reboot sample still had the same boot ID and no shutdown record.
+
+### #1503 installation handoff
+
+The owner authorized installing #1503. The verified TRX was extracted into
+Windows Downloads. The embedded browser rejected authentication on the
+firmware upgrade page and Firefox automation could not navigate under
+browser URL policy. No firmware write was attempted. Read-only SSH at
+19:12:18 router time still reported boot ID
+75ddbcb8-ce47-4679-abd0-1bdaed710b96 and the prior RC and MT7603 hashes.
+The documented #396 SSH installation is an alternative once the write
+path and current recovery access are confirmed. Compare the next boot ID
+and both live binary hashes against the #1503 evidence above.
+
+### #1503 physical installation
+
+The owner explicitly authorized flashing. The pre-flash firmware partition
+backup was saved privately. The TRX size and SHA256 matched in router RAM.
+mtd_write write and verify succeeded against firmware only, followed by
+sync and a SysRq reboot. At 19:18:35 router time SSH was reachable with
+boot ID f41d87d4-e818-454c-b411-37ddd4440291. Live RC and MT7603 hashes
+matched the extracted #1503 binaries. Both ra0 and rai0 reported UP/RUNNING.
+Band Steering reported state 5, had a live PID, and recorded start running.
+The SysRq boot verifies installation, not the Classic reboot control.
+
+Post-install read-only follow-up: iwpriv ra0 stat responded on #1503
+where the prior build returned no private ioctls. The driver reported
+2444 RX successes and 817 CRC receptions. The new-boot log marks ra0
+forwarding at 19:18:57 after Band Steering started at 19:18:36.
+Older syslog entries precede this boot. Driver counters and bridge state
+do not prove client association or routed traffic.
+
+A post-boot scan of the available #1503 syslog found two inadyn errors
+at 19:18:49. The scan found no matching MT7603 or Band Steering failure
+after this boot. DDNS is still open and must be checked independently
+from tunnel reachability and wireless client acceptance.
+
+### Chinese autostart message provenance
+
+The logged connectivity check originates in /usr/bin/autostart.sh.
+The live file and extracted #1503 ROMFS file both hash to SHA256
+6af5c2967529667564b4c20ebba221e4dd164ce49328159fd1dcd0802461abae.
+The visible check uses ICMP to 223.5.5.5 and baidu.com, with bounded
+retries. The script also invokes enabled services and the existing
+/etc/storage/ap_script.sh hook. File identity and this static review
+do not audit those child processes or all outbound traffic.
+
+The pinned vipshmily 4.4 userspace contains both exact script hashes.
+Its rc/rc.c:797 starts autostart.sh asynchronously; the pinned nilabsent
+donor has neither script at the matching source paths. The previous
+installed kernel image was not independently inspected for this audit.
+The saved /etc/storage/ap_script.sh exactly matches /etc_ro/ap_script.sh.
+It initializes local repeater settings and can start a reconnect watcher
+when repeater input is present. The live radio mode values were both 0,
+no configured service gate tested was 1, and the repeater watcher and
+its filtered input were absent at the time of the read-only check.
+This establishes neither a packet capture nor historical non-execution.
+
+### Standard #1507 recovery image
+
+Run 45054001620 succeeded at 33e0966155d67ceb24047a0df1de26d6a0814320.
+Artifact 14767032595 ZIP matched GitHub SHA256.
+WR1200JS_4.4.198.9-1507_33e09661.trx: 13056235 bytes, SHA256
+7617760a612baa3b37340ff7503d1bfb9cb05b2553d43d3a3646d0dd0ab620e7.
+Independent extraction verified U-Boot header/payload CRCs, Classic tabs,
+dedicated Zapret2 form, and English autostart text. No named SQM, IoT,
+Modern or Hybrid assets matched in ROMFS. This is a Standard recovery
+candidate; the two IoT release profiles and hardware acceptance remain open.
+
+
+### MT7603 recovery log limitations
+
+The current reaper warning records phase, source, attempts and failed
+submissions. It does not record the admission predicate rejected by
+wr_iot_main_recovery_action. In acquired-open recovery the current slot
+must be OWNED, the radio must be idle, and registry ownership must match
+the vendor count. In incomplete-close recovery the close stage, recorded
+ticket, live ticket and stage-adjusted vendor count must also agree.
+A source value identifies which branch was considered, not which check
+failed. A conclusive capture needs the sampled registry, vendor count
+and ticket state at the rejected decision, rather than later interface
+flags or bridge membership. No configured ownership checks were bypassed.

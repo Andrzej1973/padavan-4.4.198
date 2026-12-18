@@ -1,4 +1,7 @@
-# Current WR1200JS release profiles
+# Historical WR1200JS release profiles — superseded 2026-11-24
+
+The matrix below is retained as history. Its IoT-required policy and default
+SQM inclusion were superseded by the [current WR1200JS release baseline](WR1200JS-RELEASE-BASELINE.md).
 
 This page replaces the withdrawn Modern/Classic and four-variant matrices.
 Classic remains in both release profiles. Hybrid Modern and Classic-free

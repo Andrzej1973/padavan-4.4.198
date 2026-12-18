@@ -7,6 +7,14 @@ transformations, selects WR1200JS, builds kernel/userspace and checks ROMFS/TRX.
 The exact source pin and owned inputs are recorded in [sources.lock.json](../sources.lock.json).
 A source recipe, compiler success and runtime acceptance are separate facts.
 
+## From source to download
+
+The source lock and overlay feed the shared WR1200JS build recipe. The
+three-profile workflow invokes that recipe for Standard, SQM and diagnostic
+IoT at the same revision, then verifies each TRX before assembling one ZIP.
+See [build system and toolchain](BUILD-SYSTEM.md) and the
+[repository map](REPOSITORY-STRUCTURE.md).
+
 ## Operational boundaries
 
 | Layer | Canonical location | Responsibility |

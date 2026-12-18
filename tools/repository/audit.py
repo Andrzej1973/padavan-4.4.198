@@ -7,7 +7,7 @@ from board_catalog import load
 ROOT=Path(__file__).resolve().parents[2]
 NAVIGATION_DOCS = ['README.md', 'docs/README.md', 'docs/LOCAL-NIM-HELPER-NOTES.md',
                    'configs.build/README.md']
-DOCS=['REPOSITORY-ARCHITECTURE.md','REPOSITORY-STRUCTURE.md','NILABSENT-ARCHITECTURE-ANALYSIS.md','REPOSITORY-MIGRATION-PLAN.md','REPOSITORY-MIGRATION-REPORT.md','BUILD-SYSTEM.md','BOARD-PROFILE-ARCHITECTURE.md']
+DOCS=['REPOSITORY-ARCHITECTURE.md','REPOSITORY-STRUCTURE.md','PADAVAN-NG-TRANSFORMATION-PLAN.md','REPOSITORY-MIGRATION-REPORT.md','BUILD-SYSTEM.md','BOARD-PROFILE-ARCHITECTURE.md']
 GROUPS={'overlay':'Active overlay, package ports, isolated candidates; application is explicit','configs.build':'Requested board profiles; admission only through boards.json','configs':'Owned dependency manifests','reference':'Donor snapshots, never auto-selected as board targets','docs':'Contracts, evidence, historical records and navigation','tools':'Source transformations, checks and stable entry points','sources':'Preserved archives governed by sources.lock.json','toolchains':'Compiler source recipe profiles, no generated compiler trees','third_party':'Vendored components with their upstream notices','.github/workflows':'Build, diagnostics and publication recipes'}
 
 def run(*args):return subprocess.check_output(args,cwd=ROOT,text=True).strip()
@@ -70,6 +70,29 @@ def validate():
       errors.append('Invalid archive license file '+relative+': '+name)
   except (tarfile.TarError, KeyError, OSError) as error:
    errors.append('Cannot inspect archive license files '+relative+': '+str(error))
+ nested=json.loads((ROOT/'configs/wr1200js-nested-source-archives.json').read_text())
+ for item in nested:
+  relative=item.get('repository_archive')
+  if not relative:
+   errors.append('Nested input has no repository archive path '+item['filename']);continue
+  path=ROOT/relative
+  entries=[source for source in registry if source.get('repository_archive')==relative]
+  if len(entries)!=1 or entries[0].get('sha256')!=item['sha256']:
+   errors.append('Nested input source registry mismatch '+relative)
+  if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=item['sha256']:
+   errors.append('Nested input hash mismatch '+relative);continue
+  if len(entries)!=1:continue
+  licenses=item.get('archive_license_files',[])
+  if not licenses and item.get('license_inventory_status')!='not-inventoried-at-owner-direction':
+   errors.append('Nested input license inventory missing '+relative);continue
+  try:
+   with tarfile.open(path) as archive:
+    for name in licenses:
+     member=archive.getmember(name)
+     if not member.isfile() or member.size==0:
+      errors.append('Invalid nested archive license file '+relative+': '+name)
+  except (tarfile.TarError,KeyError,OSError) as error:
+   errors.append('Cannot inspect nested archive '+relative+': '+str(error))
  kernel=ROOT/'overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config'
  dts={'board_dts':'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts','layout':'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7621-spi-16m-wr1200js-layout.dtsi','status':'Exact existing DTS/model/include and SPI16M partitions checked; includes from pinned kernel and compiled DTB still require assembled-source/image validation'}
  return {'errors':errors,'boards':boards,'dts_review':dts,'scope':'local source/profile/required-path/doc-link/archive checks; no full firmware/runtime verification','passed':not errors}

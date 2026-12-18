@@ -29,6 +29,22 @@ with tempfile.TemporaryDirectory(prefix='wr-checked-id-retirement-') as td:
  }
  assert(ledger.retired==0xfffeU&&!ledger.quarantined&&!ledger.poisoned&&!ledger.occupied);
  assert(!wr_iot_mcu_sequence_reserve(&ledger)&&!wr_iot_mcu_sequence_reserve_checked(&ledger));
+
+ {
+  struct wr_iot_mcu_sequence_reservation scan={0};
+  for(unsigned bootstrap=0;bootstrap<2;bootstrap++){
+   unsigned id=wr_iot_mcu_sequence_reserve_checked(&scan);
+   assert(id==bootstrap+1 && wr_iot_mcu_sequence_finish(&scan,id,0));
+  }
+  for(unsigned channel=0;channel<7;channel++){
+   unsigned change=wr_iot_mcu_sequence_reserve_checked(&scan);
+   assert(change==3+2*channel && wr_iot_mcu_sequence_finish(&scan,change,0));
+   unsigned power=wr_iot_mcu_sequence_reserve_checked(&scan);
+   if(channel==6)assert(!power);
+   else assert(power==4+2*channel && wr_iot_mcu_sequence_finish(&scan,power,0));
+  }
+  assert(scan.retired==0xfffeU && !scan.occupied && !scan.poisoned);
+ }
  ledger=(struct wr_iot_mcu_sequence_reservation){0};
  unsigned timed=wr_iot_mcu_sequence_reserve_checked(&ledger);
  assert(wr_iot_mcu_sequence_finish(&ledger,timed,1));

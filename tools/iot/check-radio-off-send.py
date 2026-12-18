@@ -17,7 +17,6 @@ function_end=s.index("\nINT32 CmdRadioOnOffCtrl(",function)
 guard_end=s.find("#endif /* RTMP_PCI_SUPPORT */",function,function_end)
 end=(guard_end+len("#endif /* RTMP_PCI_SUPPORT */") if guard_end>=0 else function_end)
 fn=s[start:end]
-hw=(a.candidate/'hw_ctrl/cmm_asic_mt.c').read_text()
 code=r"""
 #include <assert.h>
 #include <stddef.h>
@@ -37,13 +36,24 @@ fail_alloc=0;result=-9;assert(wr_iot_send_radio_off_checked(&ad)==-9&&sends==1);
 result=0;assert(wr_iot_send_radio_off_checked(&ad)==0&&sends==2);
 return 0;}
 """
+ticketed = "const struct wr_iot_radio_ticket *ticket" in fn
+if ticketed:
+ code = code.replace(
+  "static INT32 AndesSendCmdMsg(RTMP_ADAPTER *ad,struct cmd_msg *msg){assert(ad&&msg->checked);sends++;return result;}",
+  "struct wr_iot_radio_ticket { int serial; };\n"
+  "static const struct wr_iot_radio_ticket ticket = { 7 };\n"
+  "static INT32 wr_iot_mcu_send_owned_off(RTMP_ADAPTER *ad,struct cmd_msg *msg,"
+  "const struct wr_iot_radio_ticket *owner){assert(ad&&msg->checked&&owner==&ticket);sends++;return result;}")
+ code = code.replace("wr_iot_send_radio_off_checked(NULL)", "wr_iot_send_radio_off_checked(NULL,&ticket)")
+ code = code.replace("wr_iot_send_radio_off_checked(&ad)", "wr_iot_send_radio_off_checked(&ad,&ticket)")
 with tempfile.TemporaryDirectory(prefix="wr-radio-send-") as directory:
  root=Path(directory);source=root/"check.c";binary=root/"check";source.write_text(code)
  subprocess.run(["gcc","-std=c11","-Wall","-Wextra","-Werror","-fsanitize=address,undefined",str(source),"-o",str(binary)],check=True)
  subprocess.run([str(binary)],check=True)
 hardware=(a.candidate/"hw_ctrl/cmm_asic_mt.c").read_text()
 start=hardware.index("BOOLEAN wr_iot_mt_radio_off_checked(")
-assert "if (wr_iot_send_radio_off_checked(pAd) != NDIS_STATUS_SUCCESS)" in hardware[start:]
+args = "pAd,ticket" if ticketed else "pAd"
+assert f"if (wr_iot_send_radio_off_checked({args}) != NDIS_STATUS_SUCCESS)" in hardware[start:]
 guard_start=hardware.index("#ifdef LOAD_FW_ONE_TIME",start)
 guard_return=hardware.index("return FALSE;",guard_start)
 guard_end=hardware.index("#endif",guard_return)

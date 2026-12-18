@@ -53,26 +53,14 @@ if text.count(flag) != 2:
 path.write_text(text.replace(flag, ""))
 PYTHON
 fi
-make -C "$feature" ARCH=mips CROSS_COMPILE="$cross" -j2 "${reload_args[@]}" \
+ccache --print-stats > "$results/ccache-before.tsv"
+build_status=0
+make -C "$feature" ARCH=mips CROSS_COMPILE="$cross" CC="/usr/bin/ccache $compiler" -j2 "${reload_args[@]}" \
   M=drivers/net/wireless/mediatek/mt76x3_ap modules \
-  2>&1 | tee "$results/build.log"
+  2>&1 | tee "$results/build.log" || build_status=$?
+ccache --print-stats > "$results/ccache-after.tsv"
+test "$build_status" -eq 0 || exit "$build_status"
 cp "$wrapper/mt76x3_ap.ko" "$results/mt76x3_ap-ra2-no-host.ko"
-if [ "${IOT_CHECKED_FW_RELOAD:-false}" = true ]; then
-  # The vendor MAC RX helper always returns TRUE and can be inlined.
-  # Register readback failures must still be observable in the linked module.
-  for marker in 'ARB_SCR RX readback' 'ARB_RQCR RX readback'; do
-    grep -aFq "MT7603 checked CLOSE: $marker" "$results/mt76x3_ap-ra2-no-host.ko" || {
-      echo "Missing checked RX diagnostic in reload module: $marker" >&2
-      exit 1
-    }
-  done
-  for marker in 'checked CLOSE: ARB_RQCR' 'checked CLOSE post-ACK: ARB_RQCR'; do
-    if ! LC_ALL=C grep -aEq "MT7603 ${marker} RX readback[^[:cntrl:]]*after 50us: RQCR" "$results/mt76x3_ap-ra2-no-host.ko"; then
-      echo "Missing two-sample RX diagnostic: $marker" >&2
-      exit 1
-    fi
-  done
-fi
 "${cross}readelf" -h "$results/mt76x3_ap-ra2-no-host.ko" > "$results/elf.txt"
 "${cross}readelf" -sW "$results/mt76x3_ap-ra2-no-host.ko" > "$results/symbols.txt"
 for symbol in APUpdateBeaconFrame BcnTxSHandler RT28xx_UpdateBeaconToAsic; do

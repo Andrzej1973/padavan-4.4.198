@@ -1,3 +1,79 @@
+## #1526 Classic no-CAKE candidate
+
+Run 45453759722 succeeded for ba84894e0d79d80313e840bc4d3780241263b8de. The isolated TRX is 14515845 bytes with SHA-256 7142464637508359d36c9e37429f3df843f7f09b590837e3c890f758c54b3f03. The extracted MT7603 module matches the stage report at SHA-256 58a32fb8ad8764cc238c304a5340438ef742e75ee7362e9a01ef577cb7225dab. The generated MBSS host fixture passed with injected hooks. Native flash and loaded-profile promotion remain unbound in the runtime report. Physical verification remains open.
+
+Extracted Classic includes IPSet add/remove, JSON import/export and the post-refresh field. Both IPSet refresh and watcher scripts match the commit. The Zapret2 page includes destination IPv4, automatic host list and post-start controls.
+
+## Classic candidate priority
+
+The owner selected the no-CAKE variant for the working WR1200JS. The CAKE variant remains a release deliverable. For revision f066fedf66d6b3f0ed6ffb064d70b1a95be03064, optional runs #1521 (45428981810, no CAKE) and #1522 (45428992250, with CAKE) completed successfully. The extracted #1521 TRX SHA-256 is 5172b51851caa05c5dad25bcc9e70a42da1dbed4826d3b1baeffb275a24bdbf0. The isolated candidate reports physical_runtime_verified=false and production_installed=false. Subsequent IoT form alignment edits in the local preview are outside these two artifacts.
+
+The #1522 isolated TRX matches the CI report at 14540469 bytes and SHA-256 fe4d7e6cd484260b7bfea6c3a9532922524803cb6e0bb612224eeec1eed2c392. Extracted MT7603 module SHA-256 065786945812e3e46ad48959d494519583952da5210a610b8f871ea08021bdac matches the stage report. The generated MBSS test passed with modeled hardware operations.
+
+## #1521 MT7603 recovery diagnostics
+
+The isolated no-CAKE candidate from revision f066fedf66d6b3f0ed6ffb064d70b1a95be03064 carries the Main recovery admission warning (verified by its ROMFS-stage report). If this path refuses recovery on hardware, record the complete rate-limited warning and correlate it with the interface and boot timestamps. In the warning, registry=2 means a blocking interface slot; read slot and slot_phase for that branch. Registry=3 means the vendor reference count differs from the registry-owned count; compare vendor and owned. Registry=0 only clears this one count check. The warning applies to acquired-open Main recovery and may be absent for failures earlier in probe or initial bring-up.
+
+## Matched Classic IoT candidates — 2026-11-24
+
+Both optional peer82 builds succeeded on source
+`b185b1e317f70716ef401378d2b703c8596c4f89`. The isolated TRXs below were
+downloaded from the respective `iot-merged-driver-probe` artifacts and
+their local sizes and SHA-256 values match the CI reports.
+
+| Build | CAKE/SQM | TRX bytes | SHA-256 |
+|---|---|---:|---|
+| [#1518](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/45225567421) | Excluded | 14512809 | `3c8f8b576adf17620e44c68aed576b9a21f06b36f04a798f9b308aaf63185a59` |
+| [#1519](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/45225697091) | Included | 14539909 | `31d621af138a3a443356ddeadbb349f2ff4230400e7e231b78bf89b191ec0cc9` |
+
+Independent ROMFS inspection found Classic IoT, IPSet and Zapret2 pages,
+the IPSet scheduler, nfqws2 presets and the MT7603 Main recovery admission
+diagnostic in both candidates. The CAKE module was present only in #1519. Its extracted Classic SQM page provides explicit ON/OFF controls. The source preparation requires the factory default sqm_enable=0, and the generated lifecycle reads the saved setting to decide whether to start SQM. Persistence across reboot remains a device check.
+
+Local SquashFS extraction from both exact TRXs matched the packaging report for all four replacement files (SHA-256).
+
+| Build | MT7603 module | rc | httpd | iappd.sh |
+| --- | --- | --- | --- | --- |
+| #1518 | d8a1a1c9e7b9ce0b66855e840ebc96ddefe4a0e46a270561caa294e17e97c1d3 | 0290999b225dbb73a15f56d382998722f5f6fac3db168be6107bab4243c186d4 | b99894d9cc1fa67f5420917fc01bf5d36762e8c0afcf8523930298b0201e6835 | 020f6b714bc6c174681b2ce040a9d57ba7d9943679591f00a8b8b17ea29a62fa |
+| #1519 | a328f86ca3779c0dd2545c02821d1e2c3fc950412bc8cc580de72fceb4bc016d | 18e9e81dfb2aaf7cb5c5a7cf794999ed589709143ec76284e7126ff0e3948d40 | 487ee56413ed5e366c934a5999dfc16fe97653e86b1d42696200050e8ace1f9b | 020f6b714bc6c174681b2ce040a9d57ba7d9943679591f00a8b8b17ea29a62fa |
+
+Production promotion and physical validation remain open, including the
+IoT activation/OFF/recovery/reopen sequence, Main/Guest continuity,
+network isolation and persistence, and saved CAKE/SQM selection.
+
+The `iot-merged-driver-probe` artifact for each run contains a passing
+`linux-open-api-mbss.txt` result. The generated driver wrapper fixture
+covers single-ticket ownership, key/Main/reset refusal before mutation,
+no-owner rejection, and the Guest path. Hardware and key hooks were
+injected, and RF behavior remains unverified.
+
+The runtime-link reports for both exact runs mark RAM control as bound,
+while flash persistence and promotion of the loaded configuration remain
+unbound. Production readiness is false in both reports. These are
+integration gaps in the candidate, in addition to the outstanding device
+tests. The presence of the Save control in Classic does not close them. Both artifacts report native flash readback source verification as true and include flash worker and native reader object symbols. The same reports keep the end-to-end flash and loaded-profile bindings false.
+
+## Saved-configuration host checkpoint — 2026-11-23
+
+At local `main` source `b185b1e317f70716ef401378d2b703c8596c4f89`, the
+following serial host checks completed successfully:
+
+| Check | Result and scope |
+|---|---|
+| `python3 -B tools/iot/check-saved-config-store.py` | PASS — actual saved-config store, service guard and snapshot parser with modeled NVRAM syscalls; unprepared reads/writes refuse, one-shot SET and uncertain-state reobservation are covered. |
+| `python3 -B tools/iot/check-flash-save-native.py` | PASS — native save adapter and snapshot parser with modeled `/dev/nvram`/ioctl calls; manual policy, request identity, PID1 refusal and syscall errors covered. |
+| `python3 -B tools/iot/check-config-save-server.py` | PASS — Save facade registration, retained ownership, RAM/flash result distinction and terminal-observation gates; owner is modeled. |
+| `python3 -B tools/iot/check-generation-saved-boot.py` | PASS — saved ON/OFF generation request, proven-absence legacy fallback and malformed, failed, changing or exhausted snapshot refusal; NVRAM calls are modeled. |
+| `python3 -B tools/iot/check-radio-on-saved-request.py` | PASS — actual RC desired selection for ON/OFF, legacy only on proven absence, and unchanged-output refusal on errors, drift, mode or guard mismatch. |
+| `python3 -B tools/iot/check-config-runtime-staging.py` | PASS — 36 isolated host objects across the two prepared/unprepared cases, including exact header and producer/consumer-symbol checks; compiler was host `gcc`. |
+
+These are host source/fixture results only. They do not establish MIPS target
+compilation, final image inclusion, flash persistence on hardware, loaded-BSS
+promotion, or device runtime. The candidate manifest correctly keeps
+`configuration_flash_bound=false` and
+`configuration_loaded_promotion_bound=false`; these gates remain open. No
+router operation was performed.
+
 ## Exact peer82 image checkpoint — 2026-11-22
 
 Standard #1484, Band Steering ABI and Optional #1485 succeeded for source

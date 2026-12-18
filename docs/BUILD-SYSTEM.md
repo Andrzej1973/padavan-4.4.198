@@ -2,10 +2,15 @@
 
 ## Active recipe and source assembly
 
+[WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml)
+runs Standard, SQM factory OFF and diagnostic IoT on one source SHA. Each
+profile uses the shared compiler recipe with ccache enabled by default.
+Packaging checks each TRX against its CI report before writing the shared ZIP.
+See [scope and device evidence](../CHANGELOG.md) for publication status.
+
 [Build selected router firmware](../.github/workflows/build-multiple-boards.yml)
-uses [boards.json](../boards.json) and the stable catalogue selector. WR1200JS
-is admitted; Mi Mini and Mi-4 remain pending. Choose the intended branch
-explicitly; branch changes are not present on main until merged.
+is the manual entry point for one profile. Its board selection comes from
+[boards.json](../boards.json). WR1200JS is the active target.
 
 The reusable [WR1200JS recipe](../.github/workflows/build-padavan-4.4-wr1200js.yml)
 assembles Linux 4.4 from vipshmily/padavan-4.4 at
@@ -14,10 +19,68 @@ d2c5846299949c57a4e867284069900b561dd2a4 and this repository's explicit overlay
 and transformation scripts. [sources.lock.json](../sources.lock.json) records
 provenance. The local reference snapshots are not a complete build tree.
 
-The Phase 1 local CI edit adds catalogue/layout/document checks before matrix
-selection and uploads repository-validation.json even on failure. It is not
-active remotely until the package is published. Image checks remain in the
-existing recipe; this structural check does not replace compilation.
+The manual board-selection workflow validates repository layout and profile
+inputs before compiling. The image checks run in the shared build recipe.
+
+## Install WR1200JS
+
+1. Confirm that the label on the router says **YOUHUA WR1200JS**. Choose
+   Standard, SQM or IoT from the [profile descriptions](../README.md#як-вибрати-профіль-wr1200js).
+2. Get the [firmware from Releases](https://github.com/Andrzej1973/padavan-4.4.198/releases)
+   and extract the package. For the three-image ZIP, run
+   `sha256sum -c SHA256SUMS` from the extracted directory before choosing a TRX.
+3. For an update from Padavan, back up your settings and use
+   **Administration → Firmware Upgrade** to upload the selected TRX.
+   Keep the router powered and wait for it to restart.
+4. For a first installation from stock firmware or for recovery, identify
+   the installed bootloader and follow its recovery procedure.
+   [Breed files and notes](../bootloaders/breed/README.md)
+
+[Router and service setup](setup/WR1200JS.md) ·
+[IoT guide in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md) ·
+[IoT guide in English](WR1200JS-RA2-USER-GUIDE-EN.md)
+
+## Build in a fork
+
+Fork the repository. Open **Actions** in your fork and enable workflows if
+GitHub asks. Use a branch or tag that already contains the workflow you want.
+The three-image workflow must also be present on the fork's default branch
+for the **Run workflow** control to be available.
+
+Use a fresh checkout of the fork to inspect the build inputs. In
+`boards.json`, the board ID is `wr1200js` and its base configuration is
+`configs.build/wr1200js.config`. Switch the checkout to the commit you intend
+to build and record its full SHA with `git rev-parse HEAD`. Select a published
+branch or tag pointing to that commit when dispatching the workflow.
+
+- **All three profiles:** run **WR1200JS three-image bundle** on the selected
+  ref. The matrix selects Standard, SQM factory OFF and isolated IoT.
+  The default IoT run still compiles and verifies the module shipped in the
+  TRX. Enable `full_iot_diagnostics` on a manual run for the standalone WSC,
+  firmware reload and PSM builds and the full host compiler preflight.
+  Routine runs keep the full IoT driver diagnostic archive only when the
+  IoT build or verification fails. The three intermediate image artifacts
+  are retained for three days so the bundle job can assemble or retry the ZIP.
+  The user download is the single ZIP in GitHub Releases. CI uses the
+  verified compiler from the toolchain Release, the source dependency cache
+  and ccache to reuse build inputs and compilation results.
+- **Standard or SQM only:** run **Build selected router firmware**, select
+  `wr1200js` and choose `excluded` for Standard or `profile` for SQM. Leave
+  `verification_revision` blank. The workflow takes the revision from the ref.
+
+In the resulting run, confirm that the displayed commit matches the recorded
+SHA. Download the named firmware artifacts from the run. For Standard and
+SQM, `wr1200js-build-inputs.json` records the source SHA, toolchain,
+configuration inputs and TRX digest. For IoT, use
+`isolated-image-verification.json` and the matching build job evidence.
+Compare the TRX size and SHA-256 with the corresponding image report. For
+the combined ZIP, extract it and run `sha256sum -c SHA256SUMS` from its root.
+Compare the source and toolchain inputs before comparing outputs across runs.
+Open the **Summary** tab for the bundle filename, source revision and ZIP
+checksum. The build downloads shared public inputs, including the verified
+compiler from the upstream project Release. The bundle workflow uses the
+fork's standard GitHub Actions token with read permissions. A full run
+from a fresh fork is still pending verification.
 
 ## Preserved control and source-built candidate
 
@@ -47,6 +110,25 @@ mbedTLS, libqrencode, PCRE2 and AmneziaWG. Their small source archives are in
 [sources/archives](../sources/archives/); the preparer verifies SHA256 and seeds
 package caches without a network fallback. This does not imply that all other
 base/donor inputs are offline or mirrored.
+
+### Prepare package archives offline
+
+Given an assembled SDK tree and a local directory containing the files in the
+[WR1200JS nested source manifest](../configs/wr1200js-nested-source-archives.json),
+run from the project root:
+
+```sh
+python3 -B tools/prepare-owned-build-dependencies.py /path/to/assembled-sdk /path/to/archive-cache --wr1200js-nested-bundle /path/to/wr1200js-offline-source-bundle
+```
+
+With a fresh cache, the preparer verifies and installs five direct and twelve
+nested archives from sources/archives. The ZeroTier package recipe verifies its
+archive SHA-256 and embedded Git commit ID, then extracts and prepares its
+pinned source without git fetch. The seeder and ZeroTier source test passed in
+a clean SDK staging tree at revision 0967d970. A complete firmware build still
+needs the assembled pinned SDK, donor inputs, host dependencies and toolchain.
+End-to-end compilation and TRX packaging with networking disabled remain
+unverified.
 
 On CI failure, inspect the failure-monitor report when available and verify
 its suspected cause against the original failed step/artifact. Never blindly

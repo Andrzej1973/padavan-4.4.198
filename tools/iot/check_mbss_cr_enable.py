@@ -9,10 +9,11 @@ import tempfile
 from mbss_cr_enable import guard_cr_enable
 
 
-def raw_function(source: str) -> str:
-    signature = 'static INT wr_iot_mbss_open_raw(PNET_DEV pDev,'
+def raw_function(source: str, variant: str) -> str:
+    end = ')' if variant == 'legacy' else ','
+    signature = 'static INT wr_iot_mbss_open_raw(PNET_DEV pDev' + end
     if source.count(signature) != 1:
-        raise ValueError('Expected one claimed raw MBSS open')
+        raise ValueError(f'Expected one {variant} raw MBSS open')
     start = source.index(signature)
     opening = source.index('{', start)
     depth = 0
@@ -118,15 +119,28 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument('source', type=Path, help='isolated v40 ap_mbss_inf.c')
     parser.add_argument('--compiler', type=Path, required=True)
+    parser.add_argument('--variant', choices=('legacy', 'peer82'), default='peer82')
     args = parser.parse_args()
-    raw = raw_function(args.source.read_text(encoding='utf-8'))
+    raw = raw_function(args.source.read_text(encoding='utf-8'), args.variant)
+    prefix, suffix = FIXTURE_PREFIX, FIXTURE_SUFFIX
+    if args.variant == 'legacy':
+        prefix = prefix.split('static INT VIRTUAL_IF_UP_CLAIM', 1)[0] + r'''
+static INT VIRTUAL_IF_UP(VOID *ad) {
+ assert(ad==(VOID *)&dev);
+ if (mode==2 || mode==3) return -1;
+ vendor_count++;
+ return 0;
+}
+'''
+        suffix = suffix.replace(' struct wr_iot_radio_ticket ticket = { 11U };\n', '').replace(
+            'wr_iot_mbss_open_raw(&dev,&ticket,7UL)', 'wr_iot_mbss_open_raw(&dev)')
     checked = checked_raw(raw)
     assert checked_raw(checked) == checked
     with tempfile.TemporaryDirectory(prefix='iot-mbss-cr-') as temporary:
         directory = Path(temporary)
         c_file = directory / 'check.c'
         executable = directory / 'check.exe'
-        c_file.write_text(FIXTURE_PREFIX + checked + FIXTURE_SUFFIX, encoding='utf-8')
+        c_file.write_text(prefix + checked + suffix, encoding='utf-8')
         subprocess.run([str(args.compiler), '-std=c11', '-Wall', '-Wextra',
                         '-Werror', str(c_file), '-o', str(executable)], check=True)
         subprocess.run([str(executable)], check=True)

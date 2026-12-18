@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Run fault injection against the exact checked-off C body generated for v40."""
 
+import argparse
+import ast
 import importlib.util
 from pathlib import Path
 import subprocess
@@ -346,7 +348,42 @@ int main(void) {
 
 
 def main() -> None:
-    source = PREFIX + module.CHECKED_OFF + SUFFIX
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prepared-source", type=Path,
+                        help="cmm_asic_mt.c from the CI prepared-source artifact")
+    args = parser.parse_args()
+    prefix = PREFIX
+    body = module.CHECKED_OFF
+    if args.prepared_source:
+        prepared = args.prepared_source.read_text()
+        start = prepared.index("BOOLEAN wr_iot_mt_prepare_close_rx(")
+        stop = prepared.index("BOOLEAN wr_iot_mt_radio_off_checked(", start)
+        end = prepared.index("\n}", stop) + 2
+        body = prepared[start:end]
+        diagnostics = Path(__file__).with_name("prepare-close-refusal-diagnostics.py")
+        edits = next(
+            ast.literal_eval(node)["hw_ctrl/cmm_asic_mt.c"]
+            for node in ast.walk(ast.parse(diagnostics.read_bytes()))
+            if isinstance(node, ast.Dict) and any(
+                isinstance(key, ast.Constant) and key.value == "hw_ctrl/cmm_asic_mt.c"
+                for key in node.keys
+            )
+        )
+        old, trace = edits[-1]
+        if body.count(old) != 2:
+            raise SystemExit("Expected one RX refusal before and one after MCU acknowledgement")
+        early, late = prepared[start:stop], prepared[stop:end]
+        if early.count(old) != 1 or late.count(old) != 1:
+            raise SystemExit("RX refusal gates were not in the expected functions")
+        post_ack = trace.replace("checked CLOSE: ARB_RQCR", "checked CLOSE post-ACK: ARB_RQCR", 1)
+        body = early.replace(old, trace, 1) + late.replace(old, post_ack, 1)
+        prefix = prefix.replace(
+            "wr_iot_send_radio_off_checked(RTMP_ADAPTER *p) {",
+            "wr_iot_send_radio_off_checked(RTMP_ADAPTER *p, "
+            "const struct wr_iot_radio_ticket *ticket) {\n (void)ticket;",
+            1,
+        )
+    source = prefix + body + SUFFIX
     with tempfile.TemporaryDirectory(prefix="wr-iot-checked-off-") as directory:
         normal = Path(directory) / "normal"
         load_once = Path(directory) / "load-once"
@@ -356,7 +393,13 @@ def main() -> None:
                  "-x", "c", "-", "-o", str(output)],
                 input=source, text=True, check=True,
             )
-            subprocess.run([str(output)], check=True)
+            result = subprocess.check_output([str(output)], text=True)
+            if args.prepared_source and not flags:
+                for marker in ("checked CLOSE: ARB_RQCR", "checked CLOSE post-ACK: ARB_RQCR"):
+                    if not any(marker in line and "after 50us:" in line
+                               for line in result.splitlines()):
+                        raise SystemExit("Missing two-sample diagnostic: " + marker)
+            print(result, end="")
 
 
 if __name__ == "__main__":

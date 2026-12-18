@@ -47,6 +47,8 @@ def check(image, romfs, zapret2=True, classic_only=False, without_sqm=False, wit
                 raise ValueError('SQM-excluded TRX contains CAKE/SQM: ' + entry)
     if classic_only:
         paths = ['www/state.js']
+        if 'squashfs-root/usr/bin/wr1200js-diagnostics' in listing:
+            raise ValueError('Classic TRX contains development-only WR1200JS diagnostics')
         forbidden = ('squashfs-root/www/modern', 'squashfs-root/www/hybrid')
         if any(line == path or line.startswith(path + '/')
                for line in listing for path in forbidden):

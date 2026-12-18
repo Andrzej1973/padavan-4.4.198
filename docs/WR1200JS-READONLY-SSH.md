@@ -14,10 +14,16 @@ executor, from any directory:
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "C:\Users\ANDRZEJ\Documents\Codex\2026-09-29\router-guide-work\tools\wr1200js-readonly.ps1" -Check identity
 ```
 
-Allowed checks are: `identity`, `uptime`, `mtd`, `pci`, `interfaces`,
-`modules`, `radio-ownership`, `wifi-commands`, `wifi-stats`, `wifi-show`, `temperature-paths`,
-and `txbf-log`. Replace `identity` with one of those values to run that
-single fixed inspection.
+The helper's ValidateSet is the authoritative list of named checks. It
+includes hardware-watchdog, dns-service-ownership, vpn-runtime and
+vpn-routing-policy as well as the original hardware and Wi-Fi probes.
+The hardware-watchdog check reads sysfs and resolves existing process
+descriptor symlinks. It does not open a watchdog device node.
+
+When the script is invoked directly from the WSL UNC path, Windows
+PowerShell RemoteSigned may reject the unsigned file before SSH starts.
+Record this as a host execution failure rather than router reachability
+or watchdog evidence.
 
 `radio-ownership` lists the fixed ra0/ra1/ra2/rai0/rai1 sysfs links and their
 device/driver/module links, plus mt76x3_ap/mt76x2_ap holders and refcnt files.

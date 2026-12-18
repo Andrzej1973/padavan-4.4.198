@@ -172,7 +172,7 @@ static void do_wr_modern_json(const char *url, FILE *stream)
 		"{\"label\":\"Діапазон\",\"value\":\"2,4 ГГц\"},"
 		"{\"label\":\"Налаштування\",\"value\":\"З’являться після готовності керування\"}]},", stream);
 
-	fputs("\"lan\":{\"title\":\"Локальна мережа (LAN)\",\"classic\":\"Advanced_APLAN_Content.asp\","
+	fputs("\"lan\":{\"title\":\"Локальна мережа (LAN)\",\"classic\":\"Advanced_LAN_Content.asp\","
 		"\"description\":\"Поточні read-only значення NVRAM.\",\"fields\":[", stream);
 	fputs("{\"label\":\"IP-адреса роутера\",\"value\":", stream);
 	wr_modern_json_string(stream, wr_modern_nvram("lan_ipaddr"));
@@ -184,7 +184,7 @@ static void do_wr_modern_json(const char *url, FILE *stream)
 	wr_modern_json_string(stream, wr_modern_nvram("dhcp_end"));
 	fputs("}]},", stream);
 
-	fputs("\"vpn\":{\"title\":\"VPN\",\"classic\":\"vpncli.asp / Advanced_zerotier.asp\","
+	fputs("\"vpn\":{\"title\":\"VPN\",\"classic\":\"vpncli.asp / vpnsrv.asp / Advanced_zerotier.asp\","
 		"\"description\":\"Керування виконується лише у Classic.\",\"services\":["
 		"{\"name\":\"WireGuard\",\"state\":\"Classic\"},"
 		"{\"name\":\"AmneziaWG\",\"state\":\"Classic\"},"
@@ -221,13 +221,16 @@ static void do_wr_modern_json(const char *url, FILE *stream)
 	fputs("}]},", stream);
 	fputs("\"log\":{\"title\":\"Журнал\",\"classic\":\"Main_LogStatus_Content.asp\","
 		"\"description\":\"Журнал не дублюється у Modern endpoint.\",\"log\":[\"Відкрийте журнал у Padavan Classic\"]},", stream);
-	fputs("\"firewall\":{\"title\":\"Брандмауер\",\"classic\":\"Advanced_Firewall_Content.asp\","
+	fputs("\"firewall\":{\"title\":\"Брандмауер\",\"classic\":\"Advanced_BasicFirewall_Content.asp\","
 		"\"description\":\"Правила змінюються лише у Classic.\",\"fields\":["
 		"{\"label\":\"Runtime\",\"value\":\"Не перевірено\"}]},", stream);
-	fputs("\"qos\":{\"title\":\"QoS\",\"classic\":\"Advanced_SQM.asp\","
-		"\"description\":\"CAKE виключений вимогою проєкту.\",\"fields\":["
-		"{\"label\":\"CAKE\",\"value\":\"Виключено\"},"
-		"{\"label\":\"Runtime\",\"value\":\"Не перевірено\"}]}},", stream);
+#ifdef WR_MODERN_INCLUDE_SQM
+    fputs("\"qos\":{\"title\":\"QoS\",\"classic\":\"Advanced_SQM.asp\","
+        "\"description\":\"Керування SQM доступне у Classic.\"}},", stream);
+#else
+    fputs("\"qos\":{\"title\":\"QoS\","
+        "\"description\":\"CAKE/SQM відсутній у цьому образі.\"}},", stream);
+#endif
 
 	fputs("\"serviceTiles\":[", stream);
 	{

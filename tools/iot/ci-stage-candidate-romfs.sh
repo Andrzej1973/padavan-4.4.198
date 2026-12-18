@@ -5,6 +5,11 @@ trunk="$(realpath "$1")"
 results="$(realpath "$2")"
 compiler="$(realpath "$3")"
 revision="$4"
+evidence_only="${IOT_EVIDENCE_ONLY:-false}"
+case "$evidence_only" in
+  true|false) ;;
+  *) echo "Invalid IOT_EVIDENCE_ONLY value" >&2; exit 2 ;;
+esac
 test -d "$trunk/romfs"
 test -x "$compiler"
 test -s "$results/paired-image-inputs.json"
@@ -93,8 +98,8 @@ python3 -B tools/iot/production-manifest-gate.py "$results" \
   --report "$results/isolated-image-gate.json"
 gate=$?
 set -e
-if [ "$gate" = 3 ] && [ "${IOT_WG2_EXPERIMENT:-false}" = true ]; then
-  python3 - "$results/isolated-image-gate.json" <<'PY'
+if [ "$gate" = 3 ] && [ "$evidence_only" = true ] && [ "${IOT_WG2_EXPERIMENT:-false}" = true ]; then
+  python3 - "$results/isolated-image-gate.json" "${IOT_PACKAGE_ONLY:-false}" <<'PY'
 import json, sys
 from pathlib import Path
 
@@ -105,19 +110,21 @@ mbss-submission-candidate.json
 merged-source-manifest.json
 paired-image-inputs.json
 peer-chain.json
-psm-diagnostics/target-result.json
 ra2-arbitration-source.json
 ra2-no-host-module/source-manifest.json
 ra2-no-host-module/target-result.json
 ra2-no-host-source-manifest.json
-reload-feature/result.json
 runtime-link/generation-selector-link.json
 runtime-link/httpd-dependency-closure.json
 runtime-link/rc-dependency-closure.json
 target-compile-result.json
 vendor-group-key-host.json
-wsc-feature/apcli-probe-source.json
-wsc-feature/result.json""".splitlines())
+""".splitlines())
+if sys.argv[2] != "true":
+    allowed.update({
+        "psm-diagnostics/target-result.json", "reload-feature/result.json",
+        "wsc-feature/apcli-probe-source.json", "wsc-feature/result.json",
+    })
 report = json.loads(Path(sys.argv[1]).read_text())
 details = report["blocking_details"]
 if (report["trx_allowed"] is not False or set(details) != allowed
@@ -130,7 +137,11 @@ PY
 fi
 if [ "$gate" = 3 ]; then
   printf '%s\n' 'WITHHELD isolated candidate TRX: composition is not production installed; ROMFS checks passed'
-  exit 0
+  if [ "$evidence_only" = true ]; then
+    exit 0
+  fi
+  echo 'Requested IoT TRX was not built; see isolated-image-gate.json' >&2
+  exit "$gate"
 fi
 test "$gate" = 0
 # Use the pinned vendor image rules with isolated output directories. Do not run
@@ -202,28 +213,34 @@ if [ "${IOT_WG2_EXPERIMENT:-false}" = true ]; then
     --report "$results/isolated-wg2-content.json"
 fi
 sha256sum -c "$results/isolated-image-baseline.sha256"
-mkdir "$results/isolated-image"
-cp "${images[0]}" "$results/isolated-image/WR1200JS-IoT-CANDIDATE-${revision:0:8}.trx"
-sha256sum "$results/isolated-image/"*.trx > "$results/isolated-image.sha256"
-python3 - "$results" "$revision" <<'PY'
+candidate_name="WR1200JS-IoT-CANDIDATE-${revision:0:8}.trx"
+python3 - "$results" "$revision" "${images[0]}" "$candidate_name" "$evidence_only" <<'PY'
 import hashlib,json,sys
 from pathlib import Path
 root=Path(sys.argv[1]);revision=sys.argv[2]
 board=json.loads((root/'isolated-trx-board-gates.json').read_text())
 content=json.loads((root/'isolated-trx-content.json').read_text())
 stage=json.loads((root/'isolated-romfs-stage.json').read_text())
-images=list((root/'isolated-image').glob('*.trx'))
-if len(images)!=1:raise SystemExit('Require one retained candidate TRX')
-digest=hashlib.file_digest(images[0].open('rb'),'sha256').hexdigest()
+image=Path(sys.argv[3]);candidate_name=sys.argv[4]
+digest=hashlib.file_digest(image.open('rb'),'sha256').hexdigest()
 if board['sha256']!=digest or content['image_sha256']!=digest or not all(board['checks'].values()):
  raise SystemExit('Image reports do not describe the retained candidate')
 if stage['source_revision']!=revision or not stage['baseline_unchanged'] or not stage['dependency_closure_at_image_paths_verified']:
  raise SystemExit('Staging proof does not match this source')
 features=json.loads((root/'isolated-romfs-radio-features.json').read_text())
 if not features['radio_feature_code_verified']:raise SystemExit('Radio feature code check failed')
-report={'source_revision':revision,'candidate_image':images[0].name,'sha256':digest,
-        'bytes':images[0].stat().st_size,'firmware_partition_bytes':16187392,
-        'remaining_partition_bytes':16187392-images[0].stat().st_size,
+module_path=stage['module_destination']
+module_sha256=stage['replacement_sha256'][module_path]
+linked_module=json.loads((root/'ra2-no-host-module/target-result.json').read_text())
+if not linked_module['target_module_linked'] or linked_module['module_sha256']!=module_sha256:
+ raise SystemExit('Verified ROMFS module does not match the isolated target link')
+if content['isolated_trx_contents_verified'] is not True:
+ raise SystemExit('Candidate ROMFS verification did not pass')
+report={'source_revision':revision,'candidate_image':candidate_name,'sha256':digest,
+        'evidence_only':sys.argv[5]=='true',
+        'embedded_module_path':module_path,'embedded_module_sha256':module_sha256,
+        'bytes':image.stat().st_size,'firmware_partition_bytes':16187392,
+        'remaining_partition_bytes':16187392-image.stat().st_size,
         'isolated_image_build_verified':True,'board_structure_and_hwnat_policy_verified':True,'radio_feature_code_verified':True,
         'complete_romfs_extraction_verified':content['isolated_trx_contents_verified'],
         'dependency_closure_at_image_paths_verified':True,'production_promoted':False,
@@ -231,4 +248,12 @@ report={'source_revision':revision,'candidate_image':images[0].name,'sha256':dig
         'physical_runtime_verified':False}
 (root/'isolated-image-verification.json').write_text(json.dumps(report,indent=2)+'\n')
 PY
+digest="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha256"])'   "$results/isolated-image-verification.json")"
+candidate_path="isolated-image/$candidate_name"
+printf '%s  %s\n' "$digest" "$candidate_path" > "$results/isolated-image.sha256"
+if [ "$evidence_only" = false ] || [ "${IOT_WG2_EXPERIMENT:-false}" = true ]; then
+  mkdir "$results/isolated-image"
+  cp "${images[0]}" "$results/$candidate_path"
+  (cd "$results" && sha256sum -c isolated-image.sha256)
+fi
 printf '%s\n' 'PASS isolated candidate TRX built/extracted; NOT runtime accepted or promoted to release'
