@@ -357,6 +357,44 @@ jobs:
               "\t}\n")
           path.write_text(source[:start] + replacement + source[end:])
           PY
+          python3 - "$sdk/user/www" <<'PY'
+          import sys
+          from pathlib import Path
+
+          www = Path(sys.argv[1])
+          page = www / "n56u_ribbon_fixed/Advanced_WAN_Content.asp"
+          source = page.read_text()
+          options = '\tvar o_wsp = document.form.wan_src_phy;\n'
+          row = '<select name="wan_src_phy" class="input">'
+          if source.count(options) != 1 or source.count(row) != 1:
+              raise SystemExit("Unexpected Mi Mini WAN page")
+          source = source.replace(options, options +
+              '\tvar selected_socket = o_wsp.value || original_wan_src_phy;\n')
+          display = '\tshowhide_div("vlan_inet", vlan_filter);'
+          if source.count(display) != 1:
+              raise SystemExit("Unexpected Mi Mini WAN port controls")
+          source = source.replace(display,
+              '\tfree_options(o_wsp);\n'
+              '\tadd_option(o_wsp, "WAN", "0", selected_socket != "1" && selected_socket != "2");\n'
+              '\tadd_option(o_wsp, "LAN1", "1", selected_socket == "1");\n'
+              '\tadd_option(o_wsp, "LAN2", "2", selected_socket == "2");\n'
+              '\tshowhide_div("wan_src_phy", 1);\n' + display)
+          source = source.replace(row, row.replace('<select ', '<select aria-describedby="mimini_wan_socket_help" '))
+          close = '</select>\n                                            </td>\n                                        </tr>\n                                        <tr id="wan_stb_iso">'
+          if source.count(close) != 1:
+              raise SystemExit("Unexpected Mi Mini WAN socket row")
+          page.write_text(source.replace(close, close.replace('</select>',
+              '</select><br><span id="mimini_wan_socket_help"><#MiMini_WAN_Reboot#></span>')))
+          for name, message in {
+              "EN.footer": "Save settings and reboot to change the WAN socket.",
+              "UK.dict": "Збережіть налаштування й перезавантажте роутер, щоб змінити порт WAN.",
+              "RU.dict": "Сохраните настройки и перезагрузите роутер, чтобы изменить порт WAN.",
+          }.items():
+              path = www / "dict" / name
+              if path.is_file():
+                  with path.open("a", encoding="utf-8") as dictionary:
+                      dictionary.write("\nMiMini_WAN_Reboot=" + message + "\n")
+          PY
           # Use the source checked against the pinned SDK earlier in this job.
           install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
