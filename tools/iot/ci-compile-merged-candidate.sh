@@ -207,7 +207,7 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
   merged="$candidate/mbss-poll-caller"
   cp "$candidate/peer/peer-chain.json" "$results/peer-chain.json"
 elif [ "$IOT_CANDIDATE_VARIANT" = legacy ]; then
-  python3 tools/iot/prepare-radio-queue-candidate.py "$pristine" "$candidate"
+  python3 tools/iot/prepare-radio-queue-candidate.py "$pristine" "$candidate" --legacy-ticket-wait
 else
   echo 'Unsupported IoT candidate variant' >&2
   exit 1
