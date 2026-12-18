@@ -64,7 +64,17 @@ typedef struct adapter {
  int fail_mac, fail_mac_write_silent, fail_poll, fail_cmd, fail_pdma;
  int fail_arb_read, fail_rqcr_read, fail_tqcr0_read, fail_dma_read;
  int drop_rx_rqcr_write, drop_tx_rqcr_write, drop_tx_tqcr0_write;
+ /* The firmware may gate the WF MAC after the radio-off ACK: WF_ARB reads
+  * return wf_value and WF_ARB writes are lost. */
+ int gate_wf_on_ack, wf_gated; unsigned int wf_value, records;
+ unsigned int busy_after_pdma, busy_left, dma_reads, delays;
 } RTMP_ADAPTER;
+static UINT32 mock_dma_read(RTMP_ADAPTER *p) {
+ p->dma_reads++;
+ if (p->fail_dma_read) return 0xffffffffU;
+ if (p->busy_left) { p->busy_left--; return p->dma | RX_DMA_BUSY; }
+ return p->dma;
+}
 #define IS_MT7603(p) ((p)->mt7603)
 #define RTMP_TEST_FLAG(p,f) (((p)->flags & (f)) != 0)
 #define RTMP_SET_FLAG(p,f) ((p)->flags |= (f))
@@ -72,17 +82,22 @@ typedef struct adapter {
 #define RTMP_IRQ_UNLOCK(lock, flags) ((void)(lock), (void)(flags))
 #define RTMP_OS_NETDEV_STOP_QUEUE(dev) (active->queue_calls++)
 #define RTMP_ASIC_INTERRUPT_DISABLE(p) ((p)->irq_calls++)
+#define KERN_WARNING ""
+#define printk_ratelimited(...) (active->records++)
 #define RTMP_IO_READ32(p, reg, dst) do { \
- *(dst) = (reg) == ARB_SCR ? ((p)->fail_arb_read ? 0xffffffffU : (p)->arb) : \
+ *(dst) = (p)->wf_gated && ((reg) == ARB_SCR || (reg) == ARB_RQCR || \
+                            (reg) == ARB_TQCR0) ? (p)->wf_value : \
+   (reg) == ARB_SCR ? ((p)->fail_arb_read ? 0xffffffffU : (p)->arb) : \
    (reg) == ARB_RQCR ? ((p)->fail_rqcr_read ? 0xffffffffU : (p)->rqcr) : \
    (reg) == ARB_TQCR0 ? ((p)->fail_tqcr0_read ? 0xffffffffU : (p)->tqcr0) : \
-   ((p)->fail_dma_read ? 0xffffffffU : (p)->dma); \
+   mock_dma_read(p); \
 } while (0)
 static RTMP_ADAPTER *active;
+#define RtmpusecDelay(us) (active->delays += (us))
 static INT32 AsicSetMacTxRx(RTMP_ADAPTER *p, int path, BOOLEAN enable) {
  (void)enable; p->mac_calls++;
  if (p->fail_mac) return FALSE;
- if (p->fail_mac_write_silent) return TRUE;
+ if (p->fail_mac_write_silent || p->wf_gated) return TRUE;
  p->arb |= path == ASIC_MAC_TXRX ?
      MT_ARB_SCR_TXDIS | MT_ARB_SCR_RXDIS : MT_ARB_SCR_RXDIS;
  if (path == ASIC_MAC_TXRX) {
@@ -99,13 +114,13 @@ static BOOLEAN wr_iot_mt_poll_txrx_empty(RTMP_ADAPTER *p) {
 static INT32 wr_iot_send_radio_off_checked(RTMP_ADAPTER *p) {
  p->cmd_calls++;
  if (p->fail_cmd) return NDIS_STATUS_FAILURE;
- if (p->drop_tx_rqcr_write) p->rqcr |= ARB_RQCR_RX_START;
+ if (p->gate_wf_on_ack) p->wf_gated = 1;
  return NDIS_STATUS_SUCCESS;
 }
 static INT32 AsicSetWPDMA(RTMP_ADAPTER *p, int path, BOOLEAN enable) {
  (void)path; (void)enable; p->pdma_calls++;
  if (p->fail_pdma) return FALSE;
- p->dma = 0; return TRUE;
+ p->dma = 0; p->busy_left = p->busy_after_pdma; return TRUE;
 }
 '''
 
@@ -147,8 +162,45 @@ int main(void) {
  require(wr_iot_mt_radio_off_checked(&p, &ticket), "normal close failed");
  require(p.wr_iot_transition.mt_radio_off_stage == 4 && p.cmd_calls == 1 &&
          p.pdma_calls == 1 && p.mac_calls == 2 &&
-         p.queue_calls == 1 && p.irq_calls == 1,
+         p.queue_calls == 1 && p.irq_calls == 1 && !p.records,
          "normal close milestone/call count");
+
+ /* After the radio-off ACK the firmware owns the WF MAC. MediaTek
+  * MTPciMlmeRadioOff touches only WPDMA there; WF_ARB is a record. */
+ p = fresh(); active = &p; p.gate_wf_on_ack = 1; p.wf_value = 0;
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "WF MAC gated after ACK blocked WPDMA stop");
+ require(p.wr_iot_transition.mt_radio_off_stage == 4 && p.cmd_calls == 1 &&
+         p.pdma_calls == 1 && p.irq_calls == 1 && p.records == 1 &&
+         (p.flags & fRTMP_ADAPTER_RADIO_OFF),
+         "gated WF close milestone/call count/record");
+ p = fresh(); active = &p; p.gate_wf_on_ack = 1; p.wf_value = 0xffffffffU;
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "all-ones WF_ARB after ACK blocked WPDMA stop");
+ require(p.wr_iot_transition.mt_radio_off_stage == 4 && p.cmd_calls == 1 &&
+         p.pdma_calls == 1 && p.records == 1,
+         "all-ones WF_ARB close milestone/call count/record");
+ p = fresh(); active = &p; p.gate_wf_on_ack = 1;
+ p.wf_value = 0; p.busy_after_pdma = 100000;
+ require(!wr_iot_mt_radio_off_checked(&p, &ticket),
+         "gated WF with busy WPDMA accepted");
+ require(p.wr_iot_transition.mt_radio_off_stage == 3 && p.cmd_calls == 1 &&
+         !(p.flags & fRTMP_ADAPTER_RADIO_OFF),
+         "gated WF with busy WPDMA advanced");
+ p.busy_after_pdma = 0;
+ require(wr_iot_mt_radio_off_checked(&p, &ticket) && p.cmd_calls == 1,
+         "gated WF WPDMA retry failed or replayed MCU");
+ p = fresh(); active = &p; p.gate_wf_on_ack = 1; p.fail_dma_read = 1;
+ require(!wr_iot_mt_radio_off_checked(&p, &ticket),
+         "gated WF with lost WPDMA read accepted");
+ require(p.wr_iot_transition.mt_radio_off_stage == 3 && p.cmd_calls == 1,
+         "gated WF with lost WPDMA read advanced");
+ p = fresh(); active = &p; p.wr_iot_transition.mt_radio_off_stage = 3;
+ p.arb = MT_ARB_SCR_RXDIS; p.fail_mac = 1;
+ require(!wr_iot_mt_radio_off_checked(&p, &ticket),
+         "post-ACK MAC stop request failure accepted");
+ require(p.pdma_calls == 0 && p.wr_iot_transition.mt_radio_off_stage == 3,
+         "post-ACK MAC stop request failure advanced to PDMA");
 
  p = fresh(); active = &p; p.fail_mac_write_silent = 1;
  require(!wr_iot_mt_radio_off_checked(&p, &ticket),
@@ -159,11 +211,27 @@ int main(void) {
  require(wr_iot_mt_radio_off_checked(&p, &ticket),
          "MAC write retry failed");
 
- p = fresh(); active = &p; p.drop_rx_rqcr_write = 1;
+ /* MT7603 #1601: RQCR read 0x191 after the vendor RX_START clear while
+  * ARB_SCR.RXDIS read back set. RX_START is not the stop receipt. */
+ p = fresh(); active = &p; p.drop_rx_rqcr_write = 1; p.drop_tx_rqcr_write = 1;
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "sticky RX_START blocked close after RXDIS readback and DMA idle");
+ require((p.rqcr & ARB_RQCR_RX_START) && p.cmd_calls == 1 &&
+         p.pdma_calls == 1 && p.wr_iot_transition.mt_radio_off_stage == 4,
+         "sticky RX_START close milestone/call count");
+
+ p = fresh(); active = &p; p.drop_rx_rqcr_write = 1; p.fail_poll = 1;
  require(!wr_iot_mt_radio_off_checked(&p, &ticket),
-         "RX request left enabled after MAC RX stop");
+         "sticky RX_START with busy RX DMA accepted");
+ require(p.cmd_calls == 0 && p.wr_iot_transition.mt_radio_off_stage == 1,
+         "busy RX DMA after sticky RX_START advanced to MCU");
+
+ p = fresh(); active = &p; p.drop_rx_rqcr_write = 1;
+ p.fail_mac_write_silent = 1;
+ require(!wr_iot_mt_radio_off_checked(&p, &ticket),
+         "sticky RX_START without RXDIS readback accepted");
  require(p.cmd_calls == 0 && p.wr_iot_transition.mt_radio_off_stage == 0,
-         "RX request readback failure advanced to MCU");
+         "missing RXDIS with sticky RX_START advanced to MCU");
 
  p = fresh(); active = &p; p.fail_rqcr_read = 1;
  require(!wr_iot_mt_radio_off_checked(&p, &ticket),
@@ -173,54 +241,49 @@ int main(void) {
 
  p = fresh(); active = &p; p.wr_iot_transition.mt_radio_off_stage = 3;
  p.arb = MT_ARB_SCR_RXDIS; p.fail_mac_write_silent = 1;
- require(!wr_iot_mt_radio_off_checked(&p, &ticket),
-         "silent TX disable failure accepted");
- require(p.pdma_calls == 0 && p.wr_iot_transition.mt_radio_off_stage == 3,
-         "silent TX failure advanced to PDMA");
- p.fail_mac_write_silent = 0;
  require(wr_iot_mt_radio_off_checked(&p, &ticket),
-         "TX disable retry failed");
+         "lost post-ACK MAC TX write blocked WPDMA stop");
+ require(p.pdma_calls == 1 && p.wr_iot_transition.mt_radio_off_stage == 4 &&
+         p.records == 1, "lost post-ACK MAC TX write not recorded");
 
  p = fresh(); active = &p; p.wr_iot_transition.mt_radio_off_stage = 3;
  p.arb = MT_ARB_SCR_RXDIS; p.rqcr = 0; p.tqcr0 = 0x55U;
  p.drop_tx_tqcr0_write = 1;
- require(!wr_iot_mt_radio_off_checked(&p, &ticket),
-         "nonempty TX queue control accepted after MAC TX stop");
- require(p.pdma_calls == 0 && p.wr_iot_transition.mt_radio_off_stage == 3,
-         "TX queue control failure advanced to PDMA");
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "sticky TX queue start blocked WPDMA stop");
+ require(p.pdma_calls == 1 && p.wr_iot_transition.mt_radio_off_stage == 4 &&
+         p.records == 1, "sticky TX queue start not recorded");
 
  p = fresh(); active = &p; p.wr_iot_transition.mt_radio_off_stage = 3;
  p.arb = MT_ARB_SCR_RXDIS; p.rqcr = 0; p.tqcr0 = 0;
  p.fail_tqcr0_read = 1;
- require(!wr_iot_mt_radio_off_checked(&p, &ticket),
-         "invalid TX queue control readback accepted");
- require(p.pdma_calls == 0 && p.wr_iot_transition.mt_radio_off_stage == 3,
-         "invalid TX queue control readback advanced to PDMA");
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "all-ones TX queue start after ACK blocked WPDMA stop");
+ require(p.pdma_calls == 1 && p.wr_iot_transition.mt_radio_off_stage == 4,
+         "all-ones TX queue start did not reach WPDMA stop");
 
  p = fresh(); active = &p; p.wr_iot_transition.mt_radio_off_stage = 3;
  p.arb = MT_ARB_SCR_RXDIS; p.rqcr = ARB_RQCR_RX_START; p.tqcr0 = 0;
  p.drop_tx_rqcr_write = 1;
- require(!wr_iot_mt_radio_off_checked(&p, &ticket),
-         "RX request re-enabled before DMA stop");
- require(p.pdma_calls == 0 && p.wr_iot_transition.mt_radio_off_stage == 3,
-         "RX request failure advanced to PDMA");
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "post-ACK sticky RX_START blocked PDMA stop");
+ require(p.pdma_calls == 1 && p.wr_iot_transition.mt_radio_off_stage == 4,
+         "post-ACK sticky RX_START did not reach checked PDMA stop");
+
+ p = fresh(); active = &p; p.wr_iot_transition.mt_radio_off_stage = 3;
+ p.arb = MT_ARB_SCR_RXDIS; p.rqcr = 0; p.tqcr0 = 0;
+ p.fail_rqcr_read = 1;
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "all-ones post-ACK RX request blocked WPDMA stop");
+ require(p.pdma_calls == 1 && p.wr_iot_transition.mt_radio_off_stage == 4,
+         "all-ones post-ACK RX request did not reach WPDMA stop");
 
  p = fresh(); active = &p; p.wr_iot_transition.mt_radio_off_stage = 3;
  p.arb = MT_ARB_SCR_RXDIS; p.fail_arb_read = 1;
- require(!wr_iot_mt_radio_off_checked(&p, &ticket),
-         "invalid TX/RX MAC readback accepted");
- require(p.pdma_calls == 0 && p.wr_iot_transition.mt_radio_off_stage == 3,
-         "invalid TX/RX readback advanced to PDMA");
-
- p = fresh(); active = &p; p.drop_tx_rqcr_write = 1;
- require(!wr_iot_mt_radio_off_checked(&p, &ticket), "late RX_START accepted");
- require(p.cmd_calls == 1 && p.pdma_calls == 0 &&
-         p.wr_iot_transition.mt_radio_off_stage == 3,
-         "late RX_START lost MCU receipt or started DMA shutdown");
- p.drop_tx_rqcr_write = 0;
- require(wr_iot_mt_radio_off_checked(&p, &ticket), "late RX_START retry failed");
- require(p.cmd_calls == 1 && p.pdma_calls == 1,
-         "late RX_START retry replayed MCU or skipped DMA shutdown");
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "all-ones post-ACK ARB_SCR blocked WPDMA stop");
+ require(p.pdma_calls == 1 && p.wr_iot_transition.mt_radio_off_stage == 4,
+         "all-ones post-ACK ARB_SCR did not reach WPDMA stop");
 
  p = fresh(); active = &p; p.fail_poll = 1;
  require(!wr_iot_mt_radio_off_checked(&p, &ticket), "poll failure accepted");
@@ -247,6 +310,25 @@ int main(void) {
  require(wr_iot_mt_radio_off_checked(&p, &ticket), "PDMA retry failed");
  require(p.cmd_calls == 1 && p.pdma_calls == 2, "PDMA retry replayed MCU");
 
+ /* A descriptor finishing after the enables clear keeps busy briefly. */
+ p = fresh(); active = &p; p.busy_after_pdma = 5;
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "brief WPDMA busy after disable refused close");
+ require(p.wr_iot_transition.mt_radio_off_stage == 4 && p.delays == 5 &&
+         p.pdma_calls == 1 && p.cmd_calls == 1,
+         "brief WPDMA busy wait milestone/call count");
+
+ p = fresh(); active = &p; p.busy_after_pdma = 100000;
+ require(!wr_iot_mt_radio_off_checked(&p, &ticket),
+         "persistent WPDMA busy accepted");
+ require(p.wr_iot_transition.mt_radio_off_stage == 3 && p.cmd_calls == 1 &&
+         p.delays == 1000 && !(p.flags & fRTMP_ADAPTER_RADIO_OFF),
+         "persistent WPDMA busy was not bounded or advanced");
+ p.busy_after_pdma = 0;
+ require(wr_iot_mt_radio_off_checked(&p, &ticket),
+         "WPDMA busy retry failed");
+ require(p.cmd_calls == 1 && p.pdma_calls == 2, "WPDMA busy retry replayed MCU");
+
  p = fresh(); active = &p; p.fail_arb_read = 1;
  require(!wr_iot_mt_radio_off_checked(&p, &ticket), "invalid ARB read accepted");
  require(p.cmd_calls == 0, "invalid ARB read advanced to MCU");
@@ -258,7 +340,7 @@ int main(void) {
  require(wr_iot_mt_radio_off_checked(&p, &ticket), "PDMA readback retry failed");
  require(p.cmd_calls == 1, "PDMA readback retry replayed MCU");
 
- puts("PASS checked MT7603 stop: MAC readback, ordered milestones, fault retention, no MCU replay");
+ puts("PASS checked MT7603 stop: RX readback, post-ACK WPDMA receipt, ordered milestones, fault retention, no MCU replay");
  return 0;
 #endif
 }
@@ -295,8 +377,6 @@ def main() -> None:
             raise SystemExit("RX refusal gates were not in the expected functions")
         post_ack = trace.replace("checked CLOSE: ARB_RQCR", "checked CLOSE post-ACK: ARB_RQCR", 1)
         body = early.replace(old, trace, 1) + late.replace(old, post_ack, 1)
-        prefix += ('#define KERN_WARNING ""\n#define printk_ratelimited printf\n'
-                   '#define RtmpusecDelay(us) ((void)(us))\n')
         prefix = prefix.replace(
             "wr_iot_send_radio_off_checked(RTMP_ADAPTER *p) {",
             "wr_iot_send_radio_off_checked(RTMP_ADAPTER *p, "
