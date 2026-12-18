@@ -35,6 +35,12 @@ branch or tag pointing to that commit when dispatching the workflow.
   The default IoT run still compiles and verifies the module shipped in the
   TRX. Enable `full_iot_diagnostics` on a manual run for the standalone WSC,
   firmware reload and PSM builds and the full host compiler preflight.
+  Routine runs keep the full IoT driver diagnostic archive only when the
+  IoT build or verification fails. The three intermediate image artifacts
+  are retained for three days so the bundle job can assemble or retry the ZIP.
+  The user download is the single ZIP in GitHub Releases. CI uses the
+  verified compiler from the toolchain Release, the source dependency cache
+  and ccache to reuse build inputs and compilation results.
 - **Standard or SQM only:** run **Build selected router firmware**, select
   `wr1200js` and choose `excluded` for Standard or `profile` for SQM. Leave
   `verification_revision` blank. The workflow takes the revision from the ref.

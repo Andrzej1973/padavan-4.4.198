@@ -23,6 +23,7 @@ jobs:
     uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
     with:
       verification_revision: ${{ github.sha }}
+      bundle_intermediates: true
       artifact_suffix: ${{ format('-{0}', matrix.profile) }}
       sqm_profile: ${{ matrix.profile == 'sqm' && 'profile' || 'excluded' }}
       evidence_only: ${{ matrix.profile == 'iot' }}
