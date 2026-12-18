@@ -39,11 +39,17 @@ The [WR1200JS configuration](configs.build/wr1200js.config) enables:
 - **USB and storage:** USBIP, USB printer sharing, HID, NTFS-3G, filesystem tools and zram.
 - **Wi-Fi and interface:** Band Steering integration (off by default), local Wi-Fi QR previews, vendor logo, Ukrainian and Russian translations.
 
-The three-image workflow builds Standard, SQM factory OFF and a diagnostic IoT profile from one revision. The base board config is Standard. SQM and isolated IoT are selected by workflow profile. The IoT image remains diagnostic until the recorded profile-edit failure is resolved and physical acceptance is complete. Package selection and successful compilation do not prove device operation; see the [release baseline](docs/WR1200JS-RELEASE-BASELINE.md).
+Реліз WR1200JS Classic готується на базі [збірки №1704](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50119886596). Усі три профілі збираються з однієї спільної релізної ревізії.
+
+- **Standard** — основна й гостьова Wi-Fi, без ізольованої IoT та CAKE/SQM.
+- **SQM** — основна й гостьова Wi-Fi, CAKE/SQM із заводським станом OFF, без ізольованої IoT.
+- **IoT** — основна, гостьова й ізольована IoT Wi-Fi 2,4 ГГц (ra2), без CAKE/SQM.
+
+На №1704 підтверджено підключення телефона з новим паролем після зміни ra2. Фізичне приймання конкретного релізного образу залишається умовою публікації. [Результати №1704](docs/iot/WR1200JS-IOT-RESTART-GAPS.md) · [Релізна політика](docs/WR1200JS-RELEASE-BASELINE.md)
 
 ## Build and download
 
-**Actions → WR1200JS three-image bundle** збирає три образи з одного коміту й пакує їх в один ZIP із контрольними сумами. [Перевірений запуск CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49517310030)
+**Actions → WR1200JS three-image bundle** формує один ZIP із трьома TRX, маніфестом SHA-256, посібником роутера й служб та інструкціями ra2 [українською](docs/WR1200JS-RA2-USER-GUIDE-UK.md) й [англійською](docs/WR1200JS-RA2-USER-GUIDE-EN.md).
 
 **Build selected router firmware** доступний для ручної збірки окремого профілю. Спільний реліз публікується після фізичного приймання IoT.
 
