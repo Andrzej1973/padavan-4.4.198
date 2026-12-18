@@ -378,7 +378,9 @@ jobs:
               '\tadd_option(o_wsp, "WAN", "0", selected_socket != "1" && selected_socket != "2");\n'
               '\tadd_option(o_wsp, "LAN1", "1", selected_socket == "1");\n'
               '\tadd_option(o_wsp, "LAN2", "2", selected_socket == "2");\n'
-              '\tshowhide_div("wan_src_phy", 1);\n' + display)
+              '\tvar wireless_uplink = \'<% nvram_match_x("", "mimini_repeater", "1", "1"); %>\' == "1";\n'
+              '\to_wsp.disabled = wireless_uplink;\n'
+              '\tshowhide_div("wan_src_phy", !wireless_uplink);\n' + display)
           source = source.replace(row, row.replace('<select ', '<select aria-describedby="mimini_wan_socket_help" '))
           close = '</select>\n                                            </td>\n                                        </tr>\n                                        <tr id="wan_stb_iso">'
           if source.count(close) != 1:
