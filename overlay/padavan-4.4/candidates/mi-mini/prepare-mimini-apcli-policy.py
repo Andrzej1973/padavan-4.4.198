@@ -10,11 +10,14 @@ def prepare(source):
     helper = """static int
 mimini_apcli_selected(int is_5g)
 {
+	int is_wisp = is_5g ? is_apcli_wisp_wl() : is_apcli_wisp_rt();
+
+	if (nvram_match("mimini_repeater", "0"))
+		return !is_wisp;
 	if (!nvram_match("mimini_repeater", "1"))
 		return 1;
-	return !get_ap_mode() &&
-	       nvram_match("mimini_uplink_band", is_5g ? "5" : "2") &&
-	       (is_5g ? is_apcli_wisp_wl() : is_apcli_wisp_rt());
+	return !get_ap_mode() && is_wisp &&
+	       nvram_match("mimini_uplink_band", is_5g ? "5" : "2");
 }
 
 """
