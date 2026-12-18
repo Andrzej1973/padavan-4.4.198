@@ -198,42 +198,46 @@ if len(matches)!=1:raise SystemExit('Missing MBSS header record')
 matches[0]['stage']+=' + checked-remove-result'
 matches[0]['sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
 
-# A successful CR-disable ioctl must show the per-BSS queue/TBTT control
-# bits cleared before the checked-close path can advance. Register readback
-# does not retire RX TxS reports or prove that RF transmission has stopped.
+# A successful CR-disable ioctl must show the per-BSS TBTT control bits
+# cleared and a completed per-BSS beacon queue flush before the checked-close
+# path can advance. ARB_BCNQCR0 is a queue start register: vendor beacon
+# recovery and mainline mt7603 only OR start bits in and never read one back
+# as a stop receipt (same class as RX_START #5 and ARB_TQCR0 #7), so its
+# readback is not a gate. bBcnSntReq is cleared under BcnRingLock first, so
+# neither beacon update nor recovery restarts the queue before the flush.
+# None of this retires RX TxS reports or proves that RF transmission stopped.
 path=out/'driver/ap/ap_mbss.c'
 text=path.read_text(encoding='utf-8')
 sig='INT mbss_cr_disable(PNET_DEV pDev)'
 old=selected(text,sig)
-new=old.replace('UINT32 Value;','UINT32 Value, Readback;',1)
+new=old.replace('UINT32 Value;','UINT32 Value, Readback, Flush, Poll;',1)
 anchor=('        RTMP_IO_WRITE32(pAd, ARB_BCNQCR0, Value);\n'
         '    }\n\n    RTMP_SEM_UNLOCK(&pAd->BcnRingLock);')
 readback=('        RTMP_IO_WRITE32(pAd, ARB_BCNQCR0, Value);\n'
           '        RTMP_IO_READ32(pAd, (bssid_reg_base + (BssId - 1) * (0x4)), &Readback);\n'
           '        if (Readback & (TBTT0_n_INT_EN | PRE_TBTT0_n_INT_EN)) {\n'
           '            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n'
-          '            printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: TBTT BSS=%d readback=%08x\\n", BssId, Readback);\n'
           '            return -1;\n'
           '        }\n'
-          '        RTMP_IO_READ32(pAd, ARB_BCNQCR0, &Readback);\n'
-          '        if (Readback & (0x1U << (BssId + 15))) {\n'
-          '            RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n'
-          '            printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: ARB_BCNQCR0 BSS=%d readback=%08x\\n", BssId, Readback);\n'
+          '    }\n\n    RTMP_SEM_UNLOCK(&pAd->BcnRingLock);\n'
+          '    if (BssId >= 1) {\n'
+          '        /* Flush outside BcnRingLock: bBcnSntReq is already FALSE, so\n'
+          '         * nothing restarts this queue. A timeout keeps CLOSE uncertain. */\n'
+          '        Flush = 0x1U << (BssId + 15);\n'
+          '        RTMP_IO_WRITE32(pAd, ARB_BCNQCR1, Flush);\n'
+          '        for (Poll = 0; Poll < 1000; Poll++) {\n'
+          '            RTMP_IO_READ32(pAd, ARB_BCNQCR1, &Readback);\n'
+          '            if (Readback != 0xffffffffU && !(Readback & Flush))\n'
+          '                break;\n'
+          '            RtmpusecDelay(10);\n'
+          '        }\n'
+          '        if (Poll == 1000) {\n'
           '            return -1;\n'
           '        }\n'
-          '    }\n\n    RTMP_SEM_UNLOCK(&pAd->BcnRingLock);')
+          '    }')
 if old.count('UINT32 Value;')!=1 or old.count(anchor)!=1:
     raise SystemExit('Changed MBSS CR-disable readback anchor')
 new=new.replace(anchor,readback,1)
-index_refusal=('        BssId >= pAd->ApCfg.BssidNum) {\n'
-               '        return -1;')
-if new.count(index_refusal)!=1:
-    raise SystemExit('Changed MBSS CR-disable index guard')
-new=new.replace(index_refusal,
-    '        BssId >= pAd->ApCfg.BssidNum) {\n'
-    '        printk_ratelimited(KERN_WARNING "MT7603 IoT CR_DISABLE: invalid BSS=%d count=%u\\n",\n'
-    '                           BssId, (unsigned int)pAd->ApCfg.BssidNum);\n'
-    '        return -1;',1)
 text=text.replace(old,new,1)
 path.write_text(text,encoding='utf-8', newline='\r\n')
 for record in records:
