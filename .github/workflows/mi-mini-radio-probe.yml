@@ -345,7 +345,7 @@ jobs:
               "\t{\n"
               "\t\tconst char *mode = nvram_safe_get(\"wan_src_phy\");\n"
               "\n"
-              "\t\tif (is_ap_mode)\n"
+              "\t\tif (is_ap_mode || nvram_match(\"mimini_repeater\", \"1\"))\n"
               "\t\t\tmode = \"repeater\";\n"
               "\t\telse if (strcmp(mode, \"1\") != 0 && strcmp(mode, \"2\") != 0)\n"
               "\t\t\tmode = \"0\";\n"
