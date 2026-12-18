@@ -155,7 +155,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$CCACHE_DIR"
-          compiler="$(find "$PWD/toolchain" -name mipsel-linux-uclibc-gcc -print -quit)"
+          compiler="$(find "$PWD/toolchain" -type f -name mipsel-linux-uclibc-gcc -print -quit)"
           test -x "$compiler"
           toolchain_bin="$(dirname "$compiler")"
           ccache_wrapper="$RUNNER_TEMP/mi-mini-ccache-wrapper"
@@ -225,7 +225,7 @@ jobs:
         if: ${{ inputs.probe_romfs || github.event_name == 'push' }}
         run: |
           set -euo pipefail
-          compiler="$(find "$PWD/toolchain" -name mipsel-linux-uclibc-gcc -print -quit)"
+          compiler="$(find "$PWD/toolchain" -type f -name mipsel-linux-uclibc-gcc -print -quit)"
           test -x "$compiler"
           sdk="$PWD/kernel-source/trunk"
           mkdir -p "$CCACHE_DIR"
@@ -441,8 +441,11 @@ jobs:
             '-DCONFIG_RALINK_MT7620' '-DUSE_MTK_ESW'; do
             grep -Fq -- "$flag" mi-mini-romfs-build.log
           done
-          toolchain_root="$(dirname "$(dirname "$(find "$PWD/toolchain" -name mipsel-linux-uclibc-gcc -print -quit)")")"
-          test -L "$toolchain_root/lib/ccache/mipsel-linux-uclibc-gcc"
+          toolchain_root="$(dirname "$(dirname "$compiler")")"
+          if ! test -L "$toolchain_root/lib/ccache/mipsel-linux-uclibc-gcc"; then
+            echo "Missing SDK compiler cache wrapper under $toolchain_root/lib/ccache" >&2
+            exit 1
+          fi
           ccache --show-stats | tee mi-mini-ccache-romfs-statistics.txt
           ccache --print-stats > mi-mini-ccache-romfs-counters.tsv
           awk '
