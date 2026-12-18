@@ -2,32 +2,30 @@
 
 Padavan firmware for **YOUHUA WR1200JS**, based on [vipshmily/padavan-4.4](https://github.com/vipshmily/padavan-4.4/tree/c25283e915a2a00a763774dd255b14aff997285e), with selected components from [nilabsent/padavan-ng](https://github.com/nilabsent/padavan-ng). Original project: [Padavan / rt-n56u](https://bitbucket.org/padavan/rt-n56u).
 
-## Образи WR1200JS
+## Завантажити, встановити або зібрати
 
-- **Standard:** Classic, основна й гостьова Wi-Fi, без ізольованої IoT та CAKE/SQM.
-- **SQM:** Classic з CAKE/SQM, заводський стан OFF, без ізольованої IoT.
-- **IoT:** Classic with isolated 2.4 GHz ra2 and no CAKE/SQM. ON/OFF persistence passed on #1696. Editing the SSID and password still caused a radio restart failure. [Device report](docs/runtime/WR1200JS-1696-RA2-ACCEPTANCE.md)
+- **YOUHUA WR1200JS** — основна плата. Опублікована [робоча збірка №488](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-v4.4.198.9-build-474-working). Спільний ZIP трьох профілів на базі №1704 готується. [GitHub Releases](https://github.com/Andrzej1973/padavan-4.4.198/releases)
+- **Xiaomi Mi Mini** — порт у розробці. Діагностичні збірки використовуються для перевірки плати. Стабільного релізу поки немає.
+- **Xiaomi Mi 4** — є конфігурація пакетів. Стабільного релізу поки немає.
+- **Інші плати** — [довідкові профілі upstream](reference/boards). Допуск до основної збірки визначає [boards.json](boards.json).
 
-## Що змінилося
+**Встановлення WR1200JS.** Виберіть TRX для своєї моделі. Для оновлення з Padavan використовуйте вкладку **Адміністрування → Оновлення мікропрограми**. Для першого встановлення або відновлення звірте процедуру зі своїм завантажувачем. [Посібник роутера й служб](docs/setup/WR1200JS.md) · [Матеріали завантажувачів](bootloaders)
 
-[Журнал змін](CHANGELOG.md) містить зміни поточного пакета та статус перевірок.
+**Самостійна збірка.** У GitHub Actions виберіть **Build selected router firmware** для окремого профілю або **WR1200JS three-image bundle** для повного пакета. [Система збірки та toolchain](docs/BUILD-SYSTEM.md) · [Конфігурації профілів](configs.build)
 
-- У Classic оновлено інструкцію прошивання й футер. Для IoT-профілю верхня панель показує стан ra2 за даними роутера.
-- Сторінка IoT керує станом мережі, SSID, паролем і параметрами окремої підмережі. На #1696 підтверджено збереження ON та OFF після перезавантаження. Після редагування SSID і пароля відтворено збій відновлення радіо 2,4 ГГц. [Технічний звіт](docs/runtime/WR1200JS-1696-RA2-ACCEPTANCE.md)
-- [Посібник роутера й служб](docs/setup/WR1200JS.md) · [Інструкція ra2 українською](docs/WR1200JS-RA2-USER-GUIDE-UK.md) · [English ra2 guide](docs/WR1200JS-RA2-USER-GUIDE-EN.md)
+## Як вибрати профіль WR1200JS
 
-## Working on this repository
+- **Standard** — Classic, основна й гостьова Wi-Fi, без ізольованої IoT і CAKE/SQM.
+- **SQM** — Classic з CAKE/SQM для керування чергами трафіку. Заводський стан OFF. Ізольована IoT відсутня.
+- **IoT** — Classic з окремою мережею 2,4 ГГц для IoT-пристроїв (`ra2`), без CAKE/SQM. [Інструкція українською](docs/WR1200JS-RA2-USER-GUIDE-UK.md) · [English guide](docs/WR1200JS-RA2-USER-GUIDE-EN.md)
 
-Start with [docs/AGENT-BOOTSTRAP.md](docs/AGENT-BOOTSTRAP.md). It records the
-approved goal, the agent roles, the current verified and unverified state, the
-environment quirks of the development machine and the first checks to run.
+Новий пакет готується на базі №1704. Він міститиме три TRX з однієї ревізії, `SHA256SUMS`, посібник роутера й служб та обидві інструкції `ra2`. На №1704 зафіксовано підключення телефона з новим паролем після зміни `ra2`. [Результати №1704](docs/iot/WR1200JS-IOT-RESTART-GAPS.md) · [Релізна політика](docs/WR1200JS-RELEASE-BASELINE.md)
 
-## Навігація проєктом
+## Документація
 
-- [Індекс документації](docs/README.md)
-- [Карта репозиторію](docs/REPOSITORY-STRUCTURE.md)
+- [Покажчик документації, звітів і матеріалів розробки](docs/README.md)
+- [Журнал змін](CHANGELOG.md)
 - [Правила внесення змін](CONTRIBUTING.md)
-- [Поточний статус](PROJECT_STATUS.md) і [передача роботи](CODEX_HANDOFF.md)
 
 ## Selected packages and features
 
@@ -38,22 +36,6 @@ The [WR1200JS configuration](configs.build/wr1200js.config) enables:
 - **Administration and tools:** Dropbear SSH, WPA supplicant, iPerf3, tcpdump, socat, ndisc6/rdisc6, Lua, vlmcsd and QR encoding.
 - **USB and storage:** USBIP, USB printer sharing, HID, NTFS-3G, filesystem tools and zram.
 - **Wi-Fi and interface:** Band Steering integration (off by default), local Wi-Fi QR previews, vendor logo, Ukrainian and Russian translations.
-
-Реліз WR1200JS Classic готується на базі [збірки №1704](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50119886596). Усі три профілі збираються з однієї спільної релізної ревізії.
-
-- **Standard** — основна й гостьова Wi-Fi, без ізольованої IoT та CAKE/SQM.
-- **SQM** — основна й гостьова Wi-Fi, CAKE/SQM із заводським станом OFF, без ізольованої IoT.
-- **IoT** — основна, гостьова й ізольована IoT Wi-Fi 2,4 ГГц (ra2), без CAKE/SQM.
-
-На №1704 підтверджено підключення телефона з новим паролем після зміни ra2. Фізичне приймання IoT зараховано за звітом Дарії для №1704. [Результати №1704](docs/iot/WR1200JS-IOT-RESTART-GAPS.md) · [Релізна політика](docs/WR1200JS-RELEASE-BASELINE.md)
-
-## Build and download
-
-**Actions → WR1200JS three-image bundle** формує один ZIP із трьома TRX, маніфестом SHA-256, посібником роутера й служб та інструкціями ra2 [українською](docs/WR1200JS-RA2-USER-GUIDE-UK.md) й [англійською](docs/WR1200JS-RA2-USER-GUIDE-EN.md).
-
-**Build selected router firmware** доступний для ручної збірки окремого профілю. Спільний реліз публікується після аудиту всіх трьох TRX та перевірки ZIP.
-
-WR1200JS is the active target. Mi Mini and Mi 4 profiles are pending; other boards are available as [upstream references](reference/boards).
 
 ## Sources and offline builds
 
