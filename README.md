@@ -4,7 +4,7 @@ Padavan firmware for **YOUHUA WR1200JS**, based on [vipshmily/padavan-4.4](https
 
 ## Завантажити, встановити або зібрати
 
-- **YOUHUA WR1200JS** — [завантажити ZIP із трьома профілями на базі №1704](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/wr1200js-classic-1704-bundle/WR1200JS-three-images.zip) · [Примітки до релізу](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-1704-bundle) · [Попередня збірка №488](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-v4.4.198.9-build-474-working)
+- **YOUHUA WR1200JS** — [завантажити ZIP із трьома профілями на базі №1704](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/wr1200js-classic-1704-bundle/WR1200JS-three-images.zip) · [Примітки до релізу](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-1704-bundle)
 - **Xiaomi Mi Mini** — порт у розробці. Діагностичні збірки використовуються для перевірки плати. Стабільного релізу поки немає.
 - **Xiaomi Mi 4** — є конфігурація пакетів. Стабільного релізу поки немає.
 - **Інші плати** — [довідкові профілі upstream](reference/boards). Допуск до основної збірки визначає [boards.json](boards.json).
@@ -17,7 +17,15 @@ Padavan firmware for **YOUHUA WR1200JS**, based on [vipshmily/padavan-4.4](https
 - **SQM** — Classic з CAKE/SQM для керування чергами трафіку. Заводський стан OFF. Ізольована IoT відсутня.
 - **IoT** — Classic з окремою мережею 2,4 ГГц для IoT-пристроїв (`ra2`), без CAKE/SQM. [Інструкція українською](docs/WR1200JS-RA2-USER-GUIDE-UK.md) · [English guide](docs/WR1200JS-RA2-USER-GUIDE-EN.md)
 
-Пакет підготовлено на базі №1704. Він містить три TRX з однієї ревізії, `SHA256SUMS`, посібник роутера й служб та обидві інструкції `ra2`. На №1704 зафіксовано підключення телефона з новим паролем після зміни `ra2`. [Результати №1704](docs/iot/WR1200JS-IOT-RESTART-GAPS.md) · [Релізна політика](docs/WR1200JS-RELEASE-BASELINE.md)
+## Основні можливості WR1200JS
+
+- **Band Steering** — допомагає сумісним клієнтам вибирати між 2,4 і 5 ГГц. За замовчуванням вимкнено.
+- **Переадресація портів (Virtual Server)** — правила перенаправлення вхідного трафіку з WAN на пристрої в локальній мережі.
+- **VPN** — WireGuard і AmneziaWG, окремий сервер WG2, експорт клієнтських профілів у файл або QR-код. Також доступні ZeroTier та IPsec.
+- **DNS і мережеві служби** — Stubby, DNS over HTTPS, Zapret2 та підтримка USB/IP.
+- **Classic WebUI** — оновлена інструкція прошивання, QR-коди Wi-Fi та індикатор стану `ra2` в IoT-профілі.
+
+[Налаштування роутера й служб](docs/setup/WR1200JS.md)
 
 ## Документація
 
@@ -33,7 +41,7 @@ The [WR1200JS configuration](configs.build/wr1200js.config) enables:
 - **DNS and TLS:** Stubby, DoH proxy, Privoxy, OpenSSL 3.5, curl, QUIC support, HTTPS administration and DDNS over TLS.
 - **Administration and tools:** Dropbear SSH, WPA supplicant, iPerf3, tcpdump, socat, ndisc6/rdisc6, Lua, vlmcsd and QR encoding.
 - **USB and storage:** USBIP, USB printer sharing, HID, NTFS-3G, filesystem tools and zram.
-- **Wi-Fi and interface:** Band Steering integration (off by default), local Wi-Fi QR previews, vendor logo, Ukrainian and Russian translations.
+- **Interface languages:** Ukrainian and Russian translations.
 
 ## Sources and offline builds
 
