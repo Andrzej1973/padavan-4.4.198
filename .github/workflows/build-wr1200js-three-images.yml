@@ -39,7 +39,7 @@ jobs:
           name: WR1200JS-IoT-WG2-DIAGNOSTIC-TRX-iot
           path: staging/iot
       - name: Verify and package three images
-        run: python3 tools/package-wr1200js-three-images.py staging WR1200JS-three-images.zip
+        run: python3 tools/package-wr1200js-three-images.py staging WR1200JS-three-images.zip "$GITHUB_SHA"
       - uses: actions/upload-artifact@v7
         with:
           name: WR1200JS-three-images

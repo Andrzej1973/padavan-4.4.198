@@ -1,28 +1,73 @@
-# IoT network (ra2) on the WR1200JS
+# WR1200JS with the IoT network: changing 2.4 GHz Wi-Fi
 
-For Padavan Classic with isolated 2.4 GHz IoT Wi-Fi and without CAKE/SQM. Open **Wireless → IoT (2.4 GHz)**.
+For the WR1200JS Classic IoT image based on build #1704 (`58c7f218`). The procedure reflects this build. Connecting with a new password after an edit still needs device verification on #1704.
+Ukrainian version: [WR1200JS-RA2-USER-GUIDE-UK.md](WR1200JS-RA2-USER-GUIDE-UK.md).
 
-## Turn IoT on or off, or change its SSID or password
+## Summary
 
-1. Select **ON** or **OFF**. To rename the network, edit the SSID. To change the password, select the replacement option and enter the new password.
-2. Click **Apply** and wait for the result. This updates the profile in RAM and applies it to the running system. For ON, the page should confirm that IoT is enabled. Changing the SSID or password can restart the shared 2.4 GHz radio and briefly disconnect clients on that band.
-3. Click **Commit** and wait for confirmation that the IoT profile was written to flash and will take effect after reboot. The saved profile includes the selected ON or OFF state. If the save is unconfirmed, read the status again and resolve the result before rebooting.
-4. Reboot the router and wait for management access to return. Wait for startup to finish before toggling or changing the main interface ra0 or the guest interface ra1.
-5. Verify the selected state after startup. For **OFF**, the page should show IoT disabled and the SSID should be absent from the air. For **ON**, check that IoT is active. If a client is available, check that it can connect with the current password, receive a DHCP address and reach the Internet, and that access to the LAN and router management is blocked.
+| What you change | How it applies | Reboot |
+|---|---|---|
+| IoT network name or password | IoT page → Apply | not needed |
+| IoT on or off | IoT page → Apply | not needed |
+| IoT addresses | IoT page → Apply | not needed |
+| Main 2.4 GHz network (name, password, channel…) | Apply on the 2.4 GHz page, then reboot the router | **needed** |
+| Guest 2.4 GHz network | Apply on the Guest page, then reboot the router | **needed** |
+| Band Steering | Apply, then reboot the router | **needed** |
+| Anything on 5 GHz | as usual | not needed |
 
-## Why a full reboot is required
+To keep IoT changes after a reboot, press **Commit** in the top bar of the IoT
+page.
 
-ra0, ra1 and ra2 share the physical MT7603 radio. On build #1694, after ra2 was turned off, a new password was stored in RAM, and the ra1 SSID was changed, the rc service completed radio shutdown but refused restoration. The ORIGIN_CLOSE restoration path required IoT to be enabled and a resume flag that was absent with IoT off. The radio remained stopped until reboot. This explains the recorded incident on #1694. The owner reported that #1696 still requires a reboot after ra2 changes. [Radio restart investigation](https://github.com/Andrzej1973/padavan-4.4.198/blob/1e036a1c/docs/iot/WR1200JS-IOT-RESTART-GAPS.md)
+## IoT network
 
-A full boot initializes the driver again and loads the profile from flash. Once OFF has been saved and the router has restarted, ordinary ra0 and ra1 changes can use the normal Padavan Apply procedure while the ra2 profile remains off and unchanged.
+Open **Wireless → IoT (2.4 GHz)**.
 
-## Verified on build #1696 (1e036a1c)
+### Change the name or password
 
-- **OFF.** The request reached phase 11. After a new boot, the log reported 'IoT boot: saved profile disabled'. ra2 remained DOWN and br-iot was absent.
-- **ON.** On the first attempt, the router read the saved profile as disabled after reboot. The cause was undetermined. The repeat verified Apply, the flash save confirmation and a new boot ID separately. The log reported 'IoT boot: activation queued', then ra2 returned to br-iot with carrier=1. The IoT profile, network and firewall flags were active.
-- **Management access.** After both successful cycles, ra0 had carrier=1 and SSH over WG2 was reachable. Closing ra2 during shutdown is consistent with normal service teardown. Check the final state after a new boot.
-- **Test limits.** Persistence of ON and OFF was verified. The over-the-air SSID, client connection with a new password, DHCP, Internet access and isolation were not tested in this cycle.
+1. Change the name (up to 32 bytes; a Cyrillic letter takes 2 bytes).
+2. For a new password, choose to replace it and type it. The password is 8 to
+   63 Latin letters, digits and symbols (no Cyrillic), or 64 hexadecimal
+   characters. Otherwise the page refuses it and sends nothing.
+3. Press **Apply**. The page shows steps `1/3`, `2/3`, `3/3`: store in RAM,
+   IoT off, IoT on. Only the IoT network drops for a few seconds; Main, Guest
+   and 5 GHz keep running.
+4. Wait for "Applied. The IoT network is on." Reconnect IoT devices with the
+   new name or password.
+5. Press **Commit** at the top to keep the change after a reboot.
 
-**Editing both SSID and password on #1696.** The edit returned code 6 (stored_in_ram). After OFF reached phase 11, ra0, ra1 and ra2 remained DOWN. The UI reported no response to the IoT authorization request, and the flash write was unconfirmed. A full reboot restored ra0, ra2 and WG2 access. The old SSID remained in the web interface. Persistence of the new password was unverified. If this happens, read the operation status before repeating Apply. After recovery, check the SSID and, if a client is available, check connectivity without sharing the password.
+If IoT is off and you leave it off, the new name or password is only stored.
+It takes effect when you turn IoT on.
 
-**Repeat with OFF.** After Apply, the 2.4 GHz radio did not recover and Commit showed no confirmation. After reboot, the web interface showed the new SSID, ra2 remained off, and ra0 recovered. The new password was not verified.
+### Turn on or off
+
+Tick or untick "Enable IoT" and press Apply. Press Commit to keep the state
+after a reboot.
+
+## Main and Guest 2.4 GHz
+
+With the IoT firmware the 2.4 GHz radio cannot safely be turned off and on
+again: on #1696 that froze the whole router twice, including the internet and
+the VPN. So the router does not restart the 2.4 GHz radio in this firmware.
+
+What this means:
+
+1. Change Main or Guest 2.4 GHz settings and press Apply. The settings are
+   saved, but the radio keeps the old ones.
+2. Reboot the router with the reboot button in the Web UI top bar. The new settings apply
+   after the start.
+
+The same holds for Band Steering and for turning the 2.4 GHz radio off (by
+schedule or switch): until the reboot the radio keeps running as before. The
+system log shows `2.4 GHz request path=… result=refused`.
+
+## 5 GHz
+
+Works as in stock Padavan: changes apply at once.
+
+## If something goes wrong
+
+- The IoT page says the request was not confirmed or the status is unknown: do
+  not press Apply again. Reload the page and check the current state.
+- IoT did not come back after a password change: reboot the router if the flash write was confirmed. It starts
+  with the profile saved in flash.
+- The router does not respond: power it off and on.

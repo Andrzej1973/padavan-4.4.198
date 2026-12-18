@@ -19,7 +19,16 @@
 - Sol — єдиний writer. Важкі firmware/kernel/module builds виконуються в
   GitHub Actions; локально — лише легкі перевірки. Зміни роутера потребують
   окремого дозволу власника.
-- WR1200JS follows the [release baseline](WR1200JS-RELEASE-BASELINE.md): Classic with Main and Guest Wi-Fi, Standard without CAKE/SQM, and a separate CAKE/SQM profile with factory default OFF. Isolated IoT and Hybrid Modern remain development history. Mi Mini follows WR1200JS acceptance.
+- Чинний [релізний baseline WR1200JS](WR1200JS-RELEASE-BASELINE.md)
+  визначає один випуск Padavan Classic і один ZIP із трьома TRX з однієї
+  ревізії. Standard містить Main і Guest, SQM додає CAKE/SQM із заводським
+  станом OFF, а IoT додає ізольовану мережу 2,4 ГГц (ra2) без CAKE/SQM.
+  До ZIP входять SHA256SUMS, посібник роутера й служб та інструкції ra2
+  українською й англійською. Публікація відбувається після фізичного
+  приймання ra2. Спільну збірку виконує
+  [WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml).
+  Базова ревізія релізу — `58c7f2185fd4fbff048bb9b2c6f82ca35510a88f` зі [збірки №1704](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50119886596). Усі три профілі збираються з однієї спільної релізної ревізії, підготовленої на цій базі.
+  Hybrid Modern залишається в історії розробки.
 
 ## 2. Поточна архітектура
 
