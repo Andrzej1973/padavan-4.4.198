@@ -2,6 +2,11 @@ name: WR1200JS three-image bundle
 
 on:
   workflow_dispatch:
+    inputs:
+      full_iot_diagnostics:
+        description: Run standalone WSC, reload and PSM diagnostics with the IoT build
+        type: boolean
+        default: false
   push:
     branches: [codex/wr1200js-three-image-bundle]
 
@@ -21,6 +26,7 @@ jobs:
       artifact_suffix: ${{ format('-{0}', matrix.profile) }}
       sqm_profile: ${{ matrix.profile == 'sqm' && 'profile' || 'excluded' }}
       evidence_only: ${{ matrix.profile == 'iot' }}
+      iot_package_only: ${{ matrix.profile == 'iot' && !inputs.full_iot_diagnostics }}
       run_candidate_checks: ${{ matrix.profile == 'iot' }}
       upload_iot_diagnostic_trx: ${{ matrix.profile == 'iot' }}
       iot_candidate_variant: ${{ matrix.profile == 'iot' && 'peer82' || 'legacy' }}

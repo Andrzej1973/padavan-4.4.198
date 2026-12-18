@@ -24,6 +24,10 @@ on:
         description: Compile isolated experimental candidates after firmware verification
         type: boolean
         default: false
+      iot_package_only:
+        description: Build and verify the IoT image without standalone experimental diagnostics
+        type: boolean
+        default: false
       disable_compiler_cache:
         description: Bypass ccache for a reproducibility check
         type: boolean
@@ -244,7 +248,7 @@ jobs:
           fi
 
       - name: Check IoT host compiler compatibility early
-        if: ${{ inputs.run_candidate_checks }}
+        if: ${{ inputs.run_candidate_checks && !inputs.iot_package_only }}
         run: |
           if [ -f tools/iot/check-host-compatibility.py ]; then
             python3 -B tools/iot/check-host-compatibility.py
@@ -2484,6 +2488,7 @@ jobs:
           CANDIDATE_SCOPE: ${{ inputs.candidate_scope }}
           CANDIDATE_SHA: ${{ steps.source.outputs.sha }}
           IOT_CHECKED_FW_RELOAD: ${{ (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)))) && inputs.evidence_only }}
+          IOT_PACKAGE_ONLY: ${{ inputs.iot_package_only }}
           IOT_EVIDENCE_ONLY: ${{ inputs.evidence_only }}
         run: bash tools/iot/ci-compile-merged-candidate.sh
 

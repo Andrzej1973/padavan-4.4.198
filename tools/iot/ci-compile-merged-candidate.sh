@@ -622,9 +622,11 @@ PY_CAPTURE_CLOSE
     --kernel "$kernel" --driver "$driver" --experiment "$experiment" \
     --compiler "$compiler" --output "$results/ra2-no-host-target"
   bash tools/iot/ci-compile-ra2-no-host-module.sh "$kernel" "$compiler" "$experiment" "$results/ra2-no-host-module"
-  bash tools/iot/ci-compile-wsc-feature.sh "$kernel" "$compiler" "$results/wsc-feature"
-  bash tools/iot/ci-compile-reload-feature.sh "$kernel" "$compiler" "$results/reload-feature"
-  bash tools/iot/ci-compile-psm-diagnostics.sh "$kernel" "$compiler" "$results/psm-diagnostics"
+  if [ "${IOT_PACKAGE_ONLY:-false}" != true ]; then
+    bash tools/iot/ci-compile-wsc-feature.sh "$kernel" "$compiler" "$results/wsc-feature"
+    bash tools/iot/ci-compile-reload-feature.sh "$kernel" "$compiler" "$results/reload-feature"
+    bash tools/iot/ci-compile-psm-diagnostics.sh "$kernel" "$compiler" "$results/psm-diagnostics"
+  fi
 fi
 
 # Full user-space candidate link is separate from driver and image acceptance.

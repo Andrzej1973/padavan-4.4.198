@@ -99,7 +99,7 @@ python3 -B tools/iot/production-manifest-gate.py "$results" \
 gate=$?
 set -e
 if [ "$gate" = 3 ] && [ "$evidence_only" = true ] && [ "${IOT_WG2_EXPERIMENT:-false}" = true ]; then
-  python3 - "$results/isolated-image-gate.json" <<'PY'
+  python3 - "$results/isolated-image-gate.json" "${IOT_PACKAGE_ONLY:-false}" <<'PY'
 import json, sys
 from pathlib import Path
 
@@ -110,19 +110,21 @@ mbss-submission-candidate.json
 merged-source-manifest.json
 paired-image-inputs.json
 peer-chain.json
-psm-diagnostics/target-result.json
 ra2-arbitration-source.json
 ra2-no-host-module/source-manifest.json
 ra2-no-host-module/target-result.json
 ra2-no-host-source-manifest.json
-reload-feature/result.json
 runtime-link/generation-selector-link.json
 runtime-link/httpd-dependency-closure.json
 runtime-link/rc-dependency-closure.json
 target-compile-result.json
 vendor-group-key-host.json
-wsc-feature/apcli-probe-source.json
-wsc-feature/result.json""".splitlines())
+""".splitlines())
+if sys.argv[2] != "true":
+    allowed.update({
+        "psm-diagnostics/target-result.json", "reload-feature/result.json",
+        "wsc-feature/apcli-probe-source.json", "wsc-feature/result.json",
+    })
 report = json.loads(Path(sys.argv[1]).read_text())
 details = report["blocking_details"]
 if (report["trx_allowed"] is not False or set(details) != allowed

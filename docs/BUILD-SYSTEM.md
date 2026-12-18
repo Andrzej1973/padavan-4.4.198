@@ -32,6 +32,9 @@ branch or tag pointing to that commit when dispatching the workflow.
 
 - **All three profiles:** run **WR1200JS three-image bundle** on the selected
   ref. The matrix selects Standard, SQM factory OFF and isolated IoT.
+  The default IoT run still compiles and verifies the module shipped in the
+  TRX. Enable `full_iot_diagnostics` on a manual run for the standalone WSC,
+  firmware reload and PSM builds and the full host compiler preflight.
 - **Standard or SQM only:** run **Build selected router firmware**, select
   `wr1200js` and choose `excluded` for Standard or `profile` for SQM. Leave
   `verification_revision` blank. The workflow takes the revision from the ref.
