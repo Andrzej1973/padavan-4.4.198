@@ -386,6 +386,30 @@ jobs:
           close = '</select>\n                                            </td>\n                                        </tr>\n                                        <tr id="wan_stb_iso">'
           if source.count(close) != 1:
               raise SystemExit("Unexpected Mi Mini WAN socket row")
+          uplink = """<tr id="mimini_uplink_settings">
+                                              <th><#MiMini_Uplink#></th>
+                                              <td>
+                                                  <select name="mimini_repeater" class="input" aria-label="<#MiMini_Uplink#>">
+                                                      <option value="0" <% nvram_match_x("", "mimini_repeater", "0", "selected"); %>>Ethernet</option>
+                                                      <option value="1" <% nvram_match_x("", "mimini_repeater", "1", "selected"); %>>Wi-Fi</option>
+                                                  </select>
+                                                  <select name="mimini_uplink_band" class="input" aria-label="<#MiMini_Uplink_Band#>">
+                                                      <option value="2" <% nvram_match_x("", "mimini_uplink_band", "2", "selected"); %>>2.4 GHz</option>
+                                                      <option value="5" <% nvram_match_x("", "mimini_uplink_band", "5", "selected"); %>>5 GHz</option>
+                                                  </select>
+                                                  <div><#MiMini_Uplink_Help#></div>
+                                              </td>
+                                          </tr>
+                                          """
+          source = source.replace('<tr id="wan_src_phy">', uplink + '<tr id="wan_src_phy">')
+          variables = www.parent / "httpd/variables.c"
+          registered = variables.read_text()
+          field = '{"wan_src_phy", "", NULL, FALSE},'
+          if registered.count(field) != 1:
+              raise SystemExit("Unexpected Mi Mini WAN persistence fields")
+          variables.write_text(registered.replace(field, field +
+              '\n\t\t\t{"mimini_repeater", "", NULL, FALSE},'
+              '\n\t\t\t{"mimini_uplink_band", "", NULL, FALSE},'))
           page.write_text(source.replace(close, close.replace('</select>',
               '</select><br><span id="mimini_wan_socket_help"><#MiMini_WAN_Reboot#></span>')))
           for name, message in {
@@ -397,6 +421,14 @@ jobs:
               if path.is_file():
                   with path.open("a", encoding="utf-8") as dictionary:
                       dictionary.write("\nMiMini_WAN_Reboot=" + message + "\n")
+                      labels = {
+                          "EN.footer": ("Internet uplink", "Wi-Fi uplink band", "For Wi-Fi, configure the station profile on the chosen band in WISP mode. Save settings and reboot."),
+                          "UK.dict": ("Підключення до інтернету", "Діапазон Wi-Fi uplink", "Для Wi-Fi налаштуйте профіль підключення на вибраному діапазоні в режимі WISP. Збережіть налаштування й перезавантажте роутер."),
+                          "RU.dict": ("Подключение к интернету", "Диапазон Wi-Fi uplink", "Для Wi-Fi настройте профиль подключения на выбранном диапазоне в режиме WISP. Сохраните настройки и перезагрузите роутер."),
+                      }
+                      for key, label in zip(("MiMini_Uplink", "MiMini_Uplink_Band", "MiMini_Uplink_Help"), labels[name]):
+                          dictionary.write(key + "=" + label + "\n")
+
           PY
           # Use the source checked against the pinned SDK earlier in this job.
           install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
