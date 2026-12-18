@@ -505,6 +505,11 @@ jobs:
           rootfs_offset="$(python3 -c 'import struct,sys; f=open(sys.argv[1],"rb"); f.seek(60); print(struct.unpack(">I",f.read(4))[0])' "$trx_source")"
           unsquashfs -cat -o "$rootfs_offset" "$trx_source" www/Advanced_WAN_Content.asp > mi-mini-packed-wan.asp
           grep -F 'id="mimini_wan_socket_help"' mi-mini-packed-wan.asp >/dev/null
+          unsquashfs -cat -o "$rootfs_offset" "$trx_source" usr/sbin/httpd > mi-mini-packed-httpd
+          for setting in mimini_repeater mimini_uplink_band; do
+            grep -F "name=\"$setting\"" mi-mini-packed-wan.asp >/dev/null
+            LC_ALL=C grep -aF "$setting" mi-mini-packed-httpd >/dev/null
+          done
           unsquashfs -cat -o "$rootfs_offset" "$trx_source" sbin/rc > mi-mini-packed-rc
           LC_ALL=C grep -aF '/usr/bin/mimini-switch-stage' mi-mini-packed-rc >/dev/null
           if python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
