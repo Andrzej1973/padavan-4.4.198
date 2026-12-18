@@ -39,9 +39,23 @@ for name in manifest['candidate_driver_sha256']:
 (results/'source-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 PY
 cross="${compiler%gcc}"
+reload_args=()
+if [ "${IOT_CHECKED_FW_RELOAD:-false}" = true ]; then
+  reload_args+=(HAS_LOAD_FW_ONE_TIME=n)
+  python3 - "$wrapper/Makefile" <<'PYTHON'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text()
+flag = "EXTRA_CFLAGS += -DLOAD_FW_ONE_TIME\n"
+if text.count(flag) != 2:
+    raise SystemExit("Unexpected MT7603 wrapper firmware-load flags")
+path.write_text(text.replace(flag, ""))
+PYTHON
+fi
 ccache --print-stats > "$results/ccache-before.tsv"
 build_status=0
-make -C "$feature" ARCH=mips CROSS_COMPILE="$cross" CC="/usr/bin/ccache $compiler" -j2 \
+make -C "$feature" ARCH=mips CROSS_COMPILE="$cross" CC="/usr/bin/ccache $compiler" -j2 "${reload_args[@]}" \
   M=drivers/net/wireless/mediatek/mt76x3_ap modules \
   2>&1 | tee "$results/build.log" || build_status=$?
 ccache --print-stats > "$results/ccache-after.tsv"

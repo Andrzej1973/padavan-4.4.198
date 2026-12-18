@@ -18,13 +18,11 @@ static inline enum wr_iot_flash_config_result wr_iot_saved_flash_compare(
  char canonical[WR_IOT_SAVED_CONFIG_MAX]={0};
  enum wr_iot_flash_config_result result=WR_IOT_FLASH_CONFIG_INVALID;
  int found;size_t length;
- /* An explicit empty expectation requests proof of absence. Validate
-  * the whole image either way and reject malformed stored tuples. */
- if(!expected||(!expected_length&&expected[0]))goto done;
- if(expected_length&&(!wr_iot_saved_config_decode(&decoded,expected,expected_length)||
+ /* Decode/encode both sides: merely matching malformed bytes is no proof. */
+ if(!wr_iot_saved_config_decode(&decoded,expected,expected_length)||
     !wr_iot_saved_config_encode(canonical,sizeof(canonical),&decoded)||
     strlen(canonical)!=expected_length||
-    memcmp(canonical,expected,expected_length)))goto done;
+    memcmp(canonical,expected,expected_length))goto done;
  found=wr_iot_flash_image_get(bytes,available,capacity,
     WR_IOT_SAVED_CONFIG_KEY,record,sizeof(record));
  if(found<0)goto done;

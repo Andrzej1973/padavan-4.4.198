@@ -22,6 +22,29 @@ provenance. The local reference snapshots are not a complete build tree.
 The manual board-selection workflow validates repository layout and profile
 inputs before compiling. The image checks run in the shared build recipe.
 
+## Repeat a WR1200JS build with GitHub Actions
+
+Use a fresh checkout of this repository to inspect the build inputs. In
+`boards.json`, the board ID is `wr1200js` and its base configuration is
+`configs.build/wr1200js.config`. Switch the checkout to the commit you intend
+to build and record its full SHA with `git rev-parse HEAD`. Select a published
+branch or tag pointing to that commit when dispatching the workflow.
+
+- **All three profiles:** run **WR1200JS three-image bundle** on the selected
+  ref. The matrix selects Standard, SQM factory OFF and isolated IoT.
+- **Standard or SQM only:** run **Build selected router firmware**, select
+  `wr1200js` and choose `excluded` for Standard or `profile` for SQM. Leave
+  `verification_revision` blank. The workflow takes the revision from the ref.
+
+In the resulting run, confirm that the displayed commit matches the recorded
+SHA. Download the named firmware artifacts from the run. For Standard and
+SQM, `wr1200js-build-inputs.json` records the source SHA, toolchain,
+configuration inputs and TRX digest. For IoT, use
+`isolated-image-verification.json` and the matching build job evidence.
+Compare the TRX size and SHA-256 with the corresponding image report. For
+the combined ZIP, extract it and run `sha256sum -c SHA256SUMS` from its root.
+Compare the source and toolchain inputs before comparing outputs across runs.
+
 ## Preserved control and source-built candidate
 
 The control compiler remains GCC 10.5/uClibc 1.0.43. Its hash-pinned archive is
