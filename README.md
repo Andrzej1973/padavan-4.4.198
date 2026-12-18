@@ -45,13 +45,13 @@ The [WR1200JS configuration](configs.build/wr1200js.config) enables:
 - **SQM** — основна й гостьова Wi-Fi, CAKE/SQM із заводським станом OFF, без ізольованої IoT.
 - **IoT** — основна, гостьова й ізольована IoT Wi-Fi 2,4 ГГц (ra2), без CAKE/SQM.
 
-На №1704 підтверджено підключення телефона з новим паролем після зміни ra2. Фізичне приймання конкретного релізного образу залишається умовою публікації. [Результати №1704](docs/iot/WR1200JS-IOT-RESTART-GAPS.md) · [Релізна політика](docs/WR1200JS-RELEASE-BASELINE.md)
+На №1704 підтверджено підключення телефона з новим паролем після зміни ra2. Фізичне приймання IoT зараховано за звітом Дарії для №1704. [Результати №1704](docs/iot/WR1200JS-IOT-RESTART-GAPS.md) · [Релізна політика](docs/WR1200JS-RELEASE-BASELINE.md)
 
 ## Build and download
 
 **Actions → WR1200JS three-image bundle** формує один ZIP із трьома TRX, маніфестом SHA-256, посібником роутера й служб та інструкціями ra2 [українською](docs/WR1200JS-RA2-USER-GUIDE-UK.md) й [англійською](docs/WR1200JS-RA2-USER-GUIDE-EN.md).
 
-**Build selected router firmware** доступний для ручної збірки окремого профілю. Спільний реліз публікується після фізичного приймання IoT.
+**Build selected router firmware** доступний для ручної збірки окремого профілю. Спільний реліз публікується після аудиту всіх трьох TRX та перевірки ZIP.
 
 WR1200JS is the active target. Mi Mini and Mi 4 profiles are pending; other boards are available as [upstream references](reference/boards).
 

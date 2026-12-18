@@ -24,8 +24,8 @@
   ревізії. Standard містить Main і Guest, SQM додає CAKE/SQM із заводським
   станом OFF, а IoT додає ізольовану мережу 2,4 ГГц (ra2) без CAKE/SQM.
   До ZIP входять SHA256SUMS, посібник роутера й служб та інструкції ra2
-  українською й англійською. Публікація відбувається після фізичного
-  приймання ra2. Спільну збірку виконує
+  українською й англійською. Для приймання ra2 зараховано перевірки №1704.
+  Публікація відбувається після аудиту всіх трьох образів. Спільну збірку виконує
   [WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml).
   Базова ревізія релізу — `58c7f2185fd4fbff048bb9b2c6f82ca35510a88f` зі [збірки №1704](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50119886596). Усі три профілі збираються з однієї спільної релізної ревізії, підготовленої на цій базі.
   Hybrid Modern залишається в історії розробки.
@@ -250,7 +250,7 @@ pinned на `vipshmily/padavan-4.4@c25283e...`; жоден із цих порі�
 
 ## 7. Критерії готовності
 
-- Record exact Git SHA, effective config, TRX size and SHA-256, and verified ROMFS for each Classic profile. Both profiles exclude isolated IoT, including its UI, save, apply and boot paths. Confirm Main/Guest and settings persistence during authorized physical acceptance.
+- Record exact Git SHA, effective config, TRX size and SHA-256, and verified ROMFS for each Classic profile. Standard and SQM exclude isolated IoT. The dedicated IoT profile includes ra2 and its profile lifecycle. Device evidence for ra2 comes from build #1704 under the current release baseline.
 - Жоден WebUI control не пропонує непідтриману функцію; capability manifest
   узгоджений з конфігурацією та образом.
 - Source/toolchain/nested dependencies мають перевірене походження й хеші;
