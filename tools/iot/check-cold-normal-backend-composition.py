@@ -87,7 +87,7 @@ normal=normal.replace(' assert(!rmdir(mailbox_directory));',' cold_full_cleanup(
 cursor=ns
 while 'prefix' not in cursor:cursor=cursor['ns']
 prefix=cursor['prefix']
-prefix=prefix.replace('#include "check-start-staging-composition.c"', '#define wr_iot_driver_initial_idle_read cold_control_idle_read\n#include "check-start-staging-composition.c"\n#undef wr_iot_driver_initial_idle_read\nint wr_iot_driver_initial_idle_read(const unsigned char *n,struct wr_iot_idle_result *r){int ok=cold_control_idle_read(n,r);if(ok)r->epoch=5;return ok;}')
+prefix=prefix.replace('#include "check-start-staging-composition.c"', '#define wr_iot_driver_initial_idle_read cold_control_idle_read\n#define wr_iot_driver_initial_idle_read_ex cold_control_idle_read_ex\n#include "check-start-staging-composition.c"\n#undef wr_iot_driver_initial_idle_read\n#undef wr_iot_driver_initial_idle_read_ex\nint wr_iot_driver_initial_idle_read(const unsigned char *n,struct wr_iot_idle_result *r){int ok=cold_control_idle_read(n,r);if(ok)r->epoch=5;return ok;}\nint wr_iot_driver_initial_idle_read_ex(const unsigned char *n,struct wr_iot_idle_result *r,int *busy){int ok=cold_control_idle_read_ex(n,r,busy);if(ok)r->epoch=5;return ok;}')
 for old,new in [('{1,2','{5,2'),('adapter_epoch==1','adapter_epoch==5'),('epoch==1','epoch==5'),('epoch!=1','epoch!=5'),('live_epoch=1','live_epoch=5')]:
  prefix=prefix.replace(old,new);normal=normal.replace(old,new)
 with tempfile.TemporaryDirectory(prefix='wr-full-cold-backend-') as d:

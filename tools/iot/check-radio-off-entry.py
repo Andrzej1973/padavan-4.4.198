@@ -22,6 +22,6 @@ int main(void){
 '''
 with tempfile.TemporaryDirectory(prefix='wr-radio-off-entry-') as d:
  p=Path(d)/'check.c';p.write_text(body);b=Path(d)/'check'
- subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+str(here),str(p),'-o',str(b)],check=True)
+ subprocess.run(['gcc','-std=gnu11','-Wall','-Wextra','-Werror','-O2','-fsanitize=address,undefined','-fno-pie','-no-pie','-DWR_IOT_RADIO_REOPEN_ALLOWED=1','-I'+str(here),str(p),'-o',str(b)],check=True)
  subprocess.run([str(b)],check=True,timeout=5)
 print('PASS owned OFF entry: initial path native, receipt preserved/no second OFF, busy/entropy/mode drift refused, saved radio0/1 accepted, guard released before OFF owner; controller actors')

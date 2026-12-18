@@ -31,14 +31,15 @@
         try { return unescape(encodeURIComponent(text)).length; } catch (error) { return -1; }
     }
     function fieldProblem() {
-        var ssid = utf8Length(element('iot-ssid').value), psk, length;
+        var ssid = utf8Length(element('iot-ssid').value), psk;
         if (ssid < 1 || ssid > 32) {
             return label('WR_IOT_FORM_Message45', 'Назва мережі має бути від 1 до 32 байтів. Кирилична літера займає 2 байти.');
         }
         if (element('iot-action').value === 'keep') { return ''; }
-        psk = element('iot-password').value; length = utf8Length(psk);
-        if (/^[0-9A-Fa-f]{64}$/.test(psk) || (length >= 8 && length <= 63)) { return ''; }
-        return label('WR_IOT_FORM_Message46', 'Пароль має бути від 8 до 63 байтів (кирилична літера займає 2 байти) або 64 шістнадцяткові символи.');
+        psk = element('iot-password').value;
+        // WPA2: 8..63 printable ASCII characters or 64 hex digits.
+        if (/^[0-9A-Fa-f]{64}$/.test(psk) || /^[\x20-\x7e]{8,63}$/.test(psk)) { return ''; }
+        return label('WR_IOT_FORM_Message46', 'Пароль: від 8 до 63 латинських літер, цифр і знаків (без кирилиці) або 64 шістнадцяткові символи.');
     }
     function lock(value) {
         busy = value;
@@ -161,19 +162,20 @@
         clearPassword();
         return draft;
     }
-    // The driver opens ra2 only with the name and key it loaded at 2.4 GHz
-    // start (#1694). New ones are stored in RAM, then the 2.4 GHz radio
-    // restarts; RC turns it OFF and ON with the RAM profile, so IoT comes up
-    // with them (or stays off with them loaded). Other changes switch now.
+    // New name or password: RAM, then IoT OFF and ON. While ra2 is closed the
+    // driver stores the new name and key for it, so only the IoT network
+    // drops for a few seconds; the 2.4 GHz radio, Main and Guest keep running.
+    // While IoT stays off they are only stored and apply at its next ON.
     function plan(draft) {
         var steps = [];
         var credentials = !profile || draft.action !== 'keep' || draft.ssid !== profile.ssid;
         var network = !!profile && FIELDS.some(function (key) { return key !== 'ssid' && draft[key] !== profile[key]; });
         var on = runtimeOn === null ? !!(profile && profile.enabled) : runtimeOn;
-        if (credentials || network || draft.enabled !== profile.enabled) { steps.push({kind: 'ram'}); }
-        if (credentials) { steps.push({kind: 'restart', enabled: draft.enabled ? 1 : 0}); return steps; }
-        if (on && (!draft.enabled || network)) { steps.push({kind: 'runtime', enabled: 0}); }
-        if (draft.enabled && (!on || network)) { steps.push({kind: 'runtime', enabled: 1}); }
+        var changed = credentials || network;
+        if (changed || draft.enabled !== profile.enabled) { steps.push({kind: 'ram'}); }
+        if (on && (!draft.enabled || changed)) { steps.push({kind: 'runtime', enabled: 0}); }
+        if (draft.enabled && (!on || changed)) { steps.push({kind: 'runtime', enabled: 1}); }
+        steps.deferred = credentials && !draft.enabled;
         return steps;
     }
     function stepText(job) {
@@ -181,13 +183,11 @@
         if (step.kind === 'ram') { return prefix + label('WR_IOT_FORM_Message37', 'Збереження налаштувань у RAM…'); }
         if (step.kind === 'delete') { return prefix + label('WR_IOT_FORM_Message27', 'Передавання запиту…'); }
         if (step.kind === 'save') { return prefix + label('WR_IOT_FORM_Message27', 'Передавання запиту…'); }
-        if (step.kind === 'restart') { return prefix + label('WR_IOT_FORM_Message47', 'Перезапуск радіо 2,4 ГГц, щоб нові назва чи пароль IoT почали діяти. Основна й гостьова мережі 2,4 ГГц зникнуть приблизно на хвилину…'); }
         return prefix + (step.enabled ? label('WR_IOT_FORM_Message39', 'Увімкнення мережі IoT…') :
             label('WR_IOT_FORM_Message38', 'Вимкнення мережі IoT…'));
     }
     function payload(step, view, draft) {
         var source = step.kind === 'ram' ? draft : view;
-        if (step.kind === 'restart') { return {token: token}; }
         var data = {token: token, revision: revision, key_action: 'keep', wr_iot_request_psk: '',
             wr_iot_request_enable: '0'};
         FIELDS.forEach(function (key) {
@@ -207,8 +207,7 @@
         return data;
     }
     var PATHS = {ram: '/wr_iot_edit_ram.cgi', runtime: '/wr_iot_edit_runtime.cgi',
-        save: '/wr_iot_edit_save.cgi', delete: '/wr_iot_edit_ram.cgi', restart: '/wr_iot_radio_restart.cgi'};
-    var RESTART_DOWN_LIMIT = 30, RESTART_LIMIT = 150;
+        save: '/wr_iot_edit_save.cgi', delete: '/wr_iot_edit_ram.cgi'};
     var DONE = {ram: 'stored_in_ram', runtime: 'applied', save: 'saved_in_flash', delete: 'stored_in_ram'};
     function run(job) {
         var step = job.steps[job.index];
@@ -236,14 +235,6 @@
             request(PATHS[step.kind], data, function (error, reply) {
                 data.wr_iot_request_psk = '';
                 if (serial !== generation) { return; }
-                if (step.kind === 'restart') {
-                    if (!error && reply && reply.accepted === true) { watch(job, serial, 0, false); return; }
-                    lock(false);
-                    message(!error && reply && reply.error === 'radio_off' ?
-                        label('WR_IOT_FORM_Message51', 'Радіо 2,4 ГГц вимкнене в налаштуваннях бездротової мережі. Нові назва чи пароль IoT почнуть діяти, коли радіо ввімкнеться.') :
-                        label('WR_IOT_FORM_Message50', 'Збережено в RAM, але перезапуск 2,4 ГГц не підтверджено. Перевірте сторінку бездротової мережі 2,4 ГГц; нові назва чи пароль почнуть діяти після «Записати» і перезавантаження.'));
-                    return;
-                }
                 if (!error && reply && (reply.error === 'invalid_request' || reply.error === 'unavailable_or_busy')) {
                     lock(false);
                     message(reply.error === 'invalid_request' ?
@@ -305,33 +296,9 @@
             lock(false); message(reason + label('WR_IOT_FORM_Message24', '. ID запиту:') + ' ' + requestId + label('WR_IOT_FORM_Message25', '. Запит не повторюється автоматично.'));
         }
     }
-    // The restart is confirmed by the 2.4 GHz Main going down and coming back
-    // (and IoT carrying traffic when it should be on); the page never repeats it.
-    function watch(job, serial, ticks, down) {
-        var step = job.steps[job.index];
-        function next(state) {
-            if (serial !== generation) { return; }
-            if (!down && state && state.main === false) { down = true; }
-            if (down && state && state.main === true && (!step.enabled || state.iot === true)) {
-                runtimeOn = step.enabled === 1; showRuntime();
-                job.index++; finish(job); return;
-            }
-            if ((!down && ticks >= RESTART_DOWN_LIMIT) || ticks >= RESTART_LIMIT) {
-                lock(false);
-                message(label('WR_IOT_FORM_Message50', 'Збережено в RAM, але перезапуск 2,4 ГГц не підтверджено. Перевірте сторінку бездротової мережі 2,4 ГГц; нові назва чи пароль почнуть діяти після «Записати» і перезавантаження.'));
-                return;
-            }
-            root.setTimeout(function () { watch(job, serial, ticks + 1, down); }, 1000);
-        }
-        root.jQuery.ajax({url: '/wr_iot_radio_state.cgi', dataType: 'json', cache: false, timeout: 3000,
-            success: function (reply) { next(reply); }, error: function () { next(null); }});
-    }
     function finish(job) {
         var kind = job.steps[job.steps.length - 1].kind;
-        var last = job.steps[job.steps.length - 1];
-        var text = kind === 'restart' ? (last.enabled ?
-                label('WR_IOT_FORM_Message48', 'Застосовано. Радіо 2,4 ГГц перезапущено, мережа IoT працює з новими назвою чи паролем. Щоб зберегти після перезавантаження, натисніть «Записати».') :
-                label('WR_IOT_FORM_Message49', 'Застосовано. Нові назву чи пароль IoT завантажено, мережа IoT вимкнена. Щоб зберегти після перезавантаження, натисніть «Записати».')) :
+        var text = job.steps.deferred ? label('WR_IOT_FORM_Message47', 'Нові назву чи пароль IoT збережено. Вони почнуть діяти, коли ви ввімкнете мережу IoT. Щоб зберегти їх після перезавантаження, натисніть «Записати».') :
             kind === 'ram' ? label('WR_IOT_FORM_Message09', 'Збережено в RAM і підтверджено повторним читанням.') :
             kind === 'save' ? label('WR_IOT_FORM_Message16', 'Профіль IoT записано у флеш. Він діятиме після перезавантаження.') :
             kind === 'delete' ? label('WR_IOT_FORM_Deleted', 'Профіль IoT видалено з RAM. Після перезавантаження старий профіль може повернутися. Введіть нові налаштування.') :
