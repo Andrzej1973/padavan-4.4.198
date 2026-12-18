@@ -21,6 +21,11 @@ with (nullcontext(sys.argv[2]) if len(sys.argv)>2 else tempfile.TemporaryDirecto
     run([row(2,conclusion='success'),row(1,name='unrelated')]);assert not (state/'last_build_error.log').exists()
     status=json.loads((state/'build-monitor-status.json').read_text())
     assert status['state']=='ok' and status['runs_examined']==2 and status['pid']>0
+    bundle = row(50294607264, name='WR1200JS three-image bundle', branch='codex/wr1200js-three-image-bundle')
+    bundle['path'] = '.github/workflows/build-wr1200js-three-images.yml'
+    bundle_state = root / 'three-image-bundle'
+    run([bundle], target_state=bundle_state)
+    assert '50294607264' in (bundle_state / 'last_build_error.log').read_text(encoding='utf-8')
     # Build1010: causal apt DNS line must survive bounded filtering.
     dns_log=root/'apt-dns-1010.log'
     dns_log.write_text("Temporary failure resolving 'azure.archive.ubuntu.com'\nBuild dependency installation failed after two bounded attempts\n")
