@@ -2,11 +2,14 @@
 
 ## Єдиний пакет релізу
 
-Погоджений результат для WR1200JS — один GitHub Release з одним ZIP. Усі три TRX у пакеті мають походити з одного коміту.
+Опублікований пакет WR1200JS на базі №1704 містить три TRX ревізії
+`ff5ff54961`. SHA-256 зовнішнього ZIP —
+`535d336fa155265783857ddca3a70c72291e89d91ec7317d32a69a823cb03bb6`.
+[Завантажити ZIP](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/wr1200js-classic-1704-bundle/WR1200JS-three-images.zip)
 
 - `standard/` — Classic без ізольованої IoT і CAKE/SQM.
 - `sqm/` — Classic із CAKE/SQM, заводський стан OFF.
-- `iot-diagnostic/` — Classic з ізольованою IoT ra2 без CAKE/SQM. Цю назву використовує поточний тестовий пакет CI.
+- `iot-diagnostic/` — Classic з ізольованою IoT ra2 без CAKE/SQM. Це назва каталогу IoT у ZIP.
 
 У ZIP перевіряємо три TRX, файл `SHA256SUMS`, звіти перевірки, посібники Standard і SQM та інструкції ra2 українською й англійською. Публікуємо спільний ZIP після аудиту трьох образів. Фізичне приймання ra2 зараховано на базі №1704 згідно з [релізною політикою](WR1200JS-RELEASE-BASELINE.md). [Журнал змін і статус перевірки](../CHANGELOG.md)
 
