@@ -535,6 +535,21 @@ three sockets, DHCP and forwarding in both Wi-Fi uplink directions, and
 reboot and return to Ethernet. Automatic wireless band selection remains
 open.
 
+## Band Steering driver ABI
+
+A MIPS cross-compile of the `BNDSTRG_MSG` declarations gives these byte
+sizes and field offsets for the current donor headers.
+
+| Radio | Size | Alignment | Action | OnOff | Band | FrameType | Time | Addr |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| MT7620A 2.4 GHz | 24 | 4 | 0 | 1 | 2 | 9 | 12 | 16 |
+| MT7612E 5 GHz | 32 | 4 | 0 | 3 | 4 | 12 | 16 | 24 |
+
+Use a separate wire representation for each radio and validate incoming
+message lengths before decoding. The ABI result is compile-time evidence.
+Driver handler validation, daemon integration and a two-radio runtime
+test remain open.
+
 ## CI packaging progress and failure monitor
 
 - [#33](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49158215074)
