@@ -98,6 +98,14 @@ PYTHON
 make ARCH=mips CROSS_COMPILE="$cross" V=1 -j2 \
     drivers/net/wireless/mediatek/mi-mini/ drivers/net/wireless/mediatek/mt76x2_ap/ \
     drivers/net/wireless/wifi_utility/mt_wifi_mtd.o
+if [ "${3:-false}" = true ]; then
+    for object in common/rrm.o common/ft.o ap/ap_ftkd.o; do
+        test -s "drivers/net/wireless/mediatek/mt76x2/$object" || {
+            echo "Missing MT7612E 802.11k/r probe object: $object" >&2
+            exit 1
+        }
+    done
+fi
 echo 'Radio and MTD objects compiled; starting isolated full vmlinux link.'
 make ARCH=mips CROSS_COMPILE="$cross" -j2 vmlinux
 make ARCH=mips CROSS_COMPILE="$cross" -j2 modules
