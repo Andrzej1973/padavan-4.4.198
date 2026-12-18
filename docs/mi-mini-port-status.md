@@ -508,6 +508,33 @@ readback before exposing a working WAN/LAN selector. An apply failure
 can occur after partial hardware writes. Exercise recovery and check
 actual forwarding on every jack in both modes during physical acceptance.
 
+## Ethernet and manual uplink integration
+
+Revision `f3583d9a980212fccf2627813b36911d55b3edd4` packages MIPS
+`swconfig` with `libnl-tiny`, and Classic saves the uplink source, Wi-Fi
+band and WAN socket using the existing WAN form. An explicit Ethernet
+selection takes precedence over a previously configured WISP profile.
+On startup, RC uses the saved WAN socket in router mode. In wired AP
+mode or with a valid manual WISP profile, it selects all-LAN Ethernet
+with a tagged VLAN 1 on the CPU link. A USB printer or wired client can
+remain on LAN across these modes.
+
+The switch transaction validates the previous map, applies the requested
+map and reads back VLAN membership, tags and PVIDs. A failed apply or
+readback triggers a verified attempt to restore the previous map. Host
+simulation covered successful transitions, failed apply, failed rollback,
+and router → repeater → router for WAN, LAN1 and LAN2, with a factory
+switch map restored at simulated reboot. The browser-side selector was
+also exercised in a JavaScript harness.
+
+[CI #52](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50369758202)
+builds that revision and checks the packed WAN page, HTTPD fields and RC
+script reference. Its image result was pending when this record was made.
+Physical acceptance still needs traffic and management checks on all
+three sockets, DHCP and forwarding in both Wi-Fi uplink directions, and
+reboot and return to Ethernet. Automatic wireless band selection remains
+open.
+
 ## CI packaging progress and failure monitor
 
 - [#33](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49158215074)
