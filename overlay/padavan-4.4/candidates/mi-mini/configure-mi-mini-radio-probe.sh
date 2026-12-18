@@ -33,7 +33,13 @@ if [ "${4:-false}" = true ]; then
     bash scripts/config --module USBIP_CORE --module USBIP_HOST \
         --disable USBIP_VHCI_HCD --disable USBIP_DEBUG
 fi
+if [ "${5:-false}" = true ]; then
+    bash scripts/config --enable RT_BAND_STEERING
+fi
 make ARCH=mips CROSS_COMPILE="$cross" olddefconfig
+if [ "${5:-false}" = true ]; then
+    grep -qx CONFIG_RT_BAND_STEERING=y .config
+fi
 grep -qx 'CONFIG_IP6_NF_IPTABLES=m' .config
 grep -qx 'CONFIG_IP6_NF_FILTER=m' .config
 grep -qx CONFIG_BUILTIN_DTB=y .config || { echo "Mi Mini DTB embedding is not enabled" >&2; exit 1; }
@@ -102,6 +108,14 @@ if [ "${3:-false}" = true ]; then
     for object in common/rrm.o common/ft.o ap/ap_ftkd.o; do
         test -s "drivers/net/wireless/mediatek/mt76x2/$object" || {
             echo "Missing MT7612E 802.11k/r probe object: $object" >&2
+            exit 1
+        }
+    done
+fi
+if [ "${5:-false}" = true ]; then
+    for driver in mi-mini mt76x2; do
+        test -s "drivers/net/wireless/mediatek/$driver/ap/ap_band_steering.o" || {
+            echo "Missing Band Steering object for $driver" >&2
             exit 1
         }
     done
