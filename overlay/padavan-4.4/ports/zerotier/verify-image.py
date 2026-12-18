@@ -55,7 +55,10 @@ def executable_digest(path):
     return segments
 try:
     source=a.source/'trunk/user/zerotier/ZeroTierOne-1.16.2'
-    revision=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip()
+    if (source/'.git').is_dir():
+        revision=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip()
+    else:
+        revision=(source/'.padavan-source-commit').read_text(encoding='ascii').strip()
     if revision!='fe29cd88886e4f58547ba7f740b2d73eb49ab222': raise ValueError('Wrong ZeroTier source revision')
     version=(source/'version.h').read_text()
     for suffix,value in [('MAJOR',1),('MINOR',16),('REVISION',2)]:
