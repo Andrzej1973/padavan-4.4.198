@@ -120,6 +120,24 @@ jobs:
               shutil.copyfile(source, target)
           PY
           python3 "$port/install-mi-mini-radio-candidate.py" kernel-source/trunk/linux-4.4.x candidate
+          python3 - kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek <<'PY'
+          import sys
+          from pathlib import Path
+
+          mediatek = Path(sys.argv[1])
+          old = "\t\tcopy_from_user(&msg, wrq->u.data.pointer, wrq->u.data.length);"
+          new = ("\t\tif (copy_from_user(&msg, wrq->u.data.pointer, sizeof(msg)))\n"
+                 "\t\t\treturn BND_STRG_INVALID_ARG;")
+          updates = []
+          for driver in ("mi-mini", "mt76x2"):
+              path = mediatek / driver / "ap/ap_band_steering.c"
+              source = path.read_text()
+              if source.count(old) != 1 or source.count("wrq->u.data.length != sizeof(BNDSTRG_MSG)") != 1:
+                  raise SystemExit(f"Unexpected {driver} Band Steering handler")
+              updates.append((path, source.replace(old, new)))
+          for path, source in updates:
+              path.write_text(source)
+          PY
       - name: Restore pinned owned toolchain archive
         uses: actions/cache@v6
         with:
