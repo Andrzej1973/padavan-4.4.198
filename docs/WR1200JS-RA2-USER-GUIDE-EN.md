@@ -1,6 +1,6 @@
 # WR1200JS with the IoT network: changing 2.4 GHz Wi-Fi
 
-For the WR1200JS Classic IoT image based on build #1704 (`58c7f218`). The procedure reflects this build. Connecting with a new password after an edit still needs device verification on #1704.
+For the WR1200JS Classic IoT image based on build #1704 (`58c7f218`). The procedure reflects this build. On #1704, a phone joined with the new password immediately after the change. Reconnection after reboot with the second password and checking the new Guest network name on the phone were still open. A standalone IoT SSID change and a password change while ra2 was off were also still open.
 Ukrainian version: [WR1200JS-RA2-USER-GUIDE-UK.md](WR1200JS-RA2-USER-GUIDE-UK.md).
 
 ## Summary
