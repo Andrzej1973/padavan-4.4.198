@@ -4,7 +4,7 @@ Padavan firmware for **YOUHUA WR1200JS**, based on [vipshmily/padavan-4.4](https
 
 ## Завантажити, встановити або зібрати
 
-- **YOUHUA WR1200JS** — основна плата. Опублікована [робоча збірка №488](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-v4.4.198.9-build-474-working). Спільний ZIP трьох профілів на базі №1704 готується. [GitHub Releases](https://github.com/Andrzej1973/padavan-4.4.198/releases)
+- **YOUHUA WR1200JS** — [завантажити ZIP із трьома профілями на базі №1704](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/wr1200js-classic-1704-bundle/WR1200JS-three-images.zip) · [Примітки до релізу](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-1704-bundle) · [Попередня збірка №488](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-v4.4.198.9-build-474-working)
 - **Xiaomi Mi Mini** — порт у розробці. Діагностичні збірки використовуються для перевірки плати. Стабільного релізу поки немає.
 - **Xiaomi Mi 4** — є конфігурація пакетів. Стабільного релізу поки немає.
 - **Інші плати** — [довідкові профілі upstream](reference/boards). Допуск до основної збірки визначає [boards.json](boards.json).
@@ -17,7 +17,7 @@ Padavan firmware for **YOUHUA WR1200JS**, based on [vipshmily/padavan-4.4](https
 - **SQM** — Classic з CAKE/SQM для керування чергами трафіку. Заводський стан OFF. Ізольована IoT відсутня.
 - **IoT** — Classic з окремою мережею 2,4 ГГц для IoT-пристроїв (`ra2`), без CAKE/SQM. [Інструкція українською](docs/WR1200JS-RA2-USER-GUIDE-UK.md) · [English guide](docs/WR1200JS-RA2-USER-GUIDE-EN.md)
 
-Новий пакет готується на базі №1704. Він міститиме три TRX з однієї ревізії, `SHA256SUMS`, посібник роутера й служб та обидві інструкції `ra2`. На №1704 зафіксовано підключення телефона з новим паролем після зміни `ra2`. [Результати №1704](docs/iot/WR1200JS-IOT-RESTART-GAPS.md) · [Релізна політика](docs/WR1200JS-RELEASE-BASELINE.md)
+Пакет підготовлено на базі №1704. Він містить три TRX з однієї ревізії, `SHA256SUMS`, посібник роутера й служб та обидві інструкції `ra2`. На №1704 зафіксовано підключення телефона з новим паролем після зміни `ra2`. [Результати №1704](docs/iot/WR1200JS-IOT-RESTART-GAPS.md) · [Релізна політика](docs/WR1200JS-RELEASE-BASELINE.md)
 
 ## Документація
 
