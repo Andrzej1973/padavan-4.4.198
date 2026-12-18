@@ -9,9 +9,7 @@ Padavan firmware for **YOUHUA WR1200JS**, based on [vipshmily/padavan-4.4](https
 - **Xiaomi Mi 4** — є конфігурація пакетів. Стабільного релізу поки немає.
 - **Інші плати** — [довідкові профілі upstream](reference/boards). Допуск до основної збірки визначає [boards.json](boards.json).
 
-**Встановлення WR1200JS.** Виберіть TRX для своєї моделі. Для оновлення з Padavan використовуйте вкладку **Адміністрування → Оновлення мікропрограми**. Для першого встановлення або відновлення звірте процедуру зі своїм завантажувачем. [Посібник роутера й служб](docs/setup/WR1200JS.md) · [Матеріали завантажувачів](bootloaders)
-
-**Самостійна збірка.** У GitHub Actions виберіть **Build selected router firmware** для окремого профілю або **WR1200JS three-image bundle** для повного пакета. [Система збірки та toolchain](docs/BUILD-SYSTEM.md) · [Конфігурації профілів](configs.build)
+[Встановити або оновити WR1200JS](docs/BUILD-SYSTEM.md#install-wr1200js) · [Зібрати у своєму форку](docs/BUILD-SYSTEM.md#build-in-a-fork) · [Налаштувати роутер і служби](docs/setup/WR1200JS.md)
 
 ## Як вибрати профіль WR1200JS
 

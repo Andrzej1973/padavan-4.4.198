@@ -53,3 +53,14 @@ jobs:
           path: WR1200JS-three-images.zip
           archive: false
           if-no-files-found: error
+      - name: Summarize firmware download
+        run: |
+          {
+            echo '## WR1200JS firmware bundle'
+            echo
+            echo 'Download **WR1200JS-three-images.zip** from the Artifacts section of this run.'
+            echo
+            printf -- '- Source revision: `%s`\n' "$GITHUB_SHA"
+            printf -- '- ZIP SHA-256: `%s`\n' "$(sha256sum WR1200JS-three-images.zip | cut -d ' ' -f 1)"
+            echo '- Profiles: Standard, SQM (factory OFF), and isolated IoT.'
+          } >> "$GITHUB_STEP_SUMMARY"

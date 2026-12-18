@@ -22,9 +22,32 @@ provenance. The local reference snapshots are not a complete build tree.
 The manual board-selection workflow validates repository layout and profile
 inputs before compiling. The image checks run in the shared build recipe.
 
-## Repeat a WR1200JS build with GitHub Actions
+## Install WR1200JS
 
-Use a fresh checkout of this repository to inspect the build inputs. In
+1. Confirm that the label on the router says **YOUHUA WR1200JS**. Choose
+   Standard, SQM or IoT from the [profile descriptions](../README.md#як-вибрати-профіль-wr1200js).
+2. Get the [firmware from Releases](https://github.com/Andrzej1973/padavan-4.4.198/releases)
+   and extract the package. For the three-image ZIP, run
+   `sha256sum -c SHA256SUMS` from the extracted directory before choosing a TRX.
+3. For an update from Padavan, back up your settings and use
+   **Administration → Firmware Upgrade** to upload the selected TRX.
+   Keep the router powered and wait for it to restart.
+4. For a first installation from stock firmware or for recovery, identify
+   the installed bootloader and follow its recovery procedure.
+   [Breed files and notes](../bootloaders/breed/README.md)
+
+[Router and service setup](setup/WR1200JS.md) ·
+[IoT guide in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md) ·
+[IoT guide in English](WR1200JS-RA2-USER-GUIDE-EN.md)
+
+## Build in a fork
+
+Fork the repository. Open **Actions** in your fork and enable workflows if
+GitHub asks. Use a branch or tag that already contains the workflow you want.
+The three-image workflow must also be present on the fork's default branch
+for the **Run workflow** control to be available.
+
+Use a fresh checkout of the fork to inspect the build inputs. In
 `boards.json`, the board ID is `wr1200js` and its base configuration is
 `configs.build/wr1200js.config`. Switch the checkout to the commit you intend
 to build and record its full SHA with `git rev-parse HEAD`. Select a published
@@ -53,6 +76,11 @@ configuration inputs and TRX digest. For IoT, use
 Compare the TRX size and SHA-256 with the corresponding image report. For
 the combined ZIP, extract it and run `sha256sum -c SHA256SUMS` from its root.
 Compare the source and toolchain inputs before comparing outputs across runs.
+Open the **Summary** tab for the bundle filename, source revision and ZIP
+checksum. The build downloads shared public inputs, including the verified
+compiler from the upstream project Release. The bundle workflow uses the
+fork's standard GitHub Actions token with read permissions. A full run
+from a fresh fork is still pending verification.
 
 ## Preserved control and source-built candidate
 
