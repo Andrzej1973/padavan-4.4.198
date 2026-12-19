@@ -1,4 +1,4 @@
-name: 'Diagnostic: Mi Mini kernel candidate (no firmware image)'
+name: 'Diagnostic: Mi Mini ROMFS and TRX candidate'
 on:
   workflow_dispatch:
     inputs:
@@ -6,26 +6,49 @@ on:
         description: Compile diagnostic 5 GHz 802.11k/r paths
         type: boolean
         default: false
-      probe_romfs:
-        description: Compile Mi Mini userspace and stage a diagnostic ROMFS
+      probe_5g_wnm:
+        description: Compile MT7612E 802.11v WNM without building a TRX
+        type: boolean
+        default: false
+      probe_band_steering:
+        description: Compile both Band Steering drivers without building a TRX
         type: boolean
         default: false
       probe_usbip_host:
         description: Compile USB/IP server modules for Mi Mini
         type: boolean
         default: false
+      probe_romfs:
+        description: Build and verify a diagnostic Mi Mini ROMFS and TRX
+        type: boolean
+        default: false
+      publish_release:
+        description: Publish the Mi Mini release ZIP as a pre-release (main only, needs probe_romfs)
+        type: boolean
+        default: false
   push:
-    branches: [main]
+    branches: [codex/mimini-radio-audit, main]
     paths:
       - '.github/workflows/mi-mini-radio-probe.yml'
+      - 'tools/mt7612e-wnm.sh'
+      - 'tools/prepare-wifi-kvr-config.py'
+      - 'tools/package-mi-mini-release.py'
+      - 'configs.build/mi-mini.config'
       - 'overlay/padavan-4.4/candidates/mi-mini/**'
+      - 'reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-MINI/**'
+      - 'reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config'
 permissions:
   contents: read
 jobs:
   compile-radio:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/mimini-radio-audit' }}
+    if: ${{ github.ref == 'refs/heads/codex/mimini-radio-audit' || github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-22.04
-    timeout-minutes: 40
+    timeout-minutes: 120
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache-mimini
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 2G
+      MIMINI_USBIP: ${{ inputs.probe_usbip_host || github.event_name == 'push' }}
     defaults:
       run:
         shell: bash
@@ -44,14 +67,19 @@ jobs:
       - name: Install compiler prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod
+          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod ccache squashfs-tools gettext autoconf automake autopoint libtool libtool-bin gperf pkg-config
       - name: Fetch pinned kernel and radio sources
         run: |
           git init kernel-source
           git -C kernel-source remote add origin https://github.com/vipshmily/padavan-4.4.git
-          if [ "${{ inputs.probe_romfs }}" != true ]; then
-            git -C kernel-source sparse-checkout init --cone
-            git -C kernel-source sparse-checkout set trunk/linux-4.4.x trunk/user/rc trunk/configs/boards
+          git -C kernel-source sparse-checkout init --cone
+          if [ "${{ inputs.probe_romfs || github.event_name == 'push' }}" = true ]; then
+            git -C kernel-source sparse-checkout set \
+              trunk/linux-4.4.x trunk/configs trunk/tools trunk/vendors \
+              trunk/libc trunk/libs trunk/user
+          else
+            git -C kernel-source sparse-checkout set \
+              trunk/linux-4.4.x trunk/user/rc trunk/configs/boards
           fi
           git -C kernel-source fetch --filter=blob:none --depth=1 origin c25283e915a2a00a763774dd255b14aff997285e
           git -C kernel-source checkout --detach FETCH_HEAD
@@ -63,6 +91,26 @@ jobs:
           git -C radio-source fetch --filter=blob:none --depth=1 origin d2c5846299949c57a4e867284069900b561dd2a4
           git -C radio-source checkout --detach FETCH_HEAD
           test "$(git -C radio-source rev-parse HEAD)" = d2c5846299949c57a4e867284069900b561dd2a4
+      - name: Stage LEDE Ethernet sources for the MT7620 kernel
+        run: |
+          port="$PWD/overlay/padavan-4.4/candidates/mi-mini"
+          stage="$(mktemp -d "$RUNNER_TEMP/mimini-ethernet.XXXXXX")"
+          driver="$(python3 "$port/stage-mimini-lede-ethernet.py" "$stage/donor")"
+          cp -a "$driver/." kernel-source/trunk/linux-4.4.x/drivers/net/ethernet/mediatek/
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          path = Path("kernel-source/trunk/linux-4.4.x/arch/mips/pci/pci-mt7620.c")
+          source = path.read_text()
+          for resource in ("bridge_base", "pcie_base"):
+              pattern = rf"if \(!{resource}\)\s+return -ENOMEM;"
+              replacement = f"if (IS_ERR({resource}))\n\t\treturn PTR_ERR({resource});"
+              source, changed = re.subn(pattern, lambda _: replacement, source)
+              if changed != 1:
+                  raise SystemExit(f"Unexpected MT7620 PCIe mapping check for {resource}")
+          path.write_text(source)
+          PY
       - name: Check manual Mi Mini APCLI integration against pinned RC
         run: |
           python3 -B overlay/padavan-4.4/candidates/mi-mini/prepare-mimini-apcli-policy.py kernel-source/trunk/user/rc/net_wifi.c /tmp/mi-mini-net-wifi.c
@@ -87,6 +135,24 @@ jobs:
               shutil.copyfile(source, target)
           PY
           python3 "$port/install-mi-mini-radio-candidate.py" kernel-source/trunk/linux-4.4.x candidate
+          python3 - kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek <<'PY'
+          import sys
+          from pathlib import Path
+
+          mediatek = Path(sys.argv[1])
+          old = "\t\tcopy_from_user(&msg, wrq->u.data.pointer, wrq->u.data.length);"
+          new = ("\t\tif (copy_from_user(&msg, wrq->u.data.pointer, sizeof(msg)))\n"
+                 "\t\t\treturn BND_STRG_INVALID_ARG;")
+          updates = []
+          for driver in ("mi-mini", "mt76x2"):
+              path = mediatek / driver / "ap/ap_band_steering.c"
+              source = path.read_text()
+              if source.count(old) != 1 or source.count("wrq->u.data.length != sizeof(BNDSTRG_MSG)") != 1:
+                  raise SystemExit(f"Unexpected {driver} Band Steering handler")
+              updates.append((path, source.replace(old, new)))
+          for path, source in updates:
+              path.write_text(source)
+          PY
       - name: Restore pinned owned toolchain archive
         uses: actions/cache@v6
         with:
@@ -110,14 +176,53 @@ jobs:
           sha256sum toolchain.tar.xz > toolchain.sha256
           python3 tools/verify-source-archive.py mipsel-linux-uclibc-toolchain toolchain.tar.xz
           tar -xJf toolchain.tar.xz -C toolchain
+      - name: Restore Mi Mini compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ github.workspace }}/.ccache-mimini
+          key: mi-mini-ccache-v1-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            mi-mini-ccache-v1-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256-
       - name: Compile MT7620 radio and link isolated kernel
+        id: compile_radio
         run: |
           set -euo pipefail
-          compiler="$(find "$PWD/toolchain" -name mipsel-linux-uclibc-gcc -print -quit)"
-          test -n "$compiler"
-          cross="${compiler%gcc}"
+          mkdir -p "$CCACHE_DIR"
+          compiler="$(find "$PWD/toolchain" -type f -name mipsel-linux-uclibc-gcc -print -quit)"
+          test -x "$compiler"
+          toolchain_bin="$(dirname "$compiler")"
+          ccache_wrapper="$RUNNER_TEMP/mi-mini-ccache-wrapper"
+          mkdir -p "$ccache_wrapper"
+          ccache_bin="$(command -v ccache)"
+          ln -sfn "$ccache_bin" "$ccache_wrapper/mipsel-linux-uclibc-gcc"
+          ln -sfn "$ccache_bin" "$ccache_wrapper/mipsel-linux-uclibc-g++"
+          export PATH="$ccache_wrapper:$toolchain_bin:$PATH"
+          cross=mipsel-linux-uclibc-
+          test "$(command -v mipsel-linux-uclibc-gcc)" = "$ccache_wrapper/mipsel-linux-uclibc-gcc"
+          record_ccache_stats() {
+            ccache --show-stats > mi-mini-ccache-statistics.txt 2>&1 || true
+            ccache --print-stats > mi-mini-ccache-counters.tsv 2>&1 || true
+          }
+          trap record_ccache_stats EXIT
+          ccache --zero-stats
+          # The image always carries the compile-verified 5 GHz k/r (CI #66) and v (CI #64),
+          # because Classic shows wl_HT_80211KV and wl_HT_80211R (factory off).
+          mimini_5g_kr="${{ inputs.probe_5g_kr }}"
+          mimini_5g_wnm="${{ inputs.probe_5g_wnm }}"
+          if [ "${{ !inputs.probe_band_steering && (inputs.probe_romfs || github.event_name == 'push') }}" = true ]; then
+            mimini_5g_kr=true
+            mimini_5g_wnm=true
+          fi
+          printf 'MIMINI_5G_KR=%s\nMIMINI_5G_WNM=%s\n' "$mimini_5g_kr" "$mimini_5g_wnm" >> "$GITHUB_ENV"
+          if [ "$mimini_5g_wnm" = true ]; then
+            bash tools/mt7612e-wnm.sh prepare "$PWD/kernel-source/trunk/linux-4.4.x"
+          fi
           bash overlay/padavan-4.4/candidates/mi-mini/configure-mi-mini-radio-probe.sh \
-            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "${{ inputs.probe_5g_kr }}" "${{ inputs.probe_usbip_host }}" 2>&1 | tee mi-mini-radio-compile.log
+            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "$mimini_5g_kr" "$MIMINI_USBIP" "${{ inputs.probe_band_steering }}" "$mimini_5g_wnm" 2>&1 | tee mi-mini-radio-compile.log
+          if [ "$mimini_5g_wnm" = true ]; then
+            bash tools/mt7612e-wnm.sh verify "${cross}nm" \
+              kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko
+          fi
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mi-mini/rt2860v2_ap.o > mi-mini-radio-elf.txt
           grep -q 'Machine:.*MIPS' mi-mini-radio-elf.txt
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/vmlinux > mi-mini-vmlinux-elf.txt
@@ -135,7 +240,7 @@ jobs:
           grep -F "vermagic=$release " mi-mini-mt7612e-modinfo.txt
           depmod -b "$staging" -F "$kernel/System.map" "$release"
           modalias='pci:v000014C3d00007612sv00000000sd00000000bc02sc80i00'
-          if [ "${{ inputs.probe_usbip_host }}" = true ]; then
+          if [ "$MIMINI_USBIP" = true ]; then
             for name in usbip-core usbip-host; do
               relative="drivers/usb/usbip/$name.ko"
               installed="$staging/lib/modules/$release/kernel/$relative"
@@ -149,22 +254,409 @@ jobs:
           modprobe --config /dev/null --dirname "$staging" --set-version "$release" \
             --resolve-alias "$modalias" > mi-mini-mt7612e-autoload.txt
           grep -qx 'mt76x2_ap' mi-mini-mt7612e-autoload.txt
+          ccache --show-stats | tee mi-mini-ccache-kernel-statistics.txt
+          # A fully warm cache can have zero misses.
+          ccache --print-stats | awk '
+            $1 ~ /^(direct_cache_hit|preprocessed_cache_hit|cache_miss)$/ { calls += $2 }
+            END { exit !(calls > 0) }
+          '
       - name: Stage Mi Mini SDK board profile
         run: |
           python3 -B overlay/padavan-4.4/candidates/mi-mini/stage-mi-mini-board.py             kernel-source kernel-source/trunk/linux-4.4.x/.config
           cmp kernel-source/trunk/linux-4.4.x/.config             kernel-source/trunk/configs/boards/MI-MINI/kernel-4.4.x.config
-      - name: Build and verify diagnostic Mi Mini ROMFS
-        if: inputs.probe_romfs
+          board_mk=kernel-source/trunk/configs/boards/MI-MINI/board.mk
+          for expected in 'override BOARD_2G_IN_SOC=1' 'override BOARD_5G_IN_SOC=0' \
+            'override BOARD_HAS_2G_RADIO=1' 'override BOARD_HAS_5G_RADIO=1' \
+            'CFLAGS += -DCONFIG_RALINK_MT7620 -DUSE_MTK_ESW -DUSE_SINGLE_MAC -DAP_MODE_LAN_TAGGED'; do
+            grep -Fqx -- "$expected" "$board_mk"
+          done
+      - name: Build and verify diagnostic Mi Mini ROMFS and TRX
+        if: ${{ !inputs.probe_band_steering && (inputs.probe_romfs || github.event_name == 'push') }}
         run: |
           set -euo pipefail
-          compiler="$(find "$PWD/toolchain" -name mipsel-linux-uclibc-gcc -print -quit)"
+          compiler="$(find "$PWD/toolchain" -type f -name mipsel-linux-uclibc-gcc -print -quit)"
           test -x "$compiler"
-          cp configs.build/mi-mini.config kernel-source/trunk/.config
-          printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\n'             "$(dirname "$(dirname "$compiler")")" >> kernel-source/trunk/.config
-          make -C kernel-source/trunk dep tools linux libc_only libs_only user_only romfs
-          for file in usr/sbin/httpd usr/sbin/p910nd usr/sbin/lpd www/index.asp; do
-            test -s "kernel-source/trunk/romfs/$file"
+          sdk="$PWD/kernel-source/trunk"
+          mkdir -p "$CCACHE_DIR"
+          test -s /tmp/mi-mini-net-wifi.c
+          cp /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/add-printer-web-help.py "$PWD/kernel-source"
+          # One authoritative k/v/r record per key: the pinned RC writes WNMEnable=0 first.
+          python3 tools/prepare-wifi-kvr-config.py "$PWD/kernel-source"
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py "$PWD/kernel-source"
+          # Band Steering only when every radio supports it; not established for MT7620A.
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/exclude-band-steering.py "$PWD/kernel-source"
+          cp configs.build/mi-mini.config "$sdk/.config"
+          printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\n' \
+            "$(dirname "$(dirname "$compiler")")" >> "$sdk/.config"
+          if [ "$MIMINI_USBIP" = true ]; then
+            install -D -m 0644 overlay/padavan-4.4/trunk/libs/libudev/Makefile "$sdk/libs/libudev/Makefile"
+            install -D -m 0644 overlay/padavan-4.4/candidates/mi-mini/usbip-userspace.mk "$sdk/user/usbip/Makefile"
+            python3 - "$sdk" <<'PY'
+          import sys
+          from pathlib import Path
+
+          sdk = Path(sys.argv[1])
+          wire = sdk / "linux-4.4.x/tools/usb/usbip/src"
+          for name in ("usbip_network.c", "usbip_network.h"):
+              path = wire / name
+              source = path.read_text()
+              for bits, suffix in ((16, "s"), (32, "l")):
+                  signature = f"usbip_net_pack_uint{bits}_t(int pack, uint{bits}_t *num)"
+                  if source.count(signature) != 1:
+                      raise SystemExit(f"Unexpected USB/IP packing signature in {name}")
+                  source = source.replace(signature, signature.replace(f"uint{bits}_t *num", "void *num"))
+                  if name.endswith(".c"):
+                      before = f"\tuint{bits}_t i;\n\n\tif (pack)\n\t\ti = hton{suffix}(*num);\n\telse\n\t\ti = ntoh{suffix}(*num);\n\n\t*num = i;"
+                      after = f"\tuint{bits}_t i;\n\n\tmemcpy(&i, num, sizeof(i));\n\ti = pack ? hton{suffix}(i) : ntoh{suffix}(i);\n\tmemcpy(num, &i, sizeof(i));"
+                      if source.count(before) != 1:
+                          raise SystemExit(f"Unexpected USB/IP packing implementation for {bits} bits")
+                      source = source.replace(before, after)
+              path.write_text(source)
+
+          for section, package in (("libs", "libudev"), ("user", "usbip")):
+              path = sdk / section / "Makefile"
+              source = path.read_text()
+              anchor = "all: $(patsubst %,%_only,$(dir_y))"
+              if source.count(anchor) != 1:
+                  raise SystemExit(f"Unexpected USB/IP {section} Makefile layout")
+              path.write_text(source.replace(anchor, f"dir_y += {package}\n\n{anchor}"))
+          PY
+          fi
+          grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' "$sdk/.config"
+          grep -qx 'CONFIG_FIRMWARE_INCLUDE_LPRD=y' "$sdk/.config"
+          record_ccache_stats() {
+            ccache --show-stats > mi-mini-ccache-romfs-statistics.txt 2>&1 || true
+            ccache --print-stats > mi-mini-ccache-romfs-counters.tsv 2>&1 || true
+          }
+          trap record_ccache_stats EXIT
+          ccache --zero-stats
+          # The board profile selects XIAOMI; MT7620 uses the SDK's Ralink packer.
+          install -d "$sdk/vendors/XIAOMI"
+          for file in Makefile config.arch; do
+            install -m 0644 "$sdk/vendors/Ralink/$file" "$sdk/vendors/XIAOMI/$file"
           done
+          install -m 0644 overlay/padavan-4.4/trunk/user/ntfs-3g/Makefile "$sdk/user/ntfs-3g/Makefile"
+          python3 - "$sdk/user/LPRng/src/common/lpd.c" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          start = source.index("int get_queue_name(char *input)\n{")
+          end = source.index("\n}", start) + 2
+          original = source[start:end]
+          if 'strcpy(QueueName_got, input);' not in original or '//by pass queue Name Check' not in original:
+              raise SystemExit("Unexpected Padavan LPR queue parser")
+          replacement = "int get_queue_name(char *input)\n{\n\tchar *separator = strchr(input, ' ');\n\n\tif (separator)\n\t\t*separator = 0;\n\treturn 0;\n}"
+          path.write_text(source[:start] + replacement + source[end:])
+          PY
+          python3 overlay/padavan-4.4/candidates/mi-mini/restrict-print-ports.py "$sdk/user/rc/firewall_ex.c"
+          python3 - "$sdk/user/LPRng/src/common/lpd_dispatch.c" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          start = source.index("\t\t\tif((fd_print <= 0) ||(fd_print == NULL))")
+          end = source.index("\t\t\tReceive_job( talk, input );", start)
+          if "device open error" not in source[start:end]:
+              raise SystemExit("Unexpected LPR device-open error path")
+          if "#include <errno.h>" not in source:
+              source = "#include <errno.h>\n" + source
+              start += len("#include <errno.h>\n")
+              end += len("#include <errno.h>\n")
+          replacement = "\t\t\tif (fd_print < 0) {\n\t\t\t\tsend_ack_packet(talk, errno == EBUSY ? ACK_RETRY : ACK_FAIL);\n\t\t\t\treturn 0;\n\t\t\t}\n"
+          path.write_text(source[:start] + replacement + source[end:])
+          PY
+          python3 - "$sdk/user/rc/rc.c" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          anchor = "\tstart_services_once(is_ap_mode);\n"
+          if source.count(anchor) != 1:
+              raise SystemExit("Unexpected Mi Mini boot service startup")
+          path.write_text(source.replace(anchor, anchor +
+              "#if defined(USE_USB_SUPPORT)\n"
+              "\t/* A printer found by the early mdev scan may not emit another event. */\n"
+              "\trestart_usb_printer_spoolers();\n"
+              "#endif\n"))
+          PY
+          python3 - "$sdk/user/rc/net_lan.c" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          start = source.index("\tif (!is_ap_mode)\n", source.index("\ninit_bridge(int is_ap_mode)"))
+          end = source.index("\n#if BOARD_RAM_SIZE", start)
+          old = source[start:end]
+          if old.count("switch_config_vlan(1);") != 1 or old.count("SWAPI_WAN_BRIDGE_DISABLE_WAN") != 1:
+              raise SystemExit("Unexpected Mi Mini Ethernet initialization")
+          replacement = (
+              "\t{\n"
+              "\t\tconst char *mode = nvram_safe_get(\"wan_src_phy\");\n"
+              "\n"
+              "\t\tif (is_ap_mode || (nvram_match(\"mimini_repeater\", \"1\") &&\n"
+              "\t\t                   get_apcli_wisp_ifname() != NULL))\n"
+              "\t\t\tmode = \"repeater\";\n"
+              "\t\telse if (strcmp(mode, \"1\") != 0 && strcmp(mode, \"2\") != 0)\n"
+              "\t\t\tmode = \"0\";\n"
+              "\n"
+              "\t\t/* R1CM keeps the CPU link tagged on VLAN 1 in both modes. */\n"
+              "\t\tif (eval(\"/usr/bin/mimini-switch-stage\", \"--verify\", mode) != 0 &&\n"
+              "\t\t    eval(\"/usr/bin/mimini-switch-stage\", \"--change\", \"0\", mode) != 0)\n"
+              "\t\t\tsyslog(LOG_ERR, \"Mi Mini: could not configure Ethernet topology %s\", mode);\n"
+              "\t}\n")
+          path.write_text(source[:start] + replacement + source[end:])
+          PY
+          python3 - "$sdk/user/www" <<'PY'
+          import sys
+          from pathlib import Path
+
+          www = Path(sys.argv[1])
+          page = www / "n56u_ribbon_fixed/Advanced_WAN_Content.asp"
+          source = page.read_text()
+          options = '\tvar o_wsp = document.form.wan_src_phy;\n'
+          row = '<select name="wan_src_phy" class="input">'
+          if source.count(options) != 1 or source.count(row) != 1:
+              raise SystemExit("Unexpected Mi Mini WAN page")
+          source = source.replace(options, options +
+              '\tvar selected_socket = o_wsp.value || original_wan_src_phy;\n')
+          display = '\tshowhide_div("vlan_inet", vlan_filter);'
+          if source.count(display) != 1:
+              raise SystemExit("Unexpected Mi Mini WAN port controls")
+          source = source.replace(display,
+              '\tfree_options(o_wsp);\n'
+              '\tadd_option(o_wsp, "WAN", "0", selected_socket != "1" && selected_socket != "2");\n'
+              '\tadd_option(o_wsp, "LAN1", "1", selected_socket == "1");\n'
+              '\tadd_option(o_wsp, "LAN2", "2", selected_socket == "2");\n'
+              '\tvar wireless_uplink = \'<% nvram_match_x("", "mimini_repeater", "1", "1"); %>\' == "1";\n'
+              '\to_wsp.disabled = wireless_uplink;\n'
+              '\tshowhide_div("wan_src_phy", !wireless_uplink);\n' + display)
+          source = source.replace(row, row.replace('<select ', '<select aria-describedby="mimini_wan_socket_help" '))
+          close = '</select>\n                                            </td>\n                                        </tr>\n                                        <tr id="wan_stb_iso">'
+          if source.count(close) != 1:
+              raise SystemExit("Unexpected Mi Mini WAN socket row")
+          uplink = """<tr id="mimini_uplink_settings">
+                                              <th><#MiMini_Uplink#></th>
+                                              <td>
+                                                  <select name="mimini_repeater" class="input" aria-label="<#MiMini_Uplink#>">
+                                                      <option value="0" <% nvram_match_x("", "mimini_repeater", "0", "selected"); %>>Ethernet</option>
+                                                      <option value="1" <% nvram_match_x("", "mimini_repeater", "1", "selected"); %>>Wi-Fi</option>
+                                                  </select>
+                                                  <select name="mimini_uplink_band" class="input" aria-label="<#MiMini_Uplink_Band#>">
+                                                      <option value="2" <% nvram_match_x("", "mimini_uplink_band", "2", "selected"); %>>2.4 GHz</option>
+                                                      <option value="5" <% nvram_match_x("", "mimini_uplink_band", "5", "selected"); %>>5 GHz</option>
+                                                  </select>
+                                                  <div><#MiMini_Uplink_Help#></div>
+                                              </td>
+                                          </tr>
+                                          """
+          source = source.replace('<tr id="wan_src_phy">', uplink + '<tr id="wan_src_phy">')
+          variables = www.parent / "httpd/variables.c"
+          registered = variables.read_text()
+          field = '{"wan_src_phy", "", NULL, FALSE},'
+          if registered.count(field) != 1:
+              raise SystemExit("Unexpected Mi Mini WAN persistence fields")
+          variables.write_text(registered.replace(field, field +
+              '\n\t\t\t{"mimini_repeater", "", NULL, FALSE},'
+              '\n\t\t\t{"mimini_uplink_band", "", NULL, FALSE},'))
+          page.write_text(source.replace(close, close.replace('</select>',
+              '</select><br><span id="mimini_wan_socket_help"><#MiMini_WAN_Reboot#></span>')))
+          for name, message in {
+              "EN.footer": "Click Apply, then Commit in the top bar and reboot to change the WAN socket.",
+              "UK.dict": "Натисніть «Застосувати», потім «Записати» у верхній панелі й перезавантажте роутер.",
+              "RU.dict": "Нажмите «Применить», затем «Записать» на верхней панели и перезагрузите роутер.",
+          }.items():
+              path = www / "dict" / name
+              if path.is_file():
+                  with path.open("a", encoding="utf-8") as dictionary:
+                      dictionary.write("\nMiMini_WAN_Reboot=" + message + "\n")
+                      labels = {
+                          "EN.footer": ("Internet uplink", "Wi-Fi connection band", "Configure WISP on the selected Wi-Fi band. Click Apply, then Commit in the top bar and reboot."),
+                          "UK.dict": ("Підключення до інтернету", "Діапазон підключення Wi-Fi", "Для Wi-Fi налаштуйте профіль підключення на вибраному діапазоні в режимі WISP. Натисніть «Застосувати», потім «Записати» у верхній панелі й перезавантажте роутер."),
+                          "RU.dict": ("Подключение к интернету", "Диапазон подключения Wi-Fi", "Для Wi-Fi настройте профиль подключения на выбранном диапазоне в режиме WISP. Нажмите «Применить», затем «Записать» на верхней панели и перезагрузите роутер."),
+                      }
+                      for key, label in zip(("MiMini_Uplink", "MiMini_Uplink_Band", "MiMini_Uplink_Help"), labels[name]):
+                          dictionary.write(key + "=" + label + "\n")
+
+          PY
+          # Use the source checked against the pinned SDK earlier in this job.
+          install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
+          # Link the existing Classic ESW helpers for this diagnostic ROMFS.
+          # The kernel uses swconfig; Classic switch control still needs an adapter.
+          make -C "$sdk" CONFIG_RAETH_ESW=y dep tools linux libc_only libs_only user_only romfs \
+            2>&1 | tee mi-mini-romfs-build.log
+          for flag in '-DBOARD_2G_IN_SOC=1' '-DBOARD_5G_IN_SOC=0' \
+            '-DBOARD_HAS_2G_RADIO=1' '-DBOARD_HAS_5G_RADIO=1' \
+            '-DCONFIG_RALINK_MT7620' '-DUSE_MTK_ESW'; do
+            grep -Fq -- "$flag" mi-mini-romfs-build.log
+          done
+          toolchain_root="$(dirname "$(dirname "$compiler")")"
+          cached_compiler="$toolchain_root/lib/ccache/mipsel-linux-uclibc-gcc"
+          if ! test -L "$cached_compiler"; then
+            echo "Missing SDK compiler cache wrapper under $toolchain_root/lib/ccache" >&2
+            exit 1
+          fi
+          ccache --show-stats | tee mi-mini-ccache-romfs-statistics.txt
+          ccache --print-stats > mi-mini-ccache-romfs-counters.tsv
+          awk '
+            $1 ~ /^(direct_cache_hit|preprocessed_cache_hit|cache_miss)$/ { calls += $2 }
+            END { exit !(calls > 0) }
+          ' mi-mini-ccache-romfs-counters.tsv
+          kernel_config="$sdk/linux-4.4.x/.config"
+          grep -qx 'CONFIG_SOC_MT7620=y' "$kernel_config"
+          grep -qx 'CONFIG_MI_MINI_RADIO=y' "$kernel_config"
+          grep -qx 'CONFIG_RT2860V2_AP_APCLI=y' "$kernel_config"
+          grep -qx 'CONFIG_RT_SECOND_IF_MT7612E=y' "$kernel_config"
+          grep -qx 'CONFIG_MT76X2_AP=m' "$kernel_config"
+          grep -qx 'CONFIG_NETFILTER=y' "$kernel_config"
+          grep -qx 'CONFIG_NETFILTER_NETLINK=y' "$kernel_config"
+          grep -qx '# CONFIG_RAETH is not set' "$kernel_config"
+          grep -qx 'CONFIG_NET_MEDIATEK_GSW_MT7620=y' "$kernel_config"
+          grep -qx 'CONFIG_USB=y' "$kernel_config"
+          grep -qx 'CONFIG_USB_PRINTER=y' "$kernel_config"
+          romfs="$sdk/romfs"
+          for name in ip6_tables ip6table_filter; do
+            test -s "$romfs/lib/modules/4.4.198/kernel/net/ipv6/netfilter/$name.ko"
+          done
+          board_overlay="$PWD/overlay/padavan-4.4/candidates/mi-mini"
+          install -d "$romfs/usr/bin"
+          CCACHE_PATH="$toolchain_root/bin" bash "$board_overlay/build-mimini-swconfig.sh" \
+            "$sdk/linux-4.4.x" "$cached_compiler" "$romfs"
+          install -m 0755 "$board_overlay/mimini-switch-stage" "$romfs/usr/bin/mimini-switch-stage"
+          install -m 0755 "$board_overlay/mimini-boot-status" "$romfs/usr/bin/mimini-boot-status"
+          "$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os "$board_overlay/mimini-apcli-status.c" -o "$romfs/usr/bin/mimini-apcli-status"
+          "$toolchain_root/bin/mipsel-linux-uclibc-strip" "$romfs/usr/bin/mimini-apcli-status"
+          "$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os \
+            "$board_overlay/mimini-switch-plan.c" -o "$romfs/usr/bin/mimini-switch-plan"
+          "$toolchain_root/bin/mipsel-linux-uclibc-strip" "$romfs/usr/bin/mimini-switch-plan"
+          for file in sbin/rc usr/sbin/httpd usr/sbin/p910nd usr/sbin/lpd www/index.asp www/Advanced_Printer_others.asp; do
+            test -s "$romfs/$file"
+          done
+          LC_ALL=C grep -aFq 'mimini_uplink_band' "$romfs/sbin/rc"
+          grep -Fq 'id="mi-mini-printer-windows-help"' "$romfs/www/Advanced_Printer_others.asp"
+          module="$(find "$romfs/lib/modules" -type f -path '*/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko' -print -quit)"
+          test -s "$module"
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py "$PWD/kernel-source" --verify-image
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/exclude-band-steering.py "$PWD/kernel-source" --verify-image
+          test "$(grep -c '"WNMEnable=' "$sdk/user/rc/ralink.c")" = 1
+          test "$MIMINI_5G_KR" = true && test "$MIMINI_5G_WNM" = true
+          bash tools/mt7612e-wnm.sh verify "$toolchain_root/bin/mipsel-linux-uclibc-nm" "$module"
+          grep -qx 'CONFIG_RT_DOT11K_RRM=y' "$kernel_config"
+          grep -qx 'CONFIG_RT_DOT11R_FT=y' "$kernel_config"
+          for symbol in RRM_ReadParametersFromFile RRM_PeerNeighborReqAction \
+              FT_rtmp_read_parameters_from_file FT_AuthReqHandler FT_AssocReqHandler; do
+            "$toolchain_root/bin/mipsel-linux-uclibc-nm" --defined-only "$module" | grep -Eq "[[:space:]][Tt][[:space:]]${symbol}$" || {
+              echo "Missing MT7612E 802.11k/r code in the shipped module: $symbol" >&2
+              exit 1
+            }
+          done
+          if [ "$MIMINI_USBIP" = true ]; then
+            test -x "$romfs/sbin/usbip"
+            test -x "$romfs/sbin/usbipd"
+            test -f "$romfs/lib/libudev.so.1"
+            python3 overlay/padavan-4.4/scripts/verify-usbip-elf.py "$romfs" mi-mini-usbip-elf.json
+            modules_dir="$romfs/lib/modules/4.4.198"
+            usbip_dir=kernel/drivers/usb/usbip
+            test -s "$modules_dir/$usbip_dir/usbip-core.ko"
+            test -s "$modules_dir/$usbip_dir/usbip-host.ko"
+            grep -Fxq "$usbip_dir/usbip-core.ko:" "$modules_dir/modules.dep"
+            grep -Fxq "$usbip_dir/usbip-host.ko: $usbip_dir/usbip-core.ko" "$modules_dir/modules.dep"
+          fi
+          module_rel="${module#"$romfs/"}"
+          make -C "$sdk" romfs.post image 2>&1 | tee -a mi-mini-romfs-build.log
+          trx_source="$(find "$sdk/images" -maxdepth 1 -type f -name 'MI-MINI_*.trx' -print -quit)"
+          test -n "$trx_source" && test -s "$trx_source"
+          python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
+            "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file sbin/rc --require-romfs-file usr/bin/mimini-apcli-status --require-romfs-file usr/bin/mimini-boot-status --require-romfs-file usr/bin/mimini-switch-plan --require-romfs-file usr/bin/mimini-switch-stage --require-romfs-file usr/sbin/swconfig --require-romfs-file lib/libnl-tiny.so \
+            | tee mi-mini-trx-validation.txt
+          rootfs_offset="$(python3 -c 'import struct,sys; f=open(sys.argv[1],"rb"); f.seek(60); print(struct.unpack(">I",f.read(4))[0])' "$trx_source")"
+          unsquashfs -cat -o "$rootfs_offset" "$trx_source" www/Advanced_WAN_Content.asp > mi-mini-packed-wan.asp
+          grep -F 'id="mimini_wan_socket_help"' mi-mini-packed-wan.asp >/dev/null
+          unsquashfs -cat -o "$rootfs_offset" "$trx_source" usr/sbin/httpd > mi-mini-packed-httpd
+          for setting in mimini_repeater mimini_uplink_band; do
+            grep -F "name=\"$setting\"" mi-mini-packed-wan.asp >/dev/null
+            LC_ALL=C grep -aF "$setting" mi-mini-packed-httpd >/dev/null
+          done
+          for language in EN RU UK; do
+            unsquashfs -cat -o "$rootfs_offset" "$trx_source" "www/$language.dict" > "mi-mini-packed-$language.dict"
+            for key in WAN_Reboot Uplink Uplink_Band Uplink_Help Printer_Title Printer_Windows Printer_Sharing; do
+              grep -q "^MiMini_${key}=." "mi-mini-packed-$language.dict" || {
+                echo "Missing Classic translation MiMini_$key in $language.dict" >&2
+                exit 1
+              }
+            done
+          done
+          unsquashfs -cat -o "$rootfs_offset" "$trx_source" sbin/rc > mi-mini-packed-rc
+          LC_ALL=C grep -aF '/usr/bin/mimini-switch-stage' mi-mini-packed-rc >/dev/null
+          if python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
+               "$trx_source" --layout stock-os1 --verify-romfs \
+               > mi-mini-stock-os1-validation.txt 2>&1; then
+            stock_os1_status=PASS
+          elif grep -Fq 'TRX length falls outside the stock-os1 envelope' mi-mini-stock-os1-validation.txt; then
+            stock_os1_status=TOO_LARGE
+          else
+            cat mi-mini-stock-os1-validation.txt >&2
+            exit 1
+          fi
+          cp -- "$trx_source" mi-mini-diagnostic.trx
+          sha256sum mi-mini-diagnostic.trx > mi-mini-diagnostic.trx.sha256
+          {
+            printf 'repository_commit=%s\n' "$GITHUB_SHA"
+            printf 'sdk_commit=c25283e915a2a00a763774dd255b14aff997285e\n'
+            printf 'romfs_bytes='
+            du -sb "$romfs" | awk '{print $1}'
+            printf 'effective_root_config\n'
+            grep -qx 'CONFIG_CCACHE=y' "$sdk/.config"
+            grep '^CONFIG_CCACHE=' "$sdk/.config"
+            printf 'effective_kernel_config\n'
+            grep -E '^CONFIG_(SOC_MT7620|MI_MINI_RADIO|RT2860V2_AP_APCLI|RT_SECOND_IF_MT7612E|MT76X2_AP|NETFILTER_NETLINK|SWCONFIG|NET_MEDIATEK_MT7620|NET_MEDIATEK_GSW_MT7620|USB|USB_PRINTER)=' "$kernel_config"
+            printf 'required_file_sha256\n'
+            (cd "$romfs" && sha256sum sbin/rc usr/sbin/httpd usr/sbin/p910nd usr/sbin/lpd www/index.asp www/Advanced_Printer_others.asp "$module_rel")
+            printf 'stock_os1_layout=%s\n' "$stock_os1_status"
+            cat mi-mini-trx-validation.txt
+            cat mi-mini-stock-os1-validation.txt
+            cat mi-mini-diagnostic.trx.sha256
+          } > mi-mini-romfs-manifest.txt
+          tar -C "$sdk" -czf mi-mini-diagnostic-romfs.tar.gz romfs
+          sha256sum mi-mini-diagnostic-romfs.tar.gz >> mi-mini-romfs-manifest.txt
+          python3 tools/package-mi-mini-release.py mi-mini-diagnostic.trx mi-mini-diagnostic.trx.sha256 \
+            "$sdk/.config" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" mi-mini-release
+      - name: Upload diagnostic Mi Mini ROMFS
+        if: ${{ always() && (inputs.probe_romfs || github.event_name == 'push') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mi-mini-diagnostic-image
+          retention-days: 14
+          if-no-files-found: ignore
+          include-hidden-files: true
+          path: |
+            mi-mini-romfs-build.log
+            mi-mini-usbip-elf.json
+            mi-mini-diagnostic.trx
+            mi-mini-diagnostic.trx.sha256
+            mi-mini-trx-validation.txt
+            mi-mini-stock-os1-validation.txt
+            mi-mini-ccache-statistics.txt
+            mi-mini-ccache-counters.tsv
+            mi-mini-ccache-kernel-statistics.txt
+            mi-mini-ccache-romfs-statistics.txt
+            mi-mini-ccache-romfs-counters.tsv
+            mi-mini-romfs-manifest.txt
+            mi-mini-diagnostic-romfs.tar.gz
+            kernel-source/trunk/.config
+            kernel-source/trunk/linux-4.4.x/.config
+      - name: Upload the Mi Mini release ZIP
+        if: ${{ !inputs.probe_band_steering && (inputs.probe_romfs || github.event_name == 'push') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mi-mini-release
+          path: mi-mini-release/
+          if-no-files-found: error
       - name: Upload diagnostics only
         if: always()
         uses: actions/upload-artifact@v7
@@ -180,8 +672,47 @@ jobs:
             mi-mini-mt7612e-elf.txt
             mi-mini-mt7612e-modinfo.txt
             mi-mini-mt7612e-autoload.txt
+            mi-mini-ccache-statistics.txt
+            mi-mini-ccache-counters.tsv
+            mi-mini-ccache-kernel-statistics.txt
             kernel-source/trunk/linux-4.4.x/mi-mini-vmlinux-symbols.txt
-            kernel-source/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7620a-mi-mini-wmac-probe.dtb
+            kernel-source/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7620a-mi-mini-dual-radio-probe.dtb
             kernel-source/trunk/linux-4.4.x/mi-mini-probe.decoded.dts
+            kernel-source/trunk/configs/boards/MI-MINI/board.mk
+            kernel-source/trunk/configs/boards/MI-MINI/kernel-4.4.x.config
             toolchain.sha256
             kernel-source/trunk/linux-4.4.x/.config
+      - name: Save Mi Mini compiler cache
+        if: always() && steps.compile_radio.outcome != 'skipped'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ github.workspace }}/.ccache-mimini
+          key: mi-mini-ccache-v1-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256-${{ github.run_id }}-${{ github.run_attempt }}
+
+  release:
+    needs: compile-radio
+    if: ${{ inputs.publish_release && inputs.probe_romfs && !inputs.probe_band_steering && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: mi-mini-release
+          path: release
+      - name: Publish the Mi Mini pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$(jq -r .tag release/release.json)"
+          archive="release/$(jq -r .archive release/release.json)"
+          test "$(sha256sum "$archive" | cut -d ' ' -f 1)" = "$(jq -r .archive_sha256 release/release.json)"
+          test "$(jq -r .revision release/release.json)" = "$GITHUB_SHA"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; not replacing it" >&2
+            exit 1
+          fi
+          gh release create "$tag" "$archive" --target "$GITHUB_SHA" --prerelease \
+            --title "$(jq -r .title release/release.json)" --notes-file release/release-notes.md

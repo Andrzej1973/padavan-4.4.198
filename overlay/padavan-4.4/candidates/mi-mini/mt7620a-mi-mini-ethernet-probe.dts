@@ -1,0 +1,14 @@
+/include/ "mt7620a-mi-mini-storage-probe.dts"
+
+/ {
+	model = "Xiaomi Mi WiFi Mini R1CM (Ethernet probe)";
+
+	ethernet@10100000 {
+		mediatek,portmap = "r1cm";
+		status = "okay";
+	};
+
+	gsw@10110000 {
+		status = "okay";
+	};
+};
