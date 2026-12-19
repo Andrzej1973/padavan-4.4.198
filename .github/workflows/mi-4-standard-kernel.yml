@@ -122,6 +122,7 @@ jobs:
           test -s "$kernel/drivers/net/wireless/mediatek/mt76x3_ap/mt76x3_ap.ko"
           sha256sum "$dtb" "$module" >> evidence/build.txt
       - name: Build R4 Standard integration candidate and verify the image
+        id: firmware_image
         if: inputs.build_firmware || inputs.profile == 'SQM' || github.event_name == 'push'
         env:
           DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
@@ -147,12 +148,24 @@ jobs:
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ runner.os }}-${{ runner.arch }}-mi-4-kernel-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Upload the verified R4 image and build inputs
+        if: ${{ steps.firmware_image.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mi-4-${{ env.R4_PROFILE }}-verified-image
+          path: |
+            evidence/firmware-image/*.trx
+            evidence/firmware-image/*.json
+            evidence/firmware-image/*.config
+            evidence/firmware-image/*.md
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: mi-4-standard-build-evidence
           path: |
             evidence/
+            !evidence/firmware-image/*.trx
             !evidence/firmware-image/ramdisk
             !evidence/firmware-image/zImage*
           if-no-files-found: warn
