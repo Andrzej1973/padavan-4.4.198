@@ -5,6 +5,7 @@
 #include <linux/io.h>
 #include <linux/ioport.h>
 #include <linux/module.h>
+#include <linux/mtd/mtd.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
 
@@ -19,6 +20,7 @@ static struct platform_device *mi_mini_owner;
 static int mi_mini_probe(struct platform_device *pdev)
 {
 	struct resource *resource;
+	struct mtd_info *factory;
 	void __iomem *base;
 	int irq, result;
 
@@ -34,6 +36,11 @@ static int mi_mini_probe(struct platform_device *pdev)
 	irq = platform_get_irq(pdev, 0);
 	if (irq < 0)
 		return irq;
+	factory = get_mtd_device_nm("Factory");
+	if (IS_ERR(factory))
+		return PTR_ERR(factory) == -ENODEV ? -EPROBE_DEFER : PTR_ERR(factory);
+	put_mtd_device(factory);
+
 	base = devm_ioremap_resource(&pdev->dev, resource);
 	if (IS_ERR(base))
 		return PTR_ERR(base);

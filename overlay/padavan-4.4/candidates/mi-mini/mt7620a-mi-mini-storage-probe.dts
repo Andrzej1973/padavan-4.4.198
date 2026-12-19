@@ -1,0 +1,11 @@
+/include/ "mt7620a-mi-mini-wmac-probe.dts"
+
+/ {
+	model = "Xiaomi Mi WiFi Mini R1CM (SPI storage probe)";
+
+	palmbus@10000000 {
+		spi@b00 {
+			status = "okay";
+		};
+	};
+};

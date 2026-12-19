@@ -1,0 +1,100 @@
+#!/bin/sh
+# Read-only report for R1CM bring-up.
+printf '\n== Board and kernel ==\n'
+[ ! -r /proc/device-tree/model ] || { tr -d '\000' < /proc/device-tree/model; printf '\n'; }
+uname -r
+
+printf '\n== Flash partitions and root filesystem ==\n'
+cat /proc/mtd 2>/dev/null
+awk '$2 == "/" {print $1, $2, $3}' /proc/mounts
+
+printf '\n== Ethernet, Wi-Fi and bridge interfaces ==\n'
+for interface in eth2 eth2.1 eth2.2 br0 ra0 rai0 apcli0 apclii0; do
+    path=/sys/class/net/$interface
+    [ -d "$path" ] || continue
+    state=$(cat "$path/operstate" 2>/dev/null) || state=unavailable
+    printf '%s operstate=%s\n' "$interface" "$state"
+    if master=$(readlink "$path/master"); then
+        printf '%s bridge=%s\n' "$interface" "${master##*/}"
+    fi
+done
+cat /proc/net/vlan/config 2>/dev/null
+awk '$2 == "00000000" && $8 == "00000000" { print "IPv4 default dev=" $1 }' /proc/net/route
+
+printf '\n== Wi-Fi uplink association ==\n'
+if command -v mimini-apcli-status >/dev/null 2>&1; then
+    for interface in apcli0 apclii0; do
+        [ -d "/sys/class/net/$interface" ] || continue
+        band=2.4
+        [ "$interface" != apclii0 ] || band=5
+        if status=$(mimini-apcli-status "$band" "$interface"); then
+            printf '%s %s\n' "$interface" "$status"
+        else
+            printf '%s association=unconfirmed\n' "$interface"
+        fi
+    done
+else
+    printf 'mimini-apcli-status unavailable\n'
+fi
+
+printf '\n== MT7620 switch readback ==\n'
+if command -v swconfig >/dev/null 2>&1; then
+    for vlan in 1 2; do
+        if ports=$(swconfig dev mt7620 vlan "$vlan" get ports); then
+            printf 'vlan %s ports=[%s]\n' "$vlan" "$ports"
+        else
+            printf 'vlan %s readback unavailable\n' "$vlan"
+        fi
+    done
+    for port in 0 1 4; do
+        if pvid=$(swconfig dev mt7620 port "$port" get pvid); then
+            printf 'port %s pvid=%s\n' "$port" "$pvid"
+        else
+            printf 'port %s readback unavailable\n' "$port"
+        fi
+    done
+else
+    printf 'swconfig unavailable\n'
+fi
+
+printf '\n== MT7612E PCI device and driver ==\n'
+for device in /sys/bus/pci/devices/*; do
+    [ -r "$device/vendor" ] && [ -r "$device/device" ] || continue
+    [ "$(cat "$device/vendor"):$(cat "$device/device")" = 0x14c3:0x7612 ] || continue
+    printf '%s driver=' "$(basename "$device")"
+    if link=$(readlink "$device/driver"); then
+        basename "$link"
+    else
+        printf 'unbound\n'
+    fi
+done
+
+printf '\n== Radio and printer modules ==\n'
+awk '$1 ~ /^(mt76x2_ap|usblp|usbip_core|usbip_host)$/ {print $1}' /proc/modules
+
+printf '\n== USB print paths ==\n'
+for device in /dev/usb/lp* /dev/lp*; do
+    [ ! -c "$device" ] || printf 'printer=%s\n' "$device"
+done
+for file in /etc/printcap /usr/etc/printcap; do
+    [ ! -r "$file" ] || printf 'printcap=%s\n' "$file"
+done
+[ ! -d /var/spool/lpd ] || printf 'spool=/var/spool/lpd\n'
+for table in /proc/net/tcp /proc/net/tcp6; do
+    [ -r "$table" ] || continue
+    awk '$4 == "0A" && $2 ~ /:(0203|238C)$/ {print "listener=" $2}' "$table"
+done
+
+printf '\n== Printer firewall rules ==\n'
+for tool in iptables ip6tables; do
+    command -v "$tool" >/dev/null 2>&1 || continue
+    printf '%s INPUT:\n' "$tool"
+    if rules=$("$tool" -t filter -S INPUT 2>/dev/null); then
+        printf '%s\n' "$rules" | awk '
+            /--dport (515|9100)( |$)/ { print; found = 1 }
+            END { if (!found) print "no explicit printer rules" }
+        '
+    else
+        printf 'filter table unavailable\n'
+    fi
+done

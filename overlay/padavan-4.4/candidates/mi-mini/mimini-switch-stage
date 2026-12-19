@@ -1,0 +1,64 @@
+#!/bin/sh
+# Stage, verify, or change the applied R1CM switch topology.
+set -eu
+switch=mt7620
+
+apply_topology()
+{
+    "$0" "$1" &&
+        swconfig dev "$switch" set apply &&
+        "$0" --verify "$1"
+}
+
+if [ "${1:-}" = --change ]; then
+    [ "$#" -eq 3 ] || exit 2
+    /usr/bin/mimini-switch-plan "$3" >/dev/null
+    lock=/var/run/mimini-switch-change.lock
+    mkdir "$lock" || exit 1
+    trap 'rmdir "$lock"' EXIT
+    "$0" --verify "$2"
+    if apply_topology "$3"; then
+        exit 0
+    fi
+    if apply_topology "$2"; then
+        printf '%s\n' 'Mi Mini switch: requested topology failed, previous topology restored' >&2
+        exit 1
+    fi
+    printf '%s\n' 'Mi Mini switch: rollback failed, hardware state uncertain' >&2
+    exit 3
+fi
+
+action=stage
+if [ "${1:-}" = --verify ]; then
+    action=verify
+    shift
+fi
+[ "$#" -eq 1 ] || exit 2
+plan=$(/usr/bin/mimini-switch-plan "$1")
+check_value()
+{
+    actual=$(swconfig dev "$switch" "$@") || return 1
+    actual=$(printf '%s' "$actual" | sed 's/[[:blank:]]*$//')
+    if [ "$actual" != "$values" ]; then
+        printf 'Mi Mini switch: %s: expected [%s], read [%s]\n' "$*" "$values" "$actual" >&2
+        return 1
+    fi
+}
+
+while IFS=' ' read -r kind index values; do
+    case "$action:$kind" in
+        stage:vlan) swconfig dev "$switch" vlan "${index%:}" set ports "$values" ;;
+        stage:pvid) swconfig dev "$switch" port "${index%:}" set pvid "$values" ;;
+        verify:vlan) check_value vlan "${index%:}" get ports ;;
+        verify:pvid) check_value port "${index%:}" get pvid ;;
+        *) exit 2 ;;
+    esac
+done <<EOF
+$plan
+EOF
+if [ "$action" = stage ]; then
+    swconfig dev "$switch" set enable_vlan 1
+else
+    values=1
+    check_value get enable_vlan
+fi

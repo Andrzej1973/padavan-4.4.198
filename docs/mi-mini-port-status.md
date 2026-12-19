@@ -1,5 +1,58 @@
 # Mi Mini port status
 
+## Active owner scope — resumed 2026-12-13
+
+The owner explicitly resumed the Mi Mini R1CM development goal. This scope
+supersedes the November 2026 deferral recorded below and applies only to Xiaomi
+Mi Mini. Required work includes Classic WebUI and router mode, a selectable
+2.4/5 GHz cross-band repeater, WAN/LAN reassignment and all LAN jacks in repeater
+mode, Band Steering, per-band 802.11k/v/r verification, USB RAW/LPR printing,
+Windows USB/IP compatibility research, compatible board features, and a verified
+R1CM-sized TRX with ROMFS and SHA-256. CI evidence and physical acceptance remain
+separate. No router was flashed or changed in this work.
+
+CI #29 on `d6ad46210e8c5370fea68f90b6c72df5dee6afa6` compiled and staged the
+kernel successfully, then failed while building IPSET for the ROMFS. Its
+`mi-mini-radio-compile-probe` artifact confirms `CONFIG_NETFILTER=y` but no
+`CONFIG_NETFILTER_NETLINK`; ipset-7.17 stopped at its explicit missing-netlink
+error. The follow-up now selects and asserts that kernel symbol while keeping
+IPSET enabled in the Mi Mini profile.
+
+Automatic CI #30 on `56a011754b1209d6d55daa5ef93a64b00cb40cee` exercised the
+new push trigger and got past IPSET, but failed compiling Classic HTTPD:
+`web_ex.c` referenced `has_switch_type` without declaring it. The compile command also lacked `USE_MTK_ESW` and `CONFIG_RALINK_MT7620`;
+pinned `web_ex.c` declares `has_switch_type` only inside the switch-type
+preprocessor branches and assigns MT7620A type 12 when both are present
+([source](https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/user/httpd/web_ex.c#L2683-L2694)).
+It also built with `BOARD_2G_IN_SOC=0`, `BOARD_5G_IN_SOC=0`,
+`BOARD_HAS_2G_RADIO=0`, and `BOARD_HAS_5G_RADIO=0`. In the pinned `boards.mk`,
+`CONFIG_FIRST_IF_NONE` leaves radio capability macros off unless a board
+explicitly overrides them; RC compiles its 5 GHz path only when the 5 GHz radio
+flag is set ([boards.mk](https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/user/shared/boards.mk),
+[RC Makefile](https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/user/rc/Makefile#L120-L125)).
+The public R1CM DTS describes an integrated 2.4 GHz WMAC and separate PCIe 5 GHz
+radio ([OpenWrt DTS](https://raw.githubusercontent.com/openwrt/openwrt/v24.10.0/target/linux/ramips/dts/mt7620a_xiaomi_miwifi-mini.dts#L161-L180)).
+The staging script now overrides the SoC/radio-capability values for the
+legacy RT2860V2_AP plus MT7612E layout, as well as defining switch flags. The
+workflow checks both the staged profile and actual compiler flags.
+
+Run #31 at `36da8109d51a59269f2cc36b4f5047e827d5d731` confirms ccache is
+active: the kernel phase recorded 709 cache hits of 3,394 primary lookups
+(20.89%), 2,685 misses, and the cache-save step succeeded. The first run had
+no prior cache hit, but the populated cache is available to the next build.
+
+The same run failed at HTTPD link: `fill_eth_status` and
+`fill_eth_port_status` were undefined. Its effective kernel `.config` has neither
+`CONFIG_RAETH` nor `CONFIG_RAETH_ESW_CONTROL`, so the HTTPD Makefile did not
+link `switch_mtk_esw.o`. The next profile update enables RAETH and its ESW control
+module. The build log also had `BOARD_HAS_2G_RADIO=0` and
+`BOARD_HAS_5G_RADIO=0`; the staged board overrides now expose the integrated
+2.4 GHz radio and PCIe 5 GHz radio.
+
+The next automatic push run will verify the corrected radio/switch flags, ccache
+reuse, ROMFS contents and diagnostic TRX packaging. Runs #29–#31 produced no
+complete ROMFS or TRX. Physical radio operation remains unverified.
+
 ## Mi Mini printing recipe gap
 
 The retained vendor 4.4 SDK LPRng ROMFS target installs and strips
@@ -163,14 +216,11 @@ This diagnostic build covers the integrated radio compile path.
 Cross-band repeater and USB printer support require a broader board
 configuration and separate target evidence.
 
-## Current owner priority — 2026-11-21
+## Historical owner priority — 2026-11-21; superseded 2026-12-13
 
-Mi Mini work is deferred until WR1200JS acceptance, including the four required
-final variants. Do not continue source audits, implementation, builds, or device
-work for Mi Mini during this stage, including while WR1200JS jobs are running.
-The dated entries below preserve earlier findings and proposed next steps; they
-are not authorization to resume Mi Mini work. Keep its board disabled until its
-own image and mandatory IoT gates pass after the WR1200JS stage.
+At that time the owner deferred Mi Mini until WR1200JS acceptance. The owner
+explicitly resumed the Mi Mini goal on 2026-12-13, so this dated deferral no
+longer governs the active work. It is retained as history only.
 
 ## RBUS stop located; failure propagation still open — 2026-11-07
 
@@ -217,9 +267,9 @@ Candidate platform probe rejects missing/wrong-sized/wrong-base WMAC resources
 before mapping or vendor attach. Host ASan/UBSan tests execute its actual probe
 with injected resource/IRQ/map/attach outcomes. Bundle hash and lightweight CI
 fixture updated; no target/device acceptance, DTS instantiation or clock/reset
-support implied. This was a local host-only candidate step, not board build
-admission or authorization for further Mi Mini work. Next, after the deferred
-stage resumes: review clock/reset/pinctrl/Factory binding and DT.
+support implied. This was a local host-only candidate step, not board build admission or device
+acceptance. With Mi Mini active, the board/image work must review
+clock/reset/pinctrl/Factory binding and DT before enabling a bootable board DT.
 
 
 ## Background DT resource review — 2026-11-07
@@ -253,27 +303,27 @@ and image integration; do not invent numeric resources from another board.
 
 ## Historical scope and schedule — owner clarification 2026-11-07
 
-The owner means the entire [audit and plan](MI-MINI-AUDIT-2026-11-07.md),
-not just enabling LPRD. The 2026-11-07 spare-interval schedule was superseded
-on 2026-11-17; Mi Mini work now waits until WR1200JS acceptance.
-The completed audit is the source inventory and plan, not board acceptance.
-LPRD's local profile change remains a separate recorded change.
+This section preserves the 2026-11-07 [audit and plan](MI-MINI-AUDIT-2026-11-07.md),
+not just enabling LPRD. The spare-interval schedule was superseded on 2026-11-17;
+the later WR1200JS deferral was superseded when the owner resumed Mi Mini on
+2026-12-13. The completed audit is a source inventory and plan, not board
+acceptance. LPRD's profile change remains a separate recorded change.
 
 | Phase | Current state / next action |
 | --- | --- |
 | Hardware/source audit | Report complete; verify exact R1CM revision, bootloader, MTD and current donor sources before dependent work |
 | Board and image port | Existing isolated radio/kernel candidate only; complete Ethernet, DTS/platform, GPIO, USB, both radios and safe image layout |
-| Router and mandatory IoT | Not accepted; prove routing, DHCP/DNS, isolation, main/guest/IoT, lifecycle and image inclusion for this board |
+| Router and repeater networking | Not accepted; prove routed mode, both repeater directions, DHCP, WAN/LAN mapping, all Ethernet jacks and management recovery |
 | Manual repeater/WISP | Plan recorded; verify each uplink and AP coexistence before automatic selection |
 | Automatic dual-band uplink | Not implemented by adopting this plan; add link/gateway/loss/RSSI metrics, priorities, hysteresis, dwell/backoff and recovery |
 | USB/Ethernet printing | Reuse p910nd and existing controls, optional LPRD included locally; implement LAN policy and direct network-printer inventory, then verify actual printers |
 | WebUI and safe mode changes | Extend existing authenticated pages in the approved style; preserve Router mode, configuration and management access with rollback |
 | Release/device acceptance | Open; target modules, full image/ROMFS/size/SHA256 and separately authorized runtime tests remain required |
 
-Future next action after WR1200JS acceptance: review the existing board/radio
-candidate against fresh donor sources and close its board/image gaps; do not
-start with a new printer server or claim the port enabled in the build catalog.
-Use the same checkout, single writer and CI queues.
+That was the proposed next action under the superseded WR1200JS deferral. With
+Mi Mini active, continue from the existing board/radio candidate, close the
+board and image gaps, and keep `boards.json` disabled until image gates pass.
+Use the same checkout and branch, preserving unrelated workspace changes.
 
 ## Printing and execution priority — 2026-11-07
 
@@ -281,11 +331,10 @@ Owner-approved candidate profile change: include LPRD in addition to the
 existing USB RAW/p910nd route; leave U2EC excluded. See
 [the current dependency decision](MI-MINI-DEPENDENCY-REVIEW.md).
 No image/target/device or printing acceptance is established by this selector.
-Keep `boards.json` disabled until the complete board/image and mandatory IoT
-gates pass. The earlier background-work timing is superseded: resume Mi Mini
-implementation only after WR1200JS acceptance. Reuse existing printer controls,
-enforce LAN/approved-VPN access, preserve Router mode, and implement manual WISP
-before automatic stability-based uplink selection.
+Keep `boards.json` disabled until the complete Mi Mini board/image gates pass.
+The earlier WR1200JS deferral is superseded by the owner's 2026-12-13 resumption.
+Reuse existing printer controls, enforce LAN access, preserve Router mode, and
+implement manual WISP before automatic stability-based uplink selection.
 
 ## Windows USB printer and MFP support
 
@@ -308,7 +357,7 @@ before automatic stability-based uplink selection.
 - The [Mi Mini diagnostic run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46279697130)
   linked both USB/IP host modules at `9df781ca`. Full image packaging,
   Windows interoperability, and physical acceptance remain open.
-  WR1200JS retains priority.
+  Mi Mini work is active under the owner's resumed goal.
 
 The Mi Mini image preparation step must apply
 `python3 overlay/padavan-4.4/candidates/mi-mini/add-printer-web-help.py <sdk-root>`
@@ -411,3 +460,274 @@ resolved kernel configuration under `trunk/configs/boards/MI-MINI`.
 The step compared the staged configuration byte-for-byte with the
 configuration of the linked diagnostic kernel. Firmware ROMFS, TRX
 packaging and physical boot remain unverified.
+
+## Mi Mini Ethernet blocker in CI #32
+
+[CI #32](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49150147957)
+at `5a07a25ef735e490376df8630f4e8422fe8f91c3` restored the compiler
+cache saved by #31. It stopped before ROMFS in `debug_proc_init()`:
+`ra_dbg_proc.c:1770` references undefined `PROCREG_DIR`. The current
+RAETH header defines that directory for MT7621, MT7622, MT7623 and
+Leopard. The driver also lacks an MT7620 OF match, so adding a directory
+name alone would leave the board without a matching Ethernet driver.
+
+A candidate for the kernel side is the
+[LEDE 4.4 MT7620 Ethernet and switch path](https://lwn.net/Articles/677626/).
+Before selecting it, trace the required DTS resources and replace or adapt
+the Padavan ESW ioctl consumers in RC and HTTPD. Validate WAN/LAN isolation
+and the all-LAN repeater mapping on R1CM separately from kernel linking.
+
+## Padavan 3.4 alternative Ethernet donor
+
+The [Padavan 3.4 RAETH Makefile](https://github.com/nilabsent/padavan-ng/blob/master/trunk/linux-3.4.x/drivers/net/raeth/Makefile)
+selects `ra_esw_mt7620.o` and `mtk_esw/ioctl_mt762x.o` for MT7620 with
+ESW control. The MT7620 source provides indexed VLAN programming, PVID
+programming and MAC-table handling. Its WAN port defaults to the compile-time
+board setting. Preserve the existing Padavan ioctl vocabulary where possible,
+but check each required operation against the actual 4.4 handler. In particular,
+the sampled 4.4 driver does not implement `MTK_ESW_IOCTL_WAN_PORT_X_SET`,
+which RC uses to request a WAN port change. A successful driver bind alone
+cannot satisfy selectable WAN. The legacy Padavan implementation is a
+reference for the control plane; the kernel driver still needs 4.4 integration.
+
+## MT7620 swconfig integration requirements
+
+In the pinned LEDE source, `soc_mt7620.c` registers the internal switch via
+`mt7530_probe(..., gsw->base, NULL, 1)`. The driver supplies `enable_vlan`,
+VLAN member and tagged-port configuration, PVID, apply, and link readback.
+Padavan must stage both VLAN slots and each physical port's PVID before
+apply. The driver interprets the PVID setter argument as a VLAN slot
+when applying it, then writes that slot's configured VID. Use slots 1
+and 2 with matching VIDs for the initial LAN/WAN layout. Clear the WAN
+slot when switching to all-LAN mode.
+
+The donor VTCR helper logs timeouts but does not propagate them. The
+apply operation therefore cannot by itself prove isolation. Propagate
+the timeout and verify VLAN membership, CPU tags and per-port PVID
+readback before exposing a working WAN/LAN selector. An apply failure
+can occur after partial hardware writes. Exercise recovery and check
+actual forwarding on every jack in both modes during physical acceptance.
+
+## Ethernet and manual uplink integration
+
+Revision `f3583d9a980212fccf2627813b36911d55b3edd4` packages MIPS
+`swconfig` with `libnl-tiny`, and Classic saves the uplink source, Wi-Fi
+band and WAN socket using the existing WAN form. An explicit Ethernet
+selection takes precedence over a previously configured WISP profile.
+On startup, RC uses the saved WAN socket in router mode. In wired AP
+mode or with a valid manual WISP profile, it selects all-LAN Ethernet
+with a tagged VLAN 1 on the CPU link. A USB printer or wired client can
+remain on LAN across these modes.
+
+The switch transaction validates the previous map, applies the requested
+map and reads back VLAN membership, tags and PVIDs. A failed apply or
+readback triggers a verified attempt to restore the previous map. Host
+simulation covered successful transitions, failed apply, failed rollback,
+and router → repeater → router for WAN, LAN1 and LAN2, with a factory
+switch map restored at simulated reboot. The browser-side selector was
+also exercised in a JavaScript harness.
+
+[CI #52](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50369758202)
+builds that revision and checks the packed WAN page, HTTPD fields and RC
+script reference. Its image result was pending when this record was made.
+Physical acceptance still needs traffic and management checks on all
+three sockets, DHCP and forwarding in both Wi-Fi uplink directions, and
+reboot and return to Ethernet. Automatic wireless band selection remains
+open.
+
+## Diagnostic image #57
+
+[CI #57](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50484401323)
+built revision `2078d7a61044cfe755ef928ae7a552f530317c31`. Independent
+inspection of artifact `17308342116` passed the uImage CRC, both R1CM
+size limits and the ROMFS listing. The TRX is 7,008,200 bytes. Its
+SHA-256 is `9a26dd58e333bc556a0b37ebcc81fb66bfa207f9d7b266cbb9f764b7ddc7c72c`.
+
+The packed `mimini-boot-status` reports Wi-Fi association, the IPv4
+default route, and switch VLAN/PVID readback. The firmware remains a
+diagnostic candidate pending physical acceptance. The separate
+[WNM compile probe #58](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50485069834)
+uses the same source revision with the WNM option enabled.
+
+## Band Steering driver ABI
+
+A MIPS cross-compile of the `BNDSTRG_MSG` declarations gives these byte
+sizes and field offsets for the current donor headers.
+
+| Radio | Size | Alignment | Action | OnOff | Band | FrameType | Time | Addr |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| MT7620A 2.4 GHz | 24 | 4 | 0 | 1 | 2 | 9 | 12 | 16 |
+| MT7612E 5 GHz | 32 | 4 | 0 | 3 | 4 | 12 | 16 | 24 |
+
+Use a separate wire representation for each radio and validate incoming
+message lengths before decoding. The ABI result is compile-time evidence.
+Driver handler validation, daemon integration and a two-radio runtime
+test remain open.
+
+### Band Steering policy for the Mi Mini image (2026-12-19)
+
+**Owner rule:** a board gets Band Steering only when every one of its radios
+supports it. Otherwise it is not built, not packaged, not shown and not
+applied.
+
+On Mi Mini, support on the 2.4 GHz MT7620A (rt2860v2) is not established,
+and the image kernel does not select `CONFIG_RT_BAND_STEERING`. The pinned
+Classic would still show a 5 GHz Band Steering row: `web_ex.c` enables
+`support_5g_band_steering()` for any MT7612.
+
+`exclude-band-steering.py` runs in the ROMFS build and removes:
+- both Classic rows and their visibility calls;
+- the `rt_band_steering` and `wl_band_steering` HTTP variables;
+- the 2.4 and 5 GHz capability flags;
+- the RC `BandSteering=1` profile emitter.
+
+Its `--verify-image` mode checks that the kernel config, the driver objects,
+ROMFS, Classic, httpd and RC contain no Band Steering.
+
+The `probe_band_steering` diagnostic stays. It only compiles drivers and never
+builds a TRX. Revisit this policy only after both radios are proven: linked
+handlers, a matching message ABI and daemon integration on each radio.
+
+## 802.11v build-path evidence
+
+The pinned MT7612E vendor build selects `common/wnm.o` and
+`common/wnm_tlv.o` when `HAS_DOT11V_WNM_SUPPORT=y`. Its vendor
+`config.mk` defaults that switch to `n` and adds
+`DOT11V_WNM_SUPPORT` when enabled. The Mi Mini kernel builds through
+`mt76x2_ap/Makefile`, which currently omits those objects and that flag.
+The vendor source has a BSS Transition Management query and response
+path. An opt-in build must exercise the matching objects and flag before
+checking BTM frames on the physical 5 GHz radio. The MT7620A 2.4 GHz
+equivalent remains unverified.
+
+### Shared MT7612E work with WR1200JS
+
+Both boards use the pinned MediaTek MT7612E kernel build. The manual
+`probe_5g_wnm` input uses `tools/mt7612e-wnm.sh` to select the two vendor
+objects and `DOT11V_WNM_SUPPORT`, then requires defined WNM initialization,
+profile and action symbols in the linked module. For WR1200JS this is a
+reports-only build; the Mi Mini probe stops at the kernel and modules.
+
+The exact SDK archive contains declarations and calls for
+`WNM_ReadParametersFromFile` and `WNM_Action`, with no C definitions in
+the MT76x2 driver. `PeerWNMAction` exists but belongs to a separate vendor
+dispatch path. Close this gap before enabling the feature by default:
+wire one per-BSS default-off profile, route the WNM action through the
+correct driver path, verify the linked and packaged module for each board,
+then capture BTM frames and test main and guest association on both radios.
+The two boards require independent physical verification.
+
+Mi Mini [CI #56](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50482226968)
+on `8111df4aea` fails before module linking. The first MT7612E WNM
+errors are an unknown `PRTMP_ADAPTER` type in `dot11v_wnm.h` and missing
+WNM element types in `wnm.h`. [CI #55](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50482015428)
+on the same revision passed the default TRX build. The local shared
+helper adds link checks, while the header dependencies and missing
+definitions remain open.
+
+The action table uses `WNM_CATEGORY_BSS_TRANSITION` (18) as an internal
+dispatch value. The SDK also defines the on-air `CATEGORY_WNM` as 10.
+The existing query and response handlers read variable fields from the
+received frame. Before connecting them to the action table, validate
+the fixed fields and the remaining length before each variable read
+and copy. The local preparation retires only the unused declarations
+and the DMS-only object with missing SDK types.
+
+The updated probe registers the real on-air WNM category, admits only
+BTM query/response frames for an enabled BSS, and reads the opt-in
+`BssTransitionEnable` profile per BSS (later changed to `WNMEnable`, see below). Preparation was checked against
+the pinned SDK. Target compilation and physical tests remain pending.
+
+[CI #58](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50485069834)
+reached the action table and failed because the SDK defined `CATEGORY_WNM`
+only with PMF enabled. Commit `33d4c013e7` made the category independent
+of PMF. [CI #59](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50485316991)
+passed that point and failed in the transmit path, which called the missing
+`DMSPktInfoQuery` with an undefined `apidx`. Commit `4249545ff1` removes
+that DMS hook from the opt-in BTM build. [CI #60](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50485605511)
+checks that revision with the WNM option enabled.
+
+CI #60 reached `wnm.c` and failed because the vendor keeps the per-BSS
+`WNMCtrl` field and the BTM state machine under `CONFIG_DOT11V_WNM`.
+Commit `a801768858` enables that flag in the opt-in build.
+[CI #61](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50487784743)
+then failed on early `MAC_TABLE_ENTRY` references in DMS/TFS declarations.
+Commit `50a915242b` removes those declarations and the call to the missing
+DMS station cleanup from the BTM-only build.
+[CI #63](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50490109960)
+is testing that commit.
+
+The default diagnostic [TRX #62](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50487852860/artifacts/17309552537)
+at `ab1f79b27c` passed independent CRC, ROMFS and both R1CM layout size
+checks. It is 7,008,156 bytes and has SHA-256
+`237b5a6ea16d8dd2b3084bdfe14af6441ba4706648ae6b06522af1fee15c2d09`.
+The opt-in WNM path is evaluated separately from this image.
+
+### 802.11k/v/r per radio (2026-12-19)
+
+**2.4 GHz, MT7620A, rt2860v2 from padavan-ng `rtsoc/2.7.X.X`.** The driver
+has no RRM, WNM or FT implementation: no `rrm.c`, `wnm.c`, `ft.c` or
+`ap_ftkd.c`, only the `dot11r_ft.h` header, and its Makefile selects none of
+them. 802.11k/v/r are not available on this radio.
+
+`hide-unsupported-2g-roaming.py` removes the `rt_HT_80211KV` and
+`rt_HT_80211R` rows from the Classic 2.4 GHz page and drops them from the
+HTTP variables. Its `--verify-image` mode checks the ROMFS page. The factory
+defaults (0) stay.
+
+**5 GHz, MT7612E.**
+- `tools/mt7612e-wnm.sh` now reads `WNMEnable`, the per-BSS key RC writes
+  from `wl_HT_80211KV`. This is the same as on `main` for WR1200JS, PR #25.
+  Nothing writes `BssTransitionEnable`, so the earlier key could never enable
+  BTM.
+- The pinned RC wrote a `WNMEnable=0` default before the real record and
+  duplicated the k/v/r block, and the driver reads the first match. The ROMFS
+  build now runs `tools/prepare-wifi-kvr-config.py`, which leaves one record
+  per key and fixes the `FtSupport` format. The image check requires exactly
+  one `WNMEnable` record.
+- `probe_5g_wnm` together with `probe_romfs` now builds the TRX with the WNM
+  module and verifies the shipped `mt76x2_ap.ko`.
+
+CI #66 compiled the 5 GHz RRM and FT objects (`rrm.o`, `ft.o`,
+`ap_ftkd.o`), and CI #64 compiled WNM. Classic shows `wl_HT_80211KV` and
+`wl_HT_80211R`, both factory 0. The Mi Mini image, built on a push or with
+`probe_romfs`, therefore always enables `RT_DOT11K_RRM`, `RT_DOT11R_FT` and
+the WNM preparation.
+
+The image check requires:
+- both kernel options;
+- the WNM handlers;
+- `RRM_ReadParametersFromFile`, `RRM_PeerNeighborReqAction`,
+  `FT_rtmp_read_parameters_from_file`, `FT_AuthReqHandler` and
+  `FT_AssocReqHandler` in the shipped `mt76x2_ap.ko`.
+
+Management frames, client behavior and FT key distribution remain unverified.
+
+## CI packaging progress and failure monitor
+
+- [#33](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49158215074)
+  linked the kernel with the LEDE Ethernet sources and stopped in dosfstools
+  because the runner lacked the AM_ICONV macro from gettext.
+- [#34](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49159170650)
+  passed dosfstools and stopped because the ntfs-3g archive lacked a generated
+  configure script.
+- [#35](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49159807486)
+  built ntfs-3g, then stopped because the SDK lacked vendors/XIAOMI. Its
+  diagnostic upload contained build logs; TRX packaging did not finish.
+- [Agent build failure monitor](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49160356754)
+  ran automatically after #35 and explicitly reported run 49159807486.
+  The job completed successfully and uploaded its failure report.
+- [#36](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49160518528)
+  checks the Xiaomi packaging path at 12e0e2c1. Runtime acceptance remains
+  separate from this diagnostic build.
+
+## RAW and LPR contention on the R1CM USB printer
+
+The Linux 4.4 usblp open path serializes ownership under usblp_mutex and
+returns EBUSY while the same interface is open. RAW p910nd retries device
+open with increasing delays. The vendor LPR request handler opens the
+device before Receive_job and returns immediately on open failure,
+without sending its existing ACK_RETRY response. Concurrent submission
+therefore needs explicit retry handling in LPR, plus an actual two-client
+print test. Kernel exclusion prevents simultaneous device opens but
+does not by itself provide a shared spool or guarantee job delivery.
