@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: Firmware profile (SQM always builds a full image)
+        description: Firmware profile (SQM and IoT build full images)
         type: choice
-        options: [Standard, SQM]
+        options: [Standard, SQM, IoT]
         default: Standard
       probe_iot_driver:
         description: Compile and verify the R4 ra2 driver against the Standard kernel
@@ -38,6 +38,7 @@ jobs:
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 1G
       R4_PROFILE: ${{ inputs.profile || 'Standard' }}
+      DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
     steps:
       - uses: actions/checkout@v6
@@ -49,7 +50,7 @@ jobs:
         run: |
           git init sdk
           git -C sdk remote add origin https://github.com/vipshmily/padavan-4.4.git
-          if [ "${{ inputs.build_firmware || inputs.profile == 'SQM' || github.event_name == 'push' }}" != true ]; then
+          if [ "${{ inputs.build_firmware || (inputs.profile == 'SQM' || inputs.profile == 'IoT') || github.event_name == 'push' }}" != true ]; then
             git -C sdk sparse-checkout init --cone
             git -C sdk sparse-checkout set trunk/linux-4.4.x trunk/user/rc trunk/configs/boards/MI-4
           fi
@@ -125,11 +126,9 @@ jobs:
           bash tools/mt7612e-wnm.sh verify "${cross}nm" "$module" | tee evidence/wnm.txt
           test -s "$kernel/drivers/net/wireless/mediatek/mt76x3_ap/mt76x3_ap.ko"
           sha256sum "$dtb" "$module" >> evidence/build.txt
-      - name: Build R4 Standard integration candidate and verify the image
-        id: firmware_image
-        if: inputs.build_firmware || inputs.profile == 'SQM' || github.event_name == 'push'
-        env:
-          DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
+      - name: Build R4 integration firmware and stage ROMFS
+        id: firmware_build
+        if: inputs.build_firmware || (inputs.profile == 'SQM' || inputs.profile == 'IoT') || github.event_name == 'push'
         run: |
           set -o pipefail
           bash tools/install-wr1200js-build-deps.sh
@@ -146,11 +145,13 @@ jobs:
           bash tools/prepare-mi-4-userspace.sh sdk package-donor 2>&1 | tee evidence/userspace-preparation.log
           python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives --without-usbip
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
+          if [ "$R4_PROFILE" = IoT ]; then
+            bash tools/prepare-mi-4-iot-source.sh sdk 2>&1 | tee evidence/iot-source.log
+          fi
           make -C sdk/trunk HOST_NCPU=2 dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/standard-build.log
           test "$(readlink "$PWD/toolchain/lib/ccache/mipsel-linux-uclibc-gcc")" = /usr/bin/ccache
-          bash tools/package-mi-4-image.sh sdk "$PWD/evidence/firmware-image" "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$R4_PROFILE" "$DONOR_SHA" "$PWD/toolchain-sha256.txt"
       - name: Link the R4 ra2 module
-        if: inputs.probe_iot_driver && inputs.profile == 'Standard'
+        if: inputs.profile == 'IoT' || (inputs.probe_iot_driver && inputs.profile == 'Standard')
         env:
           IOT_R4_DRIVER_ONLY: 'true'
           IOT_R4_SDK: ${{ github.workspace }}/sdk
@@ -161,8 +162,21 @@ jobs:
           IOT_PACKAGE_ONLY: 'true'
           IOT_CHECKED_FW_RELOAD: 'true'
         run: bash tools/iot/ci-compile-merged-candidate.sh
+      - name: Package and audit the R4 firmware image
+        id: firmware_image
+        if: steps.firmware_build.outcome == 'success'
+        run: |
+          radio_args=()
+          if [ "$R4_PROFILE" = IoT ]; then
+            radio_evidence="$PWD/iot-merged-driver-results/ra2-no-host-module"
+            target=$(find sdk/trunk/romfs/lib/modules -type f -name mt76x3_ap.ko -print)
+            test -s "$target"
+            install -m "$(stat -c %a "$target")" "$radio_evidence/mt76x3_ap-ra2-no-host.ko" "$target"
+            radio_args+=("$radio_evidence")
+          fi
+          bash tools/package-mi-4-image.sh sdk "$PWD/evidence/firmware-image" "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$R4_PROFILE" "$DONOR_SHA" "$PWD/toolchain-sha256.txt" "${radio_args[@]}"
       - name: Preserve R4 ra2 target evidence
-        if: ${{ always() && inputs.probe_iot_driver && inputs.profile == 'Standard' }}
+        if: ${{ always() && (inputs.profile == 'IoT' || (inputs.probe_iot_driver && inputs.profile == 'Standard')) }}
         uses: actions/upload-artifact@v7
         with:
           name: mi-4-iot-radio-evidence
