@@ -2,10 +2,10 @@
 
 ## Єдиний пакет релізу
 
-Опублікований пакет WR1200JS на базі №1704 містить три TRX ревізії
-`ff5ff54961`. SHA-256 зовнішнього ZIP —
-`39c05148057e077e216cbdcc5eadc0ee73d1031452fab14c911c5e7281631bf1`.
-[Завантажити ZIP](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/wr1200js-classic-1704-bundle/WR1200JS-Classic-4.4.198-build37.zip)
+Опублікований пакет WR1200JS — збірка №39 на базі №1704 з ревізії
+`1dad304e75`. Він містить три TRX. SHA-256 зовнішнього ZIP —
+`6869b1b9dabcb1d49b5fea80fea57a5d2dd36e2d6936fa29af816739bdc59d7a`.
+[Завантажити ZIP](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/wr1200js-classic-build39/WR1200JS-Classic-4.4.198-build39.zip)
 
 - `Standard/` — Classic без ізольованої IoT і CAKE/SQM.
 - `SQM/` — Classic із CAKE/SQM, заводський стан OFF.
@@ -15,7 +15,13 @@
 
 ## Де збирається пакет
 
-[Workflow трьох образів](../.github/workflows/build-wr1200js-three-images.yml) створює `WR1200JS-three-images.zip` після успіху всіх трьох завдань. [Пакувальник](../tools/package-wr1200js-three-images.py) звіряє розмір і SHA-256 кожного TRX зі звітом його завдання та перевіряє спільну повну Git-ревізію. Для Standard і SQM він також звіряє профіль CAKE/SQM зі звітом про параметри збірки. GitHub Actions також зберігає проміжні артефакти для перевірок.
+[Workflow трьох образів](../.github/workflows/build-wr1200js-three-images.yml) створює `WR1200JS-three-images.zip` після успіху всіх трьох завдань. Той самий запуск збирає ZIP релізу. Це робить [пакувальник релізу](../tools/package-wr1200js-release.py), і результат іде в артефакт `WR1200JS-release`. Пакувальник:
+- перевіряє кожен TRX за звітом CI і ревізією;
+- складає теки Standard, SQM та IoT із TRX, `.config` та `Інструкція.md` за назвами профілів, посібники ra2 і `SHA256SUMS`;
+- готує текст релізу;
+- фіксує час записів у ZIP, тож повторне пакування дає той самий SHA-256.
+
+Ручний запуск з опцією `publish_release` на `main` публікує реліз `wr1200js-classic-build<N>`. Наявний реліз з тим самим тегом не замінюється. [Пакувальник](../tools/package-wr1200js-three-images.py) звіряє розмір і SHA-256 кожного TRX зі звітом його завдання та перевіряє спільну повну Git-ревізію. Для Standard і SQM він також звіряє профіль CAKE/SQM зі звітом про параметри збірки. GitHub Actions також зберігає проміжні артефакти для перевірок.
 
 [Ручний workflow](../.github/workflows/build-multiple-boards.yml) зберігає власний шлях завантаження окремого профілю.
 
