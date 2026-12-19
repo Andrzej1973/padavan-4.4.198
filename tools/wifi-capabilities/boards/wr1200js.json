@@ -41,17 +41,21 @@
     },
     "roaming_5ghz": {
       "status": "runtime-unverified",
-      "scope": "k/r objects selected; 802.11v build path and actual management frames/client behavior unverified",
-      "policy_enforced": false,
+      "scope": "k/r objects selected; 802.11v (BTM) linked by tools/mt7612e-wnm.sh; management frames and client behavior unverified",
+      "policy_enforced": true,
       "kernel_options": {
         "CONFIG_RT_DOT11K_RRM": true,
-        "CONFIG_RT_DOT11R_FT": true
+        "CONFIG_RT_DOT11R_FT": true,
+        "DOT11V_WNM_SUPPORT (mt76x2_ap Makefile, tools/mt7612e-wnm.sh)": true
       },
       "evidence": [
         "overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config",
-        "docs/runtime/WR1200JS-2026-10-20-DETAILED-AUDIT.md"
+        "docs/runtime/WR1200JS-2026-10-20-DETAILED-AUDIT.md",
+        "docs/evidence/WR1200JS-WNM5G-INTEGRATION-2026-12-19.md"
       ],
-      "reason": "RRM/FT source selection is not runtime acceptance. WNM source exists but its normal mt76x2_ap Makefile inclusion was not found. The duplicate generator fix does not prove k/v/r operation."
+      "reason": "The pinned mt76x2_ap Makefile omitted WNM. tools/mt7612e-wnm.sh selects common/wnm.o with DOT11V_WNM_SUPPORT and CONFIG_DOT11V_WNM, adds the missing profile reader and action entry, and reads per-BSS WNMEnable that RC writes from wl_HT_80211KV (factory 0). verify-wifi-5g-wnm-image.py requires the linked handlers in the built and shipped mt76x2_ap.ko.",
+      "build_verified": false,
+      "runtime_verified": false
     }
   }
 }
