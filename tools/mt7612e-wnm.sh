@@ -59,6 +59,20 @@ for name in unused:
         raise SystemExit(f"Unexpected legacy WNM declaration: {name}")
 header.write_text(text)
 
+path = driver / "ap/ap_data.c"
+source = path.read_text()
+# BTM does not use Directed Multicast Service. Keep the existing TX path.
+dms_block = re.compile(
+    r"^#ifdef DOT11V_WNM_SUPPORT[ \t]*\n"
+    r"\t\tif \(DMSPktInfoQuery[^\n]+\n"
+    r"\t\t\{\n\t\t\treturn NDIS_STATUS_FAILURE;\n\t\t\}\n"
+    r"^#endif /\* DOT11V_WNM_SUPPORT \*/\n", re.M
+)
+source, count = dms_block.subn("", source)
+if count != 1:
+    raise SystemExit("Unexpected MT7612E DMS transmit hook")
+path.write_text(source)
+
 path = driver / "include/rtmp_def.h"
 source = path.read_text()
 anchor = "#ifdef DOT11Z_TDLS_SUPPORT\n#define CATEGORY_TDLS"
