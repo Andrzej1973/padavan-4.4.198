@@ -2,7 +2,7 @@
 # Package the built MI-4 profile using the pinned SDK vendor recipe.
 set -euo pipefail
 
-sdk=$(realpath "${1:?Usage: package-mi-4-image.sh SDK NEW_OUTPUT NM PROFILE DONOR_SHA TOOLCHAIN_RECEIPT}")
+sdk=$(realpath "${1:?Usage: package-mi-4-image.sh SDK NEW_OUTPUT NM PROFILE DONOR_SHA TOOLCHAIN_RECEIPT [IOT_RADIO_EVIDENCE]}")
 output=$(realpath -m "${2:?Output directory is required}")
 nm=$(realpath "${3:?Target nm is required}")
 profile=${4:?Profile is required}
@@ -17,10 +17,10 @@ kernel="$trunk/linux-4.4.x"
 
 grep -Fxq 'CONFIG_FIRMWARE_PRODUCT_ID="MI-4"' "$trunk/.config"
 case "$profile" in
-    Standard)
+    Standard|IoT)
         if grep -Eq '^CONFIG_FIRMWARE_INCLUDE_SQM=(y|m)$' "$trunk/.config" ||
             grep -Eq '^CONFIG_NET_SCH_CAKE=(y|m)$' "$kernel/.config"; then
-            echo "Expected the Standard profile without CAKE/SQM" >&2
+            echo "Expected $profile without CAKE/SQM" >&2
             exit 1
         fi
         test ! -e "$romfs/www/Advanced_SQM.asp"
@@ -45,6 +45,10 @@ test -x "$romfs/usr/sbin/httpd"
 test -s "$romfs/www/index.asp"
 test ! -e "$romfs/www/Advanced_IoT_Content.asp"
 mkdir -- "$output"
+if [ "$profile" = IoT ]; then
+    bash "$repo/tools/stage-mi-4-iot-romfs.sh" "$sdk" "$nm" "$output/iot-classic.json" \
+        "${7:?IoT requires target radio build evidence}"
+fi
 make -C "$trunk" IMAGEDIR="$output" romfs.post 2>&1 | tee "$output/romfs.log"
 make -C "$trunk" IMAGEDIR="$output" image 2>&1 | tee "$output/image.log"
 
@@ -60,7 +64,12 @@ if [ "$profile" = SQM ]; then
 fi
 cp "$trunk/.config" "$output/firmware.effective.config"
 cp "$kernel/.config" "$output/kernel.effective.config"
-install -m 0644 "$repo/docs/MI-4-${profile}-GUIDE.md" "$output/Інструкція.md"
+if [ "$profile" = IoT ]; then
+    guide="$repo/docs/MI-4-RA2-USER-GUIDE-UK.md"
+else
+    guide="$repo/docs/MI-4-${profile}-GUIDE.md"
+fi
+install -m 0644 "$guide" "$output/Інструкція.md"
 
 python3 - "$output" "$(git -C "$repo" rev-parse HEAD)" "$profile" "$sdk_sha" "$donor_sha" "$toolchain_sha" <<'PY'
 import hashlib
@@ -93,4 +102,12 @@ if inputs["profile"] == "SQM":
         raise SystemExit("CAKE image checks did not pass")
     cake.update(model="MI-4", profile="SQM", image_sha256=image["sha256"], success=True)
     (output / "profile-audit.json").write_text(json.dumps(cake, indent=2) + "\n")
+elif inputs["profile"] == "IoT":
+    iot = json.loads((output / "iot-classic.json").read_text())
+    if (iot.get("board") != "MI-4" or iot.get("classic_configuration_staged") is not True
+            or iot.get("activation_control") is not True or iot.get("classic_navigation_staged") is not True
+            or image.get("romfs_entries_verified", 0) <= 0):
+        raise SystemExit("IoT image checks did not pass")
+    iot.update(model="MI-4", profile="IoT", image_sha256=image["sha256"], success=True)
+    (output / "profile-audit.json").write_text(json.dumps(iot, indent=2) + "\n")
 PY
