@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Build the published WR1200JS release ZIP and its release notes from CI artifacts.
+
+Layout (as in the published build37 release):
+  Standard/, SQM/, IoT/  each with WR1200JS-Classic-<Profile>-4.4.198-build<N>.trx,
+                         the matching .config and Інструкція.md
+  IoT/                   also the ra2 guides in Ukrainian and English
+  SHA256SUMS             checksums of the three TRX
+
+Usage: package-wr1200js-release.py STAGING OUTPUT_DIR REVISION
+STAGING holds the padavan-linux-4.4.198-wr1200js-{standard,sqm} artifacts and the
+IoT diagnostic TRX artifact in STAGING/iot, as in the three-image workflow.
+"""
+import hashlib
+import json
+import re
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+REPO_URL = "https://github.com/Andrzej1973/padavan-4.4.198"
+PROFILES = ("Standard", "SQM", "IoT")
+HEADER = """# WR1200JS Classic {profile}
+
+Збірка №{build} на базі №1704. Ревізія: {revision}.
+
+1. Переконайтеся, що модель роутера — YOUHUA WR1200JS.
+2. Збережіть резервну копію налаштувань. Для оновлення з Padavan відкрийте
+   **Адміністрування → Оновлення мікропрограми** та виберіть `{trx}`.
+3. Дочекайтеся завершення оновлення та перезавантаження роутера.
+
+SHA-256 файлу TRX: `{sha256}`.
+
+Файл `.config` містить параметри збірки прошивки. Для IoT він описує базовий
+образ без CAKE/SQM. Ізольована ra2 додається окремим етапом збірки IoT.
+
+[Перше встановлення та відновлення]({repo}/blob/main/docs/BUILD-SYSTEM.md#install-wr1200js)
+
+"""
+IOT_LINKS = "\n\n\n[IoT українською](WR1200JS-RA2-USER-GUIDE-UK.md) · [IoT in English](WR1200JS-RA2-USER-GUIDE-EN.md)\n"
+
+
+def one(folder, name):
+    found = list(folder.rglob(name))
+    if len(found) != 1:
+        raise ValueError(f"Expected exactly one {name} in {folder}; found {len(found)}")
+    return found[0]
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def collect(staging, revision):
+    """Return per-profile TRX bytes, .config bytes and setup text, all verified."""
+    builds, epochs, result = set(), set(), {}
+    for profile, sqm in (("Standard", "excluded"), ("SQM", "profile")):
+        folder = staging / f"padavan-linux-4.4.198-wr1200js-{profile.lower()}"
+        image = one(folder, "*.trx")
+        data = image.read_bytes()
+        report = json.loads(one(folder, "firmware-image-checks.json").read_text(encoding="utf-8"))
+        inputs = json.loads(one(folder, "wr1200js-build-inputs.json").read_text(encoding="utf-8"))
+        if (sha256(data), len(data)) != (report["sha256"], report["bytes"]):
+            raise ValueError(f"{profile}: TRX differs from the CI verification report")
+        if (inputs["source_sha"], inputs["image_sha256"], inputs["sqm_profile"]) != (revision, sha256(data), sqm):
+            raise ValueError(f"{profile}: build inputs differ from the revision, TRX or SQM profile")
+        builds.add(str(inputs["firmware_build_number"]))
+        epochs.add(int(inputs["squashfs_created_epoch"]))
+        result[profile] = {"trx": data, "config": one(folder, "firmware-effective.config").read_bytes(),
+                           "setup": one(folder, "SETUP_WR1200JS.md").read_text(encoding="utf-8")}
+    iot = staging / "iot"
+    image = one(iot, "*.trx")
+    data = image.read_bytes()
+    report = json.loads(one(iot, "isolated-image-verification.json").read_text(encoding="utf-8"))
+    if (sha256(data), len(data), report["source_revision"]) != (report["sha256"], report["bytes"], revision):
+        raise ValueError("IoT: TRX differs from the CI verification report or revision")
+    # The IoT image is the Standard base plus the isolated ra2 stage.
+    result["IoT"] = {"trx": data, "config": result["Standard"]["config"], "setup": result["Standard"]["setup"]}
+    if len(builds) != 1 or not re.fullmatch(r"[0-9]+", next(iter(builds))):
+        raise ValueError(f"Standard and SQM must share one build number; found {sorted(builds)}")
+    # One reproducible timestamp for every archive entry.
+    return next(iter(builds)), min(epochs), result
+
+
+def package(staging, output_dir, revision):
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("Expected the full source revision")
+    build, epoch, images = collect(staging, revision)
+    stamp = time.gmtime(epoch)[:6]
+    files, sums = {}, []
+    for profile in PROFILES:
+        base = f"WR1200JS-Classic-{profile}-4.4.198-build{build}"
+        image = images[profile]
+        digest = sha256(image["trx"])
+        files[f"{profile}/{base}.config"] = image["config"]
+        files[f"{profile}/{base}.trx"] = image["trx"]
+        text = HEADER.format(profile=profile, build=build, revision=revision, trx=f"{base}.trx",
+                             sha256=digest, repo=REPO_URL) + image["setup"]
+        if profile == "IoT":
+            for lang in ("EN", "UK"):
+                guide = REPO / "docs" / f"WR1200JS-RA2-USER-GUIDE-{lang}.md"
+                files[f"IoT/{guide.name}"] = guide.read_bytes()
+            text = text.rstrip("\n") + IOT_LINKS
+        files[f"{profile}/Інструкція.md"] = text.encode("utf-8")
+        sums.append(f"{digest}  {profile}/{base}.trx")
+    files["SHA256SUMS"] = ("\n".join(sums) + "\n").encode()
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    archive_path = output_dir / f"WR1200JS-Classic-4.4.198-build{build}.zip"
+    order = [name for profile in PROFILES for name in sorted(files) if name.startswith(profile + "/")]
+    with zipfile.ZipFile(archive_path, "x", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name in order + ["SHA256SUMS"]:
+            entry = zipfile.ZipInfo(name, date_time=stamp)
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(entry, files[name])
+    archive_sha = sha256(archive_path.read_bytes())
+
+    notes = f"""## WR1200JS Padavan Classic
+
+Пакет зібрано з ревізії `{revision}` на базі №1704. Він містить три образи для YOUHUA WR1200JS.
+
+- **Standard** — основна й гостьова Wi-Fi без ізольованої IoT та CAKE/SQM.
+- **SQM** — CAKE/SQM із заводським станом OFF, без ізольованої IoT.
+- **IoT** — ізольована мережа 2,4 ГГц (ra2), без CAKE/SQM.
+
+У ZIP є папки **Standard**, **SQM** та **IoT**. У кожній поруч лежать прошивка `.trx` з назвою профілю, конфігурація збірки `.config` та інструкція. У папці IoT додано посібники ra2 українською й англійською. Файл `SHA256SUMS` містить контрольні суми трьох TRX. SHA-256 зовнішнього ZIP — `{archive_sha}`.
+
+| Профіль | SHA-256 TRX |
+|---|---|
+""" + "".join(f"| {profile} | `{line.split()[0]}` |\n" for profile, line in zip(PROFILES, sums))
+    (output_dir / "release-notes.md").write_text(notes, encoding="utf-8")
+    (output_dir / "release.json").write_text(json.dumps({
+        "build": build, "revision": revision, "archive": archive_path.name, "archive_sha256": archive_sha,
+        "tag": f"wr1200js-classic-build{build}",
+        "title": f"WR1200JS Padavan Classic — Standard, SQM та IoT (збірка №{build})",
+        "trx_sha256": {profile: line.split()[0] for profile, line in zip(PROFILES, sums)},
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"{archive_path.name} {archive_sha}")
+    return archive_path
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4:
+        raise SystemExit(__doc__)
+    package(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3])

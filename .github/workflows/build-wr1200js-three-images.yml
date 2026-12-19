@@ -7,6 +7,10 @@ on:
         description: Run standalone WSC, reload and PSM diagnostics with the IoT build
         type: boolean
         default: false
+      publish_release:
+        description: Publish the release ZIP as a GitHub Release (main only)
+        type: boolean
+        default: false
   push:
     branches: [codex/wr1200js-three-image-bundle]
 
@@ -53,6 +57,13 @@ jobs:
           path: WR1200JS-three-images.zip
           archive: false
           if-no-files-found: error
+      - name: Package the release ZIP
+        run: python3 tools/package-wr1200js-release.py staging release "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: WR1200JS-release
+          path: release/
+          if-no-files-found: error
       - name: Summarize firmware download
         run: |
           {
@@ -63,4 +74,34 @@ jobs:
             printf -- '- Source revision: `%s`\n' "$GITHUB_SHA"
             printf -- '- ZIP SHA-256: `%s`\n' "$(sha256sum WR1200JS-three-images.zip | cut -d ' ' -f 1)"
             echo '- Profiles: Standard, SQM (factory OFF), and isolated IoT.'
+            printf -- '- Release ZIP: `%s`, SHA-256 `%s` (artifact **WR1200JS-release**)\n' \
+              "$(jq -r .archive release/release.json)" "$(jq -r .archive_sha256 release/release.json)"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    needs: bundle
+    if: ${{ inputs.publish_release && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: WR1200JS-release
+          path: release
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$(jq -r .tag release/release.json)"
+          archive="release/$(jq -r .archive release/release.json)"
+          test "$(sha256sum "$archive" | cut -d ' ' -f 1)" = "$(jq -r .archive_sha256 release/release.json)"
+          test "$(jq -r .revision release/release.json)" = "$GITHUB_SHA"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; not replacing it" >&2
+            exit 1
+          fi
+          gh release create "$tag" "$archive" --target "$GITHUB_SHA" --latest \
+            --title "$(jq -r .title release/release.json)" --notes-file release/release-notes.md
