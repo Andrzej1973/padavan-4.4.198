@@ -71,7 +71,7 @@ else
 fi
 install -m 0644 "$guide" "$output/Інструкція.md"
 
-python3 - "$output" "$(git -C "$repo" rev-parse HEAD)" "$profile" "$sdk_sha" "$donor_sha" "$toolchain_sha" <<'PY'
+python3 - "$output" "$(git -C "$repo" rev-parse HEAD)" "$profile" "$sdk_sha" "$donor_sha" "$toolchain_sha" "$romfs" <<'PY'
 import hashlib
 import json
 import re
@@ -108,6 +108,18 @@ elif inputs["profile"] == "IoT":
             or iot.get("activation_control") is not True or iot.get("classic_navigation_staged") is not True
             or image.get("romfs_entries_verified", 0) <= 0):
         raise SystemExit("IoT image checks did not pass")
+    romfs = Path(sys.argv[7])
+    expected = {
+        "www/Advanced_IoT_Content.asp", "www/classic-iot-config.js",
+        "www/classic-iot-navigation.js", "www/state.js",
+        "www/EN.dict", "www/UK.dict", "www/RU.dict",
+    }
+    if iot.get("sha256", {}).keys() != expected:
+        raise SystemExit("IoT Classic asset report is incomplete")
+    for name, digest in iot["sha256"].items():
+        if hashlib.sha256((romfs / name).read_bytes()).hexdigest() != digest:
+            raise SystemExit("IoT Classic asset changed after staging: " + name)
+    iot["trx_verified"] = True
     iot.update(model="MI-4", profile="IoT", image_sha256=image["sha256"], success=True)
     (output / "profile-audit.json").write_text(json.dumps(iot, indent=2) + "\n")
 PY
