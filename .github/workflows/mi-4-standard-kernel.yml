@@ -1,0 +1,81 @@
+name: Xiaomi R4 Standard kernel
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/mi-4-port]
+    paths:
+      - '.github/workflows/mi-4-standard-kernel.yml'
+      - 'tools/*mi-4*'
+      - 'tools/mt7612e-wnm.sh'
+      - 'tools/prepare-wifi-kvr-config.py'
+      - 'configs.build/wr1200js.config'
+      - 'configs.build/mi-4.config'
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install kernel build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bc bison flex libelf-dev device-tree-compiler
+      - name: Fetch exact Padavan SDK
+        run: |
+          git init sdk
+          git -C sdk remote add origin https://github.com/vipshmily/padavan-4.4.git
+          git -C sdk sparse-checkout init --cone
+          git -C sdk sparse-checkout set trunk/linux-4.4.x trunk/user/rc trunk/configs/boards/MI-4
+          python3 tools/retry-source-command.py git -C sdk fetch --filter=blob:none --depth=1 origin "$SDK_SHA"
+          git -C sdk checkout --detach FETCH_HEAD
+          test "$(git -C sdk rev-parse HEAD)" = "$SDK_SHA"
+      - name: Restore the release source toolchain cache
+        uses: actions/cache@v6
+        with:
+          path: .cache/r4-source-toolchain
+          key: r4-source-toolchain-${{ runner.os }}-${{ hashFiles('configs/owned-source-toolchain.json') }}
+      - name: Install release source toolchain
+        run: |
+          python3 tools/toolchain/check-owned-candidate.py
+          python3 tools/toolchain/fetch-owned-candidate.py source-toolchain "$PWD/.cache/r4-source-toolchain"
+          python3 tools/toolchain/install-candidate.py source-toolchain "$PWD/toolchain"
+      - name: Prepare Standard sources and link the R4 kernel
+        run: |
+          set -o pipefail
+          mkdir evidence
+          printf 'source_sha=%s\nsdk_sha=%s\nboard=MI-4\n' "$GITHUB_SHA" "$SDK_SHA" > evidence/build.txt
+          bash tools/prepare-mi-4-standard.sh "$PWD/sdk" 2>&1 | tee evidence/prepare.log
+          cp sdk/trunk/.config evidence/standard.requested.config
+          compiler=$(find "$PWD/toolchain" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)
+          test -x "$compiler"
+          cross=${compiler%gcc}
+          "$compiler" --version >> evidence/build.txt
+          kernel="$PWD/sdk/trunk/linux-4.4.x"
+          cp sdk/trunk/configs/boards/MI-4/kernel-4.4.x.config "$kernel/.config"
+          make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig 2>&1 | tee evidence/kconfig.log
+          cp "$kernel/.config" evidence/kernel.effective.config
+          for option in CONFIG_SOC_MT7621=y CONFIG_BUILTIN_DTB=y 'CONFIG_RALINK_BUILTIN_DTB_NAME="mi-4"' CONFIG_MTD_NAND_MTK=y CONFIG_MTD_UBI=y CONFIG_MTD_SPLIT_UIMAGE_FW=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m; do
+            grep -Fxq "$option" "$kernel/.config"
+          done
+          make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" -j2 vmlinux dtbs modules 2>&1 | tee evidence/kernel.log
+          "${cross}readelf" -h "$kernel/vmlinux" > evidence/kernel.elf.txt
+          grep -q 'Machine:.*MIPS' evidence/kernel.elf.txt
+          dtb="$kernel/arch/mips/boot/dts/ralink/mi-4.dtb"
+          test "$(fdtget "$dtb" / model)" = 'Xiaomi 4'
+          dtc -I dtb -O dts "$dtb" > evidence/mi-4.decoded.dts
+          module="$kernel/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko"
+          bash tools/mt7612e-wnm.sh verify "${cross}nm" "$module" | tee evidence/wnm.txt
+          test -s "$kernel/drivers/net/wireless/mediatek/mt76x3_ap/mt76x3_ap.ko"
+          sha256sum "$dtb" "$module" >> evidence/build.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mi-4-standard-kernel-evidence
+          path: evidence/
+          if-no-files-found: warn
