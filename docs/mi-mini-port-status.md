@@ -550,6 +550,18 @@ message lengths before decoding. The ABI result is compile-time evidence.
 Driver handler validation, daemon integration and a two-radio runtime
 test remain open.
 
+## 802.11v build-path evidence
+
+The pinned MT7612E vendor build selects `common/wnm.o` and
+`common/wnm_tlv.o` when `HAS_DOT11V_WNM_SUPPORT=y`. Its vendor
+`config.mk` defaults that switch to `n` and adds
+`DOT11V_WNM_SUPPORT` when enabled. The Mi Mini kernel builds through
+`mt76x2_ap/Makefile`, which currently omits those objects and that flag.
+The vendor source has a BSS Transition Management query and response
+path. An opt-in build must exercise the matching objects and flag before
+checking BTM frames on the physical 5 GHz radio. The MT7620A 2.4 GHz
+equivalent remains unverified.
+
 ## CI packaging progress and failure monitor
 
 - [#33](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49158215074)
