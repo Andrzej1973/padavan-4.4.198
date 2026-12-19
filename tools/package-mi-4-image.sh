@@ -47,7 +47,8 @@ make -C "$trunk" IMAGEDIR="$output" image 2>&1 | tee "$output/image.log"
 shopt -s nullglob
 images=("$output"/MI-4_*.trx)
 test "${#images[@]}" -eq 1
-python3 "$repo/tools/verify-r4-image.py" "${images[0]}" --romfs "$romfs" > "$output/image.json"
+python3 "$repo/tools/verify-r4-image.py" "${images[0]}" --romfs "$romfs" \
+    --unsquashfs "$trunk/tools/mksquashfs_xz/unsquashfs" > "$output/image.json"
 python3 "$repo/tools/verify-wifi-5g-wnm-image.py" "$sdk" --model MI-4 --nm "$nm" \
     --output "$output/wifi-5g-wnm-image.json"
 if [ "$profile" = SQM ]; then

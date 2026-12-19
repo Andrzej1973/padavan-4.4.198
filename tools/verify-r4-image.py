@@ -53,9 +53,9 @@ def verify(path):
     }
 
 
-def verify_romfs(image, romfs, report):
+def verify_romfs(image, romfs, report, unsquashfs="unsquashfs"):
     gate = Path(__file__).with_name("iot") / "verify-isolated-trx.py"
-    evidence = runpy.run_path(str(gate))["verify"](image, romfs)
+    evidence = runpy.run_path(str(gate))["verify"](image, romfs, unsquashfs)
     if (evidence["image_sha256"], evidence["squashfs_offset"]) != (
         report["sha256"], report["rootfs_offset"]
     ):
@@ -67,11 +67,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path)
     parser.add_argument("--romfs", type=Path, help="Compare extraction with the staged ROMFS")
+    parser.add_argument("--unsquashfs", default="unsquashfs", help="SquashFS extractor to use")
     args = parser.parse_args()
     try:
         report = verify(args.image)
         if args.romfs:
-            verify_romfs(args.image, args.romfs, report)
+            verify_romfs(args.image, args.romfs, report, args.unsquashfs)
         print(json.dumps(report, indent=2))
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(f"FAIL: {error}") from error
