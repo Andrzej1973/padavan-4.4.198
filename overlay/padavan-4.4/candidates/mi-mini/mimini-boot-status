@@ -21,6 +21,22 @@ done
 cat /proc/net/vlan/config 2>/dev/null
 awk '$2 == "00000000" && $8 == "00000000" { print "IPv4 default dev=" $1 }' /proc/net/route
 
+printf '\n== Wi-Fi uplink association ==\n'
+if command -v mimini-apcli-status >/dev/null 2>&1; then
+    for interface in apcli0 apclii0; do
+        [ -d "/sys/class/net/$interface" ] || continue
+        band=2.4
+        [ "$interface" != apclii0 ] || band=5
+        if status=$(mimini-apcli-status "$band" "$interface"); then
+            printf '%s %s\n' "$interface" "$status"
+        else
+            printf '%s association=unconfirmed\n' "$interface"
+        fi
+    done
+else
+    printf 'mimini-apcli-status unavailable\n'
+fi
+
 printf '\n== MT7620 switch readback ==\n'
 if command -v swconfig >/dev/null 2>&1; then
     for vlan in 1 2; do
