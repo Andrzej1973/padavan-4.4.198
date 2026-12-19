@@ -713,7 +713,7 @@ Management frames, client behavior and FT key distribution remain unverified.
 
 `build-multiple-boards.yml` selects only the `wr1200js` recipe. A request there for `mi-mini` is refused with the name of the workflow that builds it.
 
-`mi-mini-radio-probe.yml` builds on pushes to `main` and to `codex/mimini-radio-audit`.
+`mi-mini-radio-probe.yml` builds on pushes to `main`, to `codex/mimini-radio-audit` and to `feat/mimini-*` branches, so a change is built before its PR is merged. Only `main` can publish a release.
 
 `tools/package-mi-mini-release.py` produces the `mi-mini-release` artifact. It checks the TRX against its CI checksum, the R1CM Padavan Firmware limit and the `MI-MINI` header. It writes the ZIP with fixed timestamps, the release notes marked "not tested on a physical router", and `release.json`.
 

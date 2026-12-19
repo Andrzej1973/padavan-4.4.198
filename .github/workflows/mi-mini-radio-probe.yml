@@ -27,7 +27,8 @@ on:
         type: boolean
         default: false
   push:
-    branches: [codex/mimini-radio-audit, main]
+    # feat/mimini-* builds a branch before its PR is merged; publishing stays on main.
+    branches: [codex/mimini-radio-audit, main, 'feat/mimini-**']
     paths:
       - '.github/workflows/mi-mini-radio-probe.yml'
       - 'tools/mt7612e-wnm.sh'
@@ -41,7 +42,7 @@ permissions:
   contents: read
 jobs:
   compile-radio:
-    if: ${{ github.ref == 'refs/heads/codex/mimini-radio-audit' || github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/codex/mimini-radio-audit' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/feat/mimini-') }}
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     env:
