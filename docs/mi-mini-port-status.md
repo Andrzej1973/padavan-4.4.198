@@ -562,6 +562,44 @@ path. An opt-in build must exercise the matching objects and flag before
 checking BTM frames on the physical 5 GHz radio. The MT7620A 2.4 GHz
 equivalent remains unverified.
 
+### Shared MT7612E work with WR1200JS
+
+Both boards use the pinned MediaTek MT7612E kernel build. The manual
+`probe_5g_wnm` input uses `tools/mt7612e-wnm.sh` to select the two vendor
+objects and `DOT11V_WNM_SUPPORT`, then requires defined WNM initialization,
+profile and action symbols in the linked module. For WR1200JS this is a
+reports-only build; the Mi Mini probe stops at the kernel and modules.
+
+The exact SDK archive contains declarations and calls for
+`WNM_ReadParametersFromFile` and `WNM_Action`, with no C definitions in
+the MT76x2 driver. `PeerWNMAction` exists but belongs to a separate vendor
+dispatch path. Close this gap before enabling the feature by default:
+wire one per-BSS default-off profile, route the WNM action through the
+correct driver path, verify the linked and packaged module for each board,
+then capture BTM frames and test main and guest association on both radios.
+The two boards require independent physical verification.
+
+Mi Mini [CI #56](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50482226968)
+on `8111df4aea` fails before module linking. The first MT7612E WNM
+errors are an unknown `PRTMP_ADAPTER` type in `dot11v_wnm.h` and missing
+WNM element types in `wnm.h`. [CI #55](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50482015428)
+on the same revision passed the default TRX build. The local shared
+helper adds link checks, while the header dependencies and missing
+definitions remain open.
+
+The action table uses `WNM_CATEGORY_BSS_TRANSITION` (18) as an internal
+dispatch value. The SDK also defines the on-air `CATEGORY_WNM` as 10.
+The existing query and response handlers read variable fields from the
+received frame. Before connecting them to the action table, validate
+the fixed fields and the remaining length before each variable read
+and copy. The local preparation retires only the unused declarations
+and the DMS-only object with missing SDK types.
+
+The updated probe registers the real on-air WNM category, admits only
+BTM query/response frames for an enabled BSS, and reads the opt-in
+`BssTransitionEnable` profile per BSS. Preparation was checked against
+the pinned SDK. Target compilation and physical tests remain pending.
+
 ## CI packaging progress and failure monitor
 
 - [#33](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49158215074)

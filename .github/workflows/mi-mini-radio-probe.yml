@@ -198,8 +198,15 @@ jobs:
           }
           trap record_ccache_stats EXIT
           ccache --zero-stats
+          if [ "${{ inputs.probe_5g_wnm }}" = true ]; then
+            bash tools/mt7612e-wnm.sh prepare "$PWD/kernel-source/trunk/linux-4.4.x"
+          fi
           bash overlay/padavan-4.4/candidates/mi-mini/configure-mi-mini-radio-probe.sh \
             "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "${{ inputs.probe_5g_kr }}" "$MIMINI_USBIP" "${{ inputs.probe_band_steering }}" "${{ inputs.probe_5g_wnm }}" 2>&1 | tee mi-mini-radio-compile.log
+          if [ "${{ inputs.probe_5g_wnm }}" = true ]; then
+            bash tools/mt7612e-wnm.sh verify "${cross}nm" \
+              kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko
+          fi
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mi-mini/rt2860v2_ap.o > mi-mini-radio-elf.txt
           grep -q 'Machine:.*MIPS' mi-mini-radio-elf.txt
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/vmlinux > mi-mini-vmlinux-elf.txt

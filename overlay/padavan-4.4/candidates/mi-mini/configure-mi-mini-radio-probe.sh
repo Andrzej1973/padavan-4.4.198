@@ -9,15 +9,6 @@ probe_dtb=mt7620a-mi-mini-dual-radio-probe
 dt_dir="$kernel/arch/mips/boot/dts/ralink"
 install -m 0644 "$probe_dir/mt7620a-mi-mini-wmac-probe.dts" "$probe_dir/mt7620a-mi-mini-storage-probe.dts" "$probe_dir/mt7620a-mi-mini-ethernet-probe.dts" "$probe_dir/mt7620a-mi-mini-radio-probe.dts" "$probe_dir/$probe_dtb.dts" "$dt_dir/"
 cd "$kernel"
-if [ "${6:-false}" = true ]; then
-    cat >> drivers/net/wireless/mediatek/mt76x2_ap/Makefile <<'MAKE'
-
-# Mi Mini diagnostic 802.11v build, following the vendor WNM selection.
-$(RT_DRV_NAME)-objs += $(RT_DRV_PATH)/common/wnm_tlv.o
-$(RT_DRV_NAME)-objs += $(RT_DRV_PATH)/common/wnm.o
-EXTRA_CFLAGS += -DDOT11V_WNM_SUPPORT
-MAKE
-fi
 bash scripts/config --set-str RALINK_BUILTIN_DTB_NAME "$probe_dtb"
 bash scripts/config --enable MTD_SPLIT_FIRMWARE --enable MTD_SPLIT_UIMAGE_FW --enable SPI_RT2880
 bash scripts/config --disable SOC_RT305X --disable SOC_RT288X \
@@ -130,12 +121,10 @@ if [ "${5:-false}" = true ]; then
     done
 fi
 if [ "${6:-false}" = true ]; then
-    for object in wnm_tlv.o wnm.o; do
-        test -s "drivers/net/wireless/mediatek/mt76x2/common/$object" || {
-            echo "Missing MT7612E 802.11v probe object: $object" >&2
-            exit 1
-        }
-    done
+    test -s drivers/net/wireless/mediatek/mt76x2/common/wnm.o || {
+        echo 'Missing MT7612E BSS transition probe object' >&2
+        exit 1
+    }
 fi
 echo 'Radio and MTD objects compiled; starting isolated full vmlinux link.'
 make ARCH=mips CROSS_COMPILE="$cross" -j2 vmlinux
