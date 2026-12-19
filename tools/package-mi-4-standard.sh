@@ -33,6 +33,27 @@ shopt -s nullglob
 images=("$output"/MI-4_*.trx)
 test "${#images[@]}" -eq 1
 python3 "$repo/tools/verify-r4-image.py" "${images[0]}" --romfs "$romfs" > "$output/image.json"
-python3 "$repo/tools/verify-wifi-5g-wnm-image.py" "$sdk" --model MI-4 --nm "$nm"     --output "$output/wifi-5g-wnm-image.json"
+python3 "$repo/tools/verify-wifi-5g-wnm-image.py" "$sdk" --model MI-4 --nm "$nm" \
+    --output "$output/wifi-5g-wnm-image.json"
 cp "$trunk/.config" "$output/firmware.effective.config"
 cp "$kernel/.config" "$output/kernel.effective.config"
+
+python3 - "$output" "$(git -C "$repo" rev-parse HEAD)" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+output = Path(sys.argv[1])
+image = json.loads((output / "image.json").read_text())
+inputs = {
+    "source_sha": sys.argv[2],
+    "base_sha": "1dad304e7511953940d905499c555c296843368b",
+    "profile": "Standard",
+    "image_sha256": image["sha256"],
+}
+for label in ("firmware", "kernel"):
+    config = output / f"{label}.effective.config"
+    inputs[f"{label}_config_sha256"] = hashlib.sha256(config.read_bytes()).hexdigest()
+(output / "build-inputs.json").write_text(json.dumps(inputs, indent=2) + "\n")
+PY
