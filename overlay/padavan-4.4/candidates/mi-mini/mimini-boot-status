@@ -12,10 +12,14 @@ printf '\n== Ethernet, Wi-Fi and bridge interfaces ==\n'
 for interface in eth2 eth2.1 eth2.2 br0 ra0 rai0 apcli0 apclii0; do
     path=/sys/class/net/$interface
     [ -d "$path" ] || continue
-    printf '%s operstate=' "$interface"
-    cat "$path/operstate" 2>/dev/null
+    state=$(cat "$path/operstate" 2>/dev/null) || state=unavailable
+    printf '%s operstate=%s\n' "$interface" "$state"
+    if master=$(readlink "$path/master"); then
+        printf '%s bridge=%s\n' "$interface" "${master##*/}"
+    fi
 done
 cat /proc/net/vlan/config 2>/dev/null
+awk '$2 == "00000000" && $8 == "00000000" { print "IPv4 default dev=" $1 }' /proc/net/route
 
 printf '\n== MT7620 switch readback ==\n'
 if command -v swconfig >/dev/null 2>&1; then
