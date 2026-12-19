@@ -3,7 +3,15 @@ SRC_DIR = $(ROOTDIR)/linux-4.4.x/tools/usb/usbip
 
 .PHONY: all configure romfs clean
 all: $(SRC_DIR)/Makefile
-	$(MAKE) -j$(HOST_NCPU) -C $(SRC_DIR)
+	$(MAKE) -j$(HOST_NCPU) -C $(SRC_DIR)/libsrc
+	# Link the programs directly against the static USB/IP archive, as on
+	# WR1200JS (2818c80b). Libtool otherwise embeds the host staging
+	# directory as RPATH, which verify-usbip-elf.py rejects.
+	$(MAKE) -j$(HOST_NCPU) -C $(SRC_DIR)/src \
+		LINK='$$(CCLD) $$(AM_CFLAGS) $$(CFLAGS) $$(AM_LDFLAGS) $$(LDFLAGS) -o $$@' \
+		LDADD='../libsrc/.libs/libusbip.a' \
+		usbip_DEPENDENCIES='../libsrc/.libs/libusbip.a' \
+		usbipd_DEPENDENCIES='../libsrc/.libs/libusbip.a'
 
 
 $(SRC_DIR)/configure:
