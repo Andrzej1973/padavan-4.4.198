@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify WR1200JS 5 GHz (MT7612E) 802.11v code in the built kernel and shipped image."""
+"""Verify Padavan 5 GHz (MT7612E) 802.11v code in the built kernel and shipped image."""
 import argparse
 import hashlib
 import json
@@ -28,14 +28,17 @@ def code_symbols(nm, module):
     return {parts[-1] for line in output.splitlines() if len(parts := line.split()) >= 3 and parts[-2] in ("T", "t")}
 
 
-def audit(tree, nm):
+def audit(tree, nm, model="WR1200JS"):
     trunk = tree / "trunk"
     module = trunk / DRIVER / "mt76x2_ap/mt76x2_ap.ko"
     checks = {}
-    result = {"model": "WR1200JS", "scope": "5 GHz MT7612E 802.11v (BTM) compiled driver and ROMFS presence; "
+    result = {"model": model, "scope": "5 GHz MT7612E 802.11v (BTM) compiled driver and ROMFS presence; "
               "BTM frames and client behavior unverified", "runtime_verified": False, "checks": checks,
               "required_symbols": list(SYMBOLS), "errors": []}
     try:
+        if model == "MI-4":
+            config = (trunk / ".config").read_text().splitlines()
+            checks["mi4_product_selected"] = config.count('CONFIG_FIRMWARE_PRODUCT_ID="MI-4"') == 1
         makefile = (trunk / DRIVER / "mt76x2_ap/Makefile").read_text()
         checks["wnm_object_selected"] = makefile.count("$(RT_DRV_PATH)/common/wnm.o") == 1
         checks["wnm_flags_selected"] = makefile.count("-DDOT11V_WNM_SUPPORT -DCONFIG_DOT11V_WNM") == 1
@@ -75,12 +78,13 @@ def audit(tree, nm):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
+    parser.add_argument("--model", choices=("WR1200JS", "MI-4"), default="WR1200JS")
     parser.add_argument("--nm", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    result = audit(args.source, args.nm)
+    result = audit(args.source, args.nm, args.model)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    print(("PASS" if result["success"] else "FAIL") + " WR1200JS 5 GHz 802.11v image gate; runtime remains unverified")
+    print(("PASS" if result["success"] else "FAIL") + f" {args.model} 5 GHz 802.11v image gate; runtime remains unverified")
     return 0 if result["success"] else 1
 
 

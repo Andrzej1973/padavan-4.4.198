@@ -33,8 +33,6 @@ shopt -s nullglob
 images=("$output"/MI-4_*.trx)
 test "${#images[@]}" -eq 1
 python3 "$repo/tools/verify-r4-image.py" "${images[0]}" --romfs "$romfs" > "$output/image.json"
-module=$(find "$romfs/lib/modules" -name mt76x2_ap.ko -type f -print)
-test -s "$module"
-bash "$repo/tools/mt7612e-wnm.sh" verify "$nm" "$module" > "$output/wnm.txt"
+python3 "$repo/tools/verify-wifi-5g-wnm-image.py" "$sdk" --model MI-4 --nm "$nm"     --output "$output/wifi-5g-wnm-image.json"
 cp "$trunk/.config" "$output/firmware.effective.config"
 cp "$kernel/.config" "$output/kernel.effective.config"
