@@ -5,9 +5,11 @@ import hashlib
 import json
 import re
 import runpy
+import subprocess
 import tempfile
+import time
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZipFile
 
 PINNED_INPUTS = {
     "sdk_sha": "c25283e915a2a00a763774dd255b14aff997285e",
@@ -95,16 +97,24 @@ def package(root, output, revision):
         raise ValueError("Each R4 profile must have a distinct verified image")
     with tempfile.TemporaryDirectory(prefix=".r4-bundle-", dir=output.parent) as temp:
         staging = Path(temp) / "bundle.zip"
-        with ZipFile(staging, "w", compression=ZIP_DEFLATED) as archive:
-            checksums = []
-            for profile, (files, digest) in audited.items():
-                for name, path in files.items():
-                    target = f"{profile}/{name}"
-                    archive.write(path, target)
-                    if name.endswith(".trx"):
-                        checksums.append(f"{digest}  {target}")
-            archive.writestr("SHA256SUMS", "\n".join(checksums) + "\n")
-            archive.writestr("README.md", f"# Xiaomi Mi Router 4 (R4)\n\n**{NOTICE} / Not tested on hardware**\n\nBuild revision `{revision}`.\n")
+        files = {}
+        checksums = []
+        for profile, (members, digest) in audited.items():
+            for name, path in members.items():
+                target = f"{profile}/{name}"
+                files[target] = path.read_bytes()
+                if name.endswith(".trx"):
+                    checksums.append(f"{digest}  {target}")
+        files["SHA256SUMS"] = ("\n".join(checksums) + "\n").encode()
+        files["README.md"] = (
+            f"# Xiaomi Mi Router 4 (R4)\n\n**{NOTICE} / Not tested on hardware**\n\nBuild revision `{revision}`.\n"
+        ).encode()
+        release_packer = Path(__file__).with_name("package-wr1200js-release.py")
+        epoch = int(subprocess.check_output(
+            ["git", "-C", str(release_packer.parent.parent), "show", "-s", "--format=%ct", revision],
+            text=True,
+        ))
+        runpy.run_path(str(release_packer))["write_release_zip"](staging, files, files, time.gmtime(epoch)[:6])
         with ZipFile(staging) as archive:
             if archive.testzip() is not None:
                 raise ValueError("ZIP CRC validation failed")
