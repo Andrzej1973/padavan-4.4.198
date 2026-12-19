@@ -44,9 +44,25 @@ def check_dts(path):
         raise ValueError("firmware overlaps a protected board region")
 
 
+def check_iot_kernel(config):
+    require_lines(config, (
+        "CONFIG_MT7603E_RLT_AP_SUPPORT=m",
+        "CONFIG_MT7603E_RTMP_PCI_SUPPORT=y",
+        "CONFIG_MT7603E_MBSS_SUPPORT=y",
+        "CONFIG_BRIDGE=y",
+        "CONFIG_NETFILTER=y",
+        "CONFIG_NF_CONNTRACK=y",
+        "CONFIG_IP_NF_IPTABLES=y",
+        "CONFIG_IP_NF_FILTER=y",
+        "CONFIG_IP_NF_NAT=y",
+    ))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path)
+    parser.add_argument("--iot-kernel-config", type=Path,
+                        help="Check IoT prerequisites in the effective kernel config")
     args = parser.parse_args()
     require_lines(Path("configs.build/mi-4.config"), (
         "CONFIG_VENDOR=Ralink", "CONFIG_PRODUCT=MT7621",
@@ -65,6 +81,9 @@ def main():
     require_lines(board / "l1profile.dat", ("INDEX0=MT7603", "INDEX0_EEPROM_offset=0x0"))
     check_dts(args.sdk / DTS)
     print("PASS: MI-4 source identity, NAND layout and radio configuration")
+    if args.iot_kernel_config:
+        check_iot_kernel(args.iot_kernel_config)
+        print("PASS: MI-4 kernel config selects MBSS, bridge, IPv4 filtering and NAT")
 
 
 if __name__ == "__main__":
