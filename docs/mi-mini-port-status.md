@@ -564,6 +564,30 @@ message lengths before decoding. The ABI result is compile-time evidence.
 Driver handler validation, daemon integration and a two-radio runtime
 test remain open.
 
+### Band Steering policy for the Mi Mini image (2026-12-19)
+
+**Owner rule:** a board gets Band Steering only when every one of its radios
+supports it. Otherwise it is not built, not packaged, not shown and not
+applied.
+
+On Mi Mini, support on the 2.4 GHz MT7620A (rt2860v2) is not established,
+and the image kernel does not select `CONFIG_RT_BAND_STEERING`. The pinned
+Classic would still show a 5 GHz Band Steering row: `web_ex.c` enables
+`support_5g_band_steering()` for any MT7612.
+
+`exclude-band-steering.py` runs in the ROMFS build and removes:
+- both Classic rows and their visibility calls;
+- the `rt_band_steering` and `wl_band_steering` HTTP variables;
+- the 2.4 and 5 GHz capability flags;
+- the RC `BandSteering=1` profile emitter.
+
+Its `--verify-image` mode checks that the kernel config, the driver objects,
+ROMFS, Classic, httpd and RC contain no Band Steering.
+
+The `probe_band_steering` diagnostic stays. It only compiles drivers and never
+builds a TRX. Revisit this policy only after both radios are proven: linked
+handlers, a matching message ABI and daemon integration on each radio.
+
 ## 802.11v build-path evidence
 
 The pinned MT7612E vendor build selects `common/wnm.o` and
@@ -611,7 +635,7 @@ and the DMS-only object with missing SDK types.
 
 The updated probe registers the real on-air WNM category, admits only
 BTM query/response frames for an enabled BSS, and reads the opt-in
-`BssTransitionEnable` profile per BSS. Preparation was checked against
+`BssTransitionEnable` profile per BSS (later changed to `WNMEnable`, see below). Preparation was checked against
 the pinned SDK. Target compilation and physical tests remain pending.
 
 [CI #58](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50485069834)
@@ -638,6 +662,34 @@ at `ab1f79b27c` passed independent CRC, ROMFS and both R1CM layout size
 checks. It is 7,008,156 bytes and has SHA-256
 `237b5a6ea16d8dd2b3084bdfe14af6441ba4706648ae6b06522af1fee15c2d09`.
 The opt-in WNM path is evaluated separately from this image.
+
+### 802.11k/v/r per radio (2026-12-19)
+
+**2.4 GHz, MT7620A, rt2860v2 from padavan-ng `rtsoc/2.7.X.X`.** The driver
+has no RRM, WNM or FT implementation: no `rrm.c`, `wnm.c`, `ft.c` or
+`ap_ftkd.c`, only the `dot11r_ft.h` header, and its Makefile selects none of
+them. 802.11k/v/r are not available on this radio.
+
+`hide-unsupported-2g-roaming.py` removes the `rt_HT_80211KV` and
+`rt_HT_80211R` rows from the Classic 2.4 GHz page and drops them from the
+HTTP variables. Its `--verify-image` mode checks the ROMFS page. The factory
+defaults (0) stay.
+
+**5 GHz, MT7612E.**
+- `tools/mt7612e-wnm.sh` now reads `WNMEnable`, the per-BSS key RC writes
+  from `wl_HT_80211KV`. This is the same as on `main` for WR1200JS, PR #25.
+  Nothing writes `BssTransitionEnable`, so the earlier key could never enable
+  BTM.
+- The pinned RC wrote a `WNMEnable=0` default before the real record and
+  duplicated the k/v/r block, and the driver reads the first match. The ROMFS
+  build now runs `tools/prepare-wifi-kvr-config.py`, which leaves one record
+  per key and fixes the `FtSupport` format. The image check requires exactly
+  one `WNMEnable` record.
+- `probe_5g_wnm` together with `probe_romfs` now builds the TRX with the WNM
+  module and verifies the shipped `mt76x2_ap.ko`.
+
+802.11k/r on 5 GHz depends on the separate `probe_5g_kr` result. BTM frames
+and client behavior remain unverified.
 
 ## CI packaging progress and failure monitor
 
