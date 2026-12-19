@@ -8,6 +8,13 @@ from pathlib import Path
 def prepare(source):
     marker = "char *\nget_apcli_wisp_ifname(void)"
     helper = """static int
+mimini_uplink_auto(void)
+{
+	return nvram_match("mimini_uplink_band", "auto5") ||
+	       nvram_match("mimini_uplink_band", "auto2");
+}
+
+static int
 mimini_apcli_selected(int is_5g)
 {
 	int is_wisp = is_5g ? is_apcli_wisp_wl() : is_apcli_wisp_rt();
@@ -16,12 +23,45 @@ mimini_apcli_selected(int is_5g)
 		return !is_wisp;
 	if (!nvram_match("mimini_repeater", "1"))
 		return 1;
-	return !get_ap_mode() && is_wisp &&
+	if (get_ap_mode() || !is_wisp)
+		return 0;
+	/* Automatic selection keeps both WISP profiles associated. */
+	return mimini_uplink_auto() ||
 	       nvram_match("mimini_uplink_band", is_5g ? "5" : "2");
 }
 
+static char *
+mimini_wisp_ifname(int is_5g)
+{
+	int i_mode_x = is_5g ? get_mode_radio_wl() : get_mode_radio_rt();
+	int enabled = is_5g ? get_enabled_radio_wl() : get_enabled_radio_rt();
+
+	if (!enabled || (i_mode_x != 3 && i_mode_x != 4) ||
+	    !mimini_apcli_selected(is_5g) ||
+	    strlen(nvram_wlan_get(is_5g, "sta_ssid")) == 0)
+		return NULL;
+	return is_5g ? IFNAME_5G_APCLI : IFNAME_2G_APCLI;
+}
+
 """
-    edits = [(marker, helper + marker)]
+    # A Wi-Fi uplink uses only the selected band; automatic mode starts on
+    # mimini_uplink_active, set by mimini-uplink, else on the preferred band.
+    wisp_body = "{\n\tint i_mode_x;\n\n"
+    wisp_select = wisp_body + """\tif (nvram_match("mimini_repeater", "1")) {
+		int first = mimini_uplink_auto() ?
+			(nvram_match("mimini_uplink_active", "2") ? 0 :
+			 nvram_match("mimini_uplink_active", "5") ? 1 :
+			 !nvram_match("mimini_uplink_band", "auto2")) :
+			nvram_match("mimini_uplink_band", "5");
+		char *ifname = mimini_wisp_ifname(first);
+
+		if (!ifname && mimini_uplink_auto())
+			ifname = mimini_wisp_ifname(!first);
+		return ifname;
+	}
+
+"""
+    edits = [(marker, helper + marker), (marker + "\n" + wisp_body, marker + "\n" + wisp_select)]
     for band, suffix in enumerate(("rt", "wl")):
         old = f"if (get_enabled_radio_{suffix}() && (i_mode_x == 3 || i_mode_x == 4)"
         edits.append((old, old.replace("if (", f"if (mimini_apcli_selected({band}) && ", 1)))

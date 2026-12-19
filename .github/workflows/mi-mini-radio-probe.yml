@@ -27,7 +27,8 @@ on:
         type: boolean
         default: false
   push:
-    branches: [codex/mimini-radio-audit, main]
+    # feat/mimini-* builds a branch before its PR is merged; publishing stays on main.
+    branches: [codex/mimini-radio-audit, main, 'feat/mimini-**']
     paths:
       - '.github/workflows/mi-mini-radio-probe.yml'
       - 'tools/mt7612e-wnm.sh'
@@ -41,7 +42,7 @@ permissions:
   contents: read
 jobs:
   compile-radio:
-    if: ${{ github.ref == 'refs/heads/codex/mimini-radio-audit' || github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/codex/mimini-radio-audit' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/feat/mimini-') }}
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     env:
@@ -60,6 +61,16 @@ jobs:
         run: |
           gcc -std=c99 -Wall -Wextra -Werror overlay/padavan-4.4/candidates/mi-mini/check-mimini-apcli-observe.c -o /tmp/check-mimini-apcli
           /tmp/check-mimini-apcli
+      - name: Check Mi Mini automatic uplink policy and daemon
+        run: |
+          gcc -std=gnu99 -Wall -Wextra -Werror overlay/padavan-4.4/candidates/mi-mini/check-mimini-uplink.c -o /tmp/check-mimini-uplink
+          # The ICMP check opens a raw socket.
+          sudo /tmp/check-mimini-uplink
+          # BusyBox ash in the image has no "command" builtin.
+          if grep -n 'command -v' overlay/padavan-4.4/candidates/mi-mini/mimini-boot-status overlay/padavan-4.4/candidates/mi-mini/mimini-switch-stage; then
+            echo 'Use "type" instead of "command -v" in Mi Mini router scripts' >&2
+            exit 1
+          fi
       - name: Check Mi Mini Ethernet port planning
         run: |
           gcc -std=c99 -Wall -Wextra -Werror overlay/padavan-4.4/candidates/mi-mini/check-mimini-ethernet-plan.c -o /tmp/check-mimini-ethernet
@@ -115,6 +126,7 @@ jobs:
         run: |
           python3 -B overlay/padavan-4.4/candidates/mi-mini/prepare-mimini-apcli-policy.py kernel-source/trunk/user/rc/net_wifi.c /tmp/mi-mini-net-wifi.c
           test -s /tmp/mi-mini-net-wifi.c
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/check-mimini-apcli-policy.py kernel-source/trunk/user/rc/net_wifi.c
       - name: Reconstruct checked candidate
         run: |
           port="$PWD/overlay/padavan-4.4/candidates/mi-mini"
@@ -382,7 +394,18 @@ jobs:
               "#if defined(USE_USB_SUPPORT)\n"
               "\t/* A printer found by the early mdev scan may not emit another event. */\n"
               "\trestart_usb_printer_spoolers();\n"
-              "#endif\n"))
+              "#endif\n"
+              "\t/* Automatic Wi-Fi uplink: mimini-uplink picks the WISP band WAN uses. */\n"
+              "\tif (!is_ap_mode && nvram_match(\"mimini_repeater\", \"1\") &&\n"
+              "\t    (nvram_match(\"mimini_uplink_band\", \"auto5\") ||\n"
+              "\t     nvram_match(\"mimini_uplink_band\", \"auto2\"))) {\n"
+              "\t\tchar *uplink = get_apcli_wisp_ifname();\n"
+              "\n"
+              "\t\tif (uplink)\n"
+              "\t\t\tdoSystem(\"/usr/bin/mimini-uplink run %s %s &\",\n"
+              "\t\t\t\t nvram_match(\"mimini_uplink_band\", \"auto2\") ? \"2\" : \"5\",\n"
+              "\t\t\t\t strcmp(uplink, IFNAME_5G_APCLI) == 0 ? \"5\" : \"2\");\n"
+              "\t}\n"))
           PY
           python3 - "$sdk/user/rc/net_lan.c" <<'PY'
           import sys
@@ -450,6 +473,8 @@ jobs:
                                                   <select name="mimini_uplink_band" class="input" aria-label="<#MiMini_Uplink_Band#>">
                                                       <option value="2" <% nvram_match_x("", "mimini_uplink_band", "2", "selected"); %>>2.4 GHz</option>
                                                       <option value="5" <% nvram_match_x("", "mimini_uplink_band", "5", "selected"); %>>5 GHz</option>
+                                                      <option value="auto5" <% nvram_match_x("", "mimini_uplink_band", "auto5", "selected"); %>><#MiMini_Uplink_Auto5#></option>
+                                                      <option value="auto2" <% nvram_match_x("", "mimini_uplink_band", "auto2", "selected"); %>><#MiMini_Uplink_Auto2#></option>
                                                   </select>
                                                   <div><#MiMini_Uplink_Help#></div>
                                               </td>
@@ -476,11 +501,11 @@ jobs:
                   with path.open("a", encoding="utf-8") as dictionary:
                       dictionary.write("\nMiMini_WAN_Reboot=" + message + "\n")
                       labels = {
-                          "EN.footer": ("Internet uplink", "Wi-Fi connection band", "Configure WISP on the selected Wi-Fi band. Click Apply, then Commit in the top bar and reboot."),
-                          "UK.dict": ("Підключення до інтернету", "Діапазон підключення Wi-Fi", "Для Wi-Fi налаштуйте профіль підключення на вибраному діапазоні в режимі WISP. Натисніть «Застосувати», потім «Записати» у верхній панелі й перезавантажте роутер."),
-                          "RU.dict": ("Подключение к интернету", "Диапазон подключения Wi-Fi", "Для Wi-Fi настройте профиль подключения на выбранном диапазоне в режиме WISP. Нажмите «Применить», затем «Записать» на верхней панели и перезагрузите роутер."),
+                          "EN.footer": ("Internet uplink", "Wi-Fi connection band", "Configure WISP on the selected Wi-Fi band; for automatic selection configure WISP on both bands. Automatic mode switches to the other band when the current one loses its connection or gateway, and returns to the preferred band once it is stable. Click Apply, then Commit in the top bar and reboot.", "Automatic, 5 GHz preferred", "Automatic, 2.4 GHz preferred"),
+                          "UK.dict": ("Підключення до інтернету", "Діапазон підключення Wi-Fi", "Для Wi-Fi налаштуйте профіль підключення на вибраному діапазоні в режимі WISP; для автоматичного вибору — на обох діапазонах. В автоматичному режимі роутер переходить на інший діапазон, коли поточний втрачає з'єднання або шлюз, і повертається на пріоритетний, коли той стабільний. Натисніть «Застосувати», потім «Записати» у верхній панелі й перезавантажте роутер.", "Автоматично, пріоритет 5 ГГц", "Автоматично, пріоритет 2,4 ГГц"),
+                          "RU.dict": ("Подключение к интернету", "Диапазон подключения Wi-Fi", "Для Wi-Fi настройте профиль подключения на выбранном диапазоне в режиме WISP; для автоматического выбора — на обоих диапазонах. В автоматическом режиме роутер переходит на другой диапазон, когда текущий теряет соединение или шлюз, и возвращается на приоритетный, когда тот стабилен. Нажмите «Применить», затем «Записать» на верхней панели и перезагрузите роутер.", "Автоматически, приоритет 5 ГГц", "Автоматически, приоритет 2,4 ГГц"),
                       }
-                      for key, label in zip(("MiMini_Uplink", "MiMini_Uplink_Band", "MiMini_Uplink_Help"), labels[name]):
+                      for key, label in zip(("MiMini_Uplink", "MiMini_Uplink_Band", "MiMini_Uplink_Help", "MiMini_Uplink_Auto5", "MiMini_Uplink_Auto2"), labels[name]):
                           dictionary.write(key + "=" + label + "\n")
 
           PY
@@ -531,6 +556,10 @@ jobs:
           install -m 0755 "$board_overlay/mimini-boot-status" "$romfs/usr/bin/mimini-boot-status"
           "$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os "$board_overlay/mimini-apcli-status.c" -o "$romfs/usr/bin/mimini-apcli-status"
           "$toolchain_root/bin/mipsel-linux-uclibc-strip" "$romfs/usr/bin/mimini-apcli-status"
+          # clock_gettime is in librt on older uClibc toolchains.
+          uplink_cc=("$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os "$board_overlay/mimini-uplink.c" -o "$romfs/usr/bin/mimini-uplink")
+          "${uplink_cc[@]}" || "${uplink_cc[@]}" -lrt
+          "$toolchain_root/bin/mipsel-linux-uclibc-strip" "$romfs/usr/bin/mimini-uplink"
           "$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os \
             "$board_overlay/mimini-switch-plan.c" -o "$romfs/usr/bin/mimini-switch-plan"
           "$toolchain_root/bin/mipsel-linux-uclibc-strip" "$romfs/usr/bin/mimini-switch-plan"
@@ -572,11 +601,14 @@ jobs:
           trx_source="$(find "$sdk/images" -maxdepth 1 -type f -name 'MI-MINI_*.trx' -print -quit)"
           test -n "$trx_source" && test -s "$trx_source"
           python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
-            "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file sbin/rc --require-romfs-file usr/bin/mimini-apcli-status --require-romfs-file usr/bin/mimini-boot-status --require-romfs-file usr/bin/mimini-switch-plan --require-romfs-file usr/bin/mimini-switch-stage --require-romfs-file usr/sbin/swconfig --require-romfs-file lib/libnl-tiny.so \
+            "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file sbin/rc --require-romfs-file usr/bin/mimini-apcli-status --require-romfs-file usr/bin/mimini-uplink --require-romfs-file usr/bin/mimini-boot-status --require-romfs-file usr/bin/mimini-switch-plan --require-romfs-file usr/bin/mimini-switch-stage --require-romfs-file usr/sbin/swconfig --require-romfs-file lib/libnl-tiny.so \
             | tee mi-mini-trx-validation.txt
           rootfs_offset="$(python3 -c 'import struct,sys; f=open(sys.argv[1],"rb"); f.seek(60); print(struct.unpack(">I",f.read(4))[0])' "$trx_source")"
           unsquashfs -cat -o "$rootfs_offset" "$trx_source" www/Advanced_WAN_Content.asp > mi-mini-packed-wan.asp
           grep -F 'id="mimini_wan_socket_help"' mi-mini-packed-wan.asp >/dev/null
+          for value in 2 5 auto5 auto2; do
+            grep -F "<option value=\"$value\" <% nvram_match_x(\"\", \"mimini_uplink_band\", \"$value\"" mi-mini-packed-wan.asp >/dev/null
+          done
           unsquashfs -cat -o "$rootfs_offset" "$trx_source" usr/sbin/httpd > mi-mini-packed-httpd
           for setting in mimini_repeater mimini_uplink_band; do
             grep -F "name=\"$setting\"" mi-mini-packed-wan.asp >/dev/null
@@ -584,7 +616,7 @@ jobs:
           done
           for language in EN RU UK; do
             unsquashfs -cat -o "$rootfs_offset" "$trx_source" "www/$language.dict" > "mi-mini-packed-$language.dict"
-            for key in WAN_Reboot Uplink Uplink_Band Uplink_Help Printer_Title Printer_Windows Printer_Sharing; do
+            for key in WAN_Reboot Uplink Uplink_Band Uplink_Help Uplink_Auto5 Uplink_Auto2 Printer_Title Printer_Windows Printer_Sharing; do
               grep -q "^MiMini_${key}=." "mi-mini-packed-$language.dict" || {
                 echo "Missing Classic translation MiMini_$key in $language.dict" >&2
                 exit 1
@@ -593,6 +625,12 @@ jobs:
           done
           unsquashfs -cat -o "$rootfs_offset" "$trx_source" sbin/rc > mi-mini-packed-rc
           LC_ALL=C grep -aF '/usr/bin/mimini-switch-stage' mi-mini-packed-rc >/dev/null
+          for marker in '/usr/bin/mimini-uplink run' mimini_uplink_active auto5 auto2; do
+            LC_ALL=C grep -aF "$marker" mi-mini-packed-rc >/dev/null || {
+              echo "Missing automatic uplink marker in packed rc: $marker" >&2
+              exit 1
+            }
+          done
           if python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
                "$trx_source" --layout stock-os1 --verify-romfs \
                > mi-mini-stock-os1-validation.txt 2>&1; then

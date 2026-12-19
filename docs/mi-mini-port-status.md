@@ -314,8 +314,8 @@ acceptance. LPRD's profile change remains a separate recorded change.
 | Hardware/source audit | Report complete; verify exact R1CM revision, bootloader, MTD and current donor sources before dependent work |
 | Board and image port | Existing isolated radio/kernel candidate only; complete Ethernet, DTS/platform, GPIO, USB, both radios and safe image layout |
 | Router and repeater networking | Not accepted; prove routed mode, both repeater directions, DHCP, WAN/LAN mapping, all Ethernet jacks and management recovery |
-| Manual repeater/WISP | Plan recorded; verify each uplink and AP coexistence before automatic selection |
-| Automatic dual-band uplink | Not implemented by adopting this plan; add link/gateway/loss/RSSI metrics, priorities, hysteresis, dwell/backoff and recovery |
+| Manual repeater/WISP | In the image; WAN uses only the selected band's WISP profile. Device acceptance NOT RUN |
+| Automatic dual-band uplink | In the image (`auto5`/`auto2`, `mimini-uplink`); host policy and pinned-RC checks pass. Device acceptance NOT RUN |
 | USB/Ethernet printing | Reuse p910nd and existing controls, optional LPRD included locally; implement LAN policy and direct network-printer inventory, then verify actual printers |
 | WebUI and safe mode changes | Extend existing authenticated pages in the approved style; preserve Router mode, configuration and management access with rollback |
 | Release/device acceptance | Open; target modules, full image/ROMFS/size/SHA256 and separately authorized runtime tests remain required |
@@ -713,13 +713,46 @@ Management frames, client behavior and FT key distribution remain unverified.
 
 `build-multiple-boards.yml` selects only the `wr1200js` recipe. A request there for `mi-mini` is refused with the name of the workflow that builds it.
 
-`mi-mini-radio-probe.yml` builds on pushes to `main` and to `codex/mimini-radio-audit`.
+`mi-mini-radio-probe.yml` builds on pushes to `main`, to `codex/mimini-radio-audit` and to `feat/mimini-*` branches, so a change is built before its PR is merged. Only `main` can publish a release.
 
 `tools/package-mi-mini-release.py` produces the `mi-mini-release` artifact. It checks the TRX against its CI checksum, the R1CM Padavan Firmware limit and the `MI-MINI` header. It writes the ZIP with fixed timestamps, the release notes marked "not tested on a physical router", and `release.json`.
 
 A manual run with `probe_romfs` and `publish_release` on `main` publishes the pre-release `mi-mini-r1cm-build<N>`. It never replaces an existing tag.
 
 Device acceptance is still open, so the status stays `device-runtime-unverified`.
+
+## Automatic Wi-Fi uplink (2026-12-19)
+
+The WAN page offers four Wi-Fi uplink bands: 2.4 GHz, 5 GHz, automatic with 5 GHz preferred (`auto5`) and automatic with 2.4 GHz preferred (`auto2`). Automatic mode needs a WISP profile on both bands.
+
+**RC (`prepare-mimini-apcli-policy.py`).**
+- In repeater mode `get_apcli_wisp_ifname()` returns only an APCLI the Mi Mini policy selects.
+- Manual mode now always uses the selected band. Stock code returned the stopped 2.4 GHz APCLI when both WISP profiles were set and 5 GHz was selected.
+- Automatic mode keeps both APCLIs associated. WAN uses `mimini_uplink_active`, else the preferred band, else the other configured band.
+- At boot RC starts `/usr/bin/mimini-uplink run <preferred> <active>`.
+
+**Daemon (`mimini-uplink.c`, policy in `mimini-uplink-policy.h`).** Every 5 s it reads:
+- association on `apcli0` (2.4 GHz) and `apclii0` (5 GHz) with `SIOCGIWAP`;
+- signal with `SIOCGIWSTATS`, treated as unknown when the driver gives no dBm value;
+- an ICMP echo to the default gateway of the active APCLI, up to two attempts, bound to that interface.
+
+| Rule | Value |
+|---|---|
+| Failover | 3 failed checks (no association or no gateway reply), standby associated and at least -85 dBm |
+| Return to preferred band | 12 good checks at least -72 dBm and 300 s on the current band |
+| Verification of a new uplink | gateway reply within 60 s, otherwise revert without verification |
+| Hold after a failed verification | 60 s, doubling to 960 s; reset by a verified switch |
+
+A switch sets `mimini_uplink_active` and asks RC for `restart_whole_wan` (stock `full_restart_wan()`). `mimini-uplink status` and `mimini-boot-status` show the state from `/tmp/mimini-uplink.status`.
+
+**Checks.**
+- `check-mimini-uplink.c`: policy sequences, route lookup, the switch request, ICMP on loopback and status output.
+- `check-mimini-apcli-policy.py`: compiles the patched pinned `net_wifi.c` selection with NVRAM stubs over router, Ethernet, manual and automatic cases.
+- The TRX gate requires `usr/bin/mimini-uplink`, the four WAN options, their translations and the RC markers.
+
+`mimini-boot-status` now uses `type`; BusyBox ash in the image has no `command` builtin. CI rejects `command -v` in the Mi Mini router scripts.
+
+Not verified on a device: signal readout on both drivers, switching time, DHCP renewal after a switch and client behavior during it.
 
 ## CI packaging progress and failure monitor
 

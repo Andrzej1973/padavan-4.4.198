@@ -32,6 +32,16 @@ Host planning checks cover manual mismatch, unknown association and
 both opposite-band pairs. Classic, RC integration, forwarding and
 physical acceptance are still NOT RUN.
 
+## Automatic band selection (implemented 2026-12-19)
+
+`mimini_uplink_band` values `auto5` and `auto2` keep both WISP profiles
+associated and let `mimini-uplink` choose the one WAN uses. It switches on
+loss of association or of the gateway and returns to the preferred band
+after a stable period. Rules, thresholds and checks are in
+[mi-mini-port-status.md](mi-mini-port-status.md#automatic-wi-fi-uplink-2026-12-19).
+The opposite-band AP plan above is not applied: both APs keep running.
+Physical acceptance is NOT RUN.
+
 ## Ethernet in repeater mode
 
 Keep every physical LAN port usable. Automatically move the physical WAN
