@@ -7,6 +7,10 @@ on:
         type: choice
         options: [Standard, SQM]
         default: Standard
+      probe_iot_driver:
+        description: Compile and verify the R4 ra2 driver against the Standard kernel
+        type: boolean
+        default: false
       build_firmware:
         description: Build a full R4 integration candidate after the kernel checks
         type: boolean
@@ -145,6 +149,28 @@ jobs:
           make -C sdk/trunk HOST_NCPU=2 dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/standard-build.log
           test "$(readlink "$PWD/toolchain/lib/ccache/mipsel-linux-uclibc-gcc")" = /usr/bin/ccache
           bash tools/package-mi-4-image.sh sdk "$PWD/evidence/firmware-image" "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$R4_PROFILE" "$DONOR_SHA" "$PWD/toolchain-sha256.txt"
+      - name: Link the R4 ra2 module
+        if: inputs.probe_iot_driver && inputs.profile == 'Standard'
+        env:
+          IOT_R4_DRIVER_ONLY: 'true'
+          IOT_R4_SDK: ${{ github.workspace }}/sdk
+          IOT_R4_TOOLCHAIN: ${{ github.workspace }}/toolchain
+          IOT_CANDIDATE_VARIANT: peer82
+          CANDIDATE_SCOPE: iot
+          CANDIDATE_SHA: ${{ github.sha }}
+          IOT_PACKAGE_ONLY: 'true'
+          IOT_CHECKED_FW_RELOAD: 'true'
+        run: bash tools/iot/ci-compile-merged-candidate.sh
+      - name: Preserve R4 ra2 target evidence
+        if: ${{ always() && inputs.probe_iot_driver && inputs.profile == 'Standard' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mi-4-iot-radio-evidence
+          path: |
+            iot-merged-driver-results/ra2-no-host-module/
+            iot-merged-driver-results/config.log
+            iot-merged-driver-results/kernel-before.config
+          if-no-files-found: warn
       - name: Save R4 compiler cache
         if: ${{ !cancelled() && hashFiles('evidence/ccache.tsv') != '' }}
         uses: actions/cache/save@v6
