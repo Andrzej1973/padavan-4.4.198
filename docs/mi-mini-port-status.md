@@ -614,6 +614,15 @@ BTM query/response frames for an enabled BSS, and reads the opt-in
 `BssTransitionEnable` profile per BSS. Preparation was checked against
 the pinned SDK. Target compilation and physical tests remain pending.
 
+[CI #58](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50485069834)
+reached the action table and failed because the SDK defined `CATEGORY_WNM`
+only with PMF enabled. Commit `33d4c013e7` made the category independent
+of PMF. [CI #59](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50485316991)
+passed that point and failed in the transmit path, which called the missing
+`DMSPktInfoQuery` with an undefined `apidx`. Commit `4249545ff1` removes
+that DMS hook from the opt-in BTM build. [CI #60](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50485605511)
+checks that revision with the WNM option enabled.
+
 ## CI packaging progress and failure monitor
 
 - [#33](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49158215074)
