@@ -97,10 +97,14 @@ void WNM_ReadParametersFromFile(IN PRTMP_ADAPTER pAd, PSTRING tmpbuf, PSTRING bu
     unsigned int index;
     unsigned int count = pAd->ApCfg.BssidNum;
     char *cursor = NULL;
+    unsigned int value_size;
 
     if (count > ARRAY_SIZE(pAd->ApCfg.MBSSID))
         count = ARRAY_SIZE(pAd->ApCfg.MBSSID);
-    if (count && RTMPGetKeyParameter("BssTransitionEnable", tmpbuf, 2 * count + 1, buffer, TRUE))
+    value_size = 2 * count + 1;
+    /* The SDK reader can fill the destination without a terminating NUL. */
+    if (count && RTMPGetKeyParameter("BssTransitionEnable", tmpbuf, value_size, buffer, TRUE) &&
+        strnlen(tmpbuf, value_size) < value_size)
         cursor = tmpbuf;
 
     for (index = 0; index < count; index++) {
