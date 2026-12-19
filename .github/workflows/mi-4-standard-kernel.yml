@@ -47,7 +47,21 @@ jobs:
       - name: Install release source toolchain
         run: |
           python3 tools/toolchain/check-owned-candidate.py
-          python3 tools/toolchain/fetch-owned-candidate.py source-toolchain "$PWD/.cache/wr1200js-source-toolchain"
+          python3 - <<'PY'
+          import json
+          import runpy
+          from pathlib import Path
+
+          manifest = json.loads(Path("configs/owned-source-toolchain.json").read_text())
+          loader = runpy.run_path("tools/toolchain/fetch-owned-candidate.py")
+          release = "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-candidate-v1/"
+          assets = {item["url"]: release + item["filename"] for item in manifest["files"]}
+
+          def download(url, destination):
+              loader["owned"].download(assets[url], destination)
+
+          loader["fetch"](Path("source-toolchain"), Path(".cache/wr1200js-source-toolchain"), manifest, download)
+          PY
           python3 tools/toolchain/install-candidate.py source-toolchain "$PWD/toolchain"
       - name: Restore the R4 compiler cache
         uses: actions/cache/restore@v6
