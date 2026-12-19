@@ -55,6 +55,7 @@ if [ "$profile" = SQM ]; then
 fi
 cp "$trunk/.config" "$output/firmware.effective.config"
 cp "$kernel/.config" "$output/kernel.effective.config"
+install -m 0644 "$repo/docs/MI-4-${profile}-GUIDE.md" "$output/Інструкція.md"
 
 python3 - "$output" "$(git -C "$repo" rev-parse HEAD)" "$profile" <<'PY'
 import hashlib
