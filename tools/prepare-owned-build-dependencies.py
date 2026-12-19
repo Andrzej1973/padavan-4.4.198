@@ -40,10 +40,20 @@ if __name__=='__main__':
  parser.add_argument('cache',type=Path,help='verified archive cache directory')
  parser.add_argument('--wr1200js-nested-bundle',type=Path,
                      help='local directory with the archives pinned in configs/wr1200js-nested-source-archives.json')
+ parser.add_argument('--without-usbip',action='store_true',
+                     help='omit libudev when the prepared project config disables USB/IP')
  args=parser.parse_args()
+ if args.without_usbip:
+  if args.wr1200js_nested_bundle is None:parser.error('--without-usbip requires --wr1200js-nested-bundle')
+  config=(args.sdk/'trunk/.config').read_text().splitlines()
+  selector=[line for line in config if line.startswith('CONFIG_FIRMWARE_INCLUDE_USBIP=')]
+  if selector!=['CONFIG_FIRMWARE_INCLUDE_USBIP=n']:
+   parser.error('--without-usbip requires exactly one CONFIG_FIRMWARE_INCLUDE_USBIP=n assignment')
  repository=Path(__file__).resolve().parent.parent
  entries=json.loads((repository/'configs/owned-build-dependencies.json').read_text())
  seed(args.sdk,args.cache,entries,download,repository/'sources/archives')
  if args.wr1200js_nested_bundle is not None:
   entries=json.loads((repository/'configs/wr1200js-nested-source-archives.json').read_text())
+  if args.without_usbip:
+   entries=[entry for entry in entries if entry['directory']!='trunk/libs/libudev']
   seed(args.sdk,args.cache,entries,download,args.wr1200js_nested_bundle)

@@ -137,7 +137,7 @@ jobs:
           test "$(git -C package-donor rev-parse HEAD)" = "$DONOR_SHA"
           printf 'package_donor_sha=%s\n' "$DONOR_SHA" >> evidence/build.txt
           bash tools/prepare-mi-4-userspace.sh sdk package-donor 2>&1 | tee evidence/userspace-preparation.log
-          python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives
+          python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives --without-usbip
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
           make -C sdk/trunk HOST_NCPU=2 dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/standard-build.log
           bash tools/package-mi-4-image.sh sdk "$PWD/evidence/firmware-image" "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$R4_PROFILE"
