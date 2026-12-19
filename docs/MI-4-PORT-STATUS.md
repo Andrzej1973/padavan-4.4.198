@@ -8,12 +8,14 @@ The preserved source is `reference/boards/plumbum-13-padavan-4.4-tplink/trunk/co
 
 The pinned firmware base already supplies `arch/mips/boot/dts/ralink/mi-4.dts`: NAND firmware partition at 0x600000, length 0x1400000. These are source defaults, not confirmation of the user's bootloader or actual installed partition layout. WR1200JS SPI layout and image must never be substituted.
 
-## Scheduling
+## Current port
 
-The user explicitly schedules MI-4 image integration at the end of the WR1200JS firmware work. Finish the primary WR1200JS firmware first. This is a prepared package profile, not an enabled or verified build target.
+The R4 port uses WR1200JS Classic release #39 (`1dad304e7511953940d905499c555c296843368b`) as the shared software baseline and the pinned SDK MI-4 files for hardware configuration. The active branch is `codex/mi-4-port`. See the [port plan](MI-4-PORT-PLAN.md).
 
-## Remaining delivery work
+- **Kernel:** [CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50526730360) confirmed the MI-4 DTB, both radio modules and linked MT7612E WNM handlers. The reported cache counts were 123 direct hits and 968 preprocessed hits.
+- **Standard:** The first full build reached HTTPD linking and exposed the missing `wr_process_present` helper. The recipe now invokes the release helper preparer. [Verification of the fix](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50533679941) is pending.
+- **SQM:** Source preparation and the CAKE factory-OFF checks passed locally. The complete CI image remains open.
+- **IoT:** The RC/HTTPD and native NVRAM source preparation passed locally. Target linking, MT7603 integration and image/ROMFS checks remain open.
+- **Release:** Publish a model-specific ZIP only after the Standard, SQM and IoT audits pass at one revision. Label the pre-release **Not tested on hardware**.
 
-Implement an MI-4 recipe using its preserved board data and matching pinned NAND device tree, carry over the common package ports and verify requested/effective selectors. USB-related software requests are retained as requested; zero physical USB ports cannot be changed by firmware. Verify actual package dependencies and packaging before claiming that all requests build.
-
-Then enable MI-4 in the multi-board catalog and produce WR1200JS plus MI-4 images in the same workflow. Keep Mi Mini secondary. Final download remains one archive with separate model-specific TRX/config pairs. Initial status is build-disabled because no MI-4 image has yet been built or validated. Runtime acceptance and installed bootloader/partition compatibility remain required.
+The board stays disabled in the shared build catalog until a complete Standard image passes its model-specific audit.

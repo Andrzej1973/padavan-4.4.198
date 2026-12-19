@@ -31,7 +31,7 @@ Padavan Classic на Linux 4.4.198. Збірка №39 задає базу сп�
 
 - Історична база №1704 — `58c7f2185fd4fbff048bb9b2c6f82ca35510a88f`. Коміт доступний локально, зв’язок зі збіркою записаний у [релізній політиці](WR1200JS-RELEASE-BASELINE.md).
 - Донорський kernel config вмикає uImage MTD splitter і UBI. TRX splitter вимкнений. У SDK пакувальник Ralink називає вихідний файл `.trx`, але формує uImage із ядром і SquashFS. Вирівнювання на 128 КіБ залежить від `CONFIG_MTD_NAND_MTK` або `CONFIG_MTD_NAND_RALINK`. Перевірка MI-4 має зчитувати заголовок, офсет SquashFS і фактичне вирівнювання з образу.
-- Робоча копія на `codex/mimini-radio-audit` із локальними змінами та [передачею Дарії](MI-MINI-HANDOFF-DARIA.md). Гілки `codex/mi-4-port` на origin ще немає. Рецепт R4 починається від точної ревізії релізу №39.
+- Поточна гілка порту R4 — `codex/mi-4-port`. Див. [стан порту](MI-4-PORT-STATUS.md).
 
 ## Первинна звірка IoT
 
