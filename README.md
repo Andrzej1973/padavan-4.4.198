@@ -5,7 +5,7 @@ Padavan firmware for **YOUHUA WR1200JS**, based on [vipshmily/padavan-4.4](https
 ## Завантажити, встановити або зібрати
 
 - **YOUHUA WR1200JS** — [завантажити ZIP із трьома профілями (збірка №39 на базі №1704)](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/wr1200js-classic-build39/WR1200JS-Classic-4.4.198-build39.zip) · [Примітки до релізу](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39)
-- **Xiaomi Mi Mini** — порт у розробці. Діагностичні збірки використовуються для перевірки плати. Стабільного релізу поки немає.
+- **Xiaomi Mi Mini (R1CM)** — [попередній реліз, збірка №68](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build68). **Не перевірено на роутері.** Прошивайте лише за наявності способу відновлення.
 - **Xiaomi Mi 4** — є конфігурація пакетів. Стабільного релізу поки немає.
 - **Інші плати** — [довідкові профілі upstream](reference/boards). Допуск до основної збірки визначає [boards.json](boards.json).
 
