@@ -71,10 +71,11 @@ def profile_files(folder, profile, revision):
     }
     if profile == "IoT":
         for language in ("UK", "EN"):
-            guide = folder / f"RA2-{language}.md"
-            if not guide.read_text(encoding="utf-8").strip():
-                raise ValueError(f"IoT: empty {language} guide")
-            files[guide.name] = guide
+            guide = Path(__file__).resolve().parents[1] / "docs" / f"MI-4-RA2-USER-GUIDE-{language}.md"
+            label = NOTICE if language == "UK" else "Not tested on hardware"
+            if label not in guide.read_text(encoding="utf-8"):
+                raise ValueError(f"IoT: hardware testing label missing from {language} guide")
+            files[f"RA2-{language}.md"] = guide
     return files, actual["sha256"]
 
 

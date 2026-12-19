@@ -55,6 +55,8 @@ def check_iot_kernel(config):
         "CONFIG_IP_NF_IPTABLES=y",
         "CONFIG_IP_NF_FILTER=y",
         "CONFIG_IP_NF_NAT=y",
+        "CONFIG_IP6_NF_IPTABLES=y",
+        "CONFIG_IP6_NF_FILTER=y",
     ))
 
 
