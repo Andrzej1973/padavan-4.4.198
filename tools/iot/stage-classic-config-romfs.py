@@ -5,10 +5,12 @@ from pathlib import Path
 here=Path(__file__).resolve().parent
 snapshot=runpy.run_path(str(here/'stage-candidate-romfs.py'))['snapshot']
 
-def stage(romfs,metadata):
+def stage(romfs,metadata, board='WR1200JS'):
+    if board not in ('WR1200JS','MI-4'):
+        raise ValueError('Unsupported Classic IoT board')
     romfs=Path(romfs)
     required=('edit_startup_attempt_prepared','view_startup_attempt_prepared','native_capabilities_verified','http_view_bound','http_edit_bound','http_runtime_toggle_bound','http_bound')
-    if metadata.get('board')!='WR1200JS' or any(metadata.get(key) is not True for key in required):
+    if metadata.get('board')!=board or any(metadata.get(key) is not True for key in required):
         raise ValueError('Complete edit/view source metadata required')
     before=snapshot(romfs)
     page='www/Advanced_IoT_Content.asp';script='www/classic-iot-config.js'
@@ -72,7 +74,7 @@ window.wrIotBannerStatus = true;
         if name not in payload and after[name]!=record:raise ValueError('Unrelated ROMFS entry changed: '+name)
         if name in payload and record['mode']!=after[name]['mode']:raise ValueError('Classic payload mode changed: '+name)
     if page in before and before[page]['mode']!=after[page]['mode']:raise ValueError('Classic page mode changed')
-    return {'board':'WR1200JS','classic_configuration_staged':True,'activation_control':True,
+    return {'board':board,'classic_configuration_staged':True,'activation_control':True,
             'classic_navigation_staged':True,
             'sha256':{name:hashlib.sha256(data).hexdigest() for name,data in payload.items()},
             'unrelated_entries_preserved':len(before)-sum(name in before for name in payload),'runtime_verified':False,'trx_verified':False}
@@ -80,7 +82,7 @@ window.wrIotBannerStatus = true;
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser();parser.add_argument('romfs',type=Path);parser.add_argument('metadata',type=Path)
-    parser.add_argument('--report',type=Path,required=True);args=parser.parse_args()
+    parser.add_argument('--report',type=Path,required=True);parser.add_argument('--board',choices=('WR1200JS','MI-4'),default='WR1200JS');args=parser.parse_args()
     if args.report.exists():raise SystemExit('Report exists')
-    result=stage(args.romfs,json.loads(args.metadata.read_text()))
+    result=stage(args.romfs,json.loads(args.metadata.read_text()),args.board)
     args.report.write_text(json.dumps(result,indent=2)+'\n')
