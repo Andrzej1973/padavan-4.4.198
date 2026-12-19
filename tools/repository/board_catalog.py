@@ -83,6 +83,23 @@ MI_MINI_FILES=('.github/workflows/mi-mini-radio-probe.yml',
  'overlay/padavan-4.4/candidates/mi-mini/mi-mini-port-bundle/manifest.json',
  'tools/mt7612e-wnm.sh','tools/prepare-wifi-kvr-config.py')
 
+MI_MINI_OVERLAY='overlay/padavan-4.4/candidates/mi-mini/'
+
+def mi_mini_referenced_files(root):
+ """Board overlay files the Mi Mini workflow uses, with their local #include files."""
+ workflow=(root/MI_MINI_FILES[0]).read_text()
+ names=set(re.findall(re.escape(MI_MINI_OVERLAY)+r'[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*',workflow))
+ names|={MI_MINI_OVERLAY+n for n in re.findall(r'\$(?:port|board_overlay)/([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*)',workflow)}
+ names={n.rstrip('.') for n in names}
+ pending=[n for n in names if n.endswith(('.c','.h'))]
+ while pending:
+  source=root/pending.pop()
+  if not source.is_file():continue
+  for include in re.findall(r'^#include "([^"/]+)"',source.read_text(),re.M):
+   name=MI_MINI_OVERLAY+include
+   if name not in names:names.add(name);pending.append(name)
+ return sorted(names)
+
 def validate_mi_mini(root,config):
  if config.get('CONFIG_PRODUCT')!='MT7620' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError('Mi Mini SoC/kernel drift')
  for name in MI_MINI_FILES:local_file(root,name)
@@ -90,5 +107,7 @@ def validate_mi_mini(root,config):
  # The TRX must fit the Padavan Firmware partition of the R1CM SPI16M layout.
  if not re.search(r'"padavan-firmware":\s*0xF70000\b',checker):raise ValueError('Mi Mini image gate/partition size mismatch')
  workflow=(root/MI_MINI_FILES[0]).read_text()
+ for name in mi_mini_referenced_files(root):
+  if not (root/name).is_dir():local_file(root,name)
  for step in ('exclude-band-steering.py','hide-unsupported-2g-roaming.py','prepare-wifi-kvr-config.py','--layout padavan-firmware --verify-romfs'):
   if step not in workflow:raise ValueError('Mi Mini image gate missing from workflow: '+step)

@@ -3,17 +3,19 @@
 import copy,json,shutil,sys,tempfile
 from pathlib import Path
 sys.dont_write_bytecode=True
-from board_catalog import load,select,MI_MINI_FILES
+from board_catalog import load,select,MI_MINI_FILES,mi_mini_referenced_files
 from audit import links
 root=Path(__file__).resolve().parents[2]
 original=json.loads((root/'boards.json').read_text())
 with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
  paths=[b['config'] for b in original['boards']]+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
- paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+list(MI_MINI_FILES)
+ paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+list(MI_MINI_FILES)+mi_mini_referenced_files(root)
  paths+=['overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
  for name in paths:
-  p=out/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(root/name,p)
+  p=out/name;p.parent.mkdir(parents=True,exist_ok=True)
+  if (root/name).is_dir():shutil.copytree(root/name,p,dirs_exist_ok=True)
+  else:shutil.copyfile(root/name,p)
  def write(data):(out/'boards.json').write_text(json.dumps(data))
  write(original);boards=load(out)
  wr,mini=original['boards'][0],original['boards'][1]
@@ -72,10 +74,12 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   except ValueError:pass
   else:raise AssertionError('Mi Mini drift accepted: '+name)
   path.write_text(before)
- (out/MI_MINI_FILES[1]).unlink()
- try:load(out)
- except ValueError:pass
- else:raise AssertionError('Missing Mi Mini source accepted')
+ for name in (MI_MINI_FILES[1],'overlay/padavan-4.4/candidates/mi-mini/mimini-repeater-plan.h'):
+  path=out/name;before=path.read_bytes();path.unlink()
+  try:load(out)
+  except ValueError:pass
+  else:raise AssertionError('Missing Mi Mini source accepted: '+name)
+  path.write_bytes(before)
  (out/'a.md').write_text('[valid](boards.json) [missing](absent.md) [external](https://example.com)')
  assert links(out,['a.md'])==['a.md -> absent.md']
-print('PASS board catalogue compatibility, Mi Mini recipe admission/drift, per-workflow recipe filter, pending/unknown denial, duplicate/path/SoC/schema/missing-source failures and moved-link detection')
+print('PASS board catalogue compatibility, Mi Mini recipe admission/drift/missing workflow and #include files, per-workflow recipe filter, pending/unknown denial, duplicate/path/SoC/schema/missing-source failures and moved-link detection')
