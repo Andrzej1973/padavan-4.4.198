@@ -137,6 +137,15 @@ if [ "${4:-false}" = true ]; then
 fi
 test -s drivers/net/wireless/mediatek/mt76x2/ap/ap_apcli.o
 "${cross}nm" vmlinux > mi-mini-vmlinux-symbols.txt
+if [ "${5:-false}" = true ]; then
+    "${cross}nm" drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko > mi-mini-mt7612e-symbols.txt
+    for symbols in mi-mini-vmlinux-symbols.txt mi-mini-mt7612e-symbols.txt; do
+        grep -Eq ' [tT] BndStrg_MsgHandle$' "$symbols" || {
+            echo "Band Steering handler is missing from $symbols" >&2
+            exit 1
+        }
+    done
+fi
 for symbol in mi_mini_factory_read mi_mini_factory_write mi_mini_radio_attach mi_mini_probe; do
     grep -Eq " [tT] ${symbol}$" mi-mini-vmlinux-symbols.txt || {
         echo "Candidate symbol missing from linked kernel: $symbol" >&2
