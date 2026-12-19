@@ -12,7 +12,7 @@
 ## 2026-12-18 — WR1200JS Classic на базі №1704
 
 Опубліковано Standard, SQM та IoT з ревізії `ff5ff54961` в одному ZIP. У папці кожного профілю поруч лежать TRX, конфігурація збірки та інструкція.
-[Реліз і завантаження](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-1704-bundle) · [Збірка №37](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50348976104)
+Реліз замінено [збіркою №39](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39) і видалено. · [Збірка №37](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50348976104)
 
 ### Прошивка та інтерфейс
 
