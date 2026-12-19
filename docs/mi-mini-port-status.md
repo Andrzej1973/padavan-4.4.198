@@ -754,6 +754,29 @@ A switch sets `mimini_uplink_active` and asks RC for `restart_whole_wan` (stock 
 
 Not verified on a device: signal readout on both drivers, switching time, DHCP renewal after a switch and client behavior during it.
 
+## VPN stack from WR1200JS (2026-12-19)
+
+The Mi Mini image carries the same VPN stack as WR1200JS. Pre-release build 68 had none: `CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y` did nothing without the AmneziaWG port, and its release notes were corrected.
+
+**Contents.**
+- WireGuard (built into the kernel) and AmneziaWG (module), client and server, with the AmneziaWG obfuscation fields.
+- The separate wg2 server.
+- Stored client profiles (`wr-vpn-profile`) with export to a file or a QR code.
+- VPN interface and handshake status on the Classic VPN pages.
+- PPTP and standalone L2TP removed, as on WR1200JS. PPP/PPPoE stays.
+
+**Build.**
+- The compile step installs `net/amneziawg` from the pinned nilabsent tree (`add-amneziawg.py --no-template`). `configure-mi-mini-radio-probe.sh` enables `CONFIG_WIREGUARD=y` and `CONFIG_AMNEZIAWG=m`.
+- The ROMFS step runs the WR1200JS VPN scripts in the WR1200JS order, then `enable-vpn-stack.py`. That script moves the scripts' `BOARD_WR1200JS` conditions to `BOARD_MIMINI` and the wg2 install rule to `MI-MINI`, and refuses a tree with any `BOARD_WR1200JS` left.
+- Mi Mini has no connected-devices radio sampler. The 5 s `httpd` loop that drives the handshake sampler gets empty device callbacks.
+
+**Checks.**
+- `enable-vpn-stack.py --verify-image`: kernel and firmware selectors, `amneziawg.ko`, `awg` and `wg-standard` as distinct MIPS binaries, `wgc.sh`, `wgs.sh`, `wg2-server.sh`, page, `httpd` and `rc` markers, translations, legacy PPTP/L2TP absent.
+- The shared WR1200JS checkers run under QEMU with the image BusyBox: WireGuard server export, wg2 lifecycle, profile service lock, profile tools and the profile manager. Also run: VPN status UI and storage permissions image checks.
+- Locally all source edits were applied in the ROMFS step order to the pinned SDK without conflicts.
+
+Not verified on a device: tunnels, the wg2 server, firewall rules and handshake sampling.
+
 ## CI packaging progress and failure monitor
 
 - [#33](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49158215074)

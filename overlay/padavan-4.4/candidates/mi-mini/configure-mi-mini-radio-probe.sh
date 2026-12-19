@@ -36,7 +36,17 @@ fi
 if [ "${5:-false}" = true ]; then
     bash scripts/config --enable RT_BAND_STEERING
 fi
+# The WR1200JS VPN stack: WireGuard built in, AmneziaWG as a module.
+# add-amneziawg.py must have installed net/amneziawg before this runs.
+if [ "${7:-false}" = true ]; then
+    test -s net/amneziawg/Kconfig
+    bash scripts/config --enable WIREGUARD --module AMNEZIAWG
+fi
 make ARCH=mips CROSS_COMPILE="$cross" olddefconfig
+if [ "${7:-false}" = true ]; then
+    grep -qx CONFIG_WIREGUARD=y .config
+    grep -qx CONFIG_AMNEZIAWG=m .config
+fi
 if [ "${5:-false}" = true ]; then
     grep -qx CONFIG_RT_BAND_STEERING=y .config
 fi
@@ -134,6 +144,10 @@ test -s drivers/usb/class/usblp.o
 if [ "${4:-false}" = true ]; then
     test -s drivers/usb/usbip/usbip-core.ko
     test -s drivers/usb/usbip/usbip-host.ko
+fi
+if [ "${7:-false}" = true ]; then
+    test -s net/amneziawg/amneziawg.ko
+    test -s net/wireguard/built-in.o
 fi
 test -s drivers/net/wireless/mediatek/mt76x2/ap/ap_apcli.o
 "${cross}nm" vmlinux > mi-mini-vmlinux-symbols.txt

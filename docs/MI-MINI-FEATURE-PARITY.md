@@ -11,7 +11,7 @@ Baseline is the supplied Mi Mini profile. This inventory compares explicit enabl
 | `CONFIG_FIRMWARE_ENABLE_IPV6` | Enabled | Enabled |
 | `CONFIG_FIRMWARE_ENABLE_SWAP` | Enabled | Enabled |
 | `CONFIG_FIRMWARE_ENABLE_USB` | Enabled | Enabled |
-| `CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG` | — | Enabled |
+| `CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG` | — | Enabled; in the image from the VPN stack below |
 | `CONFIG_FIRMWARE_INCLUDE_CURL` | Enabled | Enabled |
 | `CONFIG_FIRMWARE_INCLUDE_DDNS_SSL` | Enabled | — |
 | `CONFIG_FIRMWARE_INCLUDE_DNSCRYPT` | Enabled | — |
@@ -51,3 +51,7 @@ Baseline is the supplied Mi Mini profile. This inventory compares explicit enabl
 - Both radio drivers and APCLI compiled with MT7612E modular. The staged module resolves PCI alias 14c3:7612. [Module CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46041332550) Cross-band forwarding and reconnect are NOT RUN.
 - The diagnostic kernel includes usblp. [USB driver CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46032959355) The final image, RAW printing, LPR printing, concurrent USB jobs and LAN-only access are NOT RUN.
 - An absent candidate selector requires a compatibility and size decision. See [dependency review](MI-MINI-DEPENDENCY-REVIEW.md) and [port status](mi-mini-port-status.md).
+
+## VPN (2026-12-19)
+
+`CONFIG_FIRMWARE_INCLUDE_WIREGUARD` is enabled in the candidate (the reference profile had it commented). Before this, `CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y` had no effect: the pinned SDK has no AmneziaWG package, and the Mi Mini workflow did not add the port. Pre-release build 68 therefore had no VPN; its notes were corrected. The Mi Mini image now carries the WR1200JS VPN stack, see [mi-mini-port-status.md](mi-mini-port-status.md#vpn-stack-from-wr1200js-2026-12-19).
