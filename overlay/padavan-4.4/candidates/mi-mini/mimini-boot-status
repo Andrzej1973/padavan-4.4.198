@@ -17,6 +17,26 @@ for interface in eth2 eth2.1 eth2.2 br0 ra0 rai0 apcli0 apclii0; do
 done
 cat /proc/net/vlan/config 2>/dev/null
 
+printf '\n== MT7620 switch readback ==\n'
+if command -v swconfig >/dev/null 2>&1; then
+    for vlan in 1 2; do
+        if ports=$(swconfig dev mt7620 vlan "$vlan" get ports); then
+            printf 'vlan %s ports=[%s]\n' "$vlan" "$ports"
+        else
+            printf 'vlan %s readback unavailable\n' "$vlan"
+        fi
+    done
+    for port in 0 1 4; do
+        if pvid=$(swconfig dev mt7620 port "$port" get pvid); then
+            printf 'port %s pvid=%s\n' "$port" "$pvid"
+        else
+            printf 'port %s readback unavailable\n' "$port"
+        fi
+    done
+else
+    printf 'swconfig unavailable\n'
+fi
+
 printf '\n== MT7612E PCI device and driver ==\n'
 for device in /sys/bus/pci/devices/*; do
     [ -r "$device/vendor" ] && [ -r "$device/device" ] || continue
