@@ -6,13 +6,32 @@ from pathlib import Path
 
 HELP = b"""
                                     <div class="alert alert-info" id="mi-mini-printer-windows-help">
-                                        <strong>USB printer setup in Windows</strong>
-                                        <p>Install the printer manufacturer's Windows driver. Add the printer using a Standard TCP/IP Port with the router's LAN address. Select RAW (port 9100) or LPR, according to the service enabled below.</p>
-                                        <p>ASUS EZ Printer Sharing uses an ASUS Windows utility to connect to compatible routers. It can also provide scanning on supported multifunction printers. Scanning and detailed printer status require a compatible USB sharing mode, separate from RAW/LPR.</p>
-                                        <p><a href="https://www.asus.com/event/network/Printer_Server/" target="_blank" rel="noopener noreferrer">ASUS Printer Setup Utility for Windows (download page)</a>. Compatibility with this Mi Mini firmware has not been verified.</p>
+                                        <strong><#MiMini_Printer_Title#></strong>
+                                        <p><#MiMini_Printer_Windows#></p>
+                                        <p><#MiMini_Printer_Sharing#></p>
+                                        <p><a href="https://www.asus.com/event/network/Printer_Server/" target="_blank" rel="noopener noreferrer">ASUS Printer Setup Utility</a></p>
                                     </div>
 
 """
+
+
+LABELS = {
+    "EN.footer": (
+        "USB printer setup in Windows",
+        "Install the manufacturer's driver. Add a Standard TCP/IP Port using the router's LAN address. Use RAW (9100) or LPR according to the enabled service.",
+        "Scanning and detailed printer status require compatible USB sharing. Compatibility with ASUS Printer Setup Utility is unverified.",
+    ),
+    "UK.dict": (
+        "Налаштування USB-принтера у Windows",
+        "Установіть драйвер виробника. Додайте стандартний порт TCP/IP з локальною адресою роутера. Виберіть RAW (9100) або LPR відповідно до ввімкненої служби.",
+        "Для сканування й докладного стану принтера потрібен сумісний режим спільного доступу USB. Сумісність з ASUS Printer Setup Utility ще не перевірена.",
+    ),
+    "RU.dict": (
+        "Настройка USB-принтера в Windows",
+        "Установите драйвер производителя. Добавьте стандартный порт TCP/IP с локальным адресом роутера. Выберите RAW (9100) или LPR в соответствии с включённой службой.",
+        "Для сканирования и подробного состояния принтера нужен совместимый режим общего доступа USB. Совместимость с ASUS Printer Setup Utility ещё не проверена.",
+    ),
+}
 
 
 def main():
@@ -31,6 +50,14 @@ def main():
 
     newline = b"\r\n" if anchor + b"\r\n" in source else b"\n"
     page.write_bytes(source.replace(anchor + newline, anchor + newline + HELP.replace(b"\n", newline), 1))
+    for name, labels in LABELS.items():
+        path = args.sdk / "trunk/user/www/dict" / name
+        if path.is_file():
+            with path.open("a", encoding="utf-8") as dictionary:
+                dictionary.write("\n")
+                for key, label in zip(("Title", "Windows", "Sharing"), labels):
+                    dictionary.write(f"MiMini_Printer_{key}={label}\n")
+
 
 
 if __name__ == "__main__":

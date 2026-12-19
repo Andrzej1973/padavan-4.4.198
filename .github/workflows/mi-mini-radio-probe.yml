@@ -435,18 +435,18 @@ jobs:
           page.write_text(source.replace(close, close.replace('</select>',
               '</select><br><span id="mimini_wan_socket_help"><#MiMini_WAN_Reboot#></span>')))
           for name, message in {
-              "EN.footer": "Save settings and reboot to change the WAN socket.",
-              "UK.dict": "Збережіть налаштування й перезавантажте роутер, щоб змінити порт WAN.",
-              "RU.dict": "Сохраните настройки и перезагрузите роутер, чтобы изменить порт WAN.",
+              "EN.footer": "Click Apply, then Save in the top bar and reboot to change the WAN socket.",
+              "UK.dict": "Натисніть «Застосувати», потім «Записати» у верхній панелі й перезавантажте роутер.",
+              "RU.dict": "Нажмите «Применить», затем «Записать» на верхней панели и перезагрузите роутер.",
           }.items():
               path = www / "dict" / name
               if path.is_file():
                   with path.open("a", encoding="utf-8") as dictionary:
                       dictionary.write("\nMiMini_WAN_Reboot=" + message + "\n")
                       labels = {
-                          "EN.footer": ("Internet uplink", "Wi-Fi uplink band", "For Wi-Fi, configure the station profile on the chosen band in WISP mode. Save settings and reboot."),
-                          "UK.dict": ("Підключення до інтернету", "Діапазон Wi-Fi uplink", "Для Wi-Fi налаштуйте профіль підключення на вибраному діапазоні в режимі WISP. Збережіть налаштування й перезавантажте роутер."),
-                          "RU.dict": ("Подключение к интернету", "Диапазон Wi-Fi uplink", "Для Wi-Fi настройте профиль подключения на выбранном диапазоне в режиме WISP. Сохраните настройки и перезагрузите роутер."),
+                          "EN.footer": ("Internet uplink", "Wi-Fi connection band", "Configure WISP on the selected Wi-Fi band. Click Apply, then Save in the top bar and reboot."),
+                          "UK.dict": ("Підключення до інтернету", "Діапазон підключення Wi-Fi", "Для Wi-Fi налаштуйте профіль підключення на вибраному діапазоні в режимі WISP. Натисніть «Застосувати», потім «Записати» у верхній панелі й перезавантажте роутер."),
+                          "RU.dict": ("Подключение к интернету", "Диапазон подключения Wi-Fi", "Для Wi-Fi настройте профиль подключения на выбранном диапазоне в режиме WISP. Нажмите «Применить», затем «Записать» на верхней панели и перезагрузите роутер."),
                       }
                       for key, label in zip(("MiMini_Uplink", "MiMini_Uplink_Band", "MiMini_Uplink_Help"), labels[name]):
                           dictionary.write(key + "=" + label + "\n")
