@@ -177,7 +177,7 @@ PYTHON
 
 # MT7612E 802.11v candidate: match vendor WNM selection.
 $(RT_DRV_NAME)-objs += $(RT_DRV_PATH)/common/wnm.o
-EXTRA_CFLAGS += -DDOT11V_WNM_SUPPORT
+EXTRA_CFLAGS += -DDOT11V_WNM_SUPPORT -DCONFIG_DOT11V_WNM
 MAKE
         ;;
     verify)
