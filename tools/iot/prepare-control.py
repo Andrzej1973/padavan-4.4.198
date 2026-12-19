@@ -10,15 +10,21 @@ from pathlib import Path
 
 p=argparse.ArgumentParser()
 p.add_argument('source',type=Path)
+p.add_argument('--board',choices=('WR1200JS','MI-4'),default='WR1200JS')
 a=p.parse_args()
 local=Path(__file__).parent
 rc=a.source/'trunk/user/rc'
 http=a.source/'trunk/user/httpd'
 pending={}
+if a.board=='MI-4':
+    report=json.loads((a.source/'iot-rc-source.json').read_text())
+    if (report.get('board'), report.get('rc_guard'))!=('MI-4','BOARD_MI_4'):
+        raise SystemExit('Prepare the MI-4 IoT RC sources first')
 
 def once(text,anchor,replacement):
     if text.count(anchor)!=1:
         raise SystemExit('IoT control source anchor changed: '+anchor[:70])
+    if a.board=='MI-4':replacement=replacement.replace('BOARD_WR1200JS','BOARD_MI_4')
     return text.replace(anchor,replacement,1)
 
 rc_make=(rc/'Makefile').read_text(encoding='utf-8')
@@ -101,7 +107,7 @@ for path,data in pending.items():
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_bytes(data)
 (a.source/'iot-control-source.json').write_text(json.dumps({
- 'board':'WR1200JS','http_objects_bound':True,'rc_objects_bound':True,
+ 'board':a.board,'http_objects_bound':True,'rc_objects_bound':True,
  'fixed_notification':'wr_iot_apply','activation_backend_installed':False,
  'normal_shutdown_signal_deferred_in_candidate':True,
  'production_ready':False,'runtime_verified':False,

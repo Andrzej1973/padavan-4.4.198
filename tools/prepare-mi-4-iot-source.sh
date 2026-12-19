@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Stage R4 IoT runtime sources in a separate prepared SDK tree.
+set -euo pipefail
+
+sdk=$(realpath "${1:?Usage: prepare-mi-4-iot-source.sh SDK}")
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$repo"
+grep -Fxq 'CONFIG_FIRMWARE_PRODUCT_ID="MI-4"' "$sdk/trunk/.config"
+test ! -e "$sdk/iot-runtime-source.json"
+python3 tools/check-mi-4-board.py "$sdk" --iot-kernel-config "$sdk/trunk/linux-4.4.x/.config"
+python3 tools/band-steering/prepare-nvram-snapshot.py "$sdk"
+python3 tools/band-steering/prepare-nvram-commit-order.py "$sdk"
+python3 tools/band-steering/prepare-nvram-flash-readback.py "$sdk"
+for source in rc http control runtime; do
+    python3 -B "tools/iot/prepare-$source.py" "$sdk" --board MI-4
+done
+python3 - "$sdk/iot-runtime-source.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+report = json.loads(Path(sys.argv[1]).read_text())
+if report.get("board") != "MI-4" or not report.get("configuration_flash_readback_verified"):
+    raise SystemExit("Missing verified MI-4 native flash readback source")
+print("PASS: staged MI-4 RC, HTTP and native readback sources; target linking remains required")
+PY
