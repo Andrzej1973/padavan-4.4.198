@@ -3,12 +3,12 @@
 from pathlib import Path
 import argparse,json,runpy,hashlib,subprocess
 here=Path(__file__).resolve().parent
-p=argparse.ArgumentParser();p.add_argument('source',type=Path);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('--board',choices=('WR1200JS','MI-4'),default='WR1200JS');a=p.parse_args()
 root=a.source.resolve();report=root/'iot-iapp-policy-source.json'
 if report.exists():raise SystemExit('IAPP policy already prepared')
 runtime=json.loads((root/'iot-runtime-source.json').read_text())
-if runtime.get('board')!='WR1200JS' or runtime.get('production_ready') is not False:
- raise SystemExit('Experimental WR1200JS runtime preparation required')
+if runtime.get('board')!=a.board or runtime.get('production_ready') is not False:
+ raise SystemExit('Matching experimental board runtime preparation required')
 gate=root/'trunk/user/rc/wr-iot/restart-iapp-policy.h'
 if gate.is_symlink() or not gate.resolve().is_relative_to(root) or not gate.is_file() or gate.read_text()!='#define WR_IOT_IAPP_POLICY_PREPARED 0\n':
  raise SystemExit('Exact inactive IAPP policy gate required')
@@ -17,10 +17,11 @@ for f in (fw,script):
  if f.is_symlink() or not f.is_file() or not f.resolve().is_relative_to(root):raise SystemExit('Refuse missing/symlink/outside source')
 old_fw=fw.read_bytes();old_sh=script.read_bytes()
 pair=runpy.run_path(str(here/'prepare-iappd-policy-pair.py'))['prepare_pair']
-new_fw,new_sh=pair(old_fw.decode(),old_sh.decode())
+board_macro='BOARD_MI_4' if a.board=='MI-4' else 'BOARD_WR1200JS'
+new_fw,new_sh=pair(old_fw.decode(),old_sh.decode(),board_macro)
 # Syntax-check generated script without executing daemon/firewall commands.
 subprocess.run(['sh','-n'],input=new_sh.encode(),check=True)
-meta={'board':'WR1200JS','production_ready':False,'iapp_root_launch_bound':True,'iapp_compile_gate_enabled':True,
+meta={'board':a.board,'production_ready':False,'iapp_root_launch_bound':True,'iapp_compile_gate_enabled':True,
  'firewall_policy_builder_bound':True,'script_firewall_mutation_removed':True,
  'inputs_sha256':{'firewall':hashlib.sha256(old_fw).hexdigest(),'script':hashlib.sha256(old_sh).hexdigest()},
  'outputs_sha256':{'firewall':hashlib.sha256(new_fw.encode()).hexdigest(),'script':hashlib.sha256(new_sh.encode()).hexdigest()}}

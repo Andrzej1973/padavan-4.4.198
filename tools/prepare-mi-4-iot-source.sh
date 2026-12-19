@@ -11,16 +11,25 @@ python3 tools/check-mi-4-board.py "$sdk" --iot-kernel-config "$sdk/trunk/linux-4
 python3 tools/band-steering/prepare-nvram-snapshot.py "$sdk"
 python3 tools/band-steering/prepare-nvram-commit-order.py "$sdk"
 python3 tools/band-steering/prepare-nvram-flash-readback.py "$sdk"
+python3 tools/band-steering/prepare-profile-integration.py "$sdk"
+python3 tools/band-steering/prepare-profile-snapshot.py "$sdk"
 for source in rc http control runtime; do
-    python3 -B "tools/iot/prepare-$source.py" "$sdk" --board MI-4
+    if [ "$source" = runtime ]; then
+        python3 -B tools/iot/prepare-runtime.py "$sdk" --board MI-4 --native-trunk "$sdk/trunk"
+    else
+        python3 -B "tools/iot/prepare-$source.py" "$sdk" --board MI-4
+    fi
 done
+python3 -B tools/iot/prepare-iappd-policy-source.py "$sdk" --board MI-4
 python3 - "$sdk/iot-runtime-source.json" <<'PY'
 import json
 import sys
 from pathlib import Path
 
 report = json.loads(Path(sys.argv[1]).read_text())
-if report.get("board") != "MI-4" or not report.get("configuration_flash_readback_verified"):
-    raise SystemExit("Missing verified MI-4 native flash readback source")
+if report.get("board") != "MI-4" or not all(
+    report.get(key) is True for key in ("configuration_snapshot_verified", "configuration_flash_readback_verified")
+):
+    raise SystemExit("Missing verified MI-4 native snapshot or flash readback source")
 print("PASS: staged MI-4 RC, HTTP and native readback sources; target linking remains required")
 PY

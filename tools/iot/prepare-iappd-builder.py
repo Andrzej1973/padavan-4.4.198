@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-def transform(source):
+def transform(source, board_macro='BOARD_WR1200JS'):
  if 'WR_IAPP_BUILDER_RULES' in source:raise ValueError('IAPP builder already prepared')
  for name,ending in [('ipt_filter_rules','return 0;'),('ipt_filter_default','return;')]:
   start=source.index('\n'+name+'(');end=source.index('\n}\n',start)+3
@@ -16,6 +16,7 @@ def transform(source):
           "-A INPUT -i br0 -p udp --dport 3517 -j ACCEPT\\n",fp)==EOF){fclose(fp);'''+ending+'''}
 #endif
 '''
+  rules=rules.replace('BOARD_WR1200JS',board_macro)
   body=body.replace(marker,marker+rules,1);source=source[:start]+body+source[end:]
  return source
 
