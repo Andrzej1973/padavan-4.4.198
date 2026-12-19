@@ -48,11 +48,16 @@ jobs:
           done
       - name: Audit and package three images
         run: |
-          python3 tools/package-mi-4-three-images.py staging Xiaomi-R4-4.4.198-untested.zip "$GITHUB_SHA"
+          python3 tools/package-mi-4-three-images.py staging Xiaomi-R4-4.4.198-untested.zip "$GITHUB_SHA" --release-directory release-metadata
           sha256sum Xiaomi-R4-4.4.198-untested.zip | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: Xiaomi-R4-three-images-untested
           path: Xiaomi-R4-4.4.198-untested.zip
           archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Xiaomi-R4-release-metadata
+          path: release-metadata/
           if-no-files-found: error

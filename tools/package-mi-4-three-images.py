@@ -119,6 +119,34 @@ def package(root, output, revision):
             if archive.testzip() is not None:
                 raise ValueError("ZIP CRC validation failed")
         output.hardlink_to(staging)
+    return {profile: digest for profile, (_, digest) in audited.items()}
+
+
+def release_metadata(output, revision, checksums):
+    with output.open("rb") as stream:
+        archive_sha = hashlib.file_digest(stream, "sha256").hexdigest()
+    notes = [
+        "# Xiaomi Mi Router 4 (R4) — Padavan Classic",
+        "",
+        f"**{NOTICE} / Not tested on hardware.**",
+        "",
+        f"Ревізія збірки: `{revision}`. База: WR1200JS Classic №39.",
+        "",
+        "- **Standard** — основна й гостьова Wi-Fi.",
+        "- **SQM** — CAKE із заводським станом OFF.",
+        "- **IoT** — ізольована мережа 2,4 ГГц (ra2), інструкції українською й англійською.",
+        "",
+        f"SHA-256 ZIP: `{archive_sha}`.",
+        "",
+        *(f"- {profile}: `{digest}`" for profile, digest in checksums.items()),
+    ]
+    metadata = {
+        "revision": revision, "archive": output.name, "archive_sha256": archive_sha,
+        "trx_sha256": checksums, "prerelease": True, "hardware_tested": False,
+        "tag": f"xiaomi-r4-classic-{revision[:8]}",
+        "title": f"Xiaomi Mi Router 4 (R4) — Padavan Classic ({NOTICE})",
+    }
+    return "\n".join(notes) + "\n", metadata
 
 
 if __name__ == "__main__":
@@ -126,8 +154,16 @@ if __name__ == "__main__":
     parser.add_argument("staging", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("revision")
+    parser.add_argument("--release-directory", type=Path)
     args = parser.parse_args()
     try:
-        package(args.staging, args.output, args.revision)
+        checksums = package(args.staging, args.output, args.revision)
+        if args.release_directory:
+            notes, metadata = release_metadata(args.output, args.revision, checksums)
+            args.release_directory.mkdir(exist_ok=False)
+            (args.release_directory / "release-notes.md").write_text(notes, encoding="utf-8")
+            (args.release_directory / "release.json").write_text(
+                json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
+            )
     except (OSError, ValueError, KeyError) as error:
         raise SystemExit(f"FAIL: {error}") from error
