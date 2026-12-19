@@ -1,6 +1,11 @@
 name: Xiaomi R4 Standard kernel
 on:
   workflow_dispatch:
+    inputs:
+      build_firmware:
+        description: Build a full R4 Standard integration candidate after the kernel checks
+        type: boolean
+        default: false
   push:
     branches: [codex/mi-4-port]
     paths:
@@ -17,7 +22,7 @@ permissions:
 jobs:
   kernel:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       CCACHE_DIR: ${{ github.workspace }}/.cache/mi-4-ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -34,8 +39,10 @@ jobs:
         run: |
           git init sdk
           git -C sdk remote add origin https://github.com/vipshmily/padavan-4.4.git
-          git -C sdk sparse-checkout init --cone
-          git -C sdk sparse-checkout set trunk/linux-4.4.x trunk/user/rc trunk/configs/boards/MI-4
+          if [ "${{ inputs.build_firmware || github.event_name == 'push' }}" != true ]; then
+            git -C sdk sparse-checkout init --cone
+            git -C sdk sparse-checkout set trunk/linux-4.4.x trunk/user/rc trunk/configs/boards/MI-4
+          fi
           python3 tools/retry-source-command.py git -C sdk fetch --filter=blob:none --depth=1 origin "$SDK_SHA"
           git -C sdk checkout --detach FETCH_HEAD
           test "$(git -C sdk rev-parse HEAD)" = "$SDK_SHA"
@@ -104,6 +111,26 @@ jobs:
           bash tools/mt7612e-wnm.sh verify "${cross}nm" "$module" | tee evidence/wnm.txt
           test -s "$kernel/drivers/net/wireless/mediatek/mt76x3_ap/mt76x3_ap.ko"
           sha256sum "$dtb" "$module" >> evidence/build.txt
+      - name: Build R4 Standard integration candidate and verify the image
+        if: inputs.build_firmware || github.event_name == 'push'
+        env:
+          DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
+        run: |
+          set -o pipefail
+          bash tools/install-wr1200js-build-deps.sh
+          git init package-donor
+          git -C package-donor remote add origin https://github.com/nilabsent/padavan-ng.git
+          git -C package-donor sparse-checkout init --cone
+          git -C package-donor sparse-checkout set trunk/linux-3.4.x/net/amneziawg trunk/libs/libssl/3.5 trunk/libs/libcurl trunk/libs/libngtcp2 trunk/libs/libnghttp3 trunk/user/dnsmasq
+          python3 tools/retry-source-command.py git -C package-donor fetch --filter=blob:none --depth=1 origin "$DONOR_SHA"
+          git -C package-donor checkout --detach FETCH_HEAD
+          test "$(git -C package-donor rev-parse HEAD)" = "$DONOR_SHA"
+          printf 'package_donor_sha=%s\n' "$DONOR_SHA" >> evidence/build.txt
+          bash tools/prepare-mi-4-userspace.sh sdk package-donor 2>&1 | tee evidence/userspace-preparation.log
+          python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives
+          printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
+          make -C sdk/trunk HOST_NCPU=2 dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/standard-build.log
+          bash tools/package-mi-4-standard.sh sdk "$PWD/evidence/standard-image" "$PWD/toolchain/bin/mipsel-linux-uclibc-nm"
       - name: Save R4 compiler cache
         if: ${{ !cancelled() && hashFiles('evidence/ccache.tsv') != '' }}
         uses: actions/cache/save@v6
@@ -113,6 +140,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: mi-4-standard-kernel-evidence
-          path: evidence/
+          name: mi-4-standard-build-evidence
+          path: |
+            evidence/
+            !evidence/standard-image/ramdisk
+            !evidence/standard-image/zImage*
           if-no-files-found: warn
