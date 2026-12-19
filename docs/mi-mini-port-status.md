@@ -623,6 +623,22 @@ passed that point and failed in the transmit path, which called the missing
 that DMS hook from the opt-in BTM build. [CI #60](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50485605511)
 checks that revision with the WNM option enabled.
 
+CI #60 reached `wnm.c` and failed because the vendor keeps the per-BSS
+`WNMCtrl` field and the BTM state machine under `CONFIG_DOT11V_WNM`.
+Commit `a801768858` enables that flag in the opt-in build.
+[CI #61](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50487784743)
+then failed on early `MAC_TABLE_ENTRY` references in DMS/TFS declarations.
+Commit `50a915242b` removes those declarations and the call to the missing
+DMS station cleanup from the BTM-only build.
+[CI #63](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50490109960)
+is testing that commit.
+
+The default diagnostic [TRX #62](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50487852860/artifacts/17309552537)
+at `ab1f79b27c` passed independent CRC, ROMFS and both R1CM layout size
+checks. It is 7,008,156 bytes and has SHA-256
+`237b5a6ea16d8dd2b3084bdfe14af6441ba4706648ae6b06522af1fee15c2d09`.
+The opt-in WNM path is evaluated separately from this image.
+
 ## CI packaging progress and failure monitor
 
 - [#33](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49158215074)

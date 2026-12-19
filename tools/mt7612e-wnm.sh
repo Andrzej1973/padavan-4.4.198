@@ -66,6 +66,18 @@ for name in unused:
         raise SystemExit(f"Unexpected legacy WNM declaration: {name}")
 header.write_text(text)
 
+# The pinned SDK has no implementations for these legacy DMS/ioctl hooks.
+for filename, pattern, expected in (
+    ("ap/ap.c", r"^\tDMSTable_Release\(pAd\);\n", 2),
+    ("ate/common/rt_ate.c", r"^\tDMSTable_Release\(pAd\);\n", 1),
+    ("ap/ap_cfg.c", r'^\t\{"(?:WNMTransMantREQ|APWNMDMSShow)",[^\n]+\n', 2),
+):
+    path = driver / filename
+    source, count = re.subn(pattern, "", path.read_text(), flags=re.M)
+    if count != expected:
+        raise SystemExit(f"Unexpected legacy WNM hooks in {filename}")
+    path.write_text(source)
+
 path = driver / "ap/ap_data.c"
 source = path.read_text()
 # BTM does not use Directed Multicast Service. Keep the existing TX path.
