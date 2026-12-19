@@ -2,10 +2,14 @@
 # Package the built MI-4 profile using the pinned SDK vendor recipe.
 set -euo pipefail
 
-sdk=$(realpath "${1:?Usage: package-mi-4-image.sh SDK NEW_OUTPUT NM [Standard|SQM]}")
+sdk=$(realpath "${1:?Usage: package-mi-4-image.sh SDK NEW_OUTPUT NM PROFILE DONOR_SHA TOOLCHAIN_RECEIPT}")
 output=$(realpath -m "${2:?Output directory is required}")
 nm=$(realpath "${3:?Target nm is required}")
-profile=${4:-Standard}
+profile=${4:?Profile is required}
+donor_sha=${5:?Package donor SHA is required}
+toolchain_receipt=$(realpath "${6:?Toolchain receipt is required}")
+sdk_sha=$(git -C "$sdk" rev-parse HEAD)
+read -r toolchain_sha _ < "$toolchain_receipt"
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 trunk="$sdk/trunk"
 romfs="$trunk/romfs"
@@ -58,9 +62,10 @@ cp "$trunk/.config" "$output/firmware.effective.config"
 cp "$kernel/.config" "$output/kernel.effective.config"
 install -m 0644 "$repo/docs/MI-4-${profile}-GUIDE.md" "$output/Інструкція.md"
 
-python3 - "$output" "$(git -C "$repo" rev-parse HEAD)" "$profile" <<'PY'
+python3 - "$output" "$(git -C "$repo" rev-parse HEAD)" "$profile" "$sdk_sha" "$donor_sha" "$toolchain_sha" <<'PY'
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -70,8 +75,14 @@ inputs = {
     "source_sha": sys.argv[2],
     "base_sha": "1dad304e7511953940d905499c555c296843368b",
     "profile": sys.argv[3],
+    "sdk_sha": sys.argv[4],
+    "package_donor_sha": sys.argv[5],
+    "toolchain_sha256": sys.argv[6],
     "image_sha256": image["sha256"],
 }
+for name, width in (("sdk_sha", 40), ("package_donor_sha", 40), ("toolchain_sha256", 64)):
+    if not re.fullmatch(r"[a-f0-9]{%d}" % width, inputs[name]):
+        raise SystemExit("Invalid R4 build provenance: " + name)
 for label in ("firmware", "kernel"):
     config = output / f"{label}.effective.config"
     inputs[f"{label}_config_sha256"] = hashlib.sha256(config.read_bytes()).hexdigest()

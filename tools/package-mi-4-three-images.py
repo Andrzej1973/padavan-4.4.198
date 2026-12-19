@@ -9,6 +9,11 @@ import tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+PINNED_INPUTS = {
+    "sdk_sha": "c25283e915a2a00a763774dd255b14aff997285e",
+    "package_donor_sha": "d2c5846299949c57a4e867284069900b561dd2a4",
+    "toolchain_sha256": "5a9254920f52954b2910ad968086135436e320bfb1360928cf96f4f0bf03870a",
+}
 PROFILES = ("Standard", "SQM", "IoT")
 BASE = "1dad304e7511953940d905499c555c296843368b"
 VERIFY_IMAGE = runpy.run_path(str(Path(__file__).with_name("verify-r4-image.py")))["verify"]
@@ -37,6 +42,9 @@ def profile_files(folder, profile, revision):
         revision, BASE, profile, actual["sha256"]
     ):
         raise ValueError(f"{profile}: build provenance does not match the bundle")
+    for name, digest in PINNED_INPUTS.items():
+        if inputs.get(name) != digest:
+            raise ValueError(f"{profile}: unexpected or missing {name}")
     firmware = folder / "firmware.effective.config"
     kernel = folder / "kernel.effective.config"
     for label, config in (("firmware", firmware), ("kernel", kernel)):
