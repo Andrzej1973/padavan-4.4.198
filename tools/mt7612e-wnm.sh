@@ -135,8 +135,9 @@ void WNM_ReadParametersFromFile(IN PRTMP_ADAPTER pAd, PSTRING tmpbuf, PSTRING bu
     if (count > ARRAY_SIZE(pAd->ApCfg.MBSSID))
         count = ARRAY_SIZE(pAd->ApCfg.MBSSID);
     value_size = 2 * count + 1;
-    /* The SDK reader can fill the destination without a terminating NUL. */
-    if (count && RTMPGetKeyParameter("BssTransitionEnable", tmpbuf, value_size, buffer, TRUE) &&
+    /* RC writes WNMEnable=<main>;<guest> from wl_HT_80211KV, as for MT7603.
+       The SDK reader can fill the destination without a terminating NUL. */
+    if (count && RTMPGetKeyParameter("WNMEnable", tmpbuf, value_size, buffer, TRUE) &&
         strnlen(tmpbuf, value_size) < value_size)
         cursor = tmpbuf;
 

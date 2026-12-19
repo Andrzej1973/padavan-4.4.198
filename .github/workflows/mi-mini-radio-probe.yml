@@ -255,7 +255,7 @@ jobs:
             grep -Fqx -- "$expected" "$board_mk"
           done
       - name: Build and verify diagnostic Mi Mini ROMFS and TRX
-        if: ${{ !inputs.probe_band_steering && !inputs.probe_5g_wnm && (inputs.probe_romfs || github.event_name == 'push') }}
+        if: ${{ !inputs.probe_band_steering && (inputs.probe_romfs || github.event_name == 'push') }}
         run: |
           set -euo pipefail
           compiler="$(find "$PWD/toolchain" -type f -name mipsel-linux-uclibc-gcc -print -quit)"
@@ -265,6 +265,11 @@ jobs:
           test -s /tmp/mi-mini-net-wifi.c
           cp /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
           python3 -B overlay/padavan-4.4/candidates/mi-mini/add-printer-web-help.py "$PWD/kernel-source"
+          # One authoritative k/v/r record per key: the pinned RC writes WNMEnable=0 first.
+          python3 tools/prepare-wifi-kvr-config.py "$PWD/kernel-source"
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py "$PWD/kernel-source"
+          # Band Steering only when every radio supports it; not established for MT7620A.
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/exclude-band-steering.py "$PWD/kernel-source"
           cp configs.build/mi-mini.config "$sdk/.config"
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\n' \
             "$(dirname "$(dirname "$compiler")")" >> "$sdk/.config"
@@ -520,6 +525,12 @@ jobs:
           grep -Fq 'id="mi-mini-printer-windows-help"' "$romfs/www/Advanced_Printer_others.asp"
           module="$(find "$romfs/lib/modules" -type f -path '*/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko' -print -quit)"
           test -s "$module"
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py "$PWD/kernel-source" --verify-image
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/exclude-band-steering.py "$PWD/kernel-source" --verify-image
+          test "$(grep -c '"WNMEnable=' "$sdk/user/rc/ralink.c")" = 1
+          if [ "${{ inputs.probe_5g_wnm }}" = true ]; then
+            bash tools/mt7612e-wnm.sh verify "$toolchain_root/bin/mipsel-linux-uclibc-nm" "$module"
+          fi
           if [ "$MIMINI_USBIP" = true ]; then
             test -x "$romfs/sbin/usbip"
             test -x "$romfs/sbin/usbipd"
