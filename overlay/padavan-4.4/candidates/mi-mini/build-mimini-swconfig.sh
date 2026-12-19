@@ -30,8 +30,14 @@ for pattern in (r'static void\nswconfig_load_uci\(.*?\n}\n',
 path.write_text(source)
 PY
 make -s -j1 -C "$lib" CC="$compiler" CFLAGS="-Os -fPIC"
-"$compiler" -D_GNU_SOURCE -include stdbool.h -include ctype.h -Os \
-    -I"$cli" -I"$lib/include" -I"$work/uapi" \
-    "$cli/cli.c" "$cli/swlib.c" -L"$lib" -lnl-tiny -o "$work/swconfig"
+(
+    cd "$work"
+    for source in cli swlib; do
+        "$compiler" -D_GNU_SOURCE -include stdbool.h -include ctype.h -Os \
+            -I"${cli#"$work"/}" -I"${lib#"$work"/}/include" -Iuapi \
+            -c "${cli#"$work"/}/$source.c" -o "$source.o"
+    done
+    "$compiler" cli.o swlib.o -L"${lib#"$work"/}" -lnl-tiny -o swconfig
+)
 install -D -m 0755 "$work/swconfig" "$romfs/usr/sbin/swconfig"
 install -D -m 0755 "$lib/libnl-tiny.so" "$romfs/lib/libnl-tiny.so"

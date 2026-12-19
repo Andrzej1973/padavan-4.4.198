@@ -468,7 +468,8 @@ jobs:
             grep -Fq -- "$flag" mi-mini-romfs-build.log
           done
           toolchain_root="$(dirname "$(dirname "$compiler")")"
-          if ! test -L "$toolchain_root/lib/ccache/mipsel-linux-uclibc-gcc"; then
+          cached_compiler="$toolchain_root/lib/ccache/mipsel-linux-uclibc-gcc"
+          if ! test -L "$cached_compiler"; then
             echo "Missing SDK compiler cache wrapper under $toolchain_root/lib/ccache" >&2
             exit 1
           fi
@@ -496,8 +497,8 @@ jobs:
           done
           board_overlay="$PWD/overlay/padavan-4.4/candidates/mi-mini"
           install -d "$romfs/usr/bin"
-          bash "$board_overlay/build-mimini-swconfig.sh" "$sdk/linux-4.4.x" \
-            "$toolchain_root/bin/mipsel-linux-uclibc-gcc" "$romfs"
+          CCACHE_PATH="$toolchain_root/bin" bash "$board_overlay/build-mimini-swconfig.sh" \
+            "$sdk/linux-4.4.x" "$cached_compiler" "$romfs"
           install -m 0755 "$board_overlay/mimini-switch-stage" "$romfs/usr/bin/mimini-switch-stage"
           install -m 0755 "$board_overlay/mimini-boot-status" "$romfs/usr/bin/mimini-boot-status"
           "$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os "$board_overlay/mimini-apcli-status.c" -o "$romfs/usr/bin/mimini-apcli-status"
