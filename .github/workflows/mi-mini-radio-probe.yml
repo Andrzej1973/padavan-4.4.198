@@ -6,6 +6,10 @@ on:
         description: Compile diagnostic 5 GHz 802.11k/r paths
         type: boolean
         default: false
+      probe_5g_wnm:
+        description: Compile MT7612E 802.11v WNM without building a TRX
+        type: boolean
+        default: false
       probe_band_steering:
         description: Compile both Band Steering drivers without building a TRX
         type: boolean
@@ -195,7 +199,7 @@ jobs:
           trap record_ccache_stats EXIT
           ccache --zero-stats
           bash overlay/padavan-4.4/candidates/mi-mini/configure-mi-mini-radio-probe.sh \
-            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "${{ inputs.probe_5g_kr }}" "$MIMINI_USBIP" "${{ inputs.probe_band_steering }}" 2>&1 | tee mi-mini-radio-compile.log
+            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "${{ inputs.probe_5g_kr }}" "$MIMINI_USBIP" "${{ inputs.probe_band_steering }}" "${{ inputs.probe_5g_wnm }}" 2>&1 | tee mi-mini-radio-compile.log
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mi-mini/rt2860v2_ap.o > mi-mini-radio-elf.txt
           grep -q 'Machine:.*MIPS' mi-mini-radio-elf.txt
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/vmlinux > mi-mini-vmlinux-elf.txt
@@ -244,7 +248,7 @@ jobs:
             grep -Fqx -- "$expected" "$board_mk"
           done
       - name: Build and verify diagnostic Mi Mini ROMFS and TRX
-        if: ${{ !inputs.probe_band_steering && (inputs.probe_romfs || github.event_name == 'push') }}
+        if: ${{ !inputs.probe_band_steering && !inputs.probe_5g_wnm && (inputs.probe_romfs || github.event_name == 'push') }}
         run: |
           set -euo pipefail
           compiler="$(find "$PWD/toolchain" -type f -name mipsel-linux-uclibc-gcc -print -quit)"
