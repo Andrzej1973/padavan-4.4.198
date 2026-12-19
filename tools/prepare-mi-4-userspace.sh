@@ -27,6 +27,8 @@ python3 "$overlay/scripts/add-ndisc6.py" "$sdk"
 install -m 0644 "$overlay/trunk/user/ntfs-3g/Makefile" "$sdk/trunk/user/ntfs-3g/Makefile"
 install -m 0644 "$overlay/trunk/user/rp-l2tp/Makefile" "$sdk/trunk/user/rp-l2tp/Makefile"
 python3 "$overlay/scripts/integrate-dnsmasq-regex.py" "$sdk" "$donor"
+python3 "$overlay/scripts/harden-zerotier-lifecycle.py" "$sdk"
+python3 "$overlay/ports/zerotier/prepare-ui-lifecycle.py" "$sdk"
 python3 "$overlay/ports/zerotier/prepare-build.py" "$sdk" --prepare-script tools/prepare-zerotier-source.py
 python3 "$overlay/scripts/fix-web-event-masks.py" "$sdk"
 python3 "$overlay/ports/stubby/integrate-build.py" "$sdk" --config "$config"
