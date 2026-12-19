@@ -771,6 +771,8 @@ jobs:
           python3 tools/check-wifi-kvr-config.py padavan-4.4/trunk/user/rc/ralink.c --output-dir "$RUNNER_TEMP/wr-kvr-check"
           python3 tools/prepare-wifi-kvr-board.py padavan-4.4
           python3 tools/prepare-mt7603-wnm-category.py padavan-4.4
+          # MT7612E 802.11v (BTM), shared with Mi Mini; reads WNMEnable from the RC profile.
+          bash tools/mt7612e-wnm.sh prepare "$PWD/padavan-4.4/trunk/linux-4.4.x"
           python3 tools/prepare-wifi-kvr-config.py padavan-4.4
           python3 tools/connected-devices/prepare-http.py padavan-4.4
           python3 tools/connected-devices/prepare-radio.py padavan-4.4
@@ -992,6 +994,7 @@ jobs:
             grep -q 'case WR_RSSI_QUERY_OID:' "trunk/linux-4.4.x/drivers/net/wireless/mediatek/$radio/ap/ap_cfg.c"
           done
           python3 ../tools/verify-wifi-kvr-image.py . --nm "${compiler%gcc}nm" --output ../wifi-kvr-image.json
+          python3 ../tools/verify-wifi-5g-wnm-image.py . --nm "${compiler%gcc}nm" --output ../wifi-5g-wnm-image.json
           grep -a -F -q 'wr_rssi.json' trunk/romfs/usr/sbin/httpd
           bash ../tools/connected-devices/check-rssi-kernel.sh trunk/linux-4.4.x "$compiler" ../rssi-kernel-probe
           if grep -qx 'CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y' trunk/.config; then
@@ -1463,6 +1466,14 @@ jobs:
         with:
           name: wr1200js-kvr-image${{ inputs.artifact_suffix }}
           path: wifi-kvr-image.json
+          if-no-files-found: ignore
+
+      - name: Preserve 5 GHz 802.11v image evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wr1200js-5g-wnm-image${{ inputs.artifact_suffix }}
+          path: wifi-5g-wnm-image.json
           if-no-files-found: ignore
 
       - name: Preserve board Wi-Fi capability evidence
