@@ -316,7 +316,7 @@ acceptance. LPRD's profile change remains a separate recorded change.
 | Router and repeater networking | Not accepted; prove routed mode, both repeater directions, DHCP, WAN/LAN mapping, all Ethernet jacks and management recovery |
 | Manual repeater/WISP | In the image; WAN uses only the selected band's WISP profile. Device acceptance NOT RUN |
 | Automatic dual-band uplink | In the image (`auto5`/`auto2`, `mimini-uplink`); host policy and pinned-RC checks pass. Device acceptance NOT RUN |
-| USB/Ethernet printing | Reuse p910nd and existing controls, optional LPRD included locally; implement LAN policy and direct network-printer inventory, then verify actual printers |
+| USB/Ethernet printing | p910nd and LPRD in the image, LPR answers a busy printer with ACK_RETRY, LAN-only ports, network printer inventory on the printer page. Actual printers NOT RUN |
 | WebUI and safe mode changes | Extend existing authenticated pages in the approved style; preserve Router mode, configuration and management access with rollback |
 | Release/device acceptance | Open; target modules, full image/ROMFS/size/SHA256 and separately authorized runtime tests remain required |
 
@@ -335,6 +335,9 @@ Keep `boards.json` disabled until the complete Mi Mini board/image gates pass.
 The earlier WR1200JS deferral is superseded by the owner's 2026-12-13 resumption.
 Reuse existing printer controls, enforce LAN access, preserve Router mode, and
 implement manual WISP before automatic stability-based uplink selection.
+
+Status 2026-12-19: `boards.json` admits Mi Mini (see "Board admission on main").
+Printer ports are LAN-only. Manual and automatic Wi-Fi uplink are implemented.
 
 ## Windows USB printer and MFP support
 
@@ -777,6 +780,22 @@ The Mi Mini image carries the same VPN stack as WR1200JS. Pre-release build 68 h
 
 Not verified on a device: tunnels, the wg2 server, firewall rules and handshake sampling.
 
+## Network printer inventory (2026-12-19)
+
+The USB printer model was already shown by stock Classic on the network map (`device-map/printer.asp`). For printers attached directly to the LAN, the printer page now lists hosts that accept print jobs.
+
+- `mimini-printer-scan` reads complete ARP entries on `br0` and connects in parallel to TCP 9100 (RAW), 515 (LPR) and 631 (IPP), 800 ms in total. It sends nothing to other networks and only opens and closes TCP connections.
+- `add-network-printer-inventory.py` adds `<% mimini_lan_printers(); %>` to httpd and a table to the printer page.
+  - The handler reads `/tmp/mimini-lan-printers` and accepts only address, MAC and port characters.
+  - When the cache is missing or older than 60 s, the handler starts a background refresh. A request never waits for a scan, and the scanner refuses a run while one is in progress or the cache is under 30 s old.
+- `mimini-boot-status` prints a fresh scan.
+- **Checks:**
+  - `check-mimini-printer-scan.c`: ARP filtering, probes against local listeners, cache freshness and a missing ARP table;
+  - the handler compiled with stubs rejected injected and malformed lines;
+  - the image gate checks the page, httpd markers, the scanner ELF and translations.
+
+The list contains only hosts in the router's ARP table. A printer that has not communicated recently appears after it does.
+
 ## CI packaging progress and failure monitor
 
 - [#33](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49158215074)
@@ -799,9 +818,11 @@ Not verified on a device: tunnels, the wg2 server, firewall rules and handshake 
 
 The Linux 4.4 usblp open path serializes ownership under usblp_mutex and
 returns EBUSY while the same interface is open. RAW p910nd retries device
-open with increasing delays. The vendor LPR request handler opens the
-device before Receive_job and returns immediately on open failure,
-without sending its existing ACK_RETRY response. Concurrent submission
-therefore needs explicit retry handling in LPR, plus an actual two-client
-print test. Kernel exclusion prevents simultaneous device opens but
-does not by itself provide a shared spool or guarantee job delivery.
+open with increasing delays. The vendor LPR request handler opened the
+device before Receive_job and returned on open failure without a response.
+
+Since `8ae26411` the image patches that handler: on EBUSY it sends
+ACK_RETRY, so the LPR client resubmits; other open failures send ACK_FAIL.
+Kernel exclusion prevents simultaneous device opens but does not by itself
+provide a shared spool or guarantee job delivery. A two-client print test
+on a real printer is still open.

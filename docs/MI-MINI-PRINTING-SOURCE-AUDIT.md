@@ -30,3 +30,7 @@ firewall rules, hotplug stop/start paths and Classic settings against
 the exact MT7620A build. Then measure queue storage and test two queued
 jobs, detach during a job, reconnect, and management access. Full image
 build, runtime printing and physical tests are NOT RUN.
+
+## Status 2026-12-19
+
+The image now carries p910nd and LPRD. LPR answers a busy printer with ACK_RETRY, and the printer ports are LAN-only. The printer page lists network printers found on the LAN. Two-client jobs, detach during a job and reconnect on a real printer remain NOT RUN. See [mi-mini-port-status.md](mi-mini-port-status.md#network-printer-inventory-2026-12-19).
