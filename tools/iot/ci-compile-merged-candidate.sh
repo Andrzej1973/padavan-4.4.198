@@ -29,7 +29,17 @@ if [ "$CANDIDATE_SCOPE" = iot ]; then
   test ! -e "$root"
   mkdir -p "$root/trunk" "$results"
   cp -a "$sdk/trunk/linux-4.4.x" "$kernel"
-  if [ "${IOT_R4_DRIVER_ONLY:-false}" != true ]; then
+  if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ]; then
+    # Match the release driver's expected pre-merge inputs in this isolated copy.
+    for layer in idle-aging grant-readback wps-guards channel-stats main-bss off-ack uninitialized-off; do
+      python3 "tools/band-steering/prepare-$layer.py" "$root"
+    done
+    for layer in adapter identity decision removal query; do
+      python3 "tools/connected-devices/prepare-rssi-$layer.py" "$root"
+    done
+    python3 tools/iot/prepare-wifi-stats-ratio.py "$driver"
+    python3 tools/prepare-mt7603-wnm-category.py "$root"
+  else
     python3 tools/band-steering/configure-driver-probe.py "$kernel"
   fi
   compiler="$(find "$toolchain" \
