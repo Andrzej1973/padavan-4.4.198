@@ -36,7 +36,12 @@ with tempfile.TemporaryDirectory(prefix='wr-classic-romfs-') as directory:
     else:raise AssertionError('Changed native banner accepted')
     assert snapshot(root)==changed
     state.write_bytes(original_state)
-    result=stage(root,metadata)
+    try:stage(root,metadata,'MI-4')
+    except ValueError:pass
+    else:raise AssertionError('Accepted WR1200JS metadata for MI-4')
+    assert snapshot(root)==before
+    result=stage(root,dict(metadata,board='MI-4'),'MI-4')
+    assert result['board']=='MI-4'
     assert result['classic_configuration_staged'] and result['activation_control']
     assert result['classic_navigation_staged']
     assert set(result['sha256'])=={'www/Advanced_IoT_Content.asp','www/classic-iot-config.js','www/state.js','www/classic-iot-navigation.js','www/EN.dict','www/UK.dict','www/RU.dict'}
