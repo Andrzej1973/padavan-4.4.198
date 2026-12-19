@@ -535,6 +535,20 @@ three sockets, DHCP and forwarding in both Wi-Fi uplink directions, and
 reboot and return to Ethernet. Automatic wireless band selection remains
 open.
 
+## Diagnostic image #57
+
+[CI #57](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50484401323)
+built revision `2078d7a61044cfe755ef928ae7a552f530317c31`. Independent
+inspection of artifact `17308342116` passed the uImage CRC, both R1CM
+size limits and the ROMFS listing. The TRX is 7,008,200 bytes. Its
+SHA-256 is `9a26dd58e333bc556a0b37ebcc81fb66bfa207f9d7b266cbb9f764b7ddc7c72c`.
+
+The packed `mimini-boot-status` reports Wi-Fi association, the IPv4
+default route, and switch VLAN/PVID readback. The firmware remains a
+diagnostic candidate pending physical acceptance. The separate
+[WNM compile probe #58](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50485069834)
+uses the same source revision with the WNM option enabled.
+
 ## Band Steering driver ABI
 
 A MIPS cross-compile of the `BNDSTRG_MSG` declarations gives these byte

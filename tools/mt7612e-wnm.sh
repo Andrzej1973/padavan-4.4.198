@@ -59,6 +59,14 @@ for name in unused:
         raise SystemExit(f"Unexpected legacy WNM declaration: {name}")
 header.write_text(text)
 
+path = driver / "include/rtmp_def.h"
+source = path.read_text()
+anchor = "#ifdef DOT11Z_TDLS_SUPPORT\n#define CATEGORY_TDLS"
+category = "#define CATEGORY_WNM 10\n"
+if source.count(anchor) != 1 or source.count(category) != 1:
+    raise SystemExit("Unexpected MT7612E action category definitions")
+path.write_text(source.replace(category, "", 1).replace(anchor, category + anchor, 1))
+
 path = driver / "common/wnm.c"
 source = path.read_text()
 for handler, field, minimum, old_length in (
