@@ -63,11 +63,18 @@ Classic є єдиним WebUI для WR1200JS. Це рішення заміню�
 Зберігати всі наявні зміни, незакомічені та untracked-файли. Перед передачею роботи зафіксувати гілку, HEAD, стан, виконані перевірки та наступний крок.
 
 ## 3. Пріоритети проєкту
-1. **WR1200JS repository alignment and three-image release.** Keep Classic in
-   Standard, SQM and isolated-IoT profiles, all built from one source revision.
-2. **Repository structure and documentation.** Follow the staged Padavan NG
+WR1200JS прийнято: 2026-12-18 опубліковано три образи Classic (Standard, SQM,
+IoT) з ревізії `ff5ff549` (реліз `wr1200js-classic-1704-bundle`); фізичне
+приймання IoT зараховано за звітом №1704.
+
+1. **Mi Mini (Xiaomi R1CM).** Продовжувати з гілки `codex/mimini-radio-audit`
+   за передачею `docs/MI-MINI-HANDOFF-DARIA.md` у цій гілці.
+2. **802.11v (BTM) на 5 ГГц MT7612E у готовій прошивці WR1200JS.** Драйвер
+   MT7612E спільний для Mi Mini і WR1200JS. Код 802.11v, зібраний для Mi Mini
+   (CI #64), включити в усі три релізні образи WR1200JS і перевірити кожен
+   образ окремо. Фізичне приймання BTM — окремий етап для кожної плати.
+3. **Repository structure and documentation.** Follow the staged Padavan NG
    transformation plan while preserving board-specific provenance and history.
-3. Continue Mi Mini after the WR1200JS release gates are satisfied.
 
 Не вимагати IoT від усіх плат без підтвердження їхніх board capabilities.
 Для WR1200JS ізольована IoT входить лише до окремого IoT-профілю й керується
