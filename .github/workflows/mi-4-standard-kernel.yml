@@ -38,12 +38,12 @@ jobs:
       - name: Restore the release source toolchain cache
         uses: actions/cache@v6
         with:
-          path: .cache/r4-source-toolchain
-          key: r4-source-toolchain-${{ runner.os }}-${{ hashFiles('configs/owned-source-toolchain.json') }}
+          path: .cache/wr1200js-source-toolchain
+          key: wr1200js-source-toolchain-${{ runner.os }}-${{ hashFiles('configs/owned-source-toolchain.json') }}
       - name: Install release source toolchain
         run: |
           python3 tools/toolchain/check-owned-candidate.py
-          python3 tools/toolchain/fetch-owned-candidate.py source-toolchain "$PWD/.cache/r4-source-toolchain"
+          python3 tools/toolchain/fetch-owned-candidate.py source-toolchain "$PWD/.cache/wr1200js-source-toolchain"
           python3 tools/toolchain/install-candidate.py source-toolchain "$PWD/toolchain"
       - name: Prepare Standard sources and link the R4 kernel
         run: |
@@ -52,6 +52,7 @@ jobs:
           printf 'source_sha=%s\nsdk_sha=%s\nboard=MI-4\n' "$GITHUB_SHA" "$SDK_SHA" > evidence/build.txt
           bash tools/prepare-mi-4-standard.sh "$PWD/sdk" 2>&1 | tee evidence/prepare.log
           cp sdk/trunk/.config evidence/standard.requested.config
+          cp toolchain-sha256.txt evidence/
           compiler=$(find "$PWD/toolchain" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)
           test -x "$compiler"
           cross=${compiler%gcc}
