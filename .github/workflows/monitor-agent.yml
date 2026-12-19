@@ -7,7 +7,7 @@ on:
         required: true
         type: string
   workflow_run:
-    workflows: [Build selected router firmware, WR1200JS three-image bundle, Padavan Linux 4.4.198 WR1200JS, Service runtime state checks, WR1200JS · Driver ABI and IoT checks, Build owned MIPS toolchain, WR1200JS toolchain comparison, 'Diagnostic: Mi Mini ROMFS and TRX candidate', 'Diagnostic: Mi Mini kernel candidate (no firmware image)']
+    workflows: [Build selected router firmware, WR1200JS three-image bundle, Padavan Linux 4.4.198 WR1200JS, Service runtime state checks, WR1200JS · Driver ABI and IoT checks, Build owned MIPS toolchain, WR1200JS toolchain comparison, 'Diagnostic: Mi Mini ROMFS and TRX candidate', 'Diagnostic: Mi Mini kernel candidate (no firmware image)', Xiaomi R4 Standard kernel]
     types: [completed]
 permissions:
   contents: read
