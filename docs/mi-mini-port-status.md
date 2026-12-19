@@ -688,8 +688,20 @@ defaults (0) stay.
 - `probe_5g_wnm` together with `probe_romfs` now builds the TRX with the WNM
   module and verifies the shipped `mt76x2_ap.ko`.
 
-802.11k/r on 5 GHz depends on the separate `probe_5g_kr` result. BTM frames
-and client behavior remain unverified.
+CI #66 compiled the 5 GHz RRM and FT objects (`rrm.o`, `ft.o`,
+`ap_ftkd.o`), and CI #64 compiled WNM. Classic shows `wl_HT_80211KV` and
+`wl_HT_80211R`, both factory 0. The Mi Mini image, built on a push or with
+`probe_romfs`, therefore always enables `RT_DOT11K_RRM`, `RT_DOT11R_FT` and
+the WNM preparation.
+
+The image check requires:
+- both kernel options;
+- the WNM handlers;
+- `RRM_ReadParametersFromFile`, `RRM_PeerNeighborReqAction`,
+  `FT_rtmp_read_parameters_from_file`, `FT_AuthReqHandler` and
+  `FT_AssocReqHandler` in the shipped `mt76x2_ap.ko`.
+
+Management frames, client behavior and FT key distribution remain unverified.
 
 ## CI packaging progress and failure monitor
 

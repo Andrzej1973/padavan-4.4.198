@@ -198,12 +198,21 @@ jobs:
           }
           trap record_ccache_stats EXIT
           ccache --zero-stats
-          if [ "${{ inputs.probe_5g_wnm }}" = true ]; then
+          # The image always carries the compile-verified 5 GHz k/r (CI #66) and v (CI #64),
+          # because Classic shows wl_HT_80211KV and wl_HT_80211R (factory off).
+          mimini_5g_kr="${{ inputs.probe_5g_kr }}"
+          mimini_5g_wnm="${{ inputs.probe_5g_wnm }}"
+          if [ "${{ !inputs.probe_band_steering && (inputs.probe_romfs || github.event_name == 'push') }}" = true ]; then
+            mimini_5g_kr=true
+            mimini_5g_wnm=true
+          fi
+          printf 'MIMINI_5G_KR=%s\nMIMINI_5G_WNM=%s\n' "$mimini_5g_kr" "$mimini_5g_wnm" >> "$GITHUB_ENV"
+          if [ "$mimini_5g_wnm" = true ]; then
             bash tools/mt7612e-wnm.sh prepare "$PWD/kernel-source/trunk/linux-4.4.x"
           fi
           bash overlay/padavan-4.4/candidates/mi-mini/configure-mi-mini-radio-probe.sh \
-            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "${{ inputs.probe_5g_kr }}" "$MIMINI_USBIP" "${{ inputs.probe_band_steering }}" "${{ inputs.probe_5g_wnm }}" 2>&1 | tee mi-mini-radio-compile.log
-          if [ "${{ inputs.probe_5g_wnm }}" = true ]; then
+            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "$mimini_5g_kr" "$MIMINI_USBIP" "${{ inputs.probe_band_steering }}" "$mimini_5g_wnm" 2>&1 | tee mi-mini-radio-compile.log
+          if [ "$mimini_5g_wnm" = true ]; then
             bash tools/mt7612e-wnm.sh verify "${cross}nm" \
               kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko
           fi
@@ -528,9 +537,17 @@ jobs:
           python3 -B overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py "$PWD/kernel-source" --verify-image
           python3 -B overlay/padavan-4.4/candidates/mi-mini/exclude-band-steering.py "$PWD/kernel-source" --verify-image
           test "$(grep -c '"WNMEnable=' "$sdk/user/rc/ralink.c")" = 1
-          if [ "${{ inputs.probe_5g_wnm }}" = true ]; then
-            bash tools/mt7612e-wnm.sh verify "$toolchain_root/bin/mipsel-linux-uclibc-nm" "$module"
-          fi
+          test "$MIMINI_5G_KR" = true && test "$MIMINI_5G_WNM" = true
+          bash tools/mt7612e-wnm.sh verify "$toolchain_root/bin/mipsel-linux-uclibc-nm" "$module"
+          grep -qx 'CONFIG_RT_DOT11K_RRM=y' "$kernel_config"
+          grep -qx 'CONFIG_RT_DOT11R_FT=y' "$kernel_config"
+          for symbol in RRM_ReadParametersFromFile RRM_PeerNeighborReqAction \
+              FT_rtmp_read_parameters_from_file FT_AuthReqHandler FT_AssocReqHandler; do
+            "$toolchain_root/bin/mipsel-linux-uclibc-nm" --defined-only "$module" | grep -Eq "[[:space:]][Tt][[:space:]]${symbol}$" || {
+              echo "Missing MT7612E 802.11k/r code in the shipped module: $symbol" >&2
+              exit 1
+            }
+          done
           if [ "$MIMINI_USBIP" = true ]; then
             test -x "$romfs/sbin/usbip"
             test -x "$romfs/sbin/usbipd"
