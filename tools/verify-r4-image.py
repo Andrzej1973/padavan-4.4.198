@@ -3,7 +3,9 @@
 import argparse
 import hashlib
 import json
+import runpy
 import struct
+import subprocess
 import zlib
 from pathlib import Path
 
@@ -51,11 +53,25 @@ def verify(path):
     }
 
 
+def verify_romfs(image, romfs, report):
+    gate = Path(__file__).with_name("iot") / "verify-isolated-trx.py"
+    evidence = runpy.run_path(str(gate))["verify"](image, romfs)
+    if (evidence["image_sha256"], evidence["squashfs_offset"]) != (
+        report["sha256"], report["rootfs_offset"]
+    ):
+        raise ValueError("ROMFS verification disagrees with the NAND envelope")
+    report["romfs_entries_verified"] = evidence["all_romfs_entries_verified"]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path)
+    parser.add_argument("--romfs", type=Path, help="Compare extraction with the staged ROMFS")
     args = parser.parse_args()
     try:
-        print(json.dumps(verify(args.image), indent=2))
-    except (OSError, ValueError) as error:
+        report = verify(args.image)
+        if args.romfs:
+            verify_romfs(args.image, args.romfs, report)
+        print(json.dumps(report, indent=2))
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(f"FAIL: {error}") from error
