@@ -535,6 +535,15 @@ jobs:
             grep -F "name=\"$setting\"" mi-mini-packed-wan.asp >/dev/null
             LC_ALL=C grep -aF "$setting" mi-mini-packed-httpd >/dev/null
           done
+          for language in EN RU UK; do
+            unsquashfs -cat -o "$rootfs_offset" "$trx_source" "www/$language.dict" > "mi-mini-packed-$language.dict"
+            for key in WAN_Reboot Uplink Uplink_Band Uplink_Help Printer_Title Printer_Windows Printer_Sharing; do
+              grep -q "^MiMini_${key}=." "mi-mini-packed-$language.dict" || {
+                echo "Missing Classic translation MiMini_$key in $language.dict" >&2
+                exit 1
+              }
+            done
+          done
           unsquashfs -cat -o "$rootfs_offset" "$trx_source" sbin/rc > mi-mini-packed-rc
           LC_ALL=C grep -aF '/usr/bin/mimini-switch-stage' mi-mini-packed-rc >/dev/null
           if python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
