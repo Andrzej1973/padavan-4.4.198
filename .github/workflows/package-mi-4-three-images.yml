@@ -1,0 +1,58 @@
+name: Package Xiaomi R4 verified profiles
+
+on:
+  workflow_dispatch:
+    inputs:
+      standard_run:
+        description: Actions run ID with the verified Standard image
+        required: true
+        type: string
+      sqm_run:
+        description: Actions run ID with the verified SQM image
+        required: true
+        type: string
+      iot_run:
+        description: Actions run ID with the verified IoT image
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Fetch verified artifacts from the same commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STANDARD_RUN: ${{ inputs.standard_run }}
+          SQM_RUN: ${{ inputs.sqm_run }}
+          IOT_RUN: ${{ inputs.iot_run }}
+        run: |
+          set -euo pipefail
+          for pair in "Standard:$STANDARD_RUN" "SQM:$SQM_RUN" "IoT:$IOT_RUN"; do
+            profile=${pair%%:*}
+            run=${pair#*:}
+            [[ "$run" =~ ^[0-9]+$ ]]
+            provenance=$(gh run view "$run" --repo "$GITHUB_REPOSITORY" \
+              --json headSha,conclusion --jq '[.headSha,.conclusion] | @tsv')
+            [[ "$provenance" == "$GITHUB_SHA"$'\t'success ]]
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" \
+              --name "mi-4-$profile-verified-image" --dir "staging/$profile"
+          done
+      - name: Audit and package three images
+        run: |
+          python3 tools/package-mi-4-three-images.py staging Xiaomi-R4-4.4.198-untested.zip "$GITHUB_SHA"
+          sha256sum Xiaomi-R4-4.4.198-untested.zip | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Xiaomi-R4-three-images-untested
+          path: Xiaomi-R4-4.4.198-untested.zip
+          archive: false
+          if-no-files-found: error
