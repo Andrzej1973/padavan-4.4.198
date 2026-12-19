@@ -19,13 +19,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
+      CCACHE_DIR: ${{ github.workspace }}/.cache/mi-4-ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 1G
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
     steps:
       - uses: actions/checkout@v6
       - name: Install kernel build prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bc bison flex libelf-dev device-tree-compiler
+          sudo apt-get install -y build-essential bc bison flex ccache libelf-dev device-tree-compiler
       - name: Fetch exact Padavan SDK
         run: |
           git init sdk
@@ -45,10 +49,19 @@ jobs:
           python3 tools/toolchain/check-owned-candidate.py
           python3 tools/toolchain/fetch-owned-candidate.py source-toolchain "$PWD/.cache/wr1200js-source-toolchain"
           python3 tools/toolchain/install-candidate.py source-toolchain "$PWD/toolchain"
+      - name: Restore the R4 compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-mi-4-kernel-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-mi-4-kernel-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-
       - name: Prepare Standard sources and link the R4 kernel
         run: |
           set -o pipefail
-          mkdir evidence
+          mkdir -p evidence
+          ccache --zero-stats
+          trap 'ccache --show-stats > evidence/ccache.txt; ccache --print-stats > evidence/ccache.tsv' EXIT
           printf 'source_sha=%s\nsdk_sha=%s\nboard=MI-4\n' "$GITHUB_SHA" "$SDK_SHA" > evidence/build.txt
           bash tools/prepare-mi-4-standard.sh "$PWD/sdk" 2>&1 | tee evidence/prepare.log
           cp sdk/trunk/.config evidence/standard.requested.config
@@ -64,7 +77,7 @@ jobs:
           for option in CONFIG_SOC_MT7621=y CONFIG_BUILTIN_DTB=y 'CONFIG_RALINK_BUILTIN_DTB_NAME="mi-4"' CONFIG_MTD_NAND_MTK=y CONFIG_MTD_UBI=y CONFIG_MTD_SPLIT_UIMAGE_FW=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m; do
             grep -Fxq "$option" "$kernel/.config"
           done
-          make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" -j2 vmlinux dtbs modules 2>&1 | tee evidence/kernel.log
+          make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" CC="ccache ${cross}gcc" -j2 vmlinux dtbs modules 2>&1 | tee evidence/kernel.log
           "${cross}readelf" -h "$kernel/vmlinux" > evidence/kernel.elf.txt
           grep -q 'Machine:.*MIPS' evidence/kernel.elf.txt
           dtb="$kernel/arch/mips/boot/dts/ralink/mi-4.dtb"
@@ -74,6 +87,12 @@ jobs:
           bash tools/mt7612e-wnm.sh verify "${cross}nm" "$module" | tee evidence/wnm.txt
           test -s "$kernel/drivers/net/wireless/mediatek/mt76x3_ap/mt76x3_ap.ko"
           sha256sum "$dtb" "$module" >> evidence/build.txt
+      - name: Save R4 compiler cache
+        if: ${{ !cancelled() && hashFiles('evidence/ccache.tsv') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-mi-4-kernel-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
