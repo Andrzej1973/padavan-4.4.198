@@ -39,7 +39,14 @@ driver = Path(sys.argv[1])
 header = driver / "include/wnm.h"
 text = header.read_text()
 # These declarations name types absent from this SDK and have no C users.
+entry_table = driver / "mgmt/mgmt_entrytb.c"
+entry_source = entry_table.read_text()
+cleanup = "\t\t\tDeleteDMSEntry(pAd, pEntry);\n"
+if entry_source.count(cleanup) != 1:
+    raise SystemExit("Unexpected MT7612E DMS station cleanup")
+entry_table.write_text(entry_source.replace(cleanup, "", 1))
 unused = (
+    "DeleteDMSEntry", "DeleteTFSID",
     "WNM_InsertFMSStSubEelment", "InsertFMSRspSubElement", "InsertDMSReqElement",
     "WNM_InsertDMS", "WNM_InsertFMSReqSubEelment", "InsertFMSReqElement",
     "WNM_InsertTFSReqSubEelment", "InsertTFSReqElement", "WNM_InsertSleepModeEelment",
@@ -54,7 +61,7 @@ for path in driver.rglob("*.c"):
     if calls.search(path.read_text(errors="replace")):
         raise SystemExit(f"Unexpected caller for legacy WNM declarations in {path}")
 for name in unused:
-    text, count = re.subn(r"^VOID " + name + r"\([^;]+;\n", "", text, flags=re.M)
+    text, count = re.subn(r"^(?:VOID|BOOLEAN) " + name + r"\([^;]+;\n", "", text, flags=re.M)
     if count != 1:
         raise SystemExit(f"Unexpected legacy WNM declaration: {name}")
 header.write_text(text)
