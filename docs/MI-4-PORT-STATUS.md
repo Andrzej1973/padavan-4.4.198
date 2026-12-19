@@ -13,9 +13,9 @@ The pinned firmware base already supplies `arch/mips/boot/dts/ralink/mi-4.dts`: 
 The R4 port uses WR1200JS Classic release #39 (`1dad304e7511953940d905499c555c296843368b`) as the shared software baseline and the pinned SDK MI-4 files for hardware configuration. The active branch is `codex/mi-4-port`. See the [port plan](MI-4-PORT-PLAN.md).
 
 - **Kernel:** [CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50526730360) confirmed the MI-4 DTB, both radio modules and linked MT7612E WNM handlers. The reported cache counts were 123 direct hits and 968 preprocessed hits.
-- **Standard:** The first full build reached HTTPD linking and exposed the missing `wr_process_present` helper. The recipe now invokes the release helper preparer. [Verification of the fix](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50533679941) is pending.
+- **Standard:** [CI image](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50535463778) at `77eae619220839b127bc7149d857720a283476ae` passed the MI-4 NAND envelope, CRC, 903 ROMFS entries and the packaged 5 GHz WNM checks. The downloaded TRX is 11,117,052 bytes with SHA-256 `b5fe89ffef5f0fa2a9ff71067e618c71f57720b5c67f7f7f069bbcf54765137d`. Not tested on hardware.
 - **SQM:** Source preparation and the CAKE factory-OFF checks passed locally. The complete CI image remains open.
 - **IoT:** The RC/HTTPD and native NVRAM source preparation passed locally. Target linking, MT7603 integration and image/ROMFS checks remain open.
 - **Release:** Publish a model-specific ZIP only after the Standard, SQM and IoT audits pass at one revision. Label the pre-release **Not tested on hardware**.
 
-The board stays disabled in the shared build catalog until a complete Standard image passes its model-specific audit.
+The dedicated R4 workflow produces independently audited artifacts. The shared board catalog still needs an MI-4 recipe before it can dispatch this workflow.
