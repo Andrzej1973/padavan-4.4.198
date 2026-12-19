@@ -3,29 +3,34 @@
 import copy,json,shutil,sys,tempfile
 from pathlib import Path
 sys.dont_write_bytecode=True
-from board_catalog import load,select
+from board_catalog import load,select,MI_MINI_FILES
 from audit import links
 root=Path(__file__).resolve().parents[2]
 original=json.loads((root/'boards.json').read_text())
 with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
  paths=[b['config'] for b in original['boards']]+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
- paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']
+ paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+list(MI_MINI_FILES)
  paths+=['overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
  for name in paths:
   p=out/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(root/name,p)
  def write(data):(out/'boards.json').write_text(json.dumps(data))
  write(original);boards=load(out)
- assert select(boards,'all-supported')==[original['boards'][0]]
- assert select(boards,'wr1200js,wr1200js')==[original['boards'][0]]
- for selection in ['mi-mini','mi-4','future-board','wr1200js,mi-mini']:
-  try:select(boards,selection)
+ wr,mini=original['boards'][0],original['boards'][1]
+ assert select(boards,'all-supported')==[wr,mini]
+ assert select(boards,'all-supported','wr1200js')==[wr]
+ assert select(boards,'wr1200js,wr1200js','wr1200js')==[wr]
+ assert select(boards,'mi-mini')==[mini] and select(boards,'mi-mini','mi-mini')==[mini]
+ for selection,recipe in [('mi-4',None),('future-board',None),('mi-mini','wr1200js'),('wr1200js,mi-mini','wr1200js')]:
+  try:select(boards,selection,recipe)
   except ValueError:pass
   else:raise AssertionError('Admitted '+selection)
  variants=[]
  data=copy.deepcopy(original);data['boards'].append(copy.deepcopy(data['boards'][0]));variants.append(data)
  data=copy.deepcopy(original);data['boards'][0]['config']='../outside.config';variants.append(data)
- data=copy.deepcopy(original);data['boards'][1]['build_enabled']=True;variants.append(data)
+ data=copy.deepcopy(original);data['boards'][2]['build_enabled']=True;variants.append(data)
+ data=copy.deepcopy(original);data['boards'][2].update(build_enabled=True,recipe='mi-mini');variants.append(data)
+ data=copy.deepcopy(original);data['boards'][1]['recipe']='wr1200js';variants.append(data)
  data=copy.deepcopy(original);data['boards'][0]['build_enabled']='true';variants.append(data)
  for data in variants:
   write(data)
@@ -57,6 +62,20 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  try:load(out)
  except ValueError:pass
  else:raise AssertionError('Missing required board source accepted')
+ mini_profile=out/original['boards'][1]['config'];mold=mini_profile.read_text()
+ for name,old_value,new_value in [
+  (original['boards'][1]['config'],'CONFIG_PRODUCT=MT7620','CONFIG_PRODUCT=MT7621'),
+  ('overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py','0xF70000','0xF80000'),
+  ('.github/workflows/mi-mini-radio-probe.yml','exclude-band-steering.py','excluded-step.py')]:
+  path=out/name;before=path.read_text();assert old_value in before;path.write_text(before.replace(old_value,new_value))
+  try:load(out)
+  except ValueError:pass
+  else:raise AssertionError('Mi Mini drift accepted: '+name)
+  path.write_text(before)
+ (out/MI_MINI_FILES[1]).unlink()
+ try:load(out)
+ except ValueError:pass
+ else:raise AssertionError('Missing Mi Mini source accepted')
  (out/'a.md').write_text('[valid](boards.json) [missing](absent.md) [external](https://example.com)')
  assert links(out,['a.md'])==['a.md -> absent.md']
-print('PASS board catalogue compatibility, pending/unknown denial, duplicate/path/SoC/schema/missing-source failures and moved-link detection')
+print('PASS board catalogue compatibility, Mi Mini recipe admission/drift, per-workflow recipe filter, pending/unknown denial, duplicate/path/SoC/schema/missing-source failures and moved-link detection')

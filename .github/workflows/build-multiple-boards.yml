@@ -349,7 +349,8 @@ jobs:
       - id: boards
         env:
           BOARD_SELECTION: ${{ inputs.boards || 'wr1200js' }}
-        run: python3 tools/board-catalog.py "$BOARD_SELECTION"
+        # This workflow builds only the wr1200js recipe; Mi Mini uses mi-mini-radio-probe.yml.
+        run: python3 tools/board-catalog.py "$BOARD_SELECTION" wr1200js
       - uses: actions/upload-artifact@v7
         with:
           name: selected-board-profiles

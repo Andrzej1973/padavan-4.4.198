@@ -703,6 +703,24 @@ The image check requires:
 
 Management frames, client behavior and FT key distribution remain unverified.
 
+## Board admission on main (2026-12-19)
+
+`boards.json` admits `mi-mini` with recipe `mi-mini`. `tools/repository/board_catalog.py` checks:
+- MT7620 and `linux-4.4.x`;
+- the required board, radio and image-gate files;
+- the Padavan Firmware limit 0xF70000 in `check-os1-image.py`;
+- that `mi-mini-radio-probe.yml` runs the KVR record fix, the 2.4 GHz roaming hide, the Band Steering exclusion and the padavan-firmware ROMFS check.
+
+`build-multiple-boards.yml` selects only the `wr1200js` recipe. A request there for `mi-mini` is refused with the name of the workflow that builds it.
+
+`mi-mini-radio-probe.yml` builds on pushes to `main` and to `codex/mimini-radio-audit`.
+
+`tools/package-mi-mini-release.py` produces the `mi-mini-release` artifact. It checks the TRX against its CI checksum, the R1CM Padavan Firmware limit and the `MI-MINI` header. It writes the ZIP with fixed timestamps, the release notes marked "not tested on a physical router", and `release.json`.
+
+A manual run with `probe_romfs` and `publish_release` on `main` publishes the pre-release `mi-mini-r1cm-build<N>`. It never replaces an existing tag.
+
+Device acceptance is still open, so the status stays `device-runtime-unverified`.
+
 ## CI packaging progress and failure monitor
 
 - [#33](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49158215074)

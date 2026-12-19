@@ -4,7 +4,7 @@ import json,os,sys
 from pathlib import Path
 from repository.board_catalog import load,select
 
-try:selected=select(load(Path.cwd()),sys.argv[1] if len(sys.argv)>1 else 'all-supported')
+try:selected=select(load(Path.cwd()),sys.argv[1] if len(sys.argv)>1 else 'all-supported',sys.argv[2] if len(sys.argv)>2 else None)
 except (ValueError,KeyError) as error:raise SystemExit(str(error))
 value=json.dumps({'include':[{'board':b['id']} for b in selected]},separators=(',',':'))
 print(value)

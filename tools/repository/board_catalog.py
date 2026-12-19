@@ -29,7 +29,10 @@ def load(root):
   config=read_config(local_file(root,b['config']))
   expected=b['id'].upper()
   if config.get('CONFIG_FIRMWARE_PRODUCT_ID','').strip('"')!=expected:raise ValueError('Board product ID/config mismatch: '+b['id'])
-  if b['build_enabled']:
+  if b['build_enabled'] and b['recipe']=='mi-mini':
+   if b['id']!='mi-mini':raise ValueError('Mi Mini recipe is restricted to the mi-mini board')
+   validate_mi_mini(root,config)
+  elif b['build_enabled']:
    if b['recipe']!='wr1200js' or b['id']!='wr1200js':raise ValueError('No verified reusable recipe for admitted board')
    if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError('WR1200JS SoC/kernel drift')
    board=root/'overlay/padavan-4.4/trunk/configs/boards/WR1200JS'
@@ -44,11 +47,16 @@ def load(root):
   elif b['recipe'] is not None:raise ValueError('Pending board must not carry active recipe')
  return boards
 
-def select(boards,selection):
+def select(boards,selection,recipe=None):
  ids={b['id'] for b in boards};requested=ids if selection=='all-supported' else set(selection.split(','))
  if requested-ids:raise ValueError('Unknown boards: '+','.join(sorted(requested-ids)))
  selected=[b for b in boards if b['id'] in requested and b['build_enabled']]
  if selection!='all-supported' and len(selected)!=len(requested):raise ValueError('Requested board port is not enabled for firmware builds')
+ if recipe is not None:
+  # Each workflow builds only its own recipe; Mi Mini uses mi-mini-radio-probe.yml.
+  other=sorted(b['id'] for b in selected if b['recipe']!=recipe)
+  if selection!='all-supported' and other:raise ValueError('Board is built by another workflow: '+','.join(other))
+  selected=[b for b in selected if b['recipe']==recipe]
  if not selected:raise ValueError('No supported boards selected')
  return selected
 
@@ -65,3 +73,22 @@ def validate_wr_layout(root):
  defaults=[kw.value.value for node in gates for kw in node.keywords if kw.arg=='default' and isinstance(kw.value,ast.Constant)]
  if defaults!=[expected['firmware'][1]]:raise ValueError('Image gate/partition size mismatch')
  return partitions
+
+MI_MINI_FILES=('.github/workflows/mi-mini-radio-probe.yml',
+ 'overlay/padavan-4.4/candidates/mi-mini/configure-mi-mini-radio-probe.sh',
+ 'overlay/padavan-4.4/candidates/mi-mini/stage-mi-mini-board.py',
+ 'overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py',
+ 'overlay/padavan-4.4/candidates/mi-mini/exclude-band-steering.py',
+ 'overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py',
+ 'overlay/padavan-4.4/candidates/mi-mini/mi-mini-port-bundle/manifest.json',
+ 'tools/mt7612e-wnm.sh','tools/prepare-wifi-kvr-config.py')
+
+def validate_mi_mini(root,config):
+ if config.get('CONFIG_PRODUCT')!='MT7620' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError('Mi Mini SoC/kernel drift')
+ for name in MI_MINI_FILES:local_file(root,name)
+ checker=(root/MI_MINI_FILES[3]).read_text()
+ # The TRX must fit the Padavan Firmware partition of the R1CM SPI16M layout.
+ if not re.search(r'"padavan-firmware":\s*0xF70000\b',checker):raise ValueError('Mi Mini image gate/partition size mismatch')
+ workflow=(root/MI_MINI_FILES[0]).read_text()
+ for step in ('exclude-band-steering.py','hide-unsupported-2g-roaming.py','prepare-wifi-kvr-config.py','--layout padavan-firmware --verify-romfs'):
+  if step not in workflow:raise ValueError('Mi Mini image gate missing from workflow: '+step)

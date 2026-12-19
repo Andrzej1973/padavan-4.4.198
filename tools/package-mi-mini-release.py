@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Build the Xiaomi Mi Mini (R1CM) release ZIP and release notes from a CI build.
+
+Layout: MiMini/ with Xiaomi-MiMini-R1CM-Padavan-4.4.198-build<N>.trx, the
+matching .config and Інструкція.md, plus SHA256SUMS. The release is marked as
+not tested on a physical router until a device acceptance is recorded.
+
+Usage: package-mi-mini-release.py TRX TRX_SHA256_FILE CONFIG BUILD REVISION OUTPUT_DIR
+"""
+import hashlib
+import json
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+REPO_URL = "https://github.com/Andrzej1973/padavan-4.4.198"
+FIRMWARE_LIMIT = 0xF70000  # Padavan Firmware partition of the R1CM SPI16M layout
+WARNING = ("> **Не перевірено на фізичному роутері.** Образ пройшов лише збірку й автоматичні "
+           "перевірки CI. Прошивайте лише тоді, коли маєте спосіб відновити роутер без робочої "
+           "прошивки, наприклад SPI-програматор або UART.")
+FEATURES = """- **Classic WebUI**, мови українська, англійська й російська.
+- **Режими:** роутер, кабельна точка доступу, репітер 2,4 ↔ 5 ГГц з вибором діапазону. WAN можна призначити на будь-який фізичний порт.
+- **5 ГГц (MT7612E):** 802.11k/v/r. Перемикачі «802.11KV» і «802.11R» на сторінці 5 ГГц, заводський стан — вимкнено.
+- **2,4 ГГц (MT7620A):** без 802.11k/v/r, бо драйвер їх не підтримує.
+- **Band Steering** відсутній: підтримку обома чипами не доведено.
+- **USB-друк:** RAW (p910nd, порт 9100) і LPR. NTFS-3G.
+- **Служби:** SSH (Dropbear), HTTPS, AmneziaWG, IPSet, ZRAM, WPAD.
+"""
+
+
+def package(trx_path, sha_path, config_path, build, revision, output_dir):
+    if not re.fullmatch(r"[0-9a-f]{40}", revision) or not re.fullmatch(r"[0-9]+", build):
+        raise ValueError("Expected the full source revision and a numeric build")
+    trx = trx_path.read_bytes()
+    digest = hashlib.sha256(trx).hexdigest()
+    if sha_path.read_text().split()[0] != digest:
+        raise ValueError("TRX differs from the CI checksum")
+    if not 64 <= len(trx) <= FIRMWARE_LIMIT or trx[36:44] != b"MI-MINI\0":
+        raise ValueError("TRX is not a Mi Mini image within the Padavan Firmware partition")
+    base = f"Xiaomi-MiMini-R1CM-Padavan-4.4.198-build{build}"
+    run = f"{REPO_URL}/commit/{revision}"
+    guide = f"""# Xiaomi Mi WiFi Mini (R1CM) — Padavan 4.4.198, збірка №{build}
+
+{WARNING}
+
+Ревізія: `{revision}`. [Коміт]({run})
+
+SHA-256 файлу `{base}.trx`: `{digest}`.
+Розмір: {len(trx)} байтів. Він вміщується в розділ Firmware розмітки Padavan для R1CM (до 0xF70000).
+
+## Склад
+
+{FEATURES}
+## Що не перевірено
+
+- **Встановлення.** Оновлення з Padavan 3.4 через сторінку оновлення мікропрограми не перевірене. Не перевірена й сумісність збережених налаштувань.
+- **Відновлення.** Breed відсутній, відновлення через штатний U-Boot Xiaomi не підтверджено.
+- **Робота на роутері.** Не перевірені запуск обох радіо, трафік у всіх режимах, усі порти Ethernet, друк, 802.11k/v/r.
+
+## Перед спробою
+
+1. Збережіть резервну копію налаштувань Padavan.
+2. Скопіюйте з роутера розділи **Factory** (калібрування радіо й MAC-адреси) і **Config**. Номери розділів дивіться в `cat /proc/mtd`, наприклад `dd if=/dev/mtdN of=/tmp/factory.bin`.
+3. Звірте SHA-256 файлу TRX з наведеним вище.
+
+Файл `.config` містить параметри збірки прошивки.
+"""
+    files = {f"MiMini/{base}.trx": trx, f"MiMini/{base}.config": config_path.read_bytes(),
+             "MiMini/Інструкція.md": guide.encode("utf-8"), "SHA256SUMS": f"{digest}  MiMini/{base}.trx\n".encode()}
+    output_dir.mkdir(parents=True, exist_ok=True)
+    archive_path = output_dir / f"{base}-untested.zip"
+    with zipfile.ZipFile(archive_path, "x", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, data in files.items():
+            entry = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(entry, data)
+    archive_sha = hashlib.sha256(archive_path.read_bytes()).hexdigest()
+    notes = f"""## Xiaomi Mi WiFi Mini (R1CM) — Padavan 4.4.198, збірка №{build}
+
+{WARNING}
+
+У ZIP є папка **MiMini** з прошивкою `.trx`, конфігурацією збірки `.config` та інструкцією, а також `SHA256SUMS`.
+
+- SHA-256 TRX: `{digest}`, розмір {len(trx)} байтів.
+- SHA-256 зовнішнього ZIP: `{archive_sha}`.
+- Ревізія: `{revision}`.
+
+### Склад
+
+{FEATURES}"""
+    (output_dir / "release-notes.md").write_text(notes, encoding="utf-8")
+    (output_dir / "release.json").write_text(json.dumps({
+        "build": build, "revision": revision, "archive": archive_path.name, "archive_sha256": archive_sha,
+        "trx_sha256": digest, "tag": f"mi-mini-r1cm-build{build}",
+        "title": f"Xiaomi Mi WiFi Mini (R1CM) Padavan 4.4.198 — збірка №{build} (не перевірено на роутері)",
+        "prerelease": True,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"{archive_path.name} {archive_sha}")
+    return archive_path
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 7:
+        raise SystemExit(__doc__)
+    trx, sha, config, build, revision, output = sys.argv[1:]
+    package(Path(trx), Path(sha), Path(config), build, revision, Path(output))
