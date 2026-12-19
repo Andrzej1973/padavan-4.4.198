@@ -36,6 +36,12 @@ with Path(sys.argv[1]).open("x", encoding="utf-8") as config:
     config.write("\n".join(lines) + "\n")
 PY
 
-bash tools/mt7612e-wnm.sh prepare "$sdk/trunk/linux-4.4.x"
+kernel="$sdk/trunk/linux-4.4.x"
+board_config="$sdk/trunk/configs/boards/MI-4/kernel-4.4.x.config"
+# The SDK's FULLCONENAT target consumes the conntrack event notifier.
+if grep -Eq '^CONFIG_NETFILTER_XT_TARGET_FULLCONENAT=(y|m)$' "$board_config"; then
+    bash "$kernel/scripts/config" --file "$board_config" --enable NF_CONNTRACK_EVENTS
+fi
+bash tools/mt7612e-wnm.sh prepare "$kernel"
 python3 tools/prepare-wifi-kvr-config.py "$sdk"
 echo "Prepared the MI-4 Standard package profile and 5 GHz WNM sources"

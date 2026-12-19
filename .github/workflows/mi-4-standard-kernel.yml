@@ -77,6 +77,9 @@ jobs:
           for option in CONFIG_SOC_MT7621=y CONFIG_BUILTIN_DTB=y 'CONFIG_RALINK_BUILTIN_DTB_NAME="mi-4"' CONFIG_MTD_NAND_MTK=y CONFIG_MTD_UBI=y CONFIG_MTD_SPLIT_UIMAGE_FW=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m; do
             grep -Fxq "$option" "$kernel/.config"
           done
+          if grep -Eq '^CONFIG_NETFILTER_XT_TARGET_FULLCONENAT=(y|m)$' "$kernel/.config"; then
+            grep -Fxq 'CONFIG_NF_CONNTRACK_EVENTS=y' "$kernel/.config"
+          fi
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" CC="ccache ${cross}gcc" -j2 vmlinux dtbs modules 2>&1 | tee evidence/kernel.log
           "${cross}readelf" -h "$kernel/vmlinux" > evidence/kernel.elf.txt
           grep -q 'Machine:.*MIPS' evidence/kernel.elf.txt
