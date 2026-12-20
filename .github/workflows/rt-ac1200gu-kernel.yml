@@ -9,6 +9,7 @@ on:
       - '.github/workflows/rt-ac1200gu-kernel.yml'
       - 'tools/prepare-rt-ac1200gu.py'
       - 'tools/prepare-classic-userspace.sh'
+      - 'tools/prepare-wg2-board.py'
       - 'tools/verify-rt-ac1200gu-image.py'
       - 'configs.build/rt-ac1200gu.config'
       - 'overlay/padavan-4.4/trunk/configs/boards/RT-AC1200GU/**'
@@ -165,36 +166,7 @@ jobs:
           python3 tools/check-wg-server-ui.py sdk
           python3 tools/vpn-profiles/prepare-package.py sdk --config configs.build/rt-ac1200gu.config
           python3 tools/ipset/prepare.py sdk --config configs.build/rt-ac1200gu.config
-          # Select the ASUS board for the imported WG2 defaults, lifecycle and UI.
-          python3 - <<'PY'
-          from pathlib import Path
-          user = Path("sdk/trunk/user")
-          guard = "defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)"
-          guards = (
-              ("rc/rc.c", 3),
-              ("rc/firewall_ex.c", 9),
-              ("shared/defaults.c", 1),
-              ("httpd/web_ex.c", 1),
-          )
-          for name, count in guards:
-              path = user / name
-              text = path.read_text()
-              if text.count(guard) != count:
-                  raise SystemExit(f"Unexpected WG2 board guards in {path}")
-              path.write_text(text.replace(guard, guard.replace("BOARD_WR1200JS", "BOARD_AC1200GU")))
-          web = user / "httpd/web_ex.c"
-          text = web.read_text()
-          actions_guard = '#if defined(BOARD_WR1200JS)\n\telse if (!strcmp(value, " InitWG2Server "))'
-          if text.count(actions_guard) != 1:
-              raise SystemExit("Unexpected WG2 HTTP action guard")
-          web.write_text(text.replace(actions_guard, actions_guard.replace("BOARD_WR1200JS", "BOARD_AC1200GU")))
-          makefile = user / "amneziawg/Makefile"
-          rule = 'ifeq ($(subst ",,$(CONFIG_FIRMWARE_PRODUCT_ID)),WR1200JS)'
-          text = makefile.read_text()
-          if text.count(rule) != 1:
-              raise SystemExit("Unexpected WG2 install rule")
-          makefile.write_text(text.replace(rule, rule.replace("WR1200JS", "RT-AC1200GU")))
-          PY
+          python3 tools/prepare-wg2-board.py sdk RT-AC1200GU BOARD_AC1200GU
           mkdir -p sdk/trunk/libs/libudev sdk/trunk/user/usbip
           cp overlay/padavan-4.4/trunk/libs/libudev/Makefile \
             sdk/trunk/libs/libudev/Makefile

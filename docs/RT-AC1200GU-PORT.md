@@ -52,6 +52,8 @@ stopped when the WPAD script could no longer match the original HTTP file
 routing branch after Privoxy had rewritten it. Run the existing WPAD
 integration before Privoxy, matching the WR1200JS recipe order.
 
+[Правила для наступних портів за результатами CI](PORT-BUILD-REGRESSION-RULES.md).
+
 ## Compiler cache
 
 The standalone workflow and the Router firmware bundle call the same ASUS
