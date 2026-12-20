@@ -9,7 +9,7 @@ Layout (as in the published build37 release):
 
 Usage: package-wr1200js-release.py STAGING OUTPUT_DIR REVISION
 STAGING holds the padavan-linux-4.4.198-wr1200js-{standard,sqm} artifacts and the
-IoT diagnostic TRX artifact in STAGING/iot, as in the three-image workflow.
+IoT TRX artifact in STAGING/iot, as in the three-image workflow.
 """
 import hashlib
 import json

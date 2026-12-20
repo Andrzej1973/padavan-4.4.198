@@ -3,10 +3,6 @@ name: WR1200JS three-image bundle
 on:
   workflow_dispatch:
     inputs:
-      full_iot_diagnostics:
-        description: Run standalone WSC, reload and PSM diagnostics with the IoT build
-        type: boolean
-        default: false
       publish_release:
         description: Publish the release ZIP as a GitHub Release (main only)
         type: boolean
@@ -15,9 +11,6 @@ on:
   # file of the WR1200JS image (its paths are in boards.json).
   workflow_call:
     inputs:
-      full_iot_diagnostics:
-        type: boolean
-        default: false
       publish_release:
         type: boolean
         default: false
@@ -41,9 +34,9 @@ jobs:
       artifact_suffix: ${{ format('-{0}', matrix.profile) }}
       sqm_profile: ${{ matrix.profile == 'sqm' && 'profile' || 'excluded' }}
       evidence_only: ${{ matrix.profile == 'iot' }}
-      iot_package_only: ${{ matrix.profile == 'iot' && !inputs.full_iot_diagnostics }}
+      iot_package_only: ${{ matrix.profile == 'iot' }}
       run_candidate_checks: ${{ matrix.profile == 'iot' }}
-      upload_iot_diagnostic_trx: ${{ matrix.profile == 'iot' }}
+      iot_profile: ${{ matrix.profile == 'iot' }}
       iot_candidate_variant: ${{ matrix.profile == 'iot' && 'peer82' || 'legacy' }}
 
   bundle:
@@ -57,7 +50,7 @@ jobs:
           path: staging
       - uses: actions/download-artifact@v8
         with:
-          name: WR1200JS-IoT-WG2-DIAGNOSTIC-TRX-iot
+          name: WR1200JS-IoT-TRX-iot
           path: staging/iot
       - name: Verify and package three images
         run: python3 tools/package-wr1200js-three-images.py staging WR1200JS-three-images.zip "$GITHUB_SHA"

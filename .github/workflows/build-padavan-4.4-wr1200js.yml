@@ -36,8 +36,8 @@ on:
         description: Bypass ccache for a reproducibility check
         type: boolean
         default: false
-      upload_iot_diagnostic_trx:
-        description: Upload the checked IoT diagnostic TRX on the isolated test branch
+      iot_profile:
+        description: Build and upload the stable IoT image (Main, Guest and isolated ra2 2.4 GHz)
         type: boolean
         default: false
       cold_compiler_cache:
@@ -121,19 +121,19 @@ jobs:
         id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Validate diagnostic TRX inputs before compilation
-        if: ${{ inputs.upload_iot_diagnostic_trx }}
+      - name: Validate IoT profile inputs before compilation
+        if: ${{ inputs.iot_profile }}
         env:
           CANDIDATE_VARIANT: ${{ inputs.iot_candidate_variant }}
           CANDIDATE_CHECKS: ${{ inputs.run_candidate_checks }}
           EVIDENCE_ONLY: ${{ inputs.evidence_only }}
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
-          RELEASE_BUNDLE: ${{ startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)) }}
         run: |
+          # The stable IoT image (accepted on the router, report 1704) is built from
+          # the peer82 MT7603 overlay through the isolated image stage.
           if [[ "$CANDIDATE_VARIANT" != peer82 || "$CANDIDATE_CHECKS" != true ||
-                "$EVIDENCE_ONLY" != true || "$SOURCE_SHA" != "$GITHUB_SHA" ||
-                ( "$GITHUB_REF" != refs/heads/codex/wr1200js-iot-wg2-test && "$RELEASE_BUNDLE" != true ) ]]; then
-            echo 'Diagnostic TRX requires peer82, candidate checks, evidence-only, and the exact IoT/WG2 test branch revision.' >&2
+                "$EVIDENCE_ONLY" != true || "$SOURCE_SHA" != "$GITHUB_SHA" ]]; then
+            echo 'The IoT profile requires the peer82 overlay, candidate checks, evidence-only and the exact source revision.' >&2
             exit 1
           fi
 
@@ -2499,19 +2499,19 @@ jobs:
         if: ${{ inputs.run_candidate_checks && (inputs.candidate_scope == 'iot' || inputs.candidate_scope == 'all') && (!cancelled() && steps.firmware_build.conclusion == 'success') }}
         env:
           IOT_CANDIDATE_VARIANT: ${{ inputs.iot_candidate_variant }}
-          IOT_WG2_EXPERIMENT: ${{ (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)))) && inputs.evidence_only }}
+          IOT_WG2_EXPERIMENT: ${{ inputs.iot_profile && inputs.evidence_only }}
           CANDIDATE_SCOPE: ${{ inputs.candidate_scope }}
           CANDIDATE_SHA: ${{ steps.source.outputs.sha }}
-          IOT_CHECKED_FW_RELOAD: ${{ (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)))) && inputs.evidence_only }}
+          IOT_CHECKED_FW_RELOAD: ${{ inputs.iot_profile && inputs.evidence_only }}
           IOT_PACKAGE_ONLY: ${{ inputs.iot_package_only }}
           IOT_EVIDENCE_ONLY: ${{ inputs.evidence_only }}
         run: bash tools/iot/ci-compile-merged-candidate.sh
 
-      - name: Upload verified IoT and WG2 diagnostic TRX
-        if: ${{ success() && inputs.upload_iot_diagnostic_trx && inputs.evidence_only && inputs.run_candidate_checks && (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)))) && steps.source.outputs.sha == github.sha }}
+      - name: Upload the verified IoT TRX
+        if: ${{ success() && inputs.iot_profile && inputs.evidence_only && inputs.run_candidate_checks && steps.source.outputs.sha == github.sha }}
         uses: actions/upload-artifact@v7
         with:
-          name: WR1200JS-IoT-WG2-DIAGNOSTIC-TRX${{ inputs.artifact_suffix }}
+          name: WR1200JS-IoT-TRX${{ inputs.artifact_suffix }}
           retention-days: ${{ inputs.bundle_intermediates && 3 || 14 }}
           path: |
             iot-merged-driver-results/isolated-image/*.trx
