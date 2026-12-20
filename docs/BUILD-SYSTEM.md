@@ -141,6 +141,8 @@ acceptance until IoT and the new WebUI are ready.
 
 ## Package inputs and failure diagnostics
 
+Follow the [port build regression rules](PORT-BUILD-REGRESSION-RULES.md) when adding a router based on WR1200JS. They cover SDK configuration, patch order, compiler cache and image checks.
+
 [Owned dependency manifest](../configs/owned-build-dependencies.json) pins
 mbedTLS, libqrencode, PCRE2 and AmneziaWG. Their small source archives are in
 [sources/archives](../sources/archives/); the preparer verifies SHA256 and seeds
