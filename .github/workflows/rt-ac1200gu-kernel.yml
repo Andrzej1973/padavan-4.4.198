@@ -124,6 +124,12 @@ jobs:
           cp sdk/trunk/.config "$output/firmware.effective.config"
           cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"
           cp evidence/image.json "$output/"
+          cp evidence/build.txt toolchain-sha256.txt "$output/"
+          (
+            cd "$output"
+            sha256sum -- RT-AC1200GU_*.trx firmware.effective.config kernel.effective.config > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
       - uses: actions/upload-artifact@v7
         with:
           name: rt-ac1200gu-classic-verified-image
