@@ -14,6 +14,10 @@ on:
       publish_release:
         type: boolean
         default: false
+      firmware_build_number:
+        description: Build number of all three images; the run number when empty
+        type: string
+        default: ''
   push:
     branches: [codex/wr1200js-three-image-bundle]
 
@@ -31,6 +35,7 @@ jobs:
     with:
       verification_revision: ${{ github.sha }}
       bundle_intermediates: true
+      firmware_build_number: ${{ inputs.firmware_build_number }}
       artifact_suffix: ${{ format('-{0}', matrix.profile) }}
       sqm_profile: ${{ matrix.profile == 'sqm' && 'profile' || 'excluded' }}
       evidence_only: ${{ matrix.profile == 'iot' }}
