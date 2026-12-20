@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [Standard, SQM]
+        profile: [Standard, SQM, IoT]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -98,6 +98,10 @@ jobs:
           cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
           python3 tools/band-steering/prepare-source-integration.py sdk \
             --config configs.build/rt-ac1200gu.config --compiler "${cross}gcc"
+          if [ "$ASUS_PROFILE" = IoT ]; then
+            bash "$kernel/scripts/config" --file sdk/trunk/configs/boards/RT-AC1200GU/kernel-4.4.x.config --enable MT7603E_DOT11R_FT_SUPPORT
+            python3 tools/prepare-mt7603-wnm-category.py sdk
+          fi
           cp sdk/trunk/configs/boards/RT-AC1200GU/kernel-4.4.x.config "$kernel/.config"
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig 2>&1 | tee evidence/kconfig.log
           cp "$kernel/.config" evidence/kernel.effective.config
@@ -160,7 +164,37 @@ jobs:
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
           output="$PWD/asus-image"
           mkdir "$output"
-          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install romfs.post image 2>&1 | tee evidence/firmware.log
+          if [ "$ASUS_PROFILE" = IoT ]; then
+            for source in rc http control; do
+              python3 -B "tools/iot/prepare-$source.py" sdk --board RT-AC1200GU
+            done
+            python3 -B tools/iot/prepare-runtime.py sdk --board RT-AC1200GU --native-trunk sdk/trunk
+            python3 -B tools/iot/prepare-iappd-policy-source.py sdk --board RT-AC1200GU
+            python3 - "$PWD/sdk/trunk/user/rc/Makefile" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          for old, new in (("\t$(STRIP) $(EXEC)\n", ""), ("\t$(ROMFSINST) /sbin/$(EXEC)\n", "\t$(ROMFSINST) -S /sbin/$(EXEC)\n")):
+              if source.count(old) != 1:
+                  raise SystemExit("Unexpected RC install recipe")
+              source = source.replace(old, new, 1)
+          path.write_text(source)
+          PY
+          fi
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/firmware.log
+          if [ "$ASUS_PROFILE" = IoT ]; then
+            IOT_R4_DRIVER_ONLY=true IOT_PORT_BOARD=RT-AC1200GU IOT_R4_SDK="$PWD/sdk" IOT_R4_TOOLCHAIN="$PWD/toolchain" \
+              IOT_CANDIDATE_VARIANT=peer82 CANDIDATE_SCOPE=iot CANDIDATE_SHA="$GITHUB_SHA" IOT_PACKAGE_ONLY=true \
+              IOT_CHECKED_FW_RELOAD=true bash tools/iot/ci-compile-merged-candidate.sh 2>&1 | tee evidence/iot-driver.log
+            radio_evidence="$PWD/iot-merged-driver-results/ra2-no-host-module"
+            target=$(find sdk/trunk/romfs/lib/modules -type f -name mt76x3_ap.ko -print)
+            test -s "$target"
+            install -m "$(stat -c %a "$target")" "$radio_evidence/mt76x3_ap-ra2-no-host.ko" "$target"
+            bash tools/stage-mi-4-iot-romfs.sh sdk "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$output/iot-classic.json" "$radio_evidence" RT-AC1200GU
+          fi
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" romfs.post image 2>&1 | tee evidence/package.log
           shopt -s nullglob
           images=("$output"/RT-AC1200GU_*.trx)
           test "${#images[@]}" -eq 1

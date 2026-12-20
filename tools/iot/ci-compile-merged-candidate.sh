@@ -14,7 +14,16 @@ if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ]; then
   toolchain=$(realpath "${IOT_R4_TOOLCHAIN:?R4 toolchain directory required}")
   test "$CANDIDATE_SCOPE" = iot
   test "$IOT_CANDIDATE_VARIANT" = peer82
-  python3 tools/check-mi-4-board.py "$sdk" --iot-kernel-config "$sdk/trunk/linux-4.4.x/.config"
+  case "${IOT_PORT_BOARD:-MI-4}" in
+    MI-4) python3 tools/check-mi-4-board.py "$sdk" --iot-kernel-config "$sdk/trunk/linux-4.4.x/.config" ;;
+    RT-AC1200GU)
+      grep -Fxq 'CONFIG_FIRMWARE_PRODUCT_ID="RT-AC1200GU"' "$sdk/trunk/.config"
+      for setting in 'CONFIG_RALINK_BUILTIN_DTB_NAME="rt-ac1200gu"' CONFIG_MT7603E_MBSS_SUPPORT=y CONFIG_MT7603E_DOT11R_FT_SUPPORT=y CONFIG_BRIDGE=y; do
+        grep -Fxq "$setting" "$sdk/trunk/linux-4.4.x/.config"
+      done
+      ;;
+    *) exit 2 ;;
+  esac
 fi
 root="$RUNNER_TEMP/wr1200js-steering-driver-probe"
 kernel="$root/trunk/linux-4.4.x"
@@ -31,9 +40,11 @@ if [ "$CANDIDATE_SCOPE" = iot ]; then
   cp -a "$sdk/trunk/linux-4.4.x" "$kernel"
   if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ]; then
     # Match the release driver's expected pre-merge inputs in this isolated copy.
-    for layer in idle-aging grant-readback wps-guards channel-stats main-bss off-ack uninitialized-off; do
-      python3 "tools/band-steering/prepare-$layer.py" "$root"
-    done
+    if [ "${IOT_PORT_BOARD:-MI-4}" = MI-4 ]; then
+      for layer in idle-aging grant-readback wps-guards channel-stats main-bss off-ack uninitialized-off; do
+        python3 "tools/band-steering/prepare-$layer.py" "$root"
+      done
+    fi
     for layer in adapter identity decision removal query; do
       python3 "tools/connected-devices/prepare-rssi-$layer.py" "$root"
     done
