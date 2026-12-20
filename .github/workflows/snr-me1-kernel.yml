@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [Standard, SQM]
+        profile: [Standard, SQM, IoT]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -111,6 +111,10 @@ jobs:
               kept.append(line)
           Path(sys.argv[1]).write_text("\n".join(kept + overrides) + "\n")
           PY
+          if [ "$SNR_PROFILE" = IoT ]; then
+            bash "$kernel/scripts/config" --file "$kernel/.config" --enable MT7603E_DOT11R_FT_SUPPORT
+            python3 tools/prepare-mt7603-wnm-category.py sdk
+          fi
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig 2>&1 | tee evidence/kconfig.log
           cp "$kernel/.config" evidence/kernel.effective.config
           for line in 'CONFIG_RALINK_BUILTIN_DTB_NAME="snr-me1"' CONFIG_NF_CONNTRACK_EVENTS=y \
@@ -220,8 +224,36 @@ jobs:
             grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_SQM=n' sdk/trunk/.config
             sed -i 's/^CONFIG_FIRMWARE_INCLUDE_SQM=n$/CONFIG_FIRMWARE_INCLUDE_SQM=y/' sdk/trunk/.config
           fi
-          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install \
-            2>&1 | tee evidence/firmware.log
+          if [ "$SNR_PROFILE" = IoT ]; then
+            for source in rc http control; do
+              python3 -B "tools/iot/prepare-$source.py" sdk --board SNR-ME1
+            done
+            python3 -B tools/iot/prepare-runtime.py sdk --board SNR-ME1 --native-trunk sdk/trunk
+            python3 -B tools/iot/prepare-iappd-policy-source.py sdk --board SNR-ME1
+            python3 - "$PWD/sdk/trunk/user/rc/Makefile" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          for old, new in (("\t$(STRIP) $(EXEC)\n", ""), ("\t$(ROMFSINST) /sbin/$(EXEC)\n", "\t$(ROMFSINST) -S /sbin/$(EXEC)\n")):
+              if source.count(old) != 1:
+                  raise SystemExit("Unexpected RC install recipe")
+              source = source.replace(old, new, 1)
+          path.write_text(source)
+          PY
+          fi
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/firmware.log
+          if [ "$SNR_PROFILE" = IoT ]; then
+            IOT_R4_DRIVER_ONLY=true IOT_PORT_BOARD=SNR-ME1 IOT_R4_SDK="$PWD/sdk" IOT_R4_TOOLCHAIN="$PWD/toolchain" \
+              IOT_CANDIDATE_VARIANT=peer82 CANDIDATE_SCOPE=iot CANDIDATE_SHA="$GITHUB_SHA" IOT_PACKAGE_ONLY=true \
+              IOT_CHECKED_FW_RELOAD=true bash tools/iot/ci-compile-merged-candidate.sh 2>&1 | tee evidence/iot-driver.log
+            radio_evidence="$PWD/iot-merged-driver-results/ra2-no-host-module"
+            target=$(find sdk/trunk/romfs/lib/modules -type f -name mt76x3_ap.ko -print)
+            test -s "$target"
+            install -m "$(stat -c %a "$target")" "$radio_evidence/mt76x3_ap-ra2-no-host.ko" "$target"
+            bash tools/stage-mi-4-iot-romfs.sh sdk "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$output/iot-classic.json" "$radio_evidence" SNR-ME1
+          fi
           make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" romfs.post image 2>&1 | tee evidence/package.log
           shopt -s nullglob
           images=("$output"/SNR-ME1_*.trx)
@@ -233,7 +265,12 @@ jobs:
             readelf -h "$module" | grep 'Machine:.*MIPS'
             grep -aFq "$radio" "$romfs/sbin/rc"
           done
-          test ! -e "$romfs/www/Advanced_IoT_Content.asp"
+          if [ "$SNR_PROFILE" = IoT ]; then
+            test -s "$romfs/www/Advanced_IoT_Content.asp"
+            test -s "$output/iot-classic.json"
+          else
+            test ! -e "$romfs/www/Advanced_IoT_Content.asp"
+          fi
           if [ "$SNR_PROFILE" = SQM ]; then
             python3 tools/verify-cake-image.py sdk --model SNR-ME1 --report evidence/cake-image.json
             readelf -h "$romfs/bin/tc" | grep 'Machine:.*MIPS'

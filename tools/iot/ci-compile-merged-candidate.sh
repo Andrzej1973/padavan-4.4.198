@@ -16,9 +16,10 @@ if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ]; then
   test "$IOT_CANDIDATE_VARIANT" = peer82
   case "${IOT_PORT_BOARD:-MI-4}" in
     MI-4) python3 tools/check-mi-4-board.py "$sdk" --iot-kernel-config "$sdk/trunk/linux-4.4.x/.config" ;;
-    RT-AC1200GU)
-      grep -Fxq 'CONFIG_FIRMWARE_PRODUCT_ID="RT-AC1200GU"' "$sdk/trunk/.config"
-      for setting in 'CONFIG_RALINK_BUILTIN_DTB_NAME="rt-ac1200gu"' CONFIG_MT7603E_MBSS_SUPPORT=y CONFIG_MT7603E_DOT11R_FT_SUPPORT=y CONFIG_BRIDGE=y; do
+    RT-AC1200GU|SNR-ME1)
+      dtb=${IOT_PORT_BOARD,,}
+      grep -Fxq "CONFIG_FIRMWARE_PRODUCT_ID=\"${IOT_PORT_BOARD}\"" "$sdk/trunk/.config"
+      for setting in "CONFIG_RALINK_BUILTIN_DTB_NAME=\"$dtb\"" CONFIG_MT7603E_MBSS_SUPPORT=y CONFIG_MT7603E_DOT11R_FT_SUPPORT=y CONFIG_BRIDGE=y; do
         grep -Fxq "$setting" "$sdk/trunk/linux-4.4.x/.config"
       done
       ;;
