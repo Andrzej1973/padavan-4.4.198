@@ -57,6 +57,18 @@ Factory. У DTB присутня конфігурація GMAC1 і немає в
 3. Підключити незалежний рецепт із `workflow_call` та окремим `ccache` для кожного профілю. Перевірити ідентичність моделі, розмітку, CRC, ROMFS, контрольні суми, спільну ревізію та ZIP у Router firmware bundle. [Правила для портів](PORT-BUILD-REGRESSION-RULES.md)
 4. Після програмної перевірки опублікувати окремий pre-release із SHA-256 та позначкою **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**. Приймання штатним завантажувачем і робота пристрою залишаються неперевіреними.
 
+## Band Steering ABI
+
+The pinned MT7610E donor implements the Band Steering ioctl handler and
+uses OID 0x0950. Its message declaration differs from the MT76X2 format
+used by the WR1200JS daemon. For example, the donor places OnOff directly
+after Action, whereas the current MT76X2 encoder puts the enable value at
+byte 3. This also prevents using the Mi Mini MT76X2 protocol unchanged.
+Band Steering stays disabled until the target MT7610E message layout,
+action codes, and daemon integration pass target checks.
+[Donor declaration](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610/include/band_steering_def.h)
+· [Current encoder](../tools/band-steering/protocol.c)
+
 ## Using the Classic profiles
 
 **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
