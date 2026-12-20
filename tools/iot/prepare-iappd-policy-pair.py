@@ -4,8 +4,8 @@ from pathlib import Path
 import argparse,runpy
 here=Path(__file__).resolve().parent
 builder=runpy.run_path(str(here/'prepare-iappd-builder.py'))['transform']
-def prepare_pair(firewall,script):
- updated=builder(firewall)
+def prepare_pair(firewall,script,board_macro='BOARD_WR1200JS'):
+ updated=builder(firewall,board_macro)
  for proto in ('tcp','udp'):
   old='iptables -A INPUT -i br0 -p '+proto+' --dport 3517 -j ACCEPT'
   if script.count(old)!=1 or 'iptables -C INPUT -i br0' in script:

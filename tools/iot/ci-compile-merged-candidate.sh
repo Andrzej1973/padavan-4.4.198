@@ -7,6 +7,15 @@ case "${IOT_CANDIDATE_VARIANT:-}" in
   peer82) python3 -B tools/iot/check-production-manifest-gate.py ;;
   *) echo 'Unsupported IoT candidate variant; use legacy or peer82' >&2; exit 1 ;;
 esac
+sdk="$PWD/padavan-4.4"
+toolchain="$sdk/toolchain/toolchain-mipsel"
+if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ]; then
+  sdk=$(realpath "${IOT_R4_SDK:?R4 SDK tree required}")
+  toolchain=$(realpath "${IOT_R4_TOOLCHAIN:?R4 toolchain directory required}")
+  test "$CANDIDATE_SCOPE" = iot
+  test "$IOT_CANDIDATE_VARIANT" = peer82
+  python3 tools/check-mi-4-board.py "$sdk" --iot-kernel-config "$sdk/trunk/linux-4.4.x/.config"
+fi
 root="$RUNNER_TEMP/wr1200js-steering-driver-probe"
 kernel="$root/trunk/linux-4.4.x"
 driver="$kernel/drivers/net/wireless/mediatek/mt76x3"
@@ -19,16 +28,32 @@ if [ "$CANDIDATE_SCOPE" = iot ]; then
   # Give an IoT-only run the same isolated, configured kernel baseline.
   test ! -e "$root"
   mkdir -p "$root/trunk" "$results"
-  cp -a "$PWD/padavan-4.4/trunk/linux-4.4.x" "$kernel"
-  python3 tools/band-steering/configure-driver-probe.py "$kernel"
-  compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" \
+  cp -a "$sdk/trunk/linux-4.4.x" "$kernel"
+  if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ]; then
+    # Match the release driver's expected pre-merge inputs in this isolated copy.
+    for layer in idle-aging grant-readback wps-guards channel-stats main-bss off-ack uninitialized-off; do
+      python3 "tools/band-steering/prepare-$layer.py" "$root"
+    done
+    for layer in adapter identity decision removal query; do
+      python3 "tools/connected-devices/prepare-rssi-$layer.py" "$root"
+    done
+    python3 tools/iot/prepare-wifi-stats-ratio.py "$driver"
+    python3 tools/prepare-mt7603-wnm-category.py "$root"
+  else
+    python3 tools/band-steering/configure-driver-probe.py "$kernel"
+  fi
+  compiler="$(find "$toolchain" \
     -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
   test -n "$compiler"
   cross="${compiler%gcc}"
   make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig \
     2>&1 | tee "$results/config.log"
-  grep -qx 'CONFIG_MT7603E_BAND_STEERING_7603=y' "$kernel/.config"
-  grep -qx 'CONFIG_RT_BAND_STEERING=y' "$kernel/.config"
+  if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ]; then
+    cmp "$sdk/trunk/linux-4.4.x/.config" "$kernel/.config"
+  else
+    grep -qx 'CONFIG_MT7603E_BAND_STEERING_7603=y' "$kernel/.config"
+    grep -qx 'CONFIG_RT_BAND_STEERING=y' "$kernel/.config"
+  fi
 fi
 if [ ! -d "$driver" ]; then
   echo '::error::Isolated IoT driver tree was not prepared' >&2
@@ -36,8 +61,8 @@ if [ ! -d "$driver" ]; then
 fi
 test ! -e "$pinned" && test ! -e "$candidate" && test ! -e "$merged"
 mkdir -p "$pinned" "$results"
-test "$(git -C padavan-4.4 rev-parse HEAD)" = c25283e915a2a00a763774dd255b14aff997285e
-git -C padavan-4.4 archive --format=tar HEAD \
+test "$(git -C "$sdk" rev-parse HEAD)" = c25283e915a2a00a763774dd255b14aff997285e
+git -C "$sdk" archive --format=tar HEAD \
   trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x3 \
   | tar -xf - -C "$pinned"
 pristine="$pinned/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x3"
@@ -370,7 +395,7 @@ PY
 python3 tools/iot/capture-prepared-source.py "$results/merged-source-manifest.json" "$driver" "$results/prepared-source" --variant "$IOT_CANDIDATE_VARIANT"
 python3 tools/iot/check_mbss_cr_enable.py "$driver/ap/ap_mbss_inf.c" --variant "$IOT_CANDIDATE_VARIANT" \
   --compiler "$(command -v gcc)"
-compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" \
+compiler="$(find "$toolchain" \
   -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
 test -n "$compiler"
 cross="${compiler%gcc}"
@@ -627,6 +652,12 @@ PY_CAPTURE_CLOSE
     bash tools/iot/ci-compile-reload-feature.sh "$kernel" "$compiler" "$results/reload-feature"
     bash tools/iot/ci-compile-psm-diagnostics.sh "$kernel" "$compiler" "$results/psm-diagnostics"
   fi
+fi
+
+if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ]; then
+  cmp "$sdk/trunk/linux-4.4.x/.config" "$results/ra2-no-host-module/kernel.config"
+  test -s "$results/ra2-no-host-module/target-result.json"
+  exit 0
 fi
 
 # Full user-space candidate link is separate from driver and image acceptance.

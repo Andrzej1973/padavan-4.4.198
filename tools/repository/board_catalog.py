@@ -35,6 +35,12 @@ def load(root):
   if b['build_enabled'] and b['recipe']=='mi-mini':
    if b['id']!='mi-mini':raise ValueError('Mi Mini recipe is restricted to the mi-mini board')
    validate_mi_mini(root,config)
+  elif b['build_enabled'] and b['recipe']=='mi-4':
+   if b['id']!='mi-4':raise ValueError('MI-4 recipe is restricted to the mi-4 board')
+   if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':
+    raise ValueError('MI-4 SoC/kernel drift')
+   for k in ('ENABLE_USB','INCLUDE_HID','INCLUDE_U2EC','INCLUDE_USBIP','INCLUDE_SQM'):
+    if config.get('CONFIG_FIRMWARE_'+k)!='n':raise ValueError('Invalid MI-4 Standard selector '+k)
   elif b['build_enabled']:
    if b['recipe']!='wr1200js' or b['id']!='wr1200js':raise ValueError('No verified reusable recipe for admitted board')
    if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError('WR1200JS SoC/kernel drift')

@@ -66,7 +66,7 @@ with tempfile.TemporaryDirectory(prefix="wr-config-stage-") as directory:
             (kernel/'drivers/nvram/nvram_linux.c').write_text(staged)
             (kernel/'drivers/nvram/wr-nvram-flash-wire.h').write_bytes((here/'native-flash-wire.h').read_bytes())
         scope = {"local": here, "rc": rc, "http": http, "runpy": runpy, "json": json,
-                 "a": SimpleNamespace(source=root, native_trunk=trunk if prepared else None)}
+                 "a": SimpleNamespace(source=root, native_trunk=trunk if prepared else None, board='WR1200JS')}
         exec(compile(ast.Module(body=[once], type_ignores=[]), "<actual once helper>", "exec"), scope)
         exec(compile(snapshot_code, "<actual snapshot preparation>", "exec"), scope)
         exec(compile(units_code, "<actual runtime units preparation>", "exec"), scope)

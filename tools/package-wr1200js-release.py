@@ -84,6 +84,14 @@ def collect(staging, revision):
     return next(iter(builds)), min(epochs), result
 
 
+def write_release_zip(archive_path, files, order, stamp):
+    with zipfile.ZipFile(archive_path, "x", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name in order:
+            entry = zipfile.ZipInfo(name, date_time=stamp)
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(entry, files[name])
+
+
 def package(staging, output_dir, revision):
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("Expected the full source revision")
@@ -110,11 +118,7 @@ def package(staging, output_dir, revision):
     output_dir.mkdir(parents=True, exist_ok=True)
     archive_path = output_dir / f"WR1200JS-Classic-4.4.198-build{build}.zip"
     order = [name for profile in PROFILES for name in sorted(files) if name.startswith(profile + "/")]
-    with zipfile.ZipFile(archive_path, "x", compression=zipfile.ZIP_DEFLATED) as archive:
-        for name in order + ["SHA256SUMS"]:
-            entry = zipfile.ZipInfo(name, date_time=stamp)
-            entry.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(entry, files[name])
+    write_release_zip(archive_path, files, order + ["SHA256SUMS"], stamp)
     archive_sha = sha256(archive_path.read_bytes())
 
     notes = f"""## WR1200JS Padavan Classic

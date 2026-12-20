@@ -3,14 +3,14 @@
 ## Active recipe and source assembly
 
 [WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml)
-runs Standard, SQM factory OFF and diagnostic IoT on one source SHA. Each
+runs Standard, SQM factory OFF and IoT on one source SHA. Each
 profile uses the shared compiler recipe with ccache enabled by default.
 Packaging checks each TRX against its CI report before writing the shared ZIP.
 
 [Router firmware bundle](../.github/workflows/router-firmware-bundle.yml) is
 the automatic build on main. It bundles the release ZIP of every board in
 [boards.json](../boards.json) with `build_enabled` and a `bundle` entry
-(WR1200JS three images, Mi Mini). After each push to main it rebuilds only
+(WR1200JS, Mi Mini and Xiaomi R4). After each push to main it rebuilds only
 the boards with a file matching their `bundle.paths` changed since the
 revision of their ZIP in the previous bundle; the other ZIPs are reused from
 the run that built them. `manifest.json` in the bundle records each board's
@@ -165,9 +165,7 @@ needs the assembled pinned SDK, donor inputs, host dependencies and toolchain.
 End-to-end compilation and TRX packaging with networking disabled remain
 unverified.
 
-On CI failure, inspect the failure-monitor report when available and verify
-its suspected cause against the original failed step/artifact. Never blindly
-rerun or modify source from a bounded monitor excerpt. Follow separate
+On CI failure, inspect the original failed step and its build artifacts before retrying or changing source. Follow separate
 standard/optional lanes and exact SHA/input deduplication in [AGENTS.md](../AGENTS.md).
 Full firmware/kernel/module builds run on GitHub; local checks stay lightweight.
 

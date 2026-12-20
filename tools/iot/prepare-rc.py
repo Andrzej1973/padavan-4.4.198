@@ -2,8 +2,28 @@
 """Install WR-only bridge object and owned IoT quiescence before radio shutdown."""
 import argparse,json
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('source',type=Path);a=p.parse_args()
+p=argparse.ArgumentParser()
+p.add_argument('source',type=Path)
+p.add_argument('--board',choices=('WR1200JS','MI-4'),default='WR1200JS')
+a=p.parse_args()
 rc=a.source/'trunk/user/rc';local=Path(__file__).parent
+board=a.source/'trunk/configs/boards'/a.board/'l1profile.dat'
+profile=board.read_text(encoding='utf-8').splitlines()
+for name,value in (('INDEX0_main_ifname','ra0'),('INDEX0_ext_ifname','ra')):
+ if [line for line in profile if line.startswith(name+'=')]!=[name+'='+value]:
+  raise SystemExit(a.board+' third BSS interface assumptions changed: '+name)
+r4_guards={
+ 'Makefile':'$(findstring -DBOARD_WR1200JS,$(CFLAGS))',
+ **dict.fromkeys(('net_wifi.c','ralink.c','services_ex.c','net_wan.c','net_lan.c','net6.c','firewall_ex.c'),
+                '#if defined(BOARD_WR1200JS)'),
+}
+if a.board=='MI-4':
+ if 'INDEX0=MT7603' not in profile:
+  raise SystemExit('MI-4 IoT requires the MT7603 profile at index 0')
+ for name,guard in r4_guards.items():
+  if guard in (rc/name).read_text(encoding='utf-8').splitlines() or (
+      name=='Makefile' and guard in (rc/name).read_text(encoding='utf-8')):
+   raise SystemExit('Cannot rebind an existing WR1200JS guard: '+name)
 # User override lines are data, never printf formats. Keep this correction in
 # the same prepared RC tree whose cold profile consumes AP.dat.
 common=rc/'common_ex.c';common_text=common.read_text(encoding='utf-8')
@@ -39,9 +59,6 @@ close='\t\tfclose(fp_user);'
 if loader.count(close)!=1:raise SystemExit('User config close anchor changed')
 loader=loader.replace(close,"\t\tfputc('\\n', fp);\n"+close,1)
 common.write_text(common_text[:begin]+loader+common_text[end:],encoding='utf-8')
-board=a.source/'trunk/configs/boards/WR1200JS/l1profile.dat'
-s=board.read_text(encoding='utf-8')
-if 'INDEX0_main_ifname=ra0' not in s or 'INDEX0_ext_ifname=ra\n' not in s:raise SystemExit('WR1200JS third BSS interface assumptions changed')
 f=rc/'net_wifi.c';s=f.read_text(encoding='utf-8')
 anchor='void \nstop_wifi_all_rt(void)\n{'
 if s.count(anchor)!=1 or 'wr_iot_quiesce' in s:raise SystemExit('Wi-Fi stop anchor changed or already prepared')
@@ -1087,6 +1104,24 @@ report['radio_stop_fence_staged']=True
 report['reopen_staged']=True
 report['reopen_runtime_bound']=False
 
+if a.board=='MI-4':
+ # Rebind only the newly installed IoT guards. Mixed AWG/WR1200JS guards
+ # are board policy and must remain tied to their original board.
+ for name,guard in r4_guards.items():
+  target=rc/name
+  content=target.read_text(encoding='utf-8')
+  if guard not in content:
+   raise SystemExit('Missing staged IoT guard: '+name)
+  if name=='Makefile':
+   content=content.replace(guard,guard.replace('BOARD_WR1200JS','BOARD_MI_4'))
+  else:
+   content=''.join(guard.replace('BOARD_WR1200JS','BOARD_MI_4')+'\n'
+                   if line.rstrip('\n')==guard else line
+                   for line in content.splitlines(keepends=True))
+  target.write_text(content,encoding='utf-8')
+ report['board']='MI-4'
+ report['rc_guard']='BOARD_MI_4'
+
 (a.source/'iot-rc-source.json').write_text(json.dumps(report,indent=2)+'\n')
-print('PASS WR-only IoT bridge and controller stop contract staged; controller/activation backend remains unbound')
+print('PASS board-scoped IoT bridge and controller stop contract staged; controller/activation backend remains unbound')
 
