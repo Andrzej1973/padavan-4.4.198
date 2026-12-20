@@ -568,29 +568,11 @@ message lengths before decoding. The ABI result is compile-time evidence.
 Driver handler validation, daemon integration and a two-radio runtime
 test remain open.
 
-### Band Steering policy for the Mi Mini image (2026-12-19)
+### Band Steering policy for the Mi Mini image (2026-12-19, superseded 2026-12-20)
 
-**Owner rule:** a board gets Band Steering only when every one of its radios
-supports it. Otherwise it is not built, not packaged, not shown and not
-applied.
-
-On Mi Mini, support on the 2.4 GHz MT7620A (rt2860v2) is not established,
-and the image kernel does not select `CONFIG_RT_BAND_STEERING`. The pinned
-Classic would still show a 5 GHz Band Steering row: `web_ex.c` enables
-`support_5g_band_steering()` for any MT7612.
-
-`exclude-band-steering.py` runs in the ROMFS build and removes:
-- both Classic rows and their visibility calls;
-- the `rt_band_steering` and `wl_band_steering` HTTP variables;
-- the 2.4 and 5 GHz capability flags;
-- the RC `BandSteering=1` profile emitter.
-
-Its `--verify-image` mode checks that the kernel config, the driver objects,
-ROMFS, Classic, httpd and RC contain no Band Steering.
-
-The `probe_band_steering` diagnostic stays. It only compiles drivers and never
-builds a TRX. Revisit this policy only after both radios are proven: linked
-handlers, a matching message ABI and daemon integration on each radio.
+On 2026-12-19 Band Steering was excluded from the image, because support on
+the 2.4 GHz MT7620A was not established (`exclude-band-steering.py`). The
+section "Band Steering on both radios (2026-12-20)" below replaces that.
 
 ## 802.11v build-path evidence
 
@@ -834,6 +816,53 @@ A timeout never leads to freeing memory that DMA may use; the cost is a leak unt
 - CI compiles the driver and requires both symbols in `vmlinux`.
 
 Whether the stop ever times out on real hardware is not observed.
+
+## Band Steering on both radios (2026-12-20)
+
+**Owner rule:** a board gets Band Steering only when every radio supports it.
+Owner decision of 2026-12-19 (AGENTS.md §9): for a board whose release is
+marked untested on a router, support is proven at source, compile and image
+level; physical acceptance is a separate step.
+
+**Driver, 2.4 GHz.** rt2860v2 carried an older steering generation: a 24-byte
+message without ReturnCode/TableIndex and a different ACTION_CODE numbering.
+`transplant-band-steering.py` copies the MT7612E files `ap_band_steering.c`,
+`band_steering.h` and `band_steering_def.h` from the prepared mt76x2 tree, so
+both radios speak one protocol and `band_steering_def.h` is the same file in
+both drivers. Names of the newer driver base are mapped:
+- `WMODE_CAP_5G` → `PHY_MODE_IS_5G_BAND`;
+- `MBSSID[0].wdev.bssid` → `MBSSID[0].Bssid`;
+- main-BSS admission by `pEntry->apidx` and the `MULTISSID_STRUCT` of the BSS.
+`ap_auth.c` passes its BSS. `ap_sync.c` passes NULL, as mt76x2 does, so on
+both radios authentication is steered and probe requests are not.
+
+**Driver extensions.** The WR1200JS preparers (grant query 0x72/0x73, OFF
+acknowledgement, uninitialized OFF, main BSS only) run on the pinned mt76x2
+before the transplant, so the 2.4 GHz radio gets exactly the 5 GHz code. The
+transplant refuses an unprepared donor.
+
+**Service.** `tools/band-steering/prepare-source-integration.py` accepts
+`MI-MINI`: the same drivers, NVRAM, rc, web and package steps as WR1200JS.
+`prepare-board-defaults.py --board MI-MINI` writes only the factory-OFF
+default; the Mi Mini configure script selects `CONFIG_RT_BAND_STEERING`.
+The daemon is built with `WR_BAND_2G_PROTOCOL=WR_MT76X2`. Its coordinator,
+session, grants and policy were already per radio; heartbeat is mt76x3-only
+and the 5 GHz legacy kick stays 5 GHz-only. `check-mt76x2-pair.c` drives the
+coordinator with two MT76X2 radios: handshake by band, 2.4 GHz hold, 5 GHz
+preference and fallback, kick cooldown, 2.4 GHz re-grant, acknowledged stop.
+
+**RC.** Four Band Steering preparers change `net_wifi.c`, so the manual WISP
+policy (`prepare-mimini-apcli-policy.py`) is applied to the prepared file in
+the ROMFS step, not to a copy of the pinned one.
+
+**Image checks.** `verify-band-steering-image.py`: kernel selector, both
+driver objects and the shared layout, entry points in vmlinux and
+`mt76x2_ap.ko`, the daemon reporting `WR_MT76X2` for 2.4 GHz under QEMU, RC
+lifecycle strings, factory OFF default and the Classic control. Also the
+WR1200JS `verify-package-closure.py` and `verify-status-image.py`.
+
+Not proven: steering on a router, client behaviour, the 0x72 grant query on
+the MT7620A at run time.
 
 ## CI packaging progress and failure monitor
 

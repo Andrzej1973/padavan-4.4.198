@@ -19,8 +19,15 @@ a = p.parse_args()
 lines = a.config.read_text(encoding='utf-8').splitlines()
 if lines.count('CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y') != 1:
     raise SystemExit('Explicit steering build selector required; no preparation performed')
-if lines.count('CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"') != 1:
-    raise SystemExit('Complete steering integration supports WR1200JS only')
+# Both boards pair a 2.4 GHz radio with the MT7612E on the same pinned SDK.
+# Mi Mini's MT7620A driver carries the MT7612E steering code (transplanted
+# from the prepared mt76x2 tree after this sequence), so the rc, web, NVRAM
+# and package steps are shared; only the board kernel selection differs.
+PRODUCTS = ('WR1200JS', 'MI-MINI')
+products = [name for name in PRODUCTS if lines.count(f'CONFIG_FIRMWARE_PRODUCT_ID="{name}"') == 1]
+if len(products) != 1:
+    raise SystemExit('Complete steering integration supports WR1200JS and MI-MINI only')
+product = products[0]
 root = a.source.resolve()
 compiler = a.compiler.resolve()
 if not compiler.is_file() or not os.access(compiler, os.X_OK):
@@ -30,7 +37,7 @@ abi = root / 'band-steering-source-abi'
 if marker.exists() or abi.exists():
     raise SystemExit('Source integration already attempted; use a fresh checkout')
 tools = Path(__file__).parent.resolve()
-report = {'preparation_complete': False, 'production_installed': False,
+report = {'product': product, 'preparation_complete': False, 'production_installed': False,
           'runtime_verified': False, 'factory_enabled': False, 'steps': []}
 def save():
     marker.write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
@@ -64,7 +71,10 @@ SOURCE_PREPARERS = ('prepare-idle-aging.py', 'prepare-grant-readback.py',
              'prepare-status-query.py', 'prepare-status-web.py',
              'prepare-status-ui.py', 'prepare-quiet-status-log.py')
 for name in SOURCE_PREPARERS:
-    run(name, root)
+    if name == 'prepare-board-defaults.py':
+        run(name, root, '--board', product)
+    else:
+        run(name, root)
 run('prepare-abi-probe.py', root, '--output', abi)
 for radio in ('mt76x2', 'mt76x3'):
     subprocess.run([str(compiler), '-std=gnu11', '-mips32r2', '-mabi=32',

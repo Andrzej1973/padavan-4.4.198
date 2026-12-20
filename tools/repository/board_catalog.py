@@ -78,7 +78,7 @@ MI_MINI_FILES=('.github/workflows/mi-mini-radio-probe.yml',
  'overlay/padavan-4.4/candidates/mi-mini/configure-mi-mini-radio-probe.sh',
  'overlay/padavan-4.4/candidates/mi-mini/stage-mi-mini-board.py',
  'overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py',
- 'overlay/padavan-4.4/candidates/mi-mini/exclude-band-steering.py',
+ 'overlay/padavan-4.4/candidates/mi-mini/verify-band-steering-image.py',
  'overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py',
  'overlay/padavan-4.4/candidates/mi-mini/mi-mini-port-bundle/manifest.json',
  'tools/mt7612e-wnm.sh','tools/prepare-wifi-kvr-config.py')
@@ -109,5 +109,5 @@ def validate_mi_mini(root,config):
  workflow=(root/MI_MINI_FILES[0]).read_text()
  for name in mi_mini_referenced_files(root):
   if not (root/name).is_dir():local_file(root,name)
- for step in ('exclude-band-steering.py','hide-unsupported-2g-roaming.py','prepare-wifi-kvr-config.py','--layout padavan-firmware --verify-romfs'):
+ for step in ('verify-band-steering-image.py','hide-unsupported-2g-roaming.py','prepare-wifi-kvr-config.py','--layout padavan-firmware --verify-romfs'):
   if step not in workflow:raise ValueError('Mi Mini image gate missing from workflow: '+step)

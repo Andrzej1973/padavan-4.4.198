@@ -80,6 +80,15 @@ jobs:
         run: |
           gcc -std=c99 -Wall -Wextra -Werror overlay/padavan-4.4/candidates/mi-mini/check-mimini-ethernet-plan.c -o /tmp/check-mimini-ethernet
           /tmp/check-mimini-ethernet
+      - name: Check the Band Steering coordinator with two MT76X2-protocol radios
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -O2 -fsanitize=address,undefined \
+            tools/band-steering/protocol.c tools/band-steering/session.c \
+            tools/band-steering/clients.c tools/band-steering/aging.c \
+            tools/band-steering/policy.c tools/band-steering/grants.c \
+            tools/band-steering/coordinator.c tools/band-steering/check-mt76x2-pair.c \
+            -o /tmp/check-mt76x2-pair
+          /tmp/check-mt76x2-pair
       - name: Install compiler prerequisites
         run: |
           sudo apt-get update
@@ -133,49 +142,6 @@ jobs:
           python3 -B overlay/padavan-4.4/candidates/mi-mini/prepare-mimini-apcli-policy.py kernel-source/trunk/user/rc/net_wifi.c /tmp/mi-mini-net-wifi.c
           test -s /tmp/mi-mini-net-wifi.c
           python3 -B overlay/padavan-4.4/candidates/mi-mini/check-mimini-apcli-policy.py kernel-source/trunk/user/rc/net_wifi.c
-      - name: Reconstruct checked candidate
-        run: |
-          port="$PWD/overlay/padavan-4.4/candidates/mi-mini"
-          cp -a radio-source/trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2 candidate
-          git apply --check --directory=candidate "$port/mi-mini-port-bundle/radio-source.diff"
-          git apply --directory=candidate "$port/mi-mini-port-bundle/radio-source.diff"
-          python3 - <<'PY'
-          import hashlib, json, shutil
-          from pathlib import Path
-          bundle = Path('overlay/padavan-4.4/candidates/mi-mini/mi-mini-port-bundle')
-          manifest = json.loads((bundle / 'manifest.json').read_text())
-          assert hashlib.sha256((bundle / 'radio-source.diff').read_bytes()).hexdigest() == manifest['patch_sha256']
-          for name, digest in manifest['new_file_sha256'].items():
-              source = bundle / 'new-files' / name
-              assert hashlib.sha256(source.read_bytes()).hexdigest() == digest
-              target = Path('candidate') / name
-              target.parent.mkdir(parents=True, exist_ok=True)
-              shutil.copyfile(source, target)
-          PY
-          # Keep the Tx/Rx rings when the RBUS DMA stop is not confirmed (close-path audit).
-          python3 "$port/prepare-rbus-checked-stop.py" candidate
-          # Both radios speak the MT7612E Band Steering protocol (32-byte MT76X2 messages).
-          python3 "$port/transplant-band-steering.py" candidate \
-            kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x2
-          python3 "$port/install-mi-mini-radio-candidate.py" kernel-source/trunk/linux-4.4.x candidate
-          python3 - kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek <<'PY'
-          import sys
-          from pathlib import Path
-
-          mediatek = Path(sys.argv[1])
-          old = "\t\tcopy_from_user(&msg, wrq->u.data.pointer, wrq->u.data.length);"
-          new = ("\t\tif (copy_from_user(&msg, wrq->u.data.pointer, sizeof(msg)))\n"
-                 "\t\t\treturn BND_STRG_INVALID_ARG;")
-          updates = []
-          for driver in ("mi-mini", "mt76x2"):
-              path = mediatek / driver / "ap/ap_band_steering.c"
-              source = path.read_text()
-              if source.count(old) != 1 or source.count("wrq->u.data.length != sizeof(BNDSTRG_MSG)") != 1:
-                  raise SystemExit(f"Unexpected {driver} Band Steering handler")
-              updates.append((path, source.replace(old, new)))
-          for path, source in updates:
-              path.write_text(source)
-          PY
       - name: Restore pinned owned toolchain archive
         uses: actions/cache@v6
         with:
@@ -199,6 +165,50 @@ jobs:
           sha256sum toolchain.tar.xz > toolchain.sha256
           python3 tools/verify-source-archive.py mipsel-linux-uclibc-toolchain toolchain.tar.xz
           tar -xJf toolchain.tar.xz -C toolchain
+      - name: Reconstruct checked candidate
+        run: |
+          port="$PWD/overlay/padavan-4.4/candidates/mi-mini"
+          cp -a radio-source/trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2 candidate
+          git apply --check --directory=candidate "$port/mi-mini-port-bundle/radio-source.diff"
+          git apply --directory=candidate "$port/mi-mini-port-bundle/radio-source.diff"
+          python3 - <<'PY'
+          import hashlib, json, shutil
+          from pathlib import Path
+          bundle = Path('overlay/padavan-4.4/candidates/mi-mini/mi-mini-port-bundle')
+          manifest = json.loads((bundle / 'manifest.json').read_text())
+          assert hashlib.sha256((bundle / 'radio-source.diff').read_bytes()).hexdigest() == manifest['patch_sha256']
+          for name, digest in manifest['new_file_sha256'].items():
+              source = bundle / 'new-files' / name
+              assert hashlib.sha256(source.read_bytes()).hexdigest() == digest
+              target = Path('candidate') / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(source, target)
+          PY
+          # Keep the Tx/Rx rings when the RBUS DMA stop is not confirmed (close-path audit).
+          python3 "$port/prepare-rbus-checked-stop.py" candidate
+          # The WR1200JS steering service (tools/band-steering) is prepared on the
+          # pinned tree first, so the 2.4 GHz driver receives the prepared MT7612E
+          # code. Image builds get the whole service (drivers, NVRAM, rc, web,
+          # package); kernel-only builds get its driver part.
+          if [ "${{ !inputs.probe_band_steering && (inputs.probe_romfs || github.event_name == 'push') }}" = true ]; then
+            compiler="$(find "$PWD/toolchain" -type f -name mipsel-linux-uclibc-gcc -print -quit)"
+            test -x "$compiler"
+            python3 tools/band-steering/prepare-source-integration.py kernel-source \
+              --config configs.build/mi-mini.config --compiler "$compiler"
+            # The daemon talks to the 2.4 GHz radio in the MT76X2 protocol.
+            package=kernel-source/trunk/user/wr-band-steering/Makefile
+            test "$(grep -cx 'include package.mk' "$package")" = 1
+            sed -i 's/^include package\.mk$/CPPFLAGS += -DWR_BAND_2G_PROTOCOL=WR_MT76X2\ninclude package.mk/' "$package"
+            grep -qx 'CPPFLAGS += -DWR_BAND_2G_PROTOCOL=WR_MT76X2' "$package"
+          else
+            for step in idle-aging grant-readback wps-guards channel-stats main-bss off-ack uninitialized-off; do
+              python3 "tools/band-steering/prepare-$step.py" kernel-source
+            done
+          fi
+          # Both radios speak the MT7612E Band Steering protocol (32-byte MT76X2 messages).
+          python3 "$port/transplant-band-steering.py" candidate \
+            kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x2
+          python3 "$port/install-mi-mini-radio-candidate.py" kernel-source/trunk/linux-4.4.x candidate
       - name: Restore Mi Mini compiler cache
         uses: actions/cache/restore@v6
         with:
@@ -247,7 +257,7 @@ jobs:
             bash tools/mt7612e-wnm.sh prepare "$PWD/kernel-source/trunk/linux-4.4.x"
           fi
           bash overlay/padavan-4.4/candidates/mi-mini/configure-mi-mini-radio-probe.sh \
-            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "$mimini_5g_kr" "$MIMINI_USBIP" "${{ inputs.probe_band_steering }}" "$mimini_5g_wnm" "$mimini_vpn" 2>&1 | tee mi-mini-radio-compile.log
+            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "$mimini_5g_kr" "$MIMINI_USBIP" "${{ inputs.probe_band_steering || inputs.probe_romfs || github.event_name == 'push' }}" "$mimini_5g_wnm" "$mimini_vpn" 2>&1 | tee mi-mini-radio-compile.log
           if [ "$mimini_5g_wnm" = true ]; then
             bash tools/mt7612e-wnm.sh verify "${cross}nm" \
               kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko
@@ -313,15 +323,18 @@ jobs:
           test -x "$compiler"
           sdk="$PWD/kernel-source/trunk"
           mkdir -p "$CCACHE_DIR"
+          # The manual WISP policy, checked against the pinned SDK earlier in this job,
+          # goes onto the RC that the Band Steering service has already prepared.
           test -s /tmp/mi-mini-net-wifi.c
-          cp /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/prepare-mimini-apcli-policy.py \
+            "$sdk/user/rc/net_wifi.c" /tmp/mi-mini-net-wifi-image.c
+          grep -q 'wr_radio_wlan_get' /tmp/mi-mini-net-wifi-image.c
+          cp /tmp/mi-mini-net-wifi-image.c "$sdk/user/rc/net_wifi.c"
           python3 -B overlay/padavan-4.4/candidates/mi-mini/add-printer-web-help.py "$PWD/kernel-source"
           python3 -B overlay/padavan-4.4/candidates/mi-mini/add-network-printer-inventory.py "$PWD/kernel-source"
           # One authoritative k/v/r record per key: the pinned RC writes WNMEnable=0 first.
           python3 tools/prepare-wifi-kvr-config.py "$PWD/kernel-source"
           python3 -B overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py "$PWD/kernel-source"
-          # Band Steering only when every radio supports it; not established for MT7620A.
-          python3 -B overlay/padavan-4.4/candidates/mi-mini/exclude-band-steering.py "$PWD/kernel-source"
           cp configs.build/mi-mini.config "$sdk/.config"
           # The WR1200JS VPN stack, in the WR1200JS order; enable-vpn-stack.py then
           # moves its board conditions to BOARD_MIMINI and the wg2 rule to MI-MINI.
@@ -560,8 +573,8 @@ jobs:
                           dictionary.write(key + "=" + label + "\n")
 
           PY
-          # Use the source checked against the pinned SDK earlier in this job.
-          install -m 0644 /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
+          # The RC prepared above: Band Steering plus the checked manual WISP policy.
+          install -m 0644 /tmp/mi-mini-net-wifi-image.c "$sdk/user/rc/net_wifi.c"
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
           # The kernel uses swconfig; Classic switch control still needs an adapter.
           make -C "$sdk" CONFIG_RAETH_ESW=y dep tools linux libc_only libs_only user_only romfs \
@@ -625,7 +638,15 @@ jobs:
           module="$(find "$romfs/lib/modules" -type f -path '*/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko' -print -quit)"
           test -s "$module"
           python3 -B overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py "$PWD/kernel-source" --verify-image
-          python3 -B overlay/padavan-4.4/candidates/mi-mini/exclude-band-steering.py "$PWD/kernel-source" --verify-image
+          # Band Steering: the WR1200JS service on two MT76X2-protocol radios.
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/verify-band-steering-image.py "$PWD/kernel-source" \
+            --nm "$toolchain_root/bin/mipsel-linux-uclibc-nm" --output mi-mini-band-steering-image.json
+          python3 tools/band-steering/verify-package-closure.py "$romfs" "$romfs" \
+            --production-image --output mi-mini-steering-closure.json
+          python3 tools/band-steering/verify-package-closure.py "$romfs" "$romfs" \
+            --production-image --binary sbin/rc --output mi-mini-steering-rc-closure.json
+          python3 tools/band-steering/verify-status-image.py "$romfs" \
+            --output mi-mini-steering-status-image.json
           python3 -B overlay/padavan-4.4/candidates/mi-mini/enable-vpn-stack.py "$PWD/kernel-source" --verify-image
           python3 -B overlay/padavan-4.4/candidates/mi-mini/add-network-printer-inventory.py "$PWD/kernel-source" --verify-image
           python3 overlay/padavan-4.4/scripts/localize-wireguard-page.py "$PWD/kernel-source" --verify-image
@@ -770,6 +791,10 @@ jobs:
             mi-mini-romfs-build.log
             mi-mini-usbip-elf.json
             mi-mini-usbip-settings-image.json
+            mi-mini-band-steering-image.json
+            mi-mini-steering-closure.json
+            mi-mini-steering-rc-closure.json
+            mi-mini-steering-status-image.json
             mi-mini-wg-export-check.txt
             mi-mini-vpn-service.json
             mi-mini-vpn-profile-image.json
