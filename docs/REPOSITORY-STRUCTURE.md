@@ -4,9 +4,9 @@ Canonical architecture: [REPOSITORY-ARCHITECTURE.md](REPOSITORY-ARCHITECTURE.md)
 The names below are current operational paths; Phase 1 deliberately preserves
 them because workflows/generators depend on them.
 
-WR1200JS uses Classic in all three planned images. Standard includes Main and
+WR1200JS uses Classic in all three released profiles. Standard includes Main and
 Guest Wi-Fi. The SQM image adds CAKE/SQM with factory OFF. The IoT image adds
-isolated ra2 without CAKE/SQM and is pending physical acceptance.
+isolated ra2 without CAKE/SQM. Physical IoT acceptance is based on build #1704.
 See [release changes and verification](../CHANGELOG.md).
 
 ```text
@@ -41,8 +41,9 @@ docs/PROJECT-STATUS.md current project coordination
 
 | Step | Entry point |
 | --- | --- |
+| Assemble the admitted board packages | [Router firmware bundle](../.github/workflows/router-firmware-bundle.yml) |
 | Build the three WR1200JS profiles and package one ZIP | [WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml) |
-| Manually select a board and build a single firmware profile | [Build selected router firmware](../.github/workflows/build-multiple-boards.yml) |
+| Manually build a single WR1200JS firmware profile | [Build selected router firmware](../.github/workflows/build-multiple-boards.yml) |
 | Build WR1200JS from the selected revision and publish checks and artifacts | [WR1200JS reusable workflow](../.github/workflows/build-padavan-4.4-wr1200js.yml) |
 | Inspect the requested profile | [WR1200JS build configuration](../configs.build/wr1200js.config) |
 | Trace pinned source inputs and the compiler | [Source lock](../sources.lock.json) and [build system](BUILD-SYSTEM.md) |

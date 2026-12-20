@@ -1,17 +1,19 @@
-# Board profile architecture — Phase 1, 2026-11-08
+# Board profile architecture
 
 The admission registry is [boards.json](../boards.json). Package selection in
 [configs.build](../configs.build/) does not by itself supply a board port.
 The stable selector [board-catalog.py](../tools/board-catalog.py) delegates
 validation to [board_catalog.py](../tools/repository/board_catalog.py).
 
-| Board | SoC/profile evidence | Image admission | Missing evidence |
+| Board | SoC and board evidence | Build admission | Physical evidence |
 | --- | --- | --- | --- |
-| WR1200JS | MT7621, Linux 4.4, board files, SPI16M DTS, MT7603E/MT7612E | Existing recipe retained | Physical acceptance; outstanding IoT gates |
-| Mi Mini | MT7620 profile and isolated candidate | Disabled | Complete kernel/driver integration, image and runtime |
-| Mi-4 | MT7621 package profile | Disabled | Exact board recipe, hardware manifest, image and runtime |
-| Xiaomi 4A Gigabit | Future audit only | No registry entry | Exact revision, SoC, radios, flash, calibration and boot contract |
-| Xiaomi 4 / 3G / other MT7621 | Donor references only | No additional target | Independent hardware identification and full board evidence |
+| WR1200JS | MT7621, SPI16M DTS, MT7603E/MT7612E | Standard, SQM and IoT | IoT acceptance credited to build #1704 under the [release policy](WR1200JS-RELEASE-BASELINE.md) |
+| Mi Mini (R1CM) | MT7620, exact R1CM profile | Model-specific image and pre-release | Not tested on hardware |
+| Mi Router 4 (R4) | MT7621, MI-4 NAND DTS and radio modules | Three profiles and pre-release | Not tested on hardware |
+
+The [project status](PROJECT-STATUS.md) links to the current releases. The
+[recipient queue](POTENTIAL-FIRMWARE-RECIPIENTS.md) lists planned boards with
+donor evidence separately from the active registry.
 
 Do not conflate 4A 100M with Gigabit, or equate R3G/R3Gv2 with an unidentified
 retail revision. Establish whether Mi-4 and Xiaomi 4 name the same board before
@@ -38,19 +40,19 @@ replaces compiled DTB and image checks in the assembled build.
 3. Verify board/kernel/driver/defaults/backend paths and capability evidence
    using the existing [capability manifests](../tools/wifi-capabilities/boards/).
 4. Prove DTS/image format, partition bounds, calibration preservation and
-   board-specific Main/Guest/IoT inclusion, isolation and IPv4/IPv6 policies.
+   board-specific wireless features and applicable isolation and IPv4/IPv6 policies.
 5. Add and verify an isolated recipe before enabling image admission; require
    device evidence separately before calling a board supported.
 
-For future multi-board matrix jobs, explicitly bind board ID, config, source
+For multi-board builds, explicitly bind board ID, config, source
 revision, port entry point and image verifier. Give each job an isolated source
 tree/ROMFS, retain `fail-fast: false`, and collect requested/effective configs,
 checksums, product identity, CRC and partition-bound checks. Admit only after a
 complete Linux 4.4 port and image checks; a Linux 3.4 fallback is a separately
 labeled product, not a Linux 4.4 board port.
 
-IoT inclusion is mandatory for every admitted release board; runtime default
-OFF is a different setting. See the [IoT contract](IOT-WIFI-IMPLEMENTATION-CONTRACT.md).
-The current validator deliberately admits only the existing WR1200JS recipe.
-A future board requires extending validation with evidence, not flipping a
-boolean or inheriting WR1200JS flash constants.
+IoT is a separate profile on WR1200JS and R4. Feature admission for another
+board depends on its capability evidence. A new board needs validation,
+an isolated recipe and a model-specific image verifier before it can join
+the build catalog. See the [build system](BUILD-SYSTEM.md) and
+[IoT contract](IOT-WIFI-IMPLEMENTATION-CONTRACT.md).

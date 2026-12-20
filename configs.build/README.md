@@ -1,19 +1,17 @@
 # Router build profiles
 
-Use [Build selected router firmware](https://github.com/Andrzej1973/padavan-4.4.198/actions/workflows/build-multiple-boards.yml)
-from the repository's **Actions** page, on branch **main**.
+The [shared firmware bundle](../.github/workflows/router-firmware-bundle.yml)
+calls the board recipes admitted in [boards.json](../boards.json).
+[Build selected router firmware](../.github/workflows/build-multiple-boards.yml)
+dispatches a single WR1200JS profile.
 
-Admission to builds is explicit in [boards.json](../boards.json):
-
-- `wr1200js.config`: active WR1200JS Linux 4.4.198 image-build profile.
-  Features follow the owner's current profile. StrongSwan/IPsec is commented out
-  and deferred to final optional-service work; shared cryptography and XFRM remain
-  selected. Device runtime acceptance remains pending.
-- `mi-mini.config`: reduced Xiaomi Mi Mini profile, full board port pending.
-  It is not yet admitted to firmware image builds. Samba/WINS, miniDLNA,
-  Transmission and Aria selectors remain documented and disabled.
-- `reference/`: original donor configs for comparison; these are not build
-  targets and must not be automatically scanned into a build matrix.
+- [`wr1200js.config`](wr1200js.config) is the Standard base for WR1200JS.
+- [`mi-mini.config`](mi-mini.config) feeds the dedicated R1CM recipe.
+- [`mi-4.config`](mi-4.config) is the Standard base for the R4 three-profile
+  recipe.
+- [Donor configurations](../reference/boards) provide comparison inputs.
+  [Potential firmware recipients](../docs/POTENTIAL-FIRMWARE-RECIPIENTS.md)
+  tracks boards awaiting dedicated ports.
 
 The requested WR1200JS firmware options live in [wr1200js.config](wr1200js.config).
 Board-specific hardware and kernel settings live in the

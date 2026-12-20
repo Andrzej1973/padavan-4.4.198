@@ -1,5 +1,7 @@
 # WR1200JS Linux 4.4.198: configuration migration status
 
+Historical October 2026 snapshot. See the [current release policy](WR1200JS-RELEASE-BASELINE.md) and the [recipient queue](POTENTIAL-FIRMWARE-RECIPIENTS.md) for recent decisions.
+
 Updated 2026-10-18. Authoritative development location: Andrzej1973/padavan-4.4.198, main. This replaces the initial symbol audit; its old option counts and preliminary absent-package list are no longer current.
 
 ## Configuration preservation

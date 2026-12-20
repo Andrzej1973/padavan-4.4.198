@@ -1,5 +1,7 @@
 # Mi Mini profile review
 
+Historical package and dependency review. See the [project status](PROJECT-STATUS.md) for the published Mi Mini pre-release and current validation limits.
+
 ## Owner update — 2026-11-07
 
 The owner requested enabling the recommended additional LPR printing path:

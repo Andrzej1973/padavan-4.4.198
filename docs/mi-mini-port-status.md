@@ -1,5 +1,7 @@
 # Mi Mini port status
 
+Current release and integration status are listed in [project status](PROJECT-STATUS.md). The dated sections below record development and test observations for their respective revisions.
+
 ## Active owner scope — resumed 2026-12-13
 
 The owner explicitly resumed the Mi Mini R1CM development goal. This scope

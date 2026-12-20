@@ -13,4 +13,4 @@ Both MIPS samples select GCC 7, hard float and Linux 3.4 headers. Hadzhioglu sel
 
 Nilabsent's inspected recipes select dnsmasq 2.93, Dropbear 2026.91 and OpenSSH 9.6p1. Preserve them as update candidates; adapt their patches and service integration before adoption. Its ZeroTier recipe selects 1.16.0, which is older than our pinned 1.16.2 and is not an upgrade. The inspected `trunk/user/ttyd/Makefile` does not exist at this revision.
 
-Continue selective review of WebUI/service integration and hardware descriptions when needed. Copying a board description does not establish flash layout, calibration or driver compatibility. Finish and verify WR1200JS before expanding active build targets.
+Continue selective review of WebUI/service integration and hardware descriptions when needed. Copying a board description does not establish flash layout, calibration or driver compatibility. The [recipient queue](../../docs/POTENTIAL-FIRMWARE-RECIPIENTS.md) records the current port order and admission requirements.
