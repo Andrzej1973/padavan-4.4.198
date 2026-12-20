@@ -4,7 +4,7 @@ from pathlib import Path
 
 p = argparse.ArgumentParser()
 p.add_argument('target', type=Path)
-p.add_argument('--board', choices=('WR1200JS', 'MI-4'), default='WR1200JS')
+p.add_argument('--board', choices=('WR1200JS', 'MI-4', 'RT-AC1200GU'), default='WR1200JS')
 a = p.parse_args()
 configure = a.target / 'trunk/configure'
 text = configure.read_text(encoding='utf-8')

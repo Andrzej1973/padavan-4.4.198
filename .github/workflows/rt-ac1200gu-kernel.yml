@@ -18,9 +18,14 @@ permissions:
 
 jobs:
   kernel:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [Standard, SQM]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
+      ASUS_PROFILE: ${{ matrix.profile }}
       DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
       CCACHE_DIR: ${{ github.workspace }}/.cache/rt-ac1200gu-ccache
@@ -68,7 +73,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ github.sha }}
+          key: ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ github.sha }}-${{ matrix.profile }}
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-
       - name: Build and verify the model-specific kernel and radio modules
@@ -78,6 +83,17 @@ jobs:
           printf 'revision=%s\nsdk=%s\nboard=RT-AC1200GU\n' "$GITHUB_SHA" "$SDK_SHA" > evidence/build.txt
           sha256sum toolchain-sha256.txt >> evidence/build.txt
           python3 tools/prepare-rt-ac1200gu.py sdk
+          if [ "$ASUS_PROFILE" = SQM ]; then
+            port=overlay/padavan-4.4/ports/sqm
+            install -m 0644 configs.build/rt-ac1200gu.config sdk/trunk/configs/templates/RT-AC1200GU.config
+            python3 "$port/prepare-lifecycle.py" sdk
+            python3 "$port/prepare-web.py" sdk
+            python3 "$port/prepare-packaging.py" sdk --board RT-AC1200GU
+            python3 overlay/padavan-4.4/ports/qos/prepare-packaging.py sdk
+            python3 tools/check-cake-default.py sdk
+            grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_SQM=n' sdk/trunk/.config
+            sed -i 's/^CONFIG_FIRMWARE_INCLUDE_SQM=n$/CONFIG_FIRMWARE_INCLUDE_SQM=y/' sdk/trunk/.config
+          fi
           kernel="$PWD/sdk/trunk/linux-4.4.x"
           cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
           python3 tools/band-steering/prepare-source-integration.py sdk \
@@ -135,6 +151,17 @@ jobs:
           python3 tools/band-steering/verify-package-closure.py "$romfs" "$romfs" --production-image --binary sbin/rc --output evidence/steering-rc-closure.json
           python3 tools/band-steering/verify-status-image.py "$romfs" --output evidence/steering-status.json
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" sdk/trunk/romfs --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee evidence/image.json
+          if [ "$ASUS_PROFILE" = SQM ]; then
+            python3 tools/verify-cake-image.py sdk --model RT-AC1200GU --report "$output/cake-image.json"
+            module=$(find "$romfs/lib/modules" -type f -name sch_cake.ko)
+            test -s "$module"
+            [[ $(modinfo -F vermagic "$module") == 4.4.198* ]]
+            readelf -h "$romfs/bin/tc" | grep 'Machine:.*MIPS'
+          else
+            grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_SQM=n' sdk/trunk/.config
+            test ! -e "$romfs/www/Advanced_SQM.asp"
+            test -z "$(find "$romfs/lib/modules" -name sch_cake.ko -print -quit)"
+          fi
           cp sdk/trunk/.config "$output/firmware.effective.config"
           cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"
           cp evidence/image.json "$output/"
@@ -146,7 +173,7 @@ jobs:
           )
       - uses: actions/upload-artifact@v7
         with:
-          name: rt-ac1200gu-classic-verified-image
+          name: rt-ac1200gu-${{ matrix.profile }}-verified-image
           path: |
             asus-image/RT-AC1200GU_*.trx
             asus-image/*.config
@@ -157,6 +184,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: rt-ac1200gu-kernel-evidence
+          name: rt-ac1200gu-${{ matrix.profile }}-evidence
           path: evidence/
           if-no-files-found: warn
