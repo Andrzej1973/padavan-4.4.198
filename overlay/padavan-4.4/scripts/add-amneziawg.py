@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
-"""Integrate the pinned AmneziaWG module and userspace build hooks."""
+"""Integrate the pinned AmneziaWG module and userspace build hooks.
+
+Usage: add-amneziawg.py <padavan tree> <amnezia source> [--no-template]
+--no-template skips the WR1200JS config template, for boards built from
+their own config file (Mi Mini).
+"""
 from pathlib import Path
 import shutil
 import sys
 
+if len(sys.argv) not in (3, 4) or sys.argv[3:] not in ([], ["--no-template"]):
+    raise SystemExit(__doc__)
 target = Path(sys.argv[1]) / "trunk"
 source = Path(sys.argv[2]) / "trunk/linux-3.4.x/net/amneziawg"
 overlay = Path(__file__).resolve().parent.parent
@@ -42,9 +49,10 @@ if "CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG" in text or text.count(anchor) != 1:
     raise SystemExit("Unexpected userspace Makefile")
 user_makefile.write_text(text.replace(anchor,
     "dir_$(CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG) += amneziawg\n\n" + anchor))
-append_once(target / "configs/templates/WR1200JS.config",
-            "CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG",
-            "CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=n")
+if sys.argv[3:] != ["--no-template"]:
+    append_once(target / "configs/templates/WR1200JS.config",
+                "CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG",
+                "CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=n")
 (target / "user/amneziawg").mkdir()
 shutil.copyfile(overlay / "trunk/user/amneziawg/Makefile",
                 target / "user/amneziawg/Makefile")

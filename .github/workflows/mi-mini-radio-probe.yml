@@ -78,7 +78,7 @@ jobs:
       - name: Install compiler prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod ccache squashfs-tools gettext autoconf automake autopoint libtool libtool-bin gperf pkg-config
+          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod ccache squashfs-tools gettext autoconf automake autopoint libtool libtool-bin gperf pkg-config qemu-user-static proot
       - name: Fetch pinned kernel and radio sources
         run: |
           git init kernel-source
@@ -98,7 +98,8 @@ jobs:
           git init radio-source
           git -C radio-source remote add origin https://github.com/nilabsent/padavan-ng.git
           git -C radio-source sparse-checkout init --cone
-          git -C radio-source sparse-checkout set trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2
+          # Same pinned nilabsent tree: the 2.4 GHz driver and the AmneziaWG module source.
+          git -C radio-source sparse-checkout set trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2 trunk/linux-3.4.x/net/amneziawg
           git -C radio-source fetch --filter=blob:none --depth=1 origin d2c5846299949c57a4e867284069900b561dd2a4
           git -C radio-source checkout --detach FETCH_HEAD
           test "$(git -C radio-source rev-parse HEAD)" = d2c5846299949c57a4e867284069900b561dd2a4
@@ -226,11 +227,17 @@ jobs:
             mimini_5g_wnm=true
           fi
           printf 'MIMINI_5G_KR=%s\nMIMINI_5G_WNM=%s\n' "$mimini_5g_kr" "$mimini_5g_wnm" >> "$GITHUB_ENV"
+          # Image builds carry the WR1200JS VPN stack: WireGuard, AmneziaWG, wg2 server.
+          mimini_vpn="${{ !inputs.probe_band_steering && (inputs.probe_romfs || github.event_name == 'push') }}"
+          printf 'MIMINI_VPN=%s\n' "$mimini_vpn" >> "$GITHUB_ENV"
+          if [ "$mimini_vpn" = true ]; then
+            python3 overlay/padavan-4.4/scripts/add-amneziawg.py "$PWD/kernel-source" "$PWD/radio-source" --no-template
+          fi
           if [ "$mimini_5g_wnm" = true ]; then
             bash tools/mt7612e-wnm.sh prepare "$PWD/kernel-source/trunk/linux-4.4.x"
           fi
           bash overlay/padavan-4.4/candidates/mi-mini/configure-mi-mini-radio-probe.sh \
-            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "$mimini_5g_kr" "$MIMINI_USBIP" "${{ inputs.probe_band_steering }}" "$mimini_5g_wnm" 2>&1 | tee mi-mini-radio-compile.log
+            "$PWD/kernel-source/trunk/linux-4.4.x" "$cross" "$mimini_5g_kr" "$MIMINI_USBIP" "${{ inputs.probe_band_steering }}" "$mimini_5g_wnm" "$mimini_vpn" 2>&1 | tee mi-mini-radio-compile.log
           if [ "$mimini_5g_wnm" = true ]; then
             bash tools/mt7612e-wnm.sh verify "${cross}nm" \
               kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko
@@ -299,6 +306,44 @@ jobs:
           # Band Steering only when every radio supports it; not established for MT7620A.
           python3 -B overlay/padavan-4.4/candidates/mi-mini/exclude-band-steering.py "$PWD/kernel-source"
           cp configs.build/mi-mini.config "$sdk/.config"
+          # The WR1200JS VPN stack, in the WR1200JS order; enable-vpn-stack.py then
+          # moves its board conditions to BOARD_MIMINI and the wg2 rule to MI-MINI.
+          test "$MIMINI_VPN" = true
+          grep -qx 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' "$sdk/.config"
+          grep -qx 'CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y' "$sdk/.config"
+          tree="$PWD/kernel-source"
+          scripts=overlay/padavan-4.4/scripts
+          python3 $scripts/integrate-vpn-profiles.py "$tree"
+          python3 tools/vpn-profiles/prepare-storage-permissions.py "$tree"
+          python3 $scripts/allow-vpn-management.py "$tree"
+          python3 $scripts/add-amneziawg-nvram.py "$tree"
+          python3 $scripts/add-amneziawg-lifecycle.py "$tree"
+          python3 $scripts/add-amneziawg-firewall.py "$tree"
+          python3 $scripts/add-amneziawg-web-capabilities.py "$tree"
+          python3 $scripts/add-amneziawg-web-actions.py "$tree"
+          python3 $scripts/add-amneziawg-web-assets.py "$tree"
+          python3 $scripts/add-amneziawg-vpn-labels.py "$tree"
+          python3 $scripts/add-amneziawg-pages.py "$tree"
+          python3 $scripts/localize-wireguard-page.py "$tree"
+          python3 tools/vpn-profiles/prepare-web.py "$tree"
+          python3 tools/vpn-profiles/check-web.py "$tree"
+          python3 tools/prepare-vpn-interface-status.py "$tree"
+          python3 tools/vpn-status/check-legacy-ui.py \
+            overlay/padavan-4.4/trunk/user/www/n56u_ribbon_fixed/vpncli.asp
+          python3 tools/connected-devices/prepare-background.py "$tree"
+          python3 tools/prepare-vpn-handshake-status.py "$tree"
+          python3 tools/prepare-target-busybox.py "$tree"
+          python3 tools/check-wg-protocol-selection.py
+          python3 tools/check-wg-setconf-result.py
+          python3 tools/prepare-wg-tool-separation.py "$tree"
+          python3 tools/prepare-wr-vpn-pruning.py "$tree"
+          python3 tools/prepare-wg-protocol-web.py "$tree"
+          python3 tools/check-wr-vpn-pruning.py "$tree"
+          python3 tools/prepare-vpn-qr.py "$tree"
+          python3 tools/check-wg-server-ui.py "$tree"
+          node tools/vpn-status/check-qr-export.js
+          python3 tools/vpn-profiles/prepare-package.py "$tree" --config configs.build/mi-mini.config
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/enable-vpn-stack.py "$tree"
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\n' \
             "$(dirname "$(dirname "$compiler")")" >> "$sdk/.config"
           if [ "$MIMINI_USBIP" = true ]; then
@@ -572,6 +617,19 @@ jobs:
           test -s "$module"
           python3 -B overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py "$PWD/kernel-source" --verify-image
           python3 -B overlay/padavan-4.4/candidates/mi-mini/exclude-band-steering.py "$PWD/kernel-source" --verify-image
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/enable-vpn-stack.py "$PWD/kernel-source" --verify-image
+          python3 overlay/padavan-4.4/scripts/localize-wireguard-page.py "$PWD/kernel-source" --verify-image
+          python3 tools/vpn-profiles/prepare-storage-permissions.py "$PWD/kernel-source" --verify-image
+          python3 tools/vpn-status/verify-image.py "$romfs"
+          awg_module="$(find "$romfs/lib/modules" -name amneziawg.ko -print -quit)"
+          modinfo -F vermagic "$awg_module" | grep -q '^4\.4\.198'
+          # The shipped scripts and tools, run with the image BusyBox under QEMU.
+          python3 tools/check-wg-server-export.py --target-root "$romfs" | tee mi-mini-wg-export-check.txt
+          python3 -B tools/check-wg2-server.py --target-root "$romfs"
+          cmp tools/vpn-profiles/service.sh "$romfs/usr/sbin/wr-vpn-profiles-service"
+          python3 tools/vpn-profiles/check-target-service.py "$romfs" --output mi-mini-vpn-service.json
+          python3 tools/vpn-profiles/verify-image.py "$romfs" --amneziawg --output mi-mini-vpn-profile-image.json
+          python3 tools/vpn-profiles/check-target-manager.py "$romfs" --amneziawg --output mi-mini-vpn-manager.json
           test "$(grep -c '"WNMEnable=' "$sdk/user/rc/ralink.c")" = 1
           test "$MIMINI_5G_KR" = true && test "$MIMINI_5G_WNM" = true
           bash tools/mt7612e-wnm.sh verify "$toolchain_root/bin/mipsel-linux-uclibc-nm" "$module"
@@ -675,6 +733,10 @@ jobs:
           path: |
             mi-mini-romfs-build.log
             mi-mini-usbip-elf.json
+            mi-mini-wg-export-check.txt
+            mi-mini-vpn-service.json
+            mi-mini-vpn-profile-image.json
+            mi-mini-vpn-manager.json
             mi-mini-diagnostic.trx
             mi-mini-diagnostic.trx.sha256
             mi-mini-trx-validation.txt
