@@ -17,9 +17,14 @@ permissions:
 
 jobs:
   kernel:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [Standard, SQM]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
+      SNR_PROFILE: ${{ matrix.profile }}
       DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
       CCACHE_DIR: ${{ github.workspace }}/.cache/snr-me1-ccache
@@ -67,9 +72,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-snr-me1-${{ env.SDK_SHA }}-${{ env.DONOR_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-radio-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-${{ runner.arch }}-snr-me1-${{ env.SDK_SHA }}-${{ env.DONOR_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-snr-me1-${{ env.SDK_SHA }}-${{ env.DONOR_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-radio-
+            ${{ runner.os }}-${{ runner.arch }}-snr-me1-${{ env.SDK_SHA }}-${{ env.DONOR_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ matrix.profile }}-
             ${{ runner.os }}-${{ runner.arch }}-snr-me1-${{ env.SDK_SHA }}-${{ env.DONOR_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-
       - name: Stage and build the SNR-ME1 kernel, DTB and radios
         run: |
@@ -126,7 +131,7 @@ jobs:
             "${cross}nm" "$module" > "evidence/$radio.symbols"
             sha256sum "$module" >> evidence/build.txt
           done
-      - name: Build and verify SNR Classic Standard
+      - name: Build and verify the SNR Classic profile
         run: |
           set -euo pipefail
           kernel="$PWD/sdk/trunk/linux-4.4.x"
@@ -204,6 +209,17 @@ jobs:
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
           output="$PWD/snr-image"
           mkdir "$output"
+          if [ "$SNR_PROFILE" = SQM ]; then
+            port=overlay/padavan-4.4/ports/sqm
+            cp configs.build/snr-me1.config sdk/trunk/configs/templates/SNR-ME1.config
+            python3 "$port/prepare-lifecycle.py" sdk
+            python3 "$port/prepare-web.py" sdk
+            python3 "$port/prepare-packaging.py" sdk --board SNR-ME1
+            python3 overlay/padavan-4.4/ports/qos/prepare-packaging.py sdk
+            python3 tools/check-cake-default.py sdk
+            grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_SQM=n' sdk/trunk/.config
+            sed -i 's/^CONFIG_FIRMWARE_INCLUDE_SQM=n$/CONFIG_FIRMWARE_INCLUDE_SQM=y/' sdk/trunk/.config
+          fi
           make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install \
             2>&1 | tee evidence/firmware.log
           make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" romfs.post image 2>&1 | tee evidence/package.log
@@ -218,7 +234,13 @@ jobs:
             grep -aFq "$radio" "$romfs/sbin/rc"
           done
           test ! -e "$romfs/www/Advanced_IoT_Content.asp"
-          test ! -e "$romfs/www/Advanced_SQM.asp"
+          if [ "$SNR_PROFILE" = SQM ]; then
+            python3 tools/verify-cake-image.py sdk --model SNR-ME1 --report evidence/cake-image.json
+            readelf -h "$romfs/bin/tc" | grep 'Machine:.*MIPS'
+          else
+            test ! -e "$romfs/www/Advanced_SQM.asp"
+            test -z "$(find "$romfs/lib/modules" -name sch_cake.ko -print -quit)"
+          fi
           test ! -e "$romfs/usr/sbin/wr-band-steering"
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model SNR-ME1 \
             --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee evidence/image.json
@@ -226,7 +248,7 @@ jobs:
           sha256sum "${images[0]}" > evidence/image.sha256
       - uses: actions/upload-artifact@v7
         with:
-          name: snr-me1-standard-development-image
+          name: snr-me1-${{ matrix.profile }}-development-image
           path: snr-image/SNR-ME1_*.trx
           if-no-files-found: error
       - name: Record compiler cache statistics
@@ -239,10 +261,10 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-snr-me1-${{ env.SDK_SHA }}-${{ env.DONOR_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-radio-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-${{ runner.arch }}-snr-me1-${{ env.SDK_SHA }}-${{ env.DONOR_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: snr-me1-radio-evidence
+          name: snr-me1-${{ matrix.profile }}-evidence
           path: evidence/
           if-no-files-found: warn
