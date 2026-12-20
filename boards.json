@@ -334,7 +334,7 @@
       "config": "configs.build/rt-ac1200gu.config",
       "build_enabled": true,
       "recipe": "rt-ac1200gu",
-      "status": "three-profiles-ci-verified; bundle-release-pending; not-tested-on-hardware",
+      "status": "three-profile-prerelease; not-tested-on-hardware",
       "bundle": {
         "workflow": ".github/workflows/rt-ac1200gu-kernel.yml",
         "artifact": "rt-ac1200gu-classic-three-images",
