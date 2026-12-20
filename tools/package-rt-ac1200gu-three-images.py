@@ -45,6 +45,17 @@ def verified_files(folder, profile, revision, model):
     if profile != "Standard":
         report = "cake-image.json" if profile == "SQM" else "iot-classic.json"
         files[report] = (folder / report).read_bytes()
+        if model == "SNR-ME1":
+            report_data = json.loads(files[report])
+            if report_data.get("board") != model:
+                raise ValueError(f"{profile}: profile report belongs to another board")
+            if profile == "SQM":
+                checks = report_data.get("checks", {})
+                if checks.get("factory_off") is not True or any(value is not True for value in checks.values()):
+                    raise ValueError("SQM: image checks or factory-OFF check failed")
+            elif any(report_data.get(key) is not True for key in
+                     ("classic_configuration_staged", "activation_control", "classic_navigation_staged")):
+                raise ValueError("IoT: Classic configuration, activation or navigation check failed")
     files[f"{model}-Classic-{profile}-{revision[:8]}.trx"] = files.pop(image.name)
     return files, digest
 
