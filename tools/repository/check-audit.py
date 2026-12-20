@@ -3,29 +3,36 @@
 import copy,json,shutil,sys,tempfile
 from pathlib import Path
 sys.dont_write_bytecode=True
-from board_catalog import load,select
+from board_catalog import load,select,MI_MINI_FILES,mi_mini_referenced_files
 from audit import links
 root=Path(__file__).resolve().parents[2]
 original=json.loads((root/'boards.json').read_text())
 with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
- paths=[b['config'] for b in original['boards']]+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
- paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']
+ paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
+ paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+list(MI_MINI_FILES)+mi_mini_referenced_files(root)
  paths+=['overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
  for name in paths:
-  p=out/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(root/name,p)
+  p=out/name;p.parent.mkdir(parents=True,exist_ok=True)
+  if (root/name).is_dir():shutil.copytree(root/name,p,dirs_exist_ok=True)
+  else:shutil.copyfile(root/name,p)
  def write(data):(out/'boards.json').write_text(json.dumps(data))
  write(original);boards=load(out)
- assert select(boards,'all-supported')==[original['boards'][0]]
- assert select(boards,'wr1200js,wr1200js')==[original['boards'][0]]
- for selection in ['mi-mini','mi-4','future-board','wr1200js,mi-mini']:
-  try:select(boards,selection)
+ wr,mini=original['boards'][0],original['boards'][1]
+ assert select(boards,'all-supported')==[wr,mini]
+ assert select(boards,'all-supported','wr1200js')==[wr]
+ assert select(boards,'wr1200js,wr1200js','wr1200js')==[wr]
+ assert select(boards,'mi-mini')==[mini] and select(boards,'mi-mini','mi-mini')==[mini]
+ for selection,recipe in [('mi-4',None),('future-board',None),('mi-mini','wr1200js'),('wr1200js,mi-mini','wr1200js')]:
+  try:select(boards,selection,recipe)
   except ValueError:pass
   else:raise AssertionError('Admitted '+selection)
  variants=[]
  data=copy.deepcopy(original);data['boards'].append(copy.deepcopy(data['boards'][0]));variants.append(data)
  data=copy.deepcopy(original);data['boards'][0]['config']='../outside.config';variants.append(data)
- data=copy.deepcopy(original);data['boards'][1]['build_enabled']=True;variants.append(data)
+ data=copy.deepcopy(original);data['boards'][2]['build_enabled']=True;variants.append(data)
+ data=copy.deepcopy(original);data['boards'][2].update(build_enabled=True,recipe='mi-mini');variants.append(data)
+ data=copy.deepcopy(original);data['boards'][1]['recipe']='wr1200js';variants.append(data)
  data=copy.deepcopy(original);data['boards'][0]['build_enabled']='true';variants.append(data)
  for data in variants:
   write(data)
@@ -57,6 +64,42 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  try:load(out)
  except ValueError:pass
  else:raise AssertionError('Missing required board source accepted')
+ mini_profile=out/original['boards'][1]['config'];mold=mini_profile.read_text()
+ for name,old_value,new_value in [
+  (original['boards'][1]['config'],'CONFIG_PRODUCT=MT7620','CONFIG_PRODUCT=MT7621'),
+  ('overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py','0xF70000','0xF80000'),
+  ('.github/workflows/mi-mini-radio-probe.yml','verify-band-steering-image.py','missing-image-gate.py')]:
+  path=out/name;before=path.read_text();assert old_value in before;path.write_text(before.replace(old_value,new_value))
+  try:load(out)
+  except ValueError:pass
+  else:raise AssertionError('Mi Mini drift accepted: '+name)
+  path.write_text(before)
+ for name in (MI_MINI_FILES[1],'overlay/padavan-4.4/candidates/mi-mini/mimini-repeater-plan.h'):
+  path=out/name;before=path.read_bytes();path.unlink()
+  try:load(out)
+  except ValueError:pass
+  else:raise AssertionError('Missing Mi Mini source accepted: '+name)
+  path.write_bytes(before)
+ catalogue=out/'boards.json';cbefore=catalogue.read_text()
+ for name,change in (('missing bundle',lambda b:b.pop('bundle')),
+                     ('bundle without its config',lambda b:b['bundle']['paths'].remove(b['config'])),
+                     ('bundle escaping path',lambda b:b['bundle']['paths'].append('../outside'))):
+  data=json.loads(cbefore);change(data['boards'][1]);catalogue.write_text(json.dumps(data))
+  try:load(out)
+  except ValueError:pass
+  else:raise AssertionError('Firmware bundle drift accepted: '+name)
+ data=json.loads(cbefore);data['boards'][2]['bundle']=data['boards'][1]['bundle'];catalogue.write_text(json.dumps(data))
+ try:load(out)
+ except ValueError:pass
+ else:raise AssertionError('Pending board admitted to the firmware bundle')
+ catalogue.write_text(cbefore)
+ recipe=out/'.github/workflows/router-firmware-bundle.yml';rbefore=recipe.read_text()
+ for name,old,new in (('missing job','  mi-mini:\n','  mini-renamed:\n'),('bundle not waiting','needs: [select, wr1200js, mi-mini]','needs: [select, wr1200js]')):
+  assert rbefore.count(old)==1;recipe.write_text(rbefore.replace(old,new))
+  try:load(out)
+  except ValueError:pass
+  else:raise AssertionError('Bundle workflow drift accepted: '+name)
+ recipe.write_text(rbefore)
  (out/'a.md').write_text('[valid](boards.json) [missing](absent.md) [external](https://example.com)')
  assert links(out,['a.md'])==['a.md -> absent.md']
-print('PASS board catalogue compatibility, pending/unknown denial, duplicate/path/SoC/schema/missing-source failures and moved-link detection')
+print('PASS board catalogue compatibility, Mi Mini recipe admission/drift/missing workflow and #include files, per-workflow recipe filter, pending/unknown denial, duplicate/path/SoC/schema/missing-source failures and moved-link detection')

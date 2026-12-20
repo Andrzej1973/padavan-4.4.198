@@ -1,9 +1,27 @@
 # Журнал змін Padavan WR1200JS
 
+## 2026-12-19 — Xiaomi Mi Mini (R1CM), збірка №68: попередній реліз
+
+**Не перевірено на фізичному роутері.** Образ пройшов лише збірку й автоматичні перевірки CI. Встановлення з Padavan 3.4 і відновлення не перевірені.
+[Попередній реліз](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build68) · [Збірка №68](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50501070872)
+
+- Classic, режими роутер, точка доступу й репітер 2,4 ↔ 5 ГГц, вибір WAN-порту, друк RAW і LPR.
+- 802.11k/v/r лише на 5 ГГц, заводський стан — вимкнено. Драйвер 2,4 ГГц їх не підтримує.
+- Band Steering немає: його підтримку обома чипами не доведено.
+
+## 2026-12-19 — WR1200JS Classic, збірка №39: 802.11v на 5 ГГц
+
+Опубліковано Standard, SQM та IoT з ревізії `1dad304e75` в одному ZIP. Структура пакета та сама, що в збірці №37.
+[Реліз і завантаження](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39) · [Збірка №39](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50498842548)
+
+- **802.11v (BTM) на 5 ГГц** у всіх трьох образах. Драйвер MT7612E тепер містить код 802.11v. Його вмикає наявний перемикач Classic «Увімкнути 802.11KV» на сторінці 5 ГГц, заводський стан — вимкнено. [PR #25](https://github.com/Andrzej1973/padavan-4.4.198/pull/25)
+- **Перевірки.** Збірка й перевірки образу 5 ГГц пройшли для кожного профілю. Обмін кадрами BTM на роутері не перевірено.
+- **Пакування.** ZIP релізу тепер збирає `tools/package-wr1200js-release.py` у workflow трьох образів. Опція `publish_release` публікує реліз із `main`.
+
 ## 2026-12-18 — WR1200JS Classic на базі №1704
 
 Опубліковано Standard, SQM та IoT з ревізії `ff5ff54961` в одному ZIP. У папці кожного профілю поруч лежать TRX, конфігурація збірки та інструкція.
-[Реліз і завантаження](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-1704-bundle) · [Збірка №37](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50348976104)
+Реліз замінено [збіркою №39](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39) і видалено. · [Збірка №37](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50348976104)
 
 ### Прошивка та інтерфейс
 

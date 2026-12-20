@@ -26,6 +26,12 @@ with (nullcontext(sys.argv[2]) if len(sys.argv)>2 else tempfile.TemporaryDirecto
     bundle_state = root / 'three-image-bundle'
     run([bundle], target_state=bundle_state)
     assert '50294607264' in (bundle_state / 'last_build_error.log').read_text(encoding='utf-8')
+    r4 = row(50524612884, name='Xiaomi R4 Standard kernel', branch='codex/mi-4-port')
+    r4['path'] = '.github/workflows/mi-4-standard-kernel.yml'
+    r4_state = root / 'r4-standard-kernel'
+    run([r4], target_state=r4_state)
+    assert '50524612884' in (r4_state / 'last_build_error.log').read_text(encoding='utf-8')
+    assert 'BUILD FAILED:' not in run([r4], target_state=r4_state).stdout
     # Build1010: causal apt DNS line must survive bounded filtering.
     dns_log=root/'apt-dns-1010.log'
     dns_log.write_text("Temporary failure resolving 'azure.archive.ubuntu.com'\nBuild dependency installation failed after two bounded attempts\n")

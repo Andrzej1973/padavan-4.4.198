@@ -14,9 +14,9 @@
     "include/eeprom.h"
   ],
   "new_file_sha256": {
-    "Kconfig": "de6176e33328188a0307059bb4a2ae30a4736da5e163cb4649b319f558675f89",
+    "Kconfig": "ee5b3f8ff35c8736110c9ebb5590d36d5e1a7e4f0cfa7fa5b2a6c5f11ddfa438",
     "os/linux/mi_mini_factory.c": "b6d7cff08c74ef84729b5cd308fb3e28bd65d9e9380c70e2bc97b6f8cfb6d756",
-    "os/linux/mi_mini_platform.c": "42b4ffa33bc10cabf54a004f060a8eaa80bd086238a618cb2108b71666067dcf",
+    "os/linux/mi_mini_platform.c": "07de741be65eebf5746d57f124774c1dba855f043d4a697433c639d04d394033",
     "rt2860v2-ap.Kconfig": "6cb81fbcbddc656090e6ab673e8769239441f828d75674c7fe08167fbf9d7ca8"
   },
   "patch_sha256": "14fb86cc9d44f1335570caafb001e67df188fa9126622fa5aa9ce57979433714",

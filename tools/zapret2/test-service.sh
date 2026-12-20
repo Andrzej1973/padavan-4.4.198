@@ -111,6 +111,8 @@ EOF
 chmod +x "$MOCK/nvram" "$MOCK/sleep" "$MOCK/nfqws2" "$MOCK/iptables"
 
 run_service() {
+    before=$(cat "$TMP/pid" 2>/dev/null || true)
+    case "$1" in start|restart) rm -f "$STATE/nfqws-args" ;; esac
     MOCK_STATE="$STATE" \
     MOCK_WAN=${MOCK_WAN-lo} \
     ZAPRET2_PATH="$MOCK:$REAL_PATH" \
@@ -118,7 +120,19 @@ run_service() {
     ZAPRET2_ARGS="$TMP/args" \
     ZAPRET2_PIDFILE="$TMP/pid" \
     ZAPRET2_LUA_DIR="$LUA" \
-        sh "$SERVICE" "$@"
+        sh "$SERVICE" "$@" || return
+    # The mocked sleep returns at once, so start can finish before the
+    # background mock nfqws2 has recorded its arguments. Wait for a newly
+    # started process to write them.
+    after=$(cat "$TMP/pid" 2>/dev/null || true)
+    if [ -n "$after" ] && [ "$after" != "$before" ]; then
+        tries=0
+        while [ ! -s "$STATE/nfqws-args" ] && [ "$tries" -lt 50 ]; do
+            "$REAL_SLEEP" 0.1
+            tries=$((tries + 1))
+        done
+    fi
+    return 0
 }
 
 fail() {
