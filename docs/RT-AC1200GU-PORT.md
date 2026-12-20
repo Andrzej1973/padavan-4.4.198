@@ -13,6 +13,9 @@
 
 ## Build and verification
 
+The [baseline Classic build](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50639258366) at `4b05ac2ad9` passed the uImage header and payload CRC checks and matched all 1,545 extracted ROMFS entries. The downloaded TRX is 11,410,024 bytes (firmware partition limit 16,187,392 bytes) with independently checked SHA-256 `7b3465a79247bc350dfed53843279d7a2521fe728569c81e323c48ef1be7e01c`. This image is the USB and MAC regression baseline. The release candidate includes Band Steering and has its [own CI run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50641588875).
+
+
 [Kernel workflow](../.github/workflows/rt-ac1200gu-kernel.yml) stages the independent board sources and checks the effective config, compiled DTB, MIPS kernel and both radio modules. Its artifacts are build evidence. The [first run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50626573974) exposed a missing conntrack event notifier required by the enabled FULLCONENAT target. The ASUS kernel configuration now selects it, and CI checks that it survives Kconfig normalization.
 
 The workflow also builds Classic userspace, stages ROMFS and verifies the whole Padavan image before uploading it as a CI artifact. USB/IP is excluded from this profile while its board-specific integration remains unverified. Release work still requires Ethernet and radio evidence, the installation-format decision and a checksummed release package. The Band Steering candidate uses the WR1200JS preparation sequence with the ASUS kernel config. CI must verify matching driver ABI, both modules, factory-OFF defaults, and the Classic service and WebUI. Isolated IoT remains outside this ASUS profile. Publish only once the image and release path pass the required checks.
