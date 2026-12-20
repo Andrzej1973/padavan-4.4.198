@@ -369,6 +369,8 @@ jobs:
             tools/usbip/prepare-export-settings.py tools/usbip/prepare-settings-view.py; do
             python3 "$prepare" "$tree" --config configs.build/mi-mini.config
           done
+          # The USB/IP status hook uses the WR1200JS process scanner.
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/add-process-scanner.py "$tree"
           cp tools/usbip/service.sh tools/usbip/firewall-policy.sh tools/usbip/device-policy.sh \
             tools/usbip/device-action.sh tools/usbip/restore.sh tools/usbip/export-table.c \
             tools/usbip/export-store.h tools/usbip/export-codec.h tools/usbip/export-rules.h \
