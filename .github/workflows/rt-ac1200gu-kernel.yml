@@ -80,7 +80,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p evidence
-          printf 'revision=%s\nsdk=%s\nboard=RT-AC1200GU\n' "$GITHUB_SHA" "$SDK_SHA" > evidence/build.txt
+          printf 'revision=%s\nsdk=%s\nboard=RT-AC1200GU\nprofile=%s\n' "$GITHUB_SHA" "$SDK_SHA" "$ASUS_PROFILE" > evidence/build.txt
           sha256sum toolchain-sha256.txt >> evidence/build.txt
           python3 tools/prepare-rt-ac1200gu.py sdk
           if [ "$ASUS_PROFILE" = SQM ]; then
@@ -224,7 +224,7 @@ jobs:
           fi
           cp sdk/trunk/.config "$output/firmware.effective.config"
           cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"
-          cp evidence/image.json "$output/"
+          cp evidence/image.json evidence/usbip-settings.json evidence/steering-status.json "$output/"
           cp evidence/build.txt toolchain-sha256.txt "$output/"
           (
             cd "$output"
@@ -247,3 +247,27 @@ jobs:
           name: rt-ac1200gu-${{ matrix.profile }}-evidence
           path: evidence/
           if-no-files-found: warn
+
+  package:
+    needs: kernel
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: rt-ac1200gu-*-verified-image
+          path: staging
+      - name: Verify and package the three ASUS profiles
+        run: |
+          set -euo pipefail
+          for profile in Standard SQM IoT; do
+            mv -- "staging/rt-ac1200gu-$profile-verified-image" "staging/$profile"
+          done
+          archive="ASUS-RT-AC1200GU-Classic-${GITHUB_SHA::8}-untested.zip"
+          python3 tools/package-rt-ac1200gu-three-images.py staging "$archive" "$GITHUB_SHA"
+          sha256sum -- "$archive" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rt-ac1200gu-classic-three-images
+          path: ASUS-RT-AC1200GU-Classic-*-untested.zip
+          if-no-files-found: error

@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Bundle the three verified ASUS Classic profiles from one CI revision."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import runpy
+import subprocess
+import time
+
+PROFILES = ("Standard", "SQM", "IoT")
+NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
+
+
+def verified_files(folder, profile, revision):
+    image, = folder.glob("RT-AC1200GU_*.trx")
+    names = (image.name, "firmware.effective.config", "kernel.effective.config")
+    files = {name: (folder / name).read_bytes() for name in names}
+    digests = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
+    for line in (folder / "SHA256SUMS").read_text().splitlines():
+        digest, name = line.split("  ", 1)
+        if digests.pop(name, None) != digest:
+            raise ValueError(f"{profile}: invalid checksum for {name}")
+    if digests:
+        raise ValueError(f"{profile}: incomplete checksums")
+    build = (folder / "build.txt").read_text().splitlines()
+    if not {f"revision={revision}", f"profile={profile}", "board=RT-AC1200GU"}.issubset(build):
+        raise ValueError(f"{profile}: mismatched CI provenance")
+    audit = json.loads((folder / "image.json").read_text())
+    digest = hashlib.sha256(files[image.name]).hexdigest()
+    if (audit.get("model"), audit.get("image_sha256"), audit.get("image_bytes")) != (
+        "RT-AC1200GU", digest, len(files[image.name])
+    ) or not all(audit.get(key) is True for key in (
+        "uboot_header_crc_verified", "payload_crc_verified", "isolated_trx_contents_verified"
+    )):
+        raise ValueError(f"{profile}: image audit does not match the TRX")
+    for report in ("image.json", "build.txt", "toolchain-sha256.txt", "usbip-settings.json",
+                   "steering-status.json"):
+        files[report] = (folder / report).read_bytes()
+    if profile != "Standard":
+        report = "cake-image.json" if profile == "SQM" else "iot-classic.json"
+        files[report] = (folder / report).read_bytes()
+    files[f"RT-AC1200GU-Classic-{profile}-{revision[:8]}.trx"] = files.pop(image.name)
+    return files, digest
+
+
+def package(root, output, revision):
+    if not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("Expected the complete build source Git SHA")
+    files = {}
+    seen = set()
+    for profile in PROFILES:
+        verified, digest = verified_files(root / profile, profile, revision)
+        if digest in seen:
+            raise ValueError(f"{profile}: duplicate image")
+        seen.add(digest)
+        files.update((f"{profile}/{name}", value) for name, value in verified.items())
+    files["README.md"] = (
+        f"# ASUS RT-AC1200GU Classic\n\n**{NOTICE}**\n\nBuild revision: `{revision}`.\n\n"
+        "Standard: main and guest Wi-Fi. SQM: CAKE, factory OFF. IoT: isolated 2.4 GHz ra2.\n\n"
+        "Only software validation was performed. Stock loader acceptance and hardware operation remain unverified.\n"
+    ).encode()
+    files["SHA256SUMS"] = "".join(
+        f"{hashlib.sha256(value).hexdigest()}  {name}\n" for name, value in sorted(files.items())
+    ).encode()
+    packer = Path(__file__).with_name("package-wr1200js-release.py")
+    epoch = int(subprocess.check_output(
+        ["git", "-C", str(packer.parent.parent), "show", "-s", "--format=%ct", revision], text=True
+    ))
+    runpy.run_path(str(packer))["write_release_zip"](output, files, sorted(files), time.gmtime(epoch)[:6])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("staging", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("revision")
+    args = parser.parse_args()
+    package(args.staging, args.output, args.revision)
