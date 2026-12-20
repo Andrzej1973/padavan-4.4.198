@@ -80,10 +80,12 @@ jobs:
           python3 tools/prepare-rt-ac1200gu.py sdk
           kernel="$PWD/sdk/trunk/linux-4.4.x"
           cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
+          python3 tools/band-steering/prepare-source-integration.py sdk \
+            --config configs.build/rt-ac1200gu.config --compiler "${cross}gcc"
           cp sdk/trunk/configs/boards/RT-AC1200GU/kernel-4.4.x.config "$kernel/.config"
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig 2>&1 | tee evidence/kconfig.log
           cp "$kernel/.config" evidence/kernel.effective.config
-          for option in CONFIG_SOC_MT7621=y CONFIG_NF_CONNTRACK_EVENTS=y CONFIG_SCSI=y CONFIG_BLK_DEV_SD=y CONFIG_MTD_SPI_NOR=y CONFIG_MTD_SPLIT_UIMAGE_FW=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m CONFIG_RT_SECOND_IF_RF_OFFSET=0x8000 'CONFIG_RALINK_BUILTIN_DTB_NAME="rt-ac1200gu"'; do
+          for option in CONFIG_SOC_MT7621=y CONFIG_MT7603E_BAND_STEERING_7603=y CONFIG_RT_BAND_STEERING=y CONFIG_NF_CONNTRACK_EVENTS=y CONFIG_SCSI=y CONFIG_BLK_DEV_SD=y CONFIG_MTD_SPI_NOR=y CONFIG_MTD_SPLIT_UIMAGE_FW=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m CONFIG_RT_SECOND_IF_RF_OFFSET=0x8000 'CONFIG_RALINK_BUILTIN_DTB_NAME="rt-ac1200gu"'; do
             grep -Fxq "$option" "$kernel/.config"
           done
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" CC="ccache ${cross}gcc" -j2 vmlinux dtbs modules 2>&1 | tee evidence/kernel.log
@@ -95,6 +97,9 @@ jobs:
           for path in mt76x3_ap/mt76x3_ap.ko mt76x2_ap/mt76x2_ap.ko; do
             module="$kernel/drivers/net/wireless/mediatek/$path"
             "${cross}readelf" -h "$module" | grep 'Machine:.*MIPS'
+            "${cross}nm" "$module" > "evidence/${module##*/}.symbols"
+            grep -Eq '[[:space:]]BndStrg_MsgHandle$' "evidence/${module##*/}.symbols"
+            grep -Eq '[[:space:]]BndStrg_CheckConnectionReq$' "evidence/${module##*/}.symbols"
             sha256sum "$module" >> evidence/build.txt
           done
           sha256sum "$dtb" >> evidence/build.txt
@@ -120,14 +125,15 @@ jobs:
           shopt -s nullglob
           images=("$output"/RT-AC1200GU_*.trx)
           test "${#images[@]}" -eq 1
-          grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n' sdk/trunk/.config
-          for bin in sdk/trunk/romfs/sbin/rc sdk/trunk/romfs/usr/sbin/httpd; do
-            test -s "$bin"
-            if grep -aEq 'wr_bs_enable|observe_wr_band_steering' "$bin"; then
-              echo "Unverified Band Steering integration found in $bin" >&2
-              exit 1
-            fi
-          done
+          romfs=sdk/trunk/romfs
+          grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y' sdk/trunk/.config
+          test -x "$romfs/usr/sbin/wr-band-steering"
+          test -x "$romfs/usr/sbin/wr-band-steering-ctl"
+          grep -aFq '/usr/sbin/wr-band-steering' "$romfs/sbin/rc"
+          grep -aFq 'wr_bs_enable' "$romfs/lib/libshared.so"
+          python3 tools/band-steering/verify-package-closure.py "$romfs" "$romfs" --production-image --output evidence/steering-closure.json
+          python3 tools/band-steering/verify-package-closure.py "$romfs" "$romfs" --production-image --binary sbin/rc --output evidence/steering-rc-closure.json
+          python3 tools/band-steering/verify-status-image.py "$romfs" --output evidence/steering-status.json
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" sdk/trunk/romfs --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee evidence/image.json
           cp sdk/trunk/.config "$output/firmware.effective.config"
           cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"

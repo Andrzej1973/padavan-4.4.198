@@ -14,22 +14,22 @@ from pathlib import Path
 
 p = argparse.ArgumentParser()
 p.add_argument('source', type=Path)
-p.add_argument('--board', choices=('WR1200JS', 'MI-MINI'), default='WR1200JS')
+p.add_argument('--board', choices=('WR1200JS', 'MI-MINI', 'RT-AC1200GU'), default='WR1200JS')
 args = p.parse_args()
 root = args.source
-wr1200js = args.board == 'WR1200JS'
-board = root / 'trunk/configs/boards/WR1200JS/kernel-4.4.x.config'
+configure_kernel = args.board != 'MI-MINI'
+board = root / 'trunk/configs/boards' / args.board / 'kernel-4.4.x.config'
 defaults = root / 'trunk/user/shared/defaults.c'
 original_defaults = defaults.read_bytes()
 text = defaults.read_text(encoding='utf-8')
-if wr1200js:
+if configure_kernel:
     original_board = board.read_bytes()
     config = board.read_text(encoding='utf-8')
-    for required in ('CONFIG_RALINK_BUILTIN_DTB_NAME="wr1200js"',
+    for required in (f'CONFIG_RALINK_BUILTIN_DTB_NAME="{args.board.lower()}"',
                      'CONFIG_FIRST_IF_MT7603E=y', 'CONFIG_RT_SECOND_IF_MT7612E=y',
                      'CONFIG_MT76X3_AP=m', 'CONFIG_MT76X2_AP=m'):
         if config.splitlines().count(required) != 1:
-            raise ValueError('WR1200JS board selection changed; no files written')
+            raise ValueError(f'{args.board} board selection changed; no files written')
     for symbol in ('MT7603E_BAND_STEERING_7603', 'RT_BAND_STEERING'):
         disabled = '# CONFIG_'+symbol+' is not set'
         if config.splitlines().count(disabled) != 1:
@@ -44,7 +44,7 @@ if text.count(array_anchor) != 1:
 text = text.replace(array_anchor, array_anchor+
                     '\t{ "wr_bs_enable", "0" }, /* coordinated WR steering: factory OFF */\n')
 changed = [(defaults, original_defaults)]
-if wr1200js:
+if configure_kernel:
     board.write_text(config, encoding='utf-8')
     changed.insert(0, (board, original_board))
 defaults.write_text(text, encoding='utf-8')
