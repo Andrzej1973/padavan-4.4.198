@@ -20,12 +20,13 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  def write(data):(out/'boards.json').write_text(json.dumps(data))
  write(original);boards=load(out)
  wr,mini,r4=original['boards'][:3]
- assert select(boards,'all-supported')==[wr,mini,r4]
+ asus=next(b for b in original['boards'] if b['id']=='rt-ac1200gu')
+ assert select(boards,'all-supported')==[wr,mini,r4,asus]
  assert select(boards,'mi-4','mi-4')==[r4]
  assert select(boards,'all-supported','wr1200js')==[wr]
  assert select(boards,'wr1200js,wr1200js','wr1200js')==[wr]
  assert select(boards,'mi-mini')==[mini] and select(boards,'mi-mini','mi-mini')==[mini]
- for selection,recipe in [('mi-4','wr1200js'),('rt-ac1200gu',None),('future-board',None),('mi-mini','wr1200js'),('wr1200js,mi-mini','wr1200js')]:
+ for selection,recipe in [('mi-4','wr1200js'),('rt-ac1200gu','wr1200js'),('future-board',None),('mi-mini','wr1200js'),('wr1200js,mi-mini','wr1200js')]:
   try:select(boards,selection,recipe)
   except ValueError:pass
   else:raise AssertionError('Admitted '+selection)
@@ -109,12 +110,6 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   except ValueError:pass
   else:raise AssertionError('Bundle workflow drift accepted: '+name)
  recipe.write_text(rbefore)
- data=json.loads(cbefore)
- asus=next(b for b in data['boards'] if b['id']=='rt-ac1200gu')
- workflow='.github/workflows/rt-ac1200gu-kernel.yml'
- asus.update(build_enabled=True,recipe='rt-ac1200gu',bundle={
-  'workflow':workflow,'artifact':'rt-ac1200gu-classic-three-images','paths':[workflow,asus['config']]})
- write(data)
  assert select(load(out),'rt-ac1200gu','rt-ac1200gu')==[asus]
  recipe.write_text(rbefore.replace(', rt-ac1200gu]', ']'))
  try:load(out)

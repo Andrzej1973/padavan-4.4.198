@@ -64,6 +64,17 @@ Shadowsocks, WG2, VPN profiles and IPSet files. IoT stopped at the source
 stage for the WG2 firewall overlay. Repeat the checks against all three
 images from one later revision before release.
 
+[Run 50681336799](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50681336799)
+passed Standard, SQM and IoT from `73b0733fe88a596c923467583897c33cdf011013`.
+Each image passed board identity, partition limits, header and payload CRC,
+and full ROMFS comparison. Checked the downloaded ZIP independently:
+SHA-256 `24b7f194e2bcc4e7e561cbc8a76552d31240f7558b273e7954e4d0c1f452d237`.
+All listed hashes matched. Comparing executable and Advanced WebUI paths
+against WR1200JS build 39 found only `bin/tc` missing in Standard and IoT.
+The SQM variant includes it and passed the factory-OFF gate. The IoT variant
+passed the Classic activation/navigation and isolated-driver build gates.
+The separate pre-release requires the common bundle to pass on `main`.
+
 ## Compiler cache
 
 The standalone workflow and the Router firmware bundle call the same ASUS
