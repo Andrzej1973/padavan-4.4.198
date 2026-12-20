@@ -46,6 +46,12 @@ Shadowsocks selector is the first correction. Rebuild and compare the
 resulting ROMFS entries and their UI and backend integration before admitting
 the ASUS port to the common bundle or publishing a release.
 
+[Run 50673710889](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50673710889)
+passed the kernel and radio gates in all three profiles. Userspace preparation
+stopped when the WPAD script could no longer match the original HTTP file
+routing branch after Privoxy had rewritten it. Run the existing WPAD
+integration before Privoxy, matching the WR1200JS recipe order.
+
 ## Compiler cache
 
 The standalone workflow and the Router firmware bundle call the same ASUS

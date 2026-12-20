@@ -151,6 +151,8 @@ jobs:
           python3 "$scripts/integrate-vpn-profiles.py" sdk
           python3 tools/vpn-profiles/prepare-storage-permissions.py sdk
           python3 "$scripts/allow-vpn-management.py" sdk
+          # WPAD inserts a file handler before Privoxy rewrites the same branch.
+          python3 "$scripts/integrate-wpad.py" sdk
           bash tools/prepare-classic-userspace.sh sdk package-donor RT-AC1200GU 2>&1 | tee evidence/userspace-preparation.log
           python3 tools/vpn-profiles/prepare-web.py sdk
           python3 tools/vpn-profiles/check-web.py sdk
@@ -204,7 +206,6 @@ jobs:
           cp tools/usbip/export-table.c tools/usbip/export-store.h tools/usbip/export-codec.h tools/usbip/export-rules.h sdk/trunk/user/usbip/
           cp overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c \
             sdk/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c
-          python3 "$scripts/integrate-wpad.py" sdk
           python3 tools/prepare-shadowsocks-status.py sdk
           python3 tools/prepare-shadowsocks-localization.py sdk
           python3 tools/services-nav/prepare-unified-nav.py sdk \
