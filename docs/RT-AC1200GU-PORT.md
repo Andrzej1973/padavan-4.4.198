@@ -13,6 +13,6 @@
 
 ## Build and verification
 
-[Kernel workflow](../.github/workflows/rt-ac1200gu-kernel.yml) stages the independent board sources and checks the effective config, compiled DTB, MIPS kernel and both radio modules. Its artifacts are build evidence.
+[Kernel workflow](../.github/workflows/rt-ac1200gu-kernel.yml) stages the independent board sources and checks the effective config, compiled DTB, MIPS kernel and both radio modules. Its artifacts are build evidence. The [first run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50626573974) exposed a missing conntrack event notifier required by the enabled FULLCONENAT target. The ASUS kernel configuration now selects it, and CI checks that it survives Kconfig normalization.
 
 The remaining release work is to assemble the full Classic image, audit the radio and Ethernet integration, verify firmware image identity, bounds and format, and package the checksummed software-validated image. Band Steering and isolated IoT require separate model-specific proof. Publish only once the image and release path pass the required checks.
