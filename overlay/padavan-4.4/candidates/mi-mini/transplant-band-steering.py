@@ -16,7 +16,10 @@ Both Mi Mini radios then speak one protocol.
 
 The rt2860v2 probe-request call ignored the steering decision; the
 mt76x2 generation returns it and withholds the probe response, as the
-daemon expects, so ap_sync.c moves to that use. BndStrg_IsClientStay
+daemon expects, so ap_sync.c moves to that use. Two names of the newer
+driver base are mapped to their rt2860v2 equals (DRIVER_NAMES); every
+other symbol, member, prototype and iwpriv handler the copied files use
+exists in rt2860v2 with the same signature. BndStrg_IsClientStay
 only acts on 5 GHz, so the 2.4 GHz MAC table maintenance needs no hook.
 """
 
@@ -44,6 +47,14 @@ NEW_PROBE = """										Elem->Rssi2,
 """
 NEW_CHECK_TIME = (OLD_CHECK_TIME + '\t{"BndStrgCndChk", \tSet_BndStrg_CndChkFlag},\n'
                   '\t{"BndStrgFrmChk", \tSet_BndStrg_FrmChkFlag},\n')
+# The mt76x2 file uses names of the newer driver base. rt2860v2 keeps the
+# PHY mode as the RT_802_11_PHY_MODE enum (PHY_MODE_IS_5G_BAND tests it;
+# on the 2.4 GHz MT7620A it is false, as WMODE_CAP_5G is there) and has no
+# wifi_dev inside MULTISSID_STRUCT: the BSSID is MBSSID[n].Bssid.
+DRIVER_NAMES = (
+    ("WMODE_CAP_5G(pAd->CommonCfg.PhyMode)", "PHY_MODE_IS_5G_BAND(pAd->CommonCfg.PhyMode)", 2),
+    ("pAd->ApCfg.MBSSID[0].wdev.bssid", "pAd->ApCfg.MBSSID[0].Bssid", 2),
+)
 
 
 def transplant(candidate, donor):
@@ -57,6 +68,15 @@ def transplant(candidate, donor):
             raise SystemExit("Missing Band Steering source: " + name)
         shutil.copyfile(source, candidate / name)
         record.append(f"{hashlib.sha256(source.read_bytes()).hexdigest()}  {name}")
+    steering = candidate / "ap/ap_band_steering.c"
+    text = steering.read_text()
+    for old, new, count in DRIVER_NAMES:
+        if text.count(old) != count:
+            raise SystemExit("Unexpected mt76x2 Band Steering source: " + old)
+        text = text.replace(old, new)
+    if "WMODE_" in text or "wdev" in text:
+        raise SystemExit("mt76x2-only names left in the transplanted Band Steering source")
+    steering.write_text(text)
     cfg = candidate / "ap/ap_cfg.c"
     text = cfg.read_text()
     for old, new in ((OLD_SETTINGS, NEW_SETTINGS), (OLD_CHECK_TIME, NEW_CHECK_TIME)):
