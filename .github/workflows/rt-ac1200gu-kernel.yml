@@ -143,7 +143,40 @@ jobs:
           git -C package-donor checkout --detach FETCH_HEAD
           test "$(git -C package-donor rev-parse HEAD)" = "$DONOR_SHA"
           printf 'package_donor_sha=%s\n' "$DONOR_SHA" >> evidence/build.txt
+          scripts=overlay/padavan-4.4/scripts
+          python3 "$scripts/integrate-vpn-profiles.py" sdk
+          python3 tools/vpn-profiles/prepare-storage-permissions.py sdk
+          python3 "$scripts/allow-vpn-management.py" sdk
           bash tools/prepare-classic-userspace.sh sdk package-donor RT-AC1200GU 2>&1 | tee evidence/userspace-preparation.log
+          python3 tools/vpn-profiles/prepare-web.py sdk
+          python3 tools/vpn-profiles/check-web.py sdk
+          python3 tools/prepare-vpn-interface-status.py sdk
+          python3 tools/prepare-target-busybox.py sdk
+          python3 tools/prepare-wg-tool-separation.py sdk
+          python3 tools/prepare-wr-vpn-pruning.py sdk
+          python3 tools/prepare-wg-protocol-web.py sdk
+          python3 tools/prepare-vpn-qr.py sdk
+          python3 tools/check-wg-server-ui.py sdk
+          python3 tools/vpn-profiles/prepare-package.py sdk --config configs.build/rt-ac1200gu.config
+          python3 tools/ipset/prepare.py sdk --config configs.build/rt-ac1200gu.config
+          # Select the ASUS board for the imported WG2 defaults, lifecycle and UI.
+          python3 - <<'PY'
+          from pathlib import Path
+          user = Path("sdk/trunk/user")
+          guard = "defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)"
+          for name, count in (("rc/rc.c", 3), ("shared/defaults.c", 1), ("httpd/web_ex.c", 1)):
+              path = user / name
+              text = path.read_text()
+              if text.count(guard) != count:
+                  raise SystemExit(f"Unexpected WG2 board guards in {path}")
+              path.write_text(text.replace(guard, guard.replace("BOARD_WR1200JS", "BOARD_AC1200GU")))
+          makefile = user / "amneziawg/Makefile"
+          rule = 'ifeq ($(subst ",,$(CONFIG_FIRMWARE_PRODUCT_ID)),WR1200JS)'
+          text = makefile.read_text()
+          if text.count(rule) != 1:
+              raise SystemExit("Unexpected WG2 install rule")
+          makefile.write_text(text.replace(rule, rule.replace("WR1200JS", "RT-AC1200GU")))
+          PY
           mkdir -p sdk/trunk/libs/libudev sdk/trunk/user/usbip
           cp overlay/padavan-4.4/trunk/libs/libudev/Makefile \
             sdk/trunk/libs/libudev/Makefile
@@ -223,6 +256,26 @@ jobs:
             readelf -h "$romfs/usr/bin/$client" | grep 'Machine:.*MIPS'
           done
           test ! -e "$romfs/usr/bin/ss-server"
+          for file in usr/bin/wg-standard usr/bin/awg usr/bin/wg2-server.sh \
+              usr/sbin/wr-vpn-profile usr/sbin/wr-vpn-profiles-service; do
+            test -x "$romfs/$file"
+          done
+          cmp overlay/padavan-4.4/trunk/user/amneziawg/wg2-server.sh "$romfs/usr/bin/wg2-server.sh"
+          grep -Fq 'id="wg2_server_panel"' "$romfs/www/vpnsrv.asp"
+          grep -Fq 'wr_vpn_profile_rows();' "$romfs/www/vpncli.asp"
+          for marker in ApplyWG2Server WG2ServerStatus WG2PeerExportInfo wr_vpn_profile_rows; do
+            grep -aFq "$marker" "$romfs/usr/sbin/httpd"
+          done
+          for marker in apply_wg2_server WR_WG2_FORWARD WR_WG2_SNAT; do
+            grep -aFq "$marker" "$romfs/sbin/rc"
+          done
+          python3 tools/vpn-profiles/prepare-storage-permissions.py sdk --verify-image
+          for action in apply refresh watch; do
+            test -x "$romfs/usr/sbin/wr-classic-ipset-$action"
+          done
+          grep -Fq 'wr_classic_ipset_result();' "$romfs/www/Advanced_Services_IPSet.asp"
+          grep -aFq '/usr/sbin/wr-classic-ipset-watch' "$romfs/sbin/rc"
+          grep -aFq 'wr_classic_ipset_result' "$romfs/usr/sbin/httpd"
           test -x "$romfs/usr/sbin/wr-usbip"
           python3 overlay/padavan-4.4/scripts/verify-usbip-elf.py "$romfs" evidence/usbip-elf.json
           python3 tools/usbip/verify-settings-image.py sdk --output evidence/usbip-settings.json
