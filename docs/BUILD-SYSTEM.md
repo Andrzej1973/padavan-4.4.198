@@ -36,8 +36,9 @@ workflow and to the `needs` of the bundle job.
 See [scope and device evidence](../CHANGELOG.md) for publication status.
 
 [Build selected router firmware](../.github/workflows/build-multiple-boards.yml)
-is the manual entry point for one profile. Its board selection comes from
-[boards.json](../boards.json). WR1200JS is the active target.
+is the manual entry point for one WR1200JS profile. It filters the catalog
+by the WR1200JS recipe. The shared router firmware bundle uses the separate
+board recipes declared in [boards.json](../boards.json).
 
 The reusable [WR1200JS recipe](../.github/workflows/build-padavan-4.4-wr1200js.yml)
 assembles Linux 4.4 from vipshmily/padavan-4.4 at

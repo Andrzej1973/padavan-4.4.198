@@ -4,7 +4,11 @@
 
 - **YOUHUA WR1200JS.** Реліз [Classic №39](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39) містить Standard, SQM та IoT. Фізичне приймання IoT зараховано за [№1704](iot/WR1200JS-IOT-RESTART-GAPS.md). Точні межі перевірок і дії після змін ra2 описано в [релізній політиці](WR1200JS-RELEASE-BASELINE.md) та [посібнику користувача](WR1200JS-RA2-USER-GUIDE-UK.md). [PR №42](https://github.com/Andrzej1973/padavan-4.4.198/pull/42) закріпив IoT як стабільний профіль збірки.
 - **Xiaomi Mi WiFi Mini (R1CM).** [Попередній реліз №92](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build92) пройшов перевірки CI. На обладнанні його не перевіряли. [Стан порту](mi-mini-port-status.md).
-- **Xiaomi Mi Router 4 (R4).** [Попередній реліз](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/xiaomi-r4-classic-82a0455b) містить Standard, SQM та IoT однієї ревізії. Усі три пройшли CI, фізичного тестування не було. Підключення до спільного workflow підготовлено в гілці `codex/mi-4-port`, [PR №44](https://github.com/Andrzej1973/padavan-4.4.198/pull/44). Наступна перевірка — спільний пакет у `main` після злиття.
+- **Xiaomi Mi Router 4 (R4).** [Попередній реліз](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/xiaomi-r4-classic-82a0455b) містить Standard, SQM та IoT однієї ревізії. Усі три пройшли CI, фізичного тестування не було. Інтеграцію каталогу [злито в main](https://github.com/Andrzej1973/padavan-4.4.198/pull/44). [Перший спільний запуск із R4](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50625249946) розпочато.
+
+## Наступні плати
+
+[Аудит документації та черга дев’яти моделей](POTENTIAL-FIRMWARE-RECIPIENTS.md).
 
 ## Збірка й робочі копії
 
