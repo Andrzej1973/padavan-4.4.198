@@ -334,7 +334,7 @@
       "config": "configs.build/rt-ac1200gu.config",
       "build_enabled": false,
       "recipe": null,
-      "status": "kernel-port-in-progress; no-firmware-release"
+      "status": "classic-prerelease-published; not-tested-on-hardware; independent-workflow"
     }
   ]
 }

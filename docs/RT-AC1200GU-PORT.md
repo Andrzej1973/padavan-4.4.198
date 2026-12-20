@@ -1,6 +1,6 @@
 # ASUS RT-AC1200GU — Linux 4.4.198 port
 
-**Status:** source profile and kernel CI in development. No firmware release.
+**Status:** [Classic pre-release](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/rt-ac1200gu-classic-6694a67a) published from `6694a67abf`. The TRX is 11,466,769 bytes, has SHA-256 `aa7da2a9c3b815efb9009e3122810505a405e44e14c8e7010a891063bce0e8bc`, and passed the full 1,548-entry ROMFS comparison plus the Band Steering gates. Stock loader acceptance remains open.
 **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
 
 ## Provenance and hardware inputs

@@ -38,7 +38,7 @@
 
 ## Черга на базі WR1200JS
 
-1. **ASUS RT-AC1200GU** — `ASUS/RT-AC1200GU`. [Стан порту](RT-AC1200GU-PORT.md).
+1. **ASUS RT-AC1200GU** — `ASUS/RT-AC1200GU`. [Стан порту](RT-AC1200GU-PORT.md). [Попередній реліз](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/rt-ac1200gu-classic-6694a67a). Наступна модель — Xiaomi Mi Router 3G v2.
 2. **Xiaomi Mi Router 3G v2** — `XIAOMI/MI-R3Gv2`. У донорі є окремий `XIAOMI-U-Boot/MI-R3Gv2`; вибір формату залежить від підтвердженого завантажувача.
 3. **TOTOLINK A3004NS** — `TOTOLINK/A3004NS`.
 4. **Xiaomi Mi Router 3G (R3G)** — `XIAOMI/MI-R3G`. Варіанти v2 і SPI зареєстровані в донорі окремо.
