@@ -27,7 +27,7 @@ See [build system and toolchain](BUILD-SYSTEM.md) and the
 | Experimental board/driver work | [candidates](../overlay/padavan-4.4/candidates/), [IoT tools](../tools/iot/) | Isolated source candidates, not automatic image inclusion |
 | Source preservation | [sources](../sources/), [toolchain profiles](../toolchains/) | Owned exact archives, provenance and compiler recipes |
 | Donor evidence | [reference](../reference/) | Read-only comparison snapshots; no automatic target discovery |
-| Evidence/coordination | [docs](./), [status](../PROJECT_STATUS.md), [handoff](../CODEX_HANDOFF.md) | Dated results and single-writer context |
+| Evidence/coordination | [docs](./), [project status](PROJECT-STATUS.md) | Dated results and single-writer context |
 
 ## Reorganization implemented locally
 

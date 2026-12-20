@@ -41,9 +41,7 @@ if (-not [string]::IsNullOrWhiteSpace($TaskNotes)) {
     Write-Output "Task notes: $TaskNotes"
 }
 
-Write-Output "`nBefore editing, read AGENTS.md, PROJECT_STATUS.md, CODEX_HANDOFF.md,"
-Write-Output 'docs/AGENT-BOOTSTRAP.md, docs/AGENT-HANDOFF-RULES-SOL-DEEPSEEK.md, and'
-Write-Output 'the current top block of docs/EXECUTION-ROLE.md.'
+Write-Output 'Before editing, read AGENTS.md and docs/PROJECT-STATUS.md.'
 Write-Output 'This helper does not change files, Git settings, remotes, authentication, or credentials.'
 
 if ($OpenInCodex) {

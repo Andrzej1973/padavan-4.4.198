@@ -10,4 +10,4 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 
 ## Documentation
 
-[Build in a fork](docs/BUILD-SYSTEM.md#build-in-a-fork) · [Prepare package archives offline](docs/BUILD-SYSTEM.md#prepare-package-archives-offline) · [Documentation index](docs/README.md) · [Board catalog](boards.json) · [Changelog](CHANGELOG.md)
+[Build in a fork](docs/BUILD-SYSTEM.md#build-in-a-fork) · [Prepare package archives offline](docs/BUILD-SYSTEM.md#prepare-package-archives-offline) · [Documentation index](docs/README.md) · [Project status](docs/PROJECT-STATUS.md) · [Board catalog](boards.json) · [Changelog](CHANGELOG.md)

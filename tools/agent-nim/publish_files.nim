@@ -76,7 +76,6 @@ proc main() =
   let branch = spec["branch"].getStr
   let remote = spec["remote"].getStr
   let expectedRemote = spec["expectedRemote"].getStr
-  let executor = spec["executor"].getStr
   need(branch.len > 0 and remote.len > 0 and not remote.startsWith("-"), "Branch/remote required")
   discard git(repo, @["check-ref-format", "refs/heads/" & branch])
   let top = git(repo, @["rev-parse", "--show-toplevel"]).strip.replace('\\', '/')
@@ -91,13 +90,6 @@ proc main() =
     let statePath = git(repo, @["rev-parse", "--git-path", state]).strip
     let full = if statePath.isAbsolute: statePath else: repo / statePath
     need(not fileExists(full) and not dirExists(full), "In-progress Git operation: " & state)
-  let role = readFile(repo / "docs/EXECUTION-ROLE.md")
-  var owner: string
-  for line in role.splitLines:
-    if line.startsWith("- **Виконавець:** "):
-      owner = line["- **Виконавець:** ".len..^1].split({' ', ',', '('})[0]
-      break
-  need(executor.len > 0 and owner == executor, "Manifest executor does not own the current role")
   var files: seq[string]
   var selected = initHashSet[string]()
   for entry in spec["files"]:
@@ -106,7 +98,7 @@ proc main() =
     selected.incl(path); files.add(path)
     structure(repo, path)
   need(files.len > 0, "Empty file list")
-  echo "Executor: ", executor, "; branch: ", branch, "; remote: ", remote
+  echo "Branch: ", branch, "; remote: ", remote
   for path in files: echo "  selected: ", path
   discard git(repo, @["diff", "--check", "--"] & files)
   need(spec.hasKey("checks") and spec["checks"].len > 0, "At least one explicit check is required")

@@ -18,4 +18,4 @@ controls. Preserve saved settings. Firmware inclusion is not runtime or
 physical acceptance. Device changes require separate owner authorization.
 
 See [project delivery scope](PROJECT-DELIVERY-SCOPE.md) for the governing
-requirements and [PROJECT_STATUS.md](../PROJECT_STATUS.md) for current evidence.
+requirements and [historical project status](https://github.com/Andrzej1973/padavan-4.4.198/blob/440ae60aa598799dc93bdfab1b200180f50e24f9/PROJECT_STATUS.md) for current evidence.
