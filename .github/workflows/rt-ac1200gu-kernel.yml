@@ -69,17 +69,19 @@ jobs:
           loader["fetch"](Path("source-toolchain"), Path(".cache/wr1200js-source-toolchain"), manifest, download)
           PY
           python3 tools/toolchain/install-candidate.py source-toolchain "$PWD/toolchain"
-      - name: Cache the ASUS compiler outputs
-        uses: actions/cache@v6
+      - name: Restore the ASUS compiler cache
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ github.sha }}-${{ matrix.profile }}
+          key: ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ matrix.profile }}-
             ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-
       - name: Build and verify the model-specific kernel and radio modules
         run: |
           set -o pipefail
           mkdir -p evidence
+          ccache --zero-stats
           printf 'revision=%s\nsdk=%s\nboard=RT-AC1200GU\nprofile=%s\n' "$GITHUB_SHA" "$SDK_SHA" "$ASUS_PROFILE" > evidence/build.txt
           sha256sum toolchain-sha256.txt >> evidence/build.txt
           diff -u \
@@ -127,7 +129,7 @@ jobs:
             sha256sum "$module" >> evidence/build.txt
           done
           sha256sum "$dtb" >> evidence/build.txt
-          ccache --show-stats > evidence/ccache.txt
+          ccache --show-stats > evidence/ccache-kernel.txt
       - name: Build and verify the ASUS Classic firmware
         run: |
           set -euo pipefail
@@ -255,6 +257,17 @@ jobs:
             asus-image/*.txt
             asus-image/SHA256SUMS
           if-no-files-found: error
+      - name: Record compiler cache statistics
+        if: ${{ !cancelled() && hashFiles('evidence/build.txt') != '' }}
+        run: |
+          ccache --show-stats > evidence/ccache-total.txt
+          ccache --print-stats > evidence/ccache-total.tsv
+      - name: Save compiler output for the next build
+        if: ${{ !cancelled() && hashFiles('evidence/ccache-total.tsv') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
