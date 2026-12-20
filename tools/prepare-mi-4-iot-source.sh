@@ -23,6 +23,23 @@ for source in rc http control runtime; do
     fi
 done
 python3 -B tools/iot/prepare-iappd-policy-source.py "$sdk" --board MI-4
+# Keep the real staged RC inspectable until the SDK's final romfs.post strip.
+python3 - "$sdk/trunk/user/rc/Makefile" <<'PY'
+import sys
+from pathlib import Path
+
+makefile = Path(sys.argv[1])
+text = makefile.read_text()
+changes = (
+    ('\t$(STRIP) $(EXEC)\n', ''),
+    ('\t$(ROMFSINST) /sbin/$(EXEC)\n', '\t$(ROMFSINST) -S /sbin/$(EXEC)\n'),
+)
+for old, new in changes:
+    if text.count(old) != 1:
+        raise SystemExit(f"Unexpected MI-4 RC recipe: {old.strip()}")
+    text = text.replace(old, new, 1)
+makefile.write_text(text)
+PY
 python3 - "$sdk/iot-runtime-source.json" <<'PY'
 import json
 import sys

@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/package-mi-4-three-images.yml'
       - '.github/workflows/mi-4-standard-kernel.yml'
+      - 'tools/prepare-mi-4-iot-source.sh'
 
 permissions:
   contents: read
