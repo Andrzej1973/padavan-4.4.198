@@ -61,6 +61,11 @@ def package(root, output, revision):
         "Standard: main and guest Wi-Fi. SQM: CAKE, factory OFF. IoT: isolated 2.4 GHz ra2.\n\n"
         "Only software validation was performed. Stock loader acceptance and hardware operation remain unverified.\n"
     ).encode()
+    guide = Path(__file__).resolve().parents[1] / "docs" / "RT-AC1200GU-PORT.md"
+    instructions = guide.read_text(encoding="utf-8").split("## Using the Classic profiles", 1)[1]
+    if NOTICE not in instructions:
+        raise ValueError("ASUS instructions must carry the hardware testing label")
+    files["Instructions.md"] = ("# Using the ASUS Classic profiles" + instructions).encode()
     files["SHA256SUMS"] = "".join(
         f"{hashlib.sha256(value).hexdigest()}  {name}\n" for name, value in sorted(files.items())
     ).encode()

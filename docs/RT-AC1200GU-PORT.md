@@ -1,6 +1,6 @@
 # ASUS RT-AC1200GU — Linux 4.4.198 port
 
-**Status:** [Classic pre-release](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/rt-ac1200gu-classic-6694a67a) published from `6694a67abf`. The TRX is 11,466,769 bytes, has SHA-256 `aa7da2a9c3b815efb9009e3122810505a405e44e14c8e7010a891063bce0e8bc`, and passed the full 1,548-entry ROMFS comparison plus the Band Steering gates. Stock loader acceptance remains open.
+**Status:** The Standard-only pre-release was withdrawn. The verified baseline was built from `6694a67abf`. The TRX is 11,466,769 bytes, has SHA-256 `aa7da2a9c3b815efb9009e3122810505a405e44e14c8e7010a891063bce0e8bc`, and passed the full 1,548-entry ROMFS comparison plus the Band Steering gates. Stock loader acceptance remains open.
 **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
 
 ## Provenance and hardware inputs
@@ -13,7 +13,7 @@
 
 ## Full release requirements
 
-The published Classic pre-release contains one Standard image. Use it as the regression baseline for a new package containing three images from the same revision:
+Use the verified Standard image as the regression baseline for a new package containing three images from the same revision:
 
 - Standard (Classic, main and guest Wi-Fi).
 - SQM (Classic with CAKE/SQM, factory OFF).
@@ -30,4 +30,14 @@ The [baseline Classic build](https://github.com/Andrzej1973/padavan-4.4.198/acti
 
 [Kernel workflow](../.github/workflows/rt-ac1200gu-kernel.yml) stages the independent board sources and checks the effective config, compiled DTB, MIPS kernel and both radio modules. Its artifacts are build evidence. The [first run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50626573974) exposed a missing conntrack event notifier required by the enabled FULLCONENAT target. The ASUS kernel configuration now selects it, and CI checks that it survives Kconfig normalization.
 
-The workflow also builds Classic userspace, stages ROMFS and verifies the whole Padavan image before uploading it as a CI artifact. USB/IP is excluded from this profile while its board-specific integration remains unverified. Release work still requires Ethernet and radio evidence, the installation-format decision and a checksummed release package. The Band Steering candidate uses the WR1200JS preparation sequence with the ASUS kernel config. CI must verify matching driver ABI, both modules, factory-OFF defaults, and the Classic service and WebUI. Isolated IoT remains outside this ASUS profile. Publish only once the image and release path pass the required checks.
+The current workflow defines Standard, SQM and IoT builds. It checks firmware identity, flash bounds, CRC and ROMFS. It also checks the USB/IP module and userspace paths and Band Steering driver ABI and Classic integration. The full three-profile run and package are pending.
+
+## Using the Classic profiles
+
+**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
+
+- **Standard:** main and guest Wi-Fi.
+- **SQM:** CAKE is OFF by default. Configure bandwidth and explicitly enable SQM in the Classic traffic settings if needed.
+- **IoT:** open **Wireless → IoT (2.4 GHz)**. Set the desired state, SSID or password and choose **Apply**. Wait for the result, then choose **Commit** to persist the profile. Reconnect clients after credentials change. When editing main or guest settings on the shared 2.4 GHz radio, save them and reboot to apply. If the IoT status is unknown, refresh and check the current state before retrying.
+
+Verify the package against SHA256SUMS before selecting the model and profile. Stock loader acceptance and installation remain unverified.
