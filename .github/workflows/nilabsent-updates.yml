@@ -1,0 +1,25 @@
+name: Nilabsent upstream updates
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: nilabsent-upstream-updates
+
+jobs:
+  check:
+    if: github.repository == 'Andrzej1973/padavan-4.4.198'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Notify about new Nilabsent revisions and releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/repository/check-nilabsent-updates.py
