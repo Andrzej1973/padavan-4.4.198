@@ -245,6 +245,7 @@ and do not add a timeout that continues into freeing live memory.
 [Exact source/line evidence](evidence/MI-MINI-CLOSE-PATH-2026-11-07.json).
 Potential future source step after WR1200JS acceptance: trace APShutdown/MAC
 stop specifically for RBUS.
+Resolved 2026-12-20: see "RBUS checked stop".
 
 
 ## Background detach ownership trace — 2026-11-07
@@ -814,6 +815,25 @@ Earlier the image had the USB/IP modules and `usbip`/`usbipd` only on push build
 **Image checks:** the modules and `modules.dep`, MIPS `usbip`, `usbipd` and `export-table`, the printer page, httpd markers, translations and shipped scripts. Also: `usbip`/`usbipd` version under QEMU, `check-restore.py` with the image BusyBox, `verify-settings-image.py` and `verify-usbip-elf.py`.
 
 Not verified on a device: attaching a printer or MFP from Windows, scanning, status and return to RAW/LPR after detach.
+
+## RBUS checked stop (2026-12-20)
+
+This resolves the open item from the 2026-11-07 close-path review.
+
+**Source path** (nilabsent `d2c58462`, rt2860v2). `RTMPDrvClose` stops DMA through `APShutdown` → `MlmeRadioOff` → the RBUS branch of `RT28xxPciMlmeRadioOFF` (`common/cmm_mac_pci.c`). That branch clears `EnableTxDMA`/`EnableRxDMA` and waits up to 1 s for `TxDMABusy`/`RxDMABusy`, but it continues without reporting a timeout. `RTMPDrvClose` then releases the IRQ and calls `RTMPResetTxRxRingMemory`: with `RESOURCE_PRE_ALLOC`, that frees the packets attached to the rings. At detach `RtmpRaDevCtrlExit` frees the ring memory. If DMA were still busy, the hardware could write into freed memory.
+
+**`prepare-rbus-checked-stop.py`,** applied to the reconstructed candidate before installation:
+- The RBUS branch records the outcome in `mi_mini_rbus_dma_idle`. `RTMPDrvClose` clears it at start, so an earlier radio-off cannot vouch for this close.
+- Before the ring reset, when idle is not confirmed, `RTMPDrvClose` disables DMA again and polls up to 100 ms.
+- If DMA is still busy, the rings are kept: no reset at close and no free at detach. The driver logs the error and sets `mi_mini_rbus_rings_retained`, and `rt28xx_init` refuses to open the radio again until reboot.
+
+A timeout never leads to freeing memory that DMA may use; the cost is a leak until reboot. The DMA wait and the dequeue wait themselves are unchanged.
+
+**Checks.**
+- Applied locally to the pinned candidate after `radio-source.diff`; a second run is refused.
+- CI compiles the driver and requires both symbols in `vmlinux`.
+
+Whether the stop ever times out on real hardware is not observed.
 
 ## CI packaging progress and failure monitor
 

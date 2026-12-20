@@ -152,6 +152,8 @@ jobs:
               target.parent.mkdir(parents=True, exist_ok=True)
               shutil.copyfile(source, target)
           PY
+          # Keep the Tx/Rx rings when the RBUS DMA stop is not confirmed (close-path audit).
+          python3 "$port/prepare-rbus-checked-stop.py" candidate
           python3 "$port/install-mi-mini-radio-candidate.py" kernel-source/trunk/linux-4.4.x candidate
           python3 - kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek <<'PY'
           import sys
@@ -248,6 +250,12 @@ jobs:
               kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko
           fi
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mi-mini/rt2860v2_ap.o > mi-mini-radio-elf.txt
+          for symbol in mi_mini_rbus_dma_idle mi_mini_rbus_rings_retained; do
+            grep -Eq " [bBdD] ${symbol}$" kernel-source/trunk/linux-4.4.x/mi-mini-vmlinux-symbols.txt || {
+              echo "RBUS checked stop symbol missing from vmlinux: $symbol" >&2
+              exit 1
+            }
+          done
           grep -q 'Machine:.*MIPS' mi-mini-radio-elf.txt
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/vmlinux > mi-mini-vmlinux-elf.txt
           grep -q 'Machine:.*MIPS' mi-mini-vmlinux-elf.txt
