@@ -200,6 +200,11 @@ jobs:
           cp tools/usbip/export-table.c tools/usbip/export-store.h tools/usbip/export-codec.h tools/usbip/export-rules.h sdk/trunk/user/usbip/
           cp overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c \
             sdk/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c
+          python3 "$scripts/integrate-wpad.py" sdk
+          python3 tools/prepare-shadowsocks-status.py sdk
+          python3 tools/prepare-shadowsocks-localization.py sdk
+          python3 tools/services-nav/prepare-unified-nav.py sdk \
+            --config configs.build/rt-ac1200gu.config --exclude-service watchdog_cpu
           python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
           output="$PWD/asus-image"
@@ -239,6 +244,10 @@ jobs:
           images=("$output"/RT-AC1200GU_*.trx)
           test "${#images[@]}" -eq 1
           romfs=sdk/trunk/romfs
+          python3 "$scripts/verify-wpad.py" sdk/trunk evidence/wpad-image.json
+          python3 tools/verify-shadowsocks-status-image.py "$romfs"
+          python3 tools/services-nav/prepare-unified-nav.py "$romfs" --verify-image \
+            --config configs.build/rt-ac1200gu.config --exclude-service watchdog_cpu
           for symbol in USBIP_CORE USBIP_HOST USBIP_VHCI_HCD; do
             grep -Fxq "CONFIG_$symbol=m" sdk/trunk/linux-4.4.x/.config
           done
