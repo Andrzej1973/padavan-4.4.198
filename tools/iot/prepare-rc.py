@@ -4,7 +4,7 @@ import argparse,json
 from pathlib import Path
 p=argparse.ArgumentParser()
 p.add_argument('source',type=Path)
-p.add_argument('--board',choices=('WR1200JS','MI-4'),default='WR1200JS')
+p.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU'),default='WR1200JS')
 a=p.parse_args()
 rc=a.source/'trunk/user/rc';local=Path(__file__).parent
 board=a.source/'trunk/configs/boards'/a.board/'l1profile.dat'
@@ -17,9 +17,9 @@ r4_guards={
  **dict.fromkeys(('net_wifi.c','ralink.c','services_ex.c','net_wan.c','net_lan.c','net6.c','firewall_ex.c'),
                 '#if defined(BOARD_WR1200JS)'),
 }
-if a.board=='MI-4':
+if a.board!='WR1200JS':
  if 'INDEX0=MT7603' not in profile:
-  raise SystemExit('MI-4 IoT requires the MT7603 profile at index 0')
+  raise SystemExit(a.board+' IoT requires the MT7603 profile at index 0')
  for name,guard in r4_guards.items():
   if guard in (rc/name).read_text(encoding='utf-8').splitlines() or (
       name=='Makefile' and guard in (rc/name).read_text(encoding='utf-8')):
@@ -1104,7 +1104,7 @@ report['radio_stop_fence_staged']=True
 report['reopen_staged']=True
 report['reopen_runtime_bound']=False
 
-if a.board=='MI-4':
+if a.board!='WR1200JS':
  # Rebind only the newly installed IoT guards. Mixed AWG/WR1200JS guards
  # are board policy and must remain tied to their original board.
  for name,guard in r4_guards.items():
@@ -1113,14 +1113,14 @@ if a.board=='MI-4':
   if guard not in content:
    raise SystemExit('Missing staged IoT guard: '+name)
   if name=='Makefile':
-   content=content.replace(guard,guard.replace('BOARD_WR1200JS','BOARD_MI_4'))
+   content=content.replace(guard,guard.replace('BOARD_WR1200JS',('BOARD_MI_4' if a.board == 'MI-4' else 'BOARD_AC1200GU')))
   else:
-   content=''.join(guard.replace('BOARD_WR1200JS','BOARD_MI_4')+'\n'
+   content=''.join(guard.replace('BOARD_WR1200JS',('BOARD_MI_4' if a.board == 'MI-4' else 'BOARD_AC1200GU'))+'\n'
                    if line.rstrip('\n')==guard else line
                    for line in content.splitlines(keepends=True))
   target.write_text(content,encoding='utf-8')
- report['board']='MI-4'
- report['rc_guard']='BOARD_MI_4'
+ report['board']=a.board
+ report['rc_guard']=('BOARD_MI_4' if a.board == 'MI-4' else 'BOARD_AC1200GU')
 
 (a.source/'iot-rc-source.json').write_text(json.dumps(report,indent=2)+'\n')
 print('PASS board-scoped IoT bridge and controller stop contract staged; controller/activation backend remains unbound')
