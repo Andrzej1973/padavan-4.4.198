@@ -9,7 +9,7 @@ root=Path(__file__).resolve().parents[2]
 original=json.loads((root/'boards.json').read_text())
 with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
- paths=[b['config'] for b in original['boards']]+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
+ paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
  paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+list(MI_MINI_FILES)+mi_mini_referenced_files(root)
  paths+=['overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
  for name in paths:
@@ -80,6 +80,26 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   except ValueError:pass
   else:raise AssertionError('Missing Mi Mini source accepted: '+name)
   path.write_bytes(before)
+ catalogue=out/'boards.json';cbefore=catalogue.read_text()
+ for name,change in (('missing bundle',lambda b:b.pop('bundle')),
+                     ('bundle without its config',lambda b:b['bundle']['paths'].remove(b['config'])),
+                     ('bundle escaping path',lambda b:b['bundle']['paths'].append('../outside'))):
+  data=json.loads(cbefore);change(data['boards'][1]);catalogue.write_text(json.dumps(data))
+  try:load(out)
+  except ValueError:pass
+  else:raise AssertionError('Firmware bundle drift accepted: '+name)
+ data=json.loads(cbefore);data['boards'][2]['bundle']=data['boards'][1]['bundle'];catalogue.write_text(json.dumps(data))
+ try:load(out)
+ except ValueError:pass
+ else:raise AssertionError('Pending board admitted to the firmware bundle')
+ catalogue.write_text(cbefore)
+ recipe=out/'.github/workflows/router-firmware-bundle.yml';rbefore=recipe.read_text()
+ for name,old,new in (('missing job','  mi-mini:\n','  mini-renamed:\n'),('bundle not waiting','needs: [select, wr1200js, mi-mini]','needs: [select, wr1200js]')):
+  assert rbefore.count(old)==1;recipe.write_text(rbefore.replace(old,new))
+  try:load(out)
+  except ValueError:pass
+  else:raise AssertionError('Bundle workflow drift accepted: '+name)
+ recipe.write_text(rbefore)
  (out/'a.md').write_text('[valid](boards.json) [missing](absent.md) [external](https://example.com)')
  assert links(out,['a.md'])==['a.md -> absent.md']
 print('PASS board catalogue compatibility, Mi Mini recipe admission/drift/missing workflow and #include files, per-workflow recipe filter, pending/unknown denial, duplicate/path/SoC/schema/missing-source failures and moved-link detection')

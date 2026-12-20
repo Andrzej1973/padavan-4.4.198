@@ -6,9 +6,23 @@
 runs Standard, SQM factory OFF and diagnostic IoT on one source SHA. Each
 profile uses the shared compiler recipe with ccache enabled by default.
 Packaging checks each TRX against its CI report before writing the shared ZIP.
-It runs on every push to main that changes a file of the WR1200JS image
-(the workflow's path list) and by manual dispatch; only a manual dispatch
-with publish_release publishes a GitHub Release.
+
+[Router firmware bundle](../.github/workflows/router-firmware-bundle.yml) is
+the automatic build on main. It bundles the release ZIP of every board in
+[boards.json](../boards.json) with `build_enabled` and a `bundle` entry
+(WR1200JS three images, Mi Mini). After each push to main it rebuilds only
+the boards with a file matching their `bundle.paths` changed since the
+revision of their ZIP in the previous bundle; the other ZIPs are reused from
+the run that built them. `manifest.json` in the bundle records each board's
+revision, run and file SHA-256. A manual dispatch can rebuild every board.
+Publishing a release stays a manual dispatch of the board's own workflow
+with publish_release.
+
+To add a board with a ready port: give it `build_enabled`, a recipe and a
+`bundle` entry (its workflow, the release artifact that workflow uploads, the
+paths its image depends on), make that workflow callable (`workflow_call`),
+and add its job to the bundle workflow and to the `needs` of the bundle job.
+`tools/repository/check-audit.py` rejects a buildable board without them.
 See [scope and device evidence](../CHANGELOG.md) for publication status.
 
 [Build selected router firmware](../.github/workflows/build-multiple-boards.yml)

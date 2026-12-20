@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Assemble the router firmware bundle from per-board release artifacts.
+
+    assemble-firmware-bundle.py --selection selection.json --repo OWNER/NAME
+                                --run-id ID --output DIR
+
+For each board in the selection the release artifact comes from this run when
+it was rebuilt, or from the run recorded in the previous manifest when it was
+reused. Each lands in DIR/<board id>/. DIR/manifest.json records, per board,
+the source revision, the run that built it, whether it was rebuilt now, and
+the SHA-256 of every file; DIR/SHA256SUMS covers all files. The next run's
+select-bundle-boards.py reads that manifest.
+"""
+import argparse
+import hashlib
+import io
+import json
+import subprocess
+import sys
+import zipfile
+from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def gh(*args):
+    return subprocess.run(['gh', 'api', *args], check=True, capture_output=True).stdout
+
+
+def download(repo, run_id, name, target):
+    listing = json.loads(gh(f'repos/{repo}/actions/runs/{run_id}/artifacts?name={name}&per_page=10'))
+    found = [a for a in listing.get('artifacts', []) if a['name'] == name and not a['expired']]
+    if len(found) != 1:
+        raise SystemExit(f'Expected one live artifact {name} in run {run_id}, found {len(found)}')
+    archive = zipfile.ZipFile(io.BytesIO(gh(f"repos/{repo}/actions/artifacts/{found[0]['id']}/zip")))
+    target.mkdir(parents=True)
+    for member in archive.infolist():
+        path = PurePosixPath(member.filename)
+        if member.is_dir():
+            continue
+        if path.is_absolute() or '..' in path.parts:
+            raise SystemExit(f'Unsafe path in artifact {name}: {member.filename}')
+        destination = target.joinpath(*path.parts)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(archive.read(member))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--selection', type=Path, required=True)
+    parser.add_argument('--repo', required=True)
+    parser.add_argument('--run-id', required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    sys.path.insert(0, str(ROOT / 'tools/repository'))
+    from board_catalog import load
+    bundles = {b['id']: b['bundle'] for b in load(ROOT) if b['build_enabled'] and 'bundle' in b}
+    selection = json.loads(args.selection.read_text(encoding='utf-8'))
+    if set(selection['rebuild']) | set(selection['reuse']) != set(bundles):
+        raise SystemExit('Selection does not cover exactly the buildable boards')
+    args.output.mkdir(parents=True, exist_ok=False)
+    manifest = {'schema': 1, 'revision': selection['head'], 'run_id': int(args.run_id), 'boards': {}}
+    sums = []
+    for board_id in sorted(bundles):
+        rebuilt = board_id in selection['rebuild']
+        source = ({'revision': selection['head'], 'run_id': int(args.run_id), 'artifact': bundles[board_id]['artifact']}
+                  if rebuilt else selection['reuse'][board_id])
+        target = args.output / board_id
+        download(args.repo, source['run_id'], source['artifact'], target)
+        files = []
+        for path in sorted(p for p in target.rglob('*') if p.is_file()):
+            data = path.read_bytes()
+            relative = path.relative_to(args.output).as_posix()
+            digest = hashlib.sha256(data).hexdigest()
+            files.append({'name': relative, 'bytes': len(data), 'sha256': digest})
+            sums.append(f'{digest}  {relative}')
+        if not any(f['name'].endswith('.zip') for f in files):
+            raise SystemExit(f'No release ZIP in the {board_id} artifact')
+        manifest['boards'][board_id] = {**source, 'rebuilt': rebuilt, 'files': files}
+    (args.output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    (args.output / 'SHA256SUMS').write_text('\n'.join(sums) + '\n', encoding='utf-8')
+    for board_id, entry in manifest['boards'].items():
+        print(f"{board_id}: {'rebuilt' if entry['rebuilt'] else 'reused'} {entry['revision'][:8]} "
+              f"(run {entry['run_id']}), {len(entry['files'])} files")
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,115 @@
+name: Router firmware bundle
+
+# One automatic build on main for every router with a ready port: each board
+# in boards.json with build_enabled and a bundle entry. Only boards whose files
+# changed since the revision of their ZIP in the previous bundle are rebuilt;
+# the others' release ZIPs are reused from the run that built them. The bundle
+# manifest records each board's revision and run. Publishing a release stays a
+# manual dispatch of the board's own workflow.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rebuild_all:
+        description: Rebuild every board instead of only the changed ones
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+# Runs queue per ref and never cancel each other. A run that is skipped or
+# superseded loses nothing: the next one compares with the ZIPs in use.
+concurrency:
+  group: router-firmware-bundle-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    outputs:
+      rebuild: ${{ steps.select.outputs.rebuild }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Fetch the previous bundle manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow router-firmware-bundle.yml \
+            --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -n "$run" ]; then
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" -n router-firmware-bundle-manifest -D previous
+            test -s previous/manifest.json
+          fi
+      - name: Select the boards to rebuild
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REBUILD_ALL: ${{ inputs.rebuild_all && '--rebuild-all' || '' }}
+        run: |
+          set -euo pipefail
+          python3 tools/repository/select-bundle-boards.py --head "$GITHUB_SHA" \
+            --previous previous/manifest.json --repo "$GITHUB_REPOSITORY" $REBUILD_ALL \
+            --output selection.json --github-output "$GITHUB_OUTPUT" | tee selection.txt
+          { echo '## Boards'; echo; sed 's/^/- /' selection.txt; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: router-firmware-bundle-selection
+          path: selection.json
+          if-no-files-found: error
+
+  # One job per bundled board; its workflow uploads the artifact named in boards.json.
+  wr1200js:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'wr1200js') }}
+    permissions:
+      contents: write  # declared by the called release job, which does not run here
+      actions: read
+    uses: ./.github/workflows/build-wr1200js-three-images.yml
+    with:
+      full_iot_diagnostics: false
+      publish_release: false
+
+  mi-mini:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-mini') }}
+    permissions:
+      contents: write  # declared by the called release job, which does not run here
+      actions: read
+    uses: ./.github/workflows/mi-mini-radio-probe.yml
+    with:
+      probe_romfs: true
+      publish_release: false
+
+  bundle:
+    needs: [select, wr1200js, mi-mini]
+    if: ${{ always() && needs.select.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: router-firmware-bundle-selection
+      - name: Assemble the bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 tools/repository/assemble-firmware-bundle.py --selection selection.json \
+            --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --output bundle | tee bundle.txt
+          { echo '## Firmware bundle'; echo; sed 's/^/- /' bundle.txt; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: router-firmware-bundle
+          path: bundle/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: router-firmware-bundle-manifest
+          path: bundle/manifest.json
+          if-no-files-found: error

@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Choose which boards router-firmware-bundle.yml rebuilds and which ZIPs it reuses.
+
+    select-bundle-boards.py --head SHA [--previous manifest.json] [--rebuild-all]
+                            [--repo OWNER/NAME] --output selection.json [--github-output FILE]
+
+Every board in boards.json with build_enabled and a bundle entry is in the
+bundle. A board is rebuilt when:
+- the previous bundle manifest has no entry for it, or --rebuild-all is given;
+- its recorded revision is not an ancestor of HEAD (history rewritten);
+- a file matching its bundle paths changed between that revision and HEAD;
+- its recorded release artifact has expired or is gone (checked with gh).
+Otherwise its ZIP is reused from the run recorded in the manifest. Comparing
+against the revision of the ZIP in use, not the previous push, means a push
+whose run was skipped, cancelled or failed is still covered by the next run.
+Path patterns follow GitHub Actions filters: * within one path segment,
+** across segments, ? one character.
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def pattern_regex(pattern):
+    out, i = [], 0
+    while i < len(pattern):
+        if pattern.startswith('**/', i):
+            out.append('(?:.*/)?'); i += 3
+        elif pattern.startswith('**', i):
+            out.append('.*'); i += 2
+        elif pattern[i] == '*':
+            out.append('[^/]*'); i += 1
+        elif pattern[i] == '?':
+            out.append('[^/]'); i += 1
+        else:
+            out.append(re.escape(pattern[i])); i += 1
+    return re.compile(''.join(out) + r'\Z')
+
+
+def matches(paths, changed):
+    regexes = [pattern_regex(p) for p in paths]
+    return sorted(name for name in changed if any(r.match(name) for r in regexes))
+
+
+def git(*args):
+    return subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True, text=True)
+
+
+def artifact_available(repo, run_id, name):
+    if not repo:
+        return True
+    result = subprocess.run(['gh', 'api', f'repos/{repo}/actions/runs/{run_id}/artifacts?name={name}&per_page=10'],
+                            capture_output=True, text=True)
+    if result.returncode:
+        return False
+    return any(a['name'] == name and not a['expired'] for a in json.loads(result.stdout).get('artifacts', []))
+
+
+def select(boards, head, previous, rebuild_all, repo):
+    entries = (previous or {}).get('boards', {})
+    selection = {'head': head, 'rebuild': [], 'reuse': {}, 'reasons': {}}
+    for board in boards:
+        if not board['build_enabled'] or 'bundle' not in board:
+            continue
+        board_id, bundle = board['id'], board['bundle']
+        entry = entries.get(board_id)
+        reason = None
+        if rebuild_all:
+            reason = 'rebuild requested'
+        elif not entry or entry.get('artifact') != bundle['artifact']:
+            reason = 'not in the previous bundle'
+        elif git('merge-base', '--is-ancestor', entry['revision'], head).returncode:
+            reason = f"revision {entry['revision'][:8]} is not an ancestor of {head[:8]}"
+        else:
+            diff = git('diff', '--name-only', entry['revision'], head)
+            if diff.returncode:
+                raise SystemExit(diff.stderr.strip())
+            changed = matches(bundle['paths'], diff.stdout.split())
+            if changed:
+                reason = f"{len(changed)} changed files since {entry['revision'][:8]}, e.g. {changed[0]}"
+            elif not artifact_available(repo, entry['run_id'], bundle['artifact']):
+                reason = f"artifact {bundle['artifact']} of run {entry['run_id']} is no longer available"
+        if reason:
+            selection['rebuild'].append(board_id)
+            selection['reasons'][board_id] = reason
+        else:
+            selection['reuse'][board_id] = {k: entry[k] for k in ('revision', 'run_id', 'artifact')}
+            selection['reasons'][board_id] = f"unchanged since {entry['revision'][:8]}"
+    if not selection['rebuild'] and not selection['reuse']:
+        raise SystemExit('No buildable board has a firmware bundle entry')
+    return selection
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--head', required=True)
+    parser.add_argument('--previous', type=Path)
+    parser.add_argument('--rebuild-all', action='store_true')
+    parser.add_argument('--repo', help='Check reused artifacts with gh; omit to skip the check')
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--github-output', type=Path)
+    args = parser.parse_args()
+    sys.path.insert(0, str(ROOT / 'tools/repository'))
+    from board_catalog import load
+    boards = load(ROOT)
+    previous = None
+    if args.previous and args.previous.is_file():
+        previous = json.loads(args.previous.read_text(encoding='utf-8'))
+    selection = select(boards, args.head, previous, args.rebuild_all, args.repo)
+    args.output.write_text(json.dumps(selection, indent=2) + '\n', encoding='utf-8')
+    if args.github_output:
+        with args.github_output.open('a', encoding='utf-8') as out:
+            out.write('rebuild=' + json.dumps(selection['rebuild']) + '\n')
+    for board_id, reason in selection['reasons'].items():
+        print(f"{board_id}: {'rebuild' if board_id in selection['rebuild'] else 'reuse'} ({reason})")
+
+
+if __name__ == '__main__':
+    main()
