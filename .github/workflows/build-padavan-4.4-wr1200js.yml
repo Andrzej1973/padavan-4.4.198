@@ -128,7 +128,7 @@ jobs:
           CANDIDATE_CHECKS: ${{ inputs.run_candidate_checks }}
           EVIDENCE_ONLY: ${{ inputs.evidence_only }}
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
-          RELEASE_BUNDLE: ${{ startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)) }}
+          RELEASE_BUNDLE: ${{ (startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)) || startsWith(github.workflow_ref, format('{0}/.github/workflows/router-firmware-bundle.yml@', github.repository))) }}
         run: |
           if [[ "$CANDIDATE_VARIANT" != peer82 || "$CANDIDATE_CHECKS" != true ||
                 "$EVIDENCE_ONLY" != true || "$SOURCE_SHA" != "$GITHUB_SHA" ||
@@ -2499,16 +2499,16 @@ jobs:
         if: ${{ inputs.run_candidate_checks && (inputs.candidate_scope == 'iot' || inputs.candidate_scope == 'all') && (!cancelled() && steps.firmware_build.conclusion == 'success') }}
         env:
           IOT_CANDIDATE_VARIANT: ${{ inputs.iot_candidate_variant }}
-          IOT_WG2_EXPERIMENT: ${{ (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)))) && inputs.evidence_only }}
+          IOT_WG2_EXPERIMENT: ${{ (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && (startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)) || startsWith(github.workflow_ref, format('{0}/.github/workflows/router-firmware-bundle.yml@', github.repository))))) && inputs.evidence_only }}
           CANDIDATE_SCOPE: ${{ inputs.candidate_scope }}
           CANDIDATE_SHA: ${{ steps.source.outputs.sha }}
-          IOT_CHECKED_FW_RELOAD: ${{ (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)))) && inputs.evidence_only }}
+          IOT_CHECKED_FW_RELOAD: ${{ (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && (startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)) || startsWith(github.workflow_ref, format('{0}/.github/workflows/router-firmware-bundle.yml@', github.repository))))) && inputs.evidence_only }}
           IOT_PACKAGE_ONLY: ${{ inputs.iot_package_only }}
           IOT_EVIDENCE_ONLY: ${{ inputs.evidence_only }}
         run: bash tools/iot/ci-compile-merged-candidate.sh
 
       - name: Upload verified IoT and WG2 diagnostic TRX
-        if: ${{ success() && inputs.upload_iot_diagnostic_trx && inputs.evidence_only && inputs.run_candidate_checks && (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)))) && steps.source.outputs.sha == github.sha }}
+        if: ${{ success() && inputs.upload_iot_diagnostic_trx && inputs.evidence_only && inputs.run_candidate_checks && (github.ref == 'refs/heads/codex/wr1200js-iot-wg2-test' || (inputs.upload_iot_diagnostic_trx && (startsWith(github.workflow_ref, format('{0}/.github/workflows/build-wr1200js-three-images.yml@', github.repository)) || startsWith(github.workflow_ref, format('{0}/.github/workflows/router-firmware-bundle.yml@', github.repository))))) && steps.source.outputs.sha == github.sha }}
         uses: actions/upload-artifact@v7
         with:
           name: WR1200JS-IoT-WG2-DIAGNOSTIC-TRX${{ inputs.artifact_suffix }}
