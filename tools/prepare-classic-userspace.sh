@@ -9,7 +9,7 @@ cd "$repo"
 config="$sdk/trunk/.config"
 overlay=overlay/padavan-4.4
 board=${3:?Board product ID required}
-case "$board" in MI-4|RT-AC1200GU) ;; *) exit 2 ;; esac
+case "$board" in MI-4|RT-AC1200GU|SNR-ME1) ;; *) exit 2 ;; esac
 grep -Fxq "CONFIG_FIRMWARE_PRODUCT_ID=\"$board\"" "$config"
 
 python3 "$overlay/scripts/add-amneziawg.py" "$sdk" "$donor"
