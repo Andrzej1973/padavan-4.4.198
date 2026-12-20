@@ -15,7 +15,7 @@ repo = Path(__file__).resolve().parents[1]
 profiles = {
     "standard": ("padavan-linux-4.4.198-wr1200js-standard", "firmware-image-checks.json"),
     "sqm": ("padavan-linux-4.4.198-wr1200js-sqm", "firmware-image-checks.json"),
-    "iot-diagnostic": ("iot", "isolated-image-verification.json"),
+    "iot": ("iot", "isolated-image-verification.json"),
 }
 with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
     checksums = []
@@ -27,7 +27,7 @@ with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
         digest = hashlib.sha256(image.read_bytes()).hexdigest()
         if digest != report["sha256"] or image.stat().st_size != report["bytes"]:
             raise ValueError(f"{profile}: TRX differs from the CI verification report")
-        if profile == "iot-diagnostic":
+        if profile == "iot":
             if report["source_revision"] != revision:
                 raise ValueError(f"{profile}: verified TRX belongs to a different revision")
         else:
@@ -43,11 +43,11 @@ with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.write(image, target)
         archive.write(report_path, f"{profile}/{report_path.name}")
         checksums.append(f"{digest}  {target}")
-        if profile != "iot-diagnostic":
+        if profile != "iot":
             for name in ("SETUP_WR1200JS.md", "SETUP_WR1200JS.txt"):
                 guide, = folder.rglob(name)
                 archive.write(guide, f"{profile}/{guide.name}")
     for lang in ("UK", "EN"):
         guide = repo / "docs" / f"WR1200JS-RA2-USER-GUIDE-{lang}.md"
-        archive.write(guide, f"iot-diagnostic/{guide.name}")
+        archive.write(guide, f"iot/{guide.name}")
     archive.writestr("SHA256SUMS", "\n".join(checksums) + "\n")

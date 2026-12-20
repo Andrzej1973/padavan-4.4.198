@@ -3,14 +3,14 @@
 ## Active recipe and source assembly
 
 [WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml)
-runs Standard, SQM factory OFF and diagnostic IoT on one source SHA. Each
+runs Standard, SQM factory OFF and IoT on one source SHA. Each
 profile uses the shared compiler recipe with ccache enabled by default.
 Packaging checks each TRX against its CI report before writing the shared ZIP.
 
 [Router firmware bundle](../.github/workflows/router-firmware-bundle.yml) is
 the automatic build on main. It bundles the release ZIP of every board in
 [boards.json](../boards.json) with `build_enabled` and a `bundle` entry
-(WR1200JS three images, Mi Mini). After each push to main it rebuilds only
+(WR1200JS, Mi Mini and Xiaomi R4). After each push to main it rebuilds only
 the boards with a file matching their `bundle.paths` changed since the
 revision of their ZIP in the previous bundle; the other ZIPs are reused from
 the run that built them. `manifest.json` in the bundle records each board's
@@ -79,12 +79,12 @@ to build and record its full SHA with `git rev-parse HEAD`. Select a published
 branch or tag pointing to that commit when dispatching the workflow.
 
 - **All three profiles:** run **WR1200JS three-image bundle** on the selected
-  ref. The matrix selects Standard, SQM factory OFF and isolated IoT.
-  The default IoT run still compiles and verifies the module shipped in the
-  TRX. Enable `full_iot_diagnostics` on a manual run for the standalone WSC,
-  firmware reload and PSM builds and the full host compiler preflight.
-  Routine runs keep the full IoT driver diagnostic archive only when the
-  IoT build or verification fails. The three intermediate image artifacts
+  ref. The matrix selects Standard, SQM factory OFF and IoT. IoT is a
+  stable profile (accepted on the router, report 1704): the recipe input
+  `iot_profile` builds it from the peer82 MT7603 overlay, compiles and
+  verifies the module shipped in the TRX, and uploads `WR1200JS-IoT-TRX`.
+  The IoT driver archive is kept only when the IoT build or verification
+  fails. The three intermediate image artifacts
   are retained for three days so the bundle job can assemble or retry the ZIP.
   The user download is the single ZIP in GitHub Releases. CI uses the
   verified compiler from the toolchain Release, the source dependency cache
@@ -155,9 +155,7 @@ needs the assembled pinned SDK, donor inputs, host dependencies and toolchain.
 End-to-end compilation and TRX packaging with networking disabled remain
 unverified.
 
-On CI failure, inspect the failure-monitor report when available and verify
-its suspected cause against the original failed step/artifact. Never blindly
-rerun or modify source from a bounded monitor excerpt. Follow separate
+On CI failure, inspect the original failed step and its build artifacts before retrying or changing source. Follow separate
 standard/optional lanes and exact SHA/input deduplication in [AGENTS.md](../AGENTS.md).
 Full firmware/kernel/module builds run on GitHub; local checks stay lightweight.
 
