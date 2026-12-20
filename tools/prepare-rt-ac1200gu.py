@@ -16,6 +16,39 @@ BOARD_FILES = Path("trunk/configs/boards")
 DTS = Path("trunk/linux-4.4.x/arch/mips/boot/dts/ralink/rt-ac1200gu.dts")
 
 
+PARTITIONS = {
+    "Bootloader": (0x00000, 0x30000),
+    "Config": (0x30000, 0x10000),
+    "Factory": (0x40000, 0x10000),
+    "firmware": (0x50000, 0xF70000),
+    "Storage": (0xFC0000, 0x40000),
+}
+
+
+def verify_dtb(dtb):
+    def fdtget(*args):
+        return subprocess.check_output(["fdtget", *map(str, args)], text=True).splitlines()
+
+    if fdtget(dtb, "/", "model") != ["ASUS RT-AC1200GU"]:
+        raise ValueError("Unexpected ASUS DTB model")
+    nodes = ["/"]
+    actual = {}
+    for node in nodes:
+        children = fdtget("-l", dtb, node)
+        nodes.extend(node.rstrip("/") + "/" + child for child in children)
+        if not node.rsplit("/", 1)[-1].startswith("partition@"):
+            continue
+        label, = fdtget(dtb, node, "label")
+        if label in actual:
+            raise ValueError(f"Duplicate partition {label}")
+        actual[label] = tuple(int(cell, 16) for cell in fdtget("-t", "x", dtb, node, "reg")[0].split())
+        if label in ("Bootloader", "Factory") and "read-only" not in fdtget("-p", dtb, node):
+            raise ValueError(f"{label} lacks read-only protection")
+    if actual != PARTITIONS:
+        raise ValueError(f"Unexpected ASUS flash layout: {actual}")
+    print("PASS: ASUS compiled DTB flash layout and read-only Bootloader/Factory")
+
+
 def stage(sdk):
     revision = subprocess.check_output(
         ["git", "-C", str(sdk), "rev-parse", "HEAD"], text=True
@@ -57,8 +90,13 @@ def stage(sdk):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sdk", type=Path)
+    parser.add_argument("path", type=Path)
+    parser.add_argument("--verify-dtb", action="store_true")
+    args = parser.parse_args()
     try:
-        stage(parser.parse_args().sdk.resolve())
+        if args.verify_dtb:
+            verify_dtb(args.path)
+        else:
+            stage(args.path.resolve())
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"FAIL: {error}") from error

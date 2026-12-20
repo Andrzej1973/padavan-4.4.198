@@ -89,7 +89,7 @@ jobs:
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" CC="ccache ${cross}gcc" -j2 vmlinux dtbs modules 2>&1 | tee evidence/kernel.log
           "${cross}readelf" -h "$kernel/vmlinux" | grep 'Machine:.*MIPS'
           dtb="$kernel/arch/mips/boot/dts/ralink/rt-ac1200gu.dtb"
-          test "$(fdtget "$dtb" / model)" = 'ASUS RT-AC1200GU'
+          python3 tools/prepare-rt-ac1200gu.py --verify-dtb "$dtb"
           dtc -I dtb -O dts "$dtb" > evidence/rt-ac1200gu.decoded.dts
           fdtget -l "$dtb" / > evidence/dtb-root.txt
           for path in mt76x3_ap/mt76x3_ap.ko mt76x2_ap/mt76x2_ap.ko; do
@@ -133,7 +133,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: rt-ac1200gu-classic-verified-image
-          path: asus-image/
+          path: |
+            asus-image/RT-AC1200GU_*.trx
+            asus-image/*.config
+            asus-image/*.json
+            asus-image/*.txt
+            asus-image/SHA256SUMS
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()
