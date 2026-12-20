@@ -170,7 +170,13 @@ jobs:
           from pathlib import Path
           user = Path("sdk/trunk/user")
           guard = "defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)"
-          for name, count in (("rc/rc.c", 3), ("shared/defaults.c", 1), ("httpd/web_ex.c", 1)):
+          guards = (
+              ("rc/rc.c", 3),
+              ("rc/firewall_ex.c", 9),
+              ("shared/defaults.c", 1),
+              ("httpd/web_ex.c", 1),
+          )
+          for name, count in guards:
               path = user / name
               text = path.read_text()
               if text.count(guard) != count:
@@ -249,6 +255,8 @@ jobs:
           images=("$output"/RT-AC1200GU_*.trx)
           test "${#images[@]}" -eq 1
           romfs=sdk/trunk/romfs
+          # Preserve the exact failed assertion in the diagnostic artifact.
+          trap 'printf "ROMFS check failed at line %s: %s\n" "$LINENO" "$BASH_COMMAND" | tee evidence/romfs-failure.txt >&2' ERR
           python3 "$scripts/verify-wpad.py" sdk/trunk evidence/wpad-image.json
           python3 tools/verify-shadowsocks-status-image.py "$romfs"
           python3 tools/services-nav/prepare-unified-nav.py "$romfs" --verify-image \
@@ -313,6 +321,7 @@ jobs:
             test ! -e "$romfs/www/Advanced_SQM.asp"
             test -z "$(find "$romfs/lib/modules" -name sch_cake.ko -print -quit)"
           fi
+          trap - ERR
           cp sdk/trunk/.config "$output/firmware.effective.config"
           cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"
           cp evidence/image.json evidence/usbip-settings.json evidence/steering-status.json "$output/"
