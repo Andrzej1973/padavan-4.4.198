@@ -71,12 +71,12 @@ to build and record its full SHA with `git rev-parse HEAD`. Select a published
 branch or tag pointing to that commit when dispatching the workflow.
 
 - **All three profiles:** run **WR1200JS three-image bundle** on the selected
-  ref. The matrix selects Standard, SQM factory OFF and isolated IoT.
-  The default IoT run still compiles and verifies the module shipped in the
-  TRX. Enable `full_iot_diagnostics` on a manual run for the standalone WSC,
-  firmware reload and PSM builds and the full host compiler preflight.
-  Routine runs keep the full IoT driver diagnostic archive only when the
-  IoT build or verification fails. The three intermediate image artifacts
+  ref. The matrix selects Standard, SQM factory OFF and IoT. IoT is a
+  stable profile (accepted on the router, report 1704): the recipe input
+  `iot_profile` builds it from the peer82 MT7603 overlay, compiles and
+  verifies the module shipped in the TRX, and uploads `WR1200JS-IoT-TRX`.
+  The IoT driver archive is kept only when the IoT build or verification
+  fails. The three intermediate image artifacts
   are retained for three days so the bundle job can assemble or retry the ZIP.
   The user download is the single ZIP in GitHub Releases. CI uses the
   verified compiler from the toolchain Release, the source dependency cache

@@ -72,7 +72,6 @@ jobs:
       actions: read
     uses: ./.github/workflows/build-wr1200js-three-images.yml
     with:
-      full_iot_diagnostics: false
       publish_release: false
 
   mi-mini:
