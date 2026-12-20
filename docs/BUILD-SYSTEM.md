@@ -6,6 +6,9 @@
 runs Standard, SQM factory OFF and diagnostic IoT on one source SHA. Each
 profile uses the shared compiler recipe with ccache enabled by default.
 Packaging checks each TRX against its CI report before writing the shared ZIP.
+It runs on every push to main that changes a file of the WR1200JS image
+(the workflow's path list) and by manual dispatch; only a manual dispatch
+with publish_release publishes a GitHub Release.
 See [scope and device evidence](../CHANGELOG.md) for publication status.
 
 [Build selected router firmware](../.github/workflows/build-multiple-boards.yml)
