@@ -83,7 +83,7 @@ jobs:
           cp sdk/trunk/configs/boards/RT-AC1200GU/kernel-4.4.x.config "$kernel/.config"
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig 2>&1 | tee evidence/kconfig.log
           cp "$kernel/.config" evidence/kernel.effective.config
-          for option in CONFIG_SOC_MT7621=y CONFIG_NF_CONNTRACK_EVENTS=y CONFIG_MTD_SPI_NOR=y CONFIG_MTD_SPLIT_UIMAGE_FW=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m CONFIG_RT_SECOND_IF_RF_OFFSET=0x8000 'CONFIG_RALINK_BUILTIN_DTB_NAME="rt-ac1200gu"'; do
+          for option in CONFIG_SOC_MT7621=y CONFIG_NF_CONNTRACK_EVENTS=y CONFIG_SCSI=y CONFIG_BLK_DEV_SD=y CONFIG_MTD_SPI_NOR=y CONFIG_MTD_SPLIT_UIMAGE_FW=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m CONFIG_RT_SECOND_IF_RF_OFFSET=0x8000 'CONFIG_RALINK_BUILTIN_DTB_NAME="rt-ac1200gu"'; do
             grep -Fxq "$option" "$kernel/.config"
           done
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" CC="ccache ${cross}gcc" -j2 vmlinux dtbs modules 2>&1 | tee evidence/kernel.log
