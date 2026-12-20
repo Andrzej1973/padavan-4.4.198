@@ -49,6 +49,16 @@ def verify_dtb(dtb):
     print("PASS: ASUS compiled DTB flash layout and read-only Bootloader/Factory")
 
 
+def prepare_wired_mac(source):
+    anchor = 'get_wired_mac_e2p_offset(int is_wan)\n{\n#if defined (BOARD_N14U) || defined (BOARD_N11P)'
+    if source.count(anchor) != 1 or 'defined (BOARD_AC1200GU)' in source:
+        raise ValueError("Unexpected ASUS RC MAC-offset source")
+    replacement = anchor.replace(
+        '#if ', '#if defined (BOARD_AC1200GU)\n\treturn is_wan ? 0xe006 : 0xe000;\n#elif ', 1
+    )
+    return source.replace(anchor, replacement, 1)
+
+
 def stage(sdk):
     revision = subprocess.check_output(
         ["git", "-C", str(sdk), "rev-parse", "HEAD"], text=True
@@ -76,6 +86,9 @@ def stage(sdk):
     if not required.issubset(first_radio.read_text().splitlines()):
         raise ValueError("MT7603E device profile does not match the ASUS EEPROM contract")
 
+    ralink = sdk / "trunk/user/rc/ralink.c"
+    wired_mac = prepare_wired_mac(ralink.read_text())
+
     overlay = ROOT / "overlay/padavan-4.4"
     board.mkdir()
     for path in donor_files:
@@ -85,6 +98,7 @@ def stage(sdk):
     shutil.copyfile(first_radio, board / "l1profile.dat")
     shutil.copyfile(overlay / DTS, sdk / DTS)
     shutil.copyfile(ROOT / "configs.build/rt-ac1200gu.config", config)
+    ralink.write_text(wired_mac)
     print(f"Staged {MODEL} for SDK {revision}")
 
 
