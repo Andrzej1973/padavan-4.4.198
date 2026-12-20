@@ -39,10 +39,18 @@ provenance. The local reference snapshots are not a complete build tree.
 The manual board-selection workflow validates repository layout and profile
 inputs before compiling. The image checks run in the shared build recipe.
 
+## WR1200JS profiles
+
+- **Standard** — Main and guest Wi-Fi.
+- **SQM** — Standard with CAKE/SQM, off by default.
+- **IoT** — Standard with an isolated 2.4 GHz IoT network. [Українською](WR1200JS-RA2-USER-GUIDE-UK.md) · [English](WR1200JS-RA2-USER-GUIDE-EN.md)
+
+WR1200JS also supports Band Steering (off by default), WAN reassignment to a LAN port, WireGuard/WG2, AmneziaWG and Zapret2. [Changelog](../CHANGELOG.md)
+
 ## Install WR1200JS
 
 1. Confirm that the label on the router says **YOUHUA WR1200JS**. Choose
-   Standard, SQM or IoT from the [profile descriptions](../README.md#як-вибрати-профіль-wr1200js).
+   Standard, SQM or IoT from the [profile descriptions](#wr1200js-profiles).
 2. Get the [firmware from Releases](https://github.com/Andrzej1973/padavan-4.4.198/releases)
    and extract the package. For the three-image ZIP, run
    `sha256sum -c SHA256SUMS` from the extracted directory before choosing a TRX.
