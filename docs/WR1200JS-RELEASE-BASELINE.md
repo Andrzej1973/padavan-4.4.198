@@ -150,7 +150,7 @@ Standard release image.
   service digest matches Standard #1546. The reproducibility result from
   SQM #1545 applies to d93e0ac8.
 
-See [PROJECT_STATUS.md](../PROJECT_STATUS.md) for hashes and test scope.
+See [historical project status](https://github.com/Andrzej1973/padavan-4.4.198/blob/440ae60aa598799dc93bdfab1b200180f50e24f9/PROJECT_STATUS.md) for hashes and test scope.
 
 The matching hashes on d93e0ac8 establish reproducibility for those CI inputs.
 The two profiles on 4c95cef6 have one verified build each.

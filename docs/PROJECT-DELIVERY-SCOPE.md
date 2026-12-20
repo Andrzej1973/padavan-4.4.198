@@ -40,7 +40,7 @@ Classic — єдиний firmware WebUI і залишається в обох р
 
 Recovery-образ без CAKE/SQM чи ізольованого IoT payload є окремим recovery
 кандидатом, не завершеним релізним образом. Поточний пристрій та наступний
-крок звіряти з верхніми записами PROJECT_STATUS.md і CODEX_HANDOFF.md.
+крок звіряти зі [станом проєкту](PROJECT-STATUS.md).
 
 Кожен релізний профіль перевіряти окремо: revision/toolchain/config, TRX
 size/SHA256, ROMFS, наявність потрібних функцій та release gates. Заводський
@@ -209,7 +209,7 @@ the per-ID mutation lock path; MIPS concurrency/locking behavior remains to be
 verified. Firmware #425 includes storage-directory permission repair, and #428
 passed the shipped MIPS archive/restore/readback fixture. Physical concurrent
 tunnels, recovery, reboot persistence and the WG-to-AWG management handover
-remain unaccepted. See EXECUTION-ROLE.md for the current build/test checkpoint.
+remain unaccepted. See [project status](PROJECT-STATUS.md) for the current build/test checkpoint.
 Preserve all delivery requirements below; these component results do not finish
 the port.
 

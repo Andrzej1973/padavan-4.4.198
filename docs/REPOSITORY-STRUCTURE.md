@@ -34,7 +34,7 @@ docs/
   evidence/                       smallest durable dated verification evidence
   runtime/                        historical device observations
   history/, archive/              historical checkpoints and old workflows
-PROJECT_STATUS.md, CODEX_HANDOFF.md current shared-workspace coordination
+docs/PROJECT-STATUS.md current project coordination
 ```
 
 ## Build entry points

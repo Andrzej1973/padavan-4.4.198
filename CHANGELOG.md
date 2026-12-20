@@ -1,4 +1,9 @@
-# Журнал змін Padavan WR1200JS
+# Журнал змін Padavan 4.4.198
+
+## 2026-12-20 — Xiaomi Mi Router 4 (R4) і Xiaomi Mi WiFi Mini (R1CM)
+
+- [Xiaomi R4](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/xiaomi-r4-classic-82a0455b): Standard, SQM та IoT в одному ZIP. Образи перевірено в CI. На обладнанні не тестувалися.
+- [Mi Mini №92](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build92): автоматичний вибір діапазону репітера, Band Steering, USB/IP і WireGuard/AmneziaWG. На обладнанні не тестувався.
 
 ## 2026-12-19 — Xiaomi Mi Mini (R1CM), збірка №68: попередній реліз
 

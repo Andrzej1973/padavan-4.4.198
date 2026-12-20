@@ -1,4 +1,4 @@
-# Документація Padavan WR1200JS
+# Документація Padavan
 
 - [WebUI — збережений стан, макети й призупинення](webui/README.md)
 
@@ -15,10 +15,7 @@
 - [Архітектура профілів плат](BOARD-PROFILE-ARCHITECTURE.md)
 - [Єдиний стратегічний план Padavan 4.4.198 NG](PADAVAN-NG-TRANSFORMATION-PLAN.md)
 - [Звіт про завершений repository audit](REPOSITORY-MIGRATION-REPORT.md)
-- [Мета і старт агента](AGENT-BOOTSTRAP.md)
-- [Поточний виконавець та історія ролей](EXECUTION-ROLE.md)
-- [Спільні правила Sol і DeepSeek](AGENT-HANDOFF-RULES-SOL-DEEPSEEK.md)
-- [Поточний статус](../PROJECT_STATUS.md) і [передача роботи](../CODEX_HANDOFF.md)
+- [Стан проєкту, рішення та історичні звіти](PROJECT-STATUS.md)
 - [Історія CI #588–#595 і виправлення номерів](history/WR1200JS-CI-588-595-SESSION-2026-10-25.md)
 - [Правила внесення змін](../CONTRIBUTING.md)
 

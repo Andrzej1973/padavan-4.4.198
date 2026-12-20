@@ -264,9 +264,7 @@ pinned на `vipshmily/padavan-4.4@c25283e...`; жоден із цих порі�
 ## 8. Джерела істини
 
 - `AGENTS.md` — обов'язкові правила та чинний scope.
-- `PROJECT_STATUS.md`, `CODEX_HANDOFF.md` — поточна робота, докази й наступний
-  крок; звіряти кожен запис із exact Git/CI state.
-- `docs/EXECUTION-ROLE.md` — single-writer та handoff.
+- [Стан проєкту](PROJECT-STATUS.md) — поточна робота, докази й наступний крок.
 - `docs/BUILD-SYSTEM.md`, `docs/REPOSITORY-ARCHITECTURE.md`,
   `docs/REPOSITORY-STRUCTURE.md` — активний build/architecture map.
 - `docs/BOARD-PROFILE-ARCHITECTURE.md`, `boards.json`,
