@@ -10,7 +10,12 @@ bundle. A board is rebuilt when:
 - its recorded revision is not an ancestor of HEAD (history rewritten);
 - a file matching its bundle paths changed between that revision and HEAD;
 - its recorded release artifact has expired or is gone (checked with gh).
-Otherwise its ZIP is reused from the run recorded in the manifest. Comparing
+Otherwise its ZIP is reused from the run recorded in the manifest.
+
+A rebuilt board with a release_tag_prefix gets build number N+1, where N is the
+larger of its newest GitHub release <prefix><N> and the build recorded for it in
+the previous bundle; a reused board keeps its recorded build. Without --repo no
+releases are read (local tests). Comparing
 against the revision of the ZIP in use, not the previous push, means a push
 whose run was skipped, cancelled or failed is still covered by the next run.
 Path patterns follow GitHub Actions filters: * within one path segment,
@@ -61,9 +66,29 @@ def artifact_available(repo, run_id, name):
     return any(a['name'] == name and not a['expired'] for a in json.loads(result.stdout).get('artifacts', []))
 
 
-def select(boards, head, previous, rebuild_all, repo):
+def release_numbers(repo):
+    """Every release tag of the repository; a failed listing stops the run."""
+    if not repo:
+        return []
+    result = subprocess.run(['gh', 'api', '--paginate', f'repos/{repo}/releases?per_page=100',
+                             '--jq', '.[].tag_name'], capture_output=True, text=True)
+    if result.returncode:
+        raise SystemExit('Cannot list releases: ' + result.stderr.strip())
+    return result.stdout.split()
+
+
+def next_build(prefix, tags, entry):
+    pattern = re.compile(re.escape(prefix) + r'([1-9][0-9]*)\Z')
+    found = [int(m.group(1)) for m in map(pattern.match, tags) if m]
+    recorded = (entry or {}).get('build')
+    if isinstance(recorded, str) and recorded.isdigit():
+        found.append(int(recorded))
+    return str(max(found, default=0) + 1)
+
+
+def select(boards, head, previous, rebuild_all, repo, tags=()):
     entries = (previous or {}).get('boards', {})
-    selection = {'head': head, 'rebuild': [], 'reuse': {}, 'reasons': {}}
+    selection = {'head': head, 'rebuild': [], 'reuse': {}, 'reasons': {}, 'numbers': {}}
     for board in boards:
         if not board['build_enabled'] or 'bundle' not in board:
             continue
@@ -88,8 +113,12 @@ def select(boards, head, previous, rebuild_all, repo):
         if reason:
             selection['rebuild'].append(board_id)
             selection['reasons'][board_id] = reason
+            if 'release_tag_prefix' in bundle:
+                selection['numbers'][board_id] = next_build(bundle['release_tag_prefix'], tags, entry)
+                reason += f", build {selection['numbers'][board_id]}"
+                selection['reasons'][board_id] = reason
         else:
-            selection['reuse'][board_id] = {k: entry[k] for k in ('revision', 'run_id', 'artifact')}
+            selection['reuse'][board_id] = {k: entry[k] for k in ('revision', 'run_id', 'artifact', 'build') if k in entry}
             selection['reasons'][board_id] = f"unchanged since {entry['revision'][:8]}"
     if not selection['rebuild'] and not selection['reuse']:
         raise SystemExit('No buildable board has a firmware bundle entry')
@@ -111,11 +140,12 @@ def main():
     previous = None
     if args.previous and args.previous.is_file():
         previous = json.loads(args.previous.read_text(encoding='utf-8'))
-    selection = select(boards, args.head, previous, args.rebuild_all, args.repo)
+    selection = select(boards, args.head, previous, args.rebuild_all, args.repo, release_numbers(args.repo))
     args.output.write_text(json.dumps(selection, indent=2) + '\n', encoding='utf-8')
     if args.github_output:
         with args.github_output.open('a', encoding='utf-8') as out:
             out.write('rebuild=' + json.dumps(selection['rebuild']) + '\n')
+            out.write('numbers=' + json.dumps(selection['numbers']) + '\n')
     for board_id, reason in selection['reasons'].items():
         print(f"{board_id}: {'rebuild' if board_id in selection['rebuild'] else 'reuse'} ({reason})")
 

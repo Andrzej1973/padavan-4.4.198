@@ -4,8 +4,10 @@ name: Router firmware bundle
 # in boards.json with build_enabled and a bundle entry. Only boards whose files
 # changed since the revision of their ZIP in the previous bundle are rebuilt;
 # the others' release ZIPs are reused from the run that built them. The bundle
-# manifest records each board's revision and run. Publishing a release stays a
-# manual dispatch of the board's own workflow.
+# manifest records each board's revision, run and build number. A rebuilt board
+# with a release_tag_prefix gets the number after both its newest GitHub release
+# and its previous bundle, so bundle builds continue the release numbering.
+# Publishing a release stays a manual dispatch of the board's own workflow.
 on:
   push:
     branches: [main]
@@ -31,6 +33,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       rebuild: ${{ steps.select.outputs.rebuild }}
+      numbers: ${{ steps.select.outputs.numbers }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -73,6 +76,7 @@ jobs:
     uses: ./.github/workflows/build-wr1200js-three-images.yml
     with:
       publish_release: false
+      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['wr1200js'] }}
 
   mi-mini:
     needs: select
@@ -84,6 +88,7 @@ jobs:
     with:
       probe_romfs: true
       publish_release: false
+      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}
 
   bundle:
     needs: [select, wr1200js, mi-mini]

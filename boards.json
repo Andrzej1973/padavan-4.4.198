@@ -11,6 +11,7 @@
       "bundle": {
         "workflow": ".github/workflows/build-wr1200js-three-images.yml",
         "artifact": "WR1200JS-release",
+        "release_tag_prefix": "wr1200js-classic-build",
         "paths": [
           ".github/workflows/build-wr1200js-three-images.yml",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
@@ -255,6 +256,7 @@
       "bundle": {
         "workflow": ".github/workflows/mi-mini-radio-probe.yml",
         "artifact": "mi-mini-release",
+        "release_tag_prefix": "mi-mini-r1cm-build",
         "paths": [
           ".github/workflows/mi-mini-radio-probe.yml",
           "configs.build/mi-mini.config",

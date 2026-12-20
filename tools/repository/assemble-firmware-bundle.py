@@ -7,8 +7,9 @@
 For each board in the selection the release artifact comes from this run when
 it was rebuilt, or from the run recorded in the previous manifest when it was
 reused. Each lands in DIR/<board id>/. DIR/manifest.json records, per board,
-the source revision, the run that built it, whether it was rebuilt now, and
-the SHA-256 of every file; DIR/SHA256SUMS covers all files. The next run's
+the source revision, the run that built it, its build number (from the
+artifact's release.json, checked against the number the selection chose),
+whether it was rebuilt now, and the SHA-256 of every file; DIR/SHA256SUMS covers all files. The next run's
 select-bundle-boards.py reads that manifest.
 """
 import argparse
@@ -76,12 +77,21 @@ def main():
             sums.append(f'{digest}  {relative}')
         if not any(f['name'].endswith('.zip') for f in files):
             raise SystemExit(f'No release ZIP in the {board_id} artifact')
+        release = target / 'release.json'
+        build = json.loads(release.read_text(encoding='utf-8')).get('build') if release.is_file() else None
+        expected = selection.get('numbers', {}).get(board_id) if rebuilt else source.get('build')
+        if expected is not None and str(build) != expected:
+            raise SystemExit(f'{board_id} artifact has build {build}, expected {expected}')
+        source = {k: v for k, v in source.items() if k != 'build'}
+        if build is not None:
+            source['build'] = str(build)
         manifest['boards'][board_id] = {**source, 'rebuilt': rebuilt, 'files': files}
     (args.output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     (args.output / 'SHA256SUMS').write_text('\n'.join(sums) + '\n', encoding='utf-8')
     for board_id, entry in manifest['boards'].items():
+        build = f", build {entry['build']}" if 'build' in entry else ''
         print(f"{board_id}: {'rebuilt' if entry['rebuilt'] else 'reused'} {entry['revision'][:8]} "
-              f"(run {entry['run_id']}), {len(entry['files'])} files")
+              f"(run {entry['run_id']}{build}), {len(entry['files'])} files")
 
 
 if __name__ == '__main__':
