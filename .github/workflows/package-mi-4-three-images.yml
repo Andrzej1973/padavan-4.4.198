@@ -1,13 +1,8 @@
 name: Package Xiaomi R4 verified profiles
 
 on:
+  workflow_call:
   workflow_dispatch:
-  push:
-    branches: [codex/mi-4-port]
-    paths:
-      - '.github/workflows/package-mi-4-three-images.yml'
-      - '.github/workflows/mi-4-standard-kernel.yml'
-      - 'tools/prepare-mi-4-iot-source.sh'
 
 permissions:
   contents: read
@@ -47,9 +42,8 @@ jobs:
           sha256sum Xiaomi-R4-4.4.198-untested.zip | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
-          name: Xiaomi-R4-three-images-untested
+          name: Xiaomi-R4-three-images
           path: Xiaomi-R4-4.4.198-untested.zip
-          archive: false
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:

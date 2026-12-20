@@ -86,8 +86,13 @@ jobs:
       probe_romfs: true
       publish_release: false
 
+  mi-4:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-4') }}
+    uses: ./.github/workflows/package-mi-4-three-images.yml
+
   bundle:
-    needs: [select, wr1200js, mi-mini]
+    needs: [select, wr1200js, mi-mini, mi-4]
     if: ${{ always() && needs.select.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-24.04
     steps:

@@ -18,19 +18,20 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   else:shutil.copyfile(root/name,p)
  def write(data):(out/'boards.json').write_text(json.dumps(data))
  write(original);boards=load(out)
- wr,mini=original['boards'][0],original['boards'][1]
- assert select(boards,'all-supported')==[wr,mini]
+ wr,mini,r4=original['boards']
+ assert select(boards,'all-supported')==[wr,mini,r4]
+ assert select(boards,'mi-4','mi-4')==[r4]
  assert select(boards,'all-supported','wr1200js')==[wr]
  assert select(boards,'wr1200js,wr1200js','wr1200js')==[wr]
  assert select(boards,'mi-mini')==[mini] and select(boards,'mi-mini','mi-mini')==[mini]
- for selection,recipe in [('mi-4',None),('future-board',None),('mi-mini','wr1200js'),('wr1200js,mi-mini','wr1200js')]:
+ for selection,recipe in [('mi-4','wr1200js'),('future-board',None),('mi-mini','wr1200js'),('wr1200js,mi-mini','wr1200js')]:
   try:select(boards,selection,recipe)
   except ValueError:pass
   else:raise AssertionError('Admitted '+selection)
  variants=[]
  data=copy.deepcopy(original);data['boards'].append(copy.deepcopy(data['boards'][0]));variants.append(data)
  data=copy.deepcopy(original);data['boards'][0]['config']='../outside.config';variants.append(data)
- data=copy.deepcopy(original);data['boards'][2]['build_enabled']=True;variants.append(data)
+ data=copy.deepcopy(original);data['boards'][2]['bundle']['workflow']='.github/workflows/mi-mini-radio-probe.yml';variants.append(data)
  data=copy.deepcopy(original);data['boards'][2].update(build_enabled=True,recipe='mi-mini');variants.append(data)
  data=copy.deepcopy(original);data['boards'][1]['recipe']='wr1200js';variants.append(data)
  data=copy.deepcopy(original);data['boards'][0]['build_enabled']='true';variants.append(data)
@@ -88,13 +89,13 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   try:load(out)
   except ValueError:pass
   else:raise AssertionError('Firmware bundle drift accepted: '+name)
- data=json.loads(cbefore);data['boards'][2]['bundle']=data['boards'][1]['bundle'];catalogue.write_text(json.dumps(data))
+ data=json.loads(cbefore);data['boards'][2].update(build_enabled=False,recipe=None);catalogue.write_text(json.dumps(data))
  try:load(out)
  except ValueError:pass
  else:raise AssertionError('Pending board admitted to the firmware bundle')
  catalogue.write_text(cbefore)
  recipe=out/'.github/workflows/router-firmware-bundle.yml';rbefore=recipe.read_text()
- for name,old,new in (('missing job','  mi-mini:\n','  mini-renamed:\n'),('bundle not waiting','needs: [select, wr1200js, mi-mini]','needs: [select, wr1200js]')):
+ for name,old,new in (('missing job','  mi-mini:\n','  mini-renamed:\n'),('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4]','needs: [select, wr1200js, mi-mini]')):
   assert rbefore.count(old)==1;recipe.write_text(rbefore.replace(old,new))
   try:load(out)
   except ValueError:pass

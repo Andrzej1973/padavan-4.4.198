@@ -292,11 +292,38 @@
     },
     {
       "id": "mi-4",
-      "name": "Xiaomi Mi 4",
+      "name": "Xiaomi Mi Router 4 (R4)",
       "config": "configs.build/mi-4.config",
-      "build_enabled": false,
-      "recipe": null,
-      "status": "package-profile-added; board-recipe-and-image-build-pending"
+      "build_enabled": true,
+      "recipe": "mi-4",
+      "status": "three-profile-prerelease; not-tested-on-hardware",
+      "bundle": {
+        "workflow": ".github/workflows/package-mi-4-three-images.yml",
+        "artifact": "Xiaomi-R4-three-images",
+        "paths": [
+          ".github/workflows/package-mi-4-three-images.yml",
+          "configs.build/mi-4.config",
+          ".github/workflows/mi-4-standard-kernel.yml",
+          "configs/owned-source-toolchain.json",
+          "configs/owned-build-dependencies.json",
+          "configs/wr1200js-nested-source-archives.json",
+          "sources/archives/**",
+          "tools/*mi-4*",
+          "tools/*r4-image*",
+          "tools/mt7612e-wnm.sh",
+          "tools/prepare-mt7603-wnm-category.py",
+          "tools/prepare-wifi-kvr-config.py",
+          "tools/verify-wifi-5g-wnm-image.py",
+          "tools/verify-cake-image.py",
+          "tools/package-wr1200js-release.py",
+          "tools/prepare-owned-build-dependencies.py",
+          "tools/band-steering/**",
+          "tools/connected-devices/**",
+          "tools/iot/**",
+          "overlay/padavan-4.4/**",
+          "docs/MI-4-*"
+        ]
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Xiaomi Mi 4 (MI-4) profile
 
-The central profile is `configs.build/mi-4.config`, alongside WR1200JS and Mi Mini. It copies the current WR1200JS package selectors, including disabled optional packages, and changes the product identity to MI-4. No existing WR1200JS or Mi Mini selector was changed.
+The central profile is `configs.build/mi-4.config`, alongside WR1200JS and Mi Mini. It holds the Standard selectors used by the port, with MI-4 identity and USB hardware services disabled. No existing WR1200JS or Mi Mini selector was changed.
 
 ## Board evidence
 
@@ -18,4 +18,4 @@ The R4 port uses WR1200JS Classic release #39 (`1dad304e7511953940d905499c555c29
 - **IoT:** The RC/HTTPD and native NVRAM source preparation passed locally. In [the first three-profile run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50606579653), Standard and SQM passed and IoT hit an MT7603E build error. The R4 IoT build now applies the release SDK feature guards before compiling the kernel, with FT enabled and the IGTK helper gated by PMF. [Validation of all three profiles at the corrected revision](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50608092511) covers the target module and final image.
 - **Release:** [Three-profile CI run #3](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50610327770) passed the target module, image and packaging audits for revision `82a0455b2ae336e351f2c838f5f439ce2a95d9bc`. The [published pre-release](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/xiaomi-r4-classic-82a0455b) is labeled **Not tested on hardware** and includes one ZIP with SHA-256 `f97c50c47fc6b523bcd1427223eb9aff025143b6f56866eca21f018c18406efd`.
 
-The dedicated R4 workflow produces independently audited artifacts. The shared board catalog still needs an MI-4 recipe before it can dispatch this workflow.
+The board catalog routes MI-4 through the dedicated R4 three-profile workflow in the shared router bundle. The WR1200JS single-image workflow retains its own recipe filter.
