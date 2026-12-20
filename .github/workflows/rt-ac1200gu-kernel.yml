@@ -1,4 +1,4 @@
-name: ASUS RT-AC1200GU kernel
+name: ASUS RT-AC1200GU firmware
 
 on:
   workflow_dispatch:
@@ -7,6 +7,8 @@ on:
     paths:
       - '.github/workflows/rt-ac1200gu-kernel.yml'
       - 'tools/prepare-rt-ac1200gu.py'
+      - 'tools/prepare-classic-userspace.sh'
+      - 'tools/verify-rt-ac1200gu-image.py'
       - 'configs.build/rt-ac1200gu.config'
       - 'overlay/padavan-4.4/trunk/configs/boards/RT-AC1200GU/**'
       - 'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/rt-ac1200gu.dts'
@@ -17,8 +19,9 @@ permissions:
 jobs:
   kernel:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
+      DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
       CCACHE_DIR: ${{ github.workspace }}/.cache/rt-ac1200gu-ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -34,8 +37,6 @@ jobs:
         run: |
           git init sdk
           git -C sdk remote add origin https://github.com/vipshmily/padavan-4.4.git
-          git -C sdk sparse-checkout init --cone
-          git -C sdk sparse-checkout set trunk/linux-4.4.x trunk/configs/boards/WR1200JS
           python3 tools/retry-source-command.py git -C sdk fetch --filter=blob:none --depth=1 origin "$SDK_SHA"
           git -C sdk checkout --detach FETCH_HEAD
           test "$(git -C sdk rev-parse HEAD)" = "$SDK_SHA"
@@ -98,6 +99,36 @@ jobs:
           done
           sha256sum "$dtb" >> evidence/build.txt
           ccache --show-stats > evidence/ccache.txt
+      - name: Build and verify the ASUS Classic firmware
+        run: |
+          set -euo pipefail
+          bash tools/install-wr1200js-build-deps.sh
+          git init package-donor
+          git -C package-donor remote add origin https://github.com/nilabsent/padavan-ng.git
+          git -C package-donor sparse-checkout init --cone
+          git -C package-donor sparse-checkout set trunk/linux-3.4.x/net/amneziawg trunk/libs/libssl/3.5 trunk/libs/libcurl trunk/libs/libnghttp2 trunk/libs/libngtcp2 trunk/libs/libnghttp3 trunk/user/dnsmasq
+          python3 tools/retry-source-command.py git -C package-donor fetch --filter=blob:none --depth=1 origin "$DONOR_SHA"
+          git -C package-donor checkout --detach FETCH_HEAD
+          test "$(git -C package-donor rev-parse HEAD)" = "$DONOR_SHA"
+          printf 'package_donor_sha=%s\n' "$DONOR_SHA" >> evidence/build.txt
+          bash tools/prepare-classic-userspace.sh sdk package-donor RT-AC1200GU 2>&1 | tee evidence/userspace-preparation.log
+          python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives --without-usbip
+          printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
+          output="$PWD/asus-image"
+          mkdir "$output"
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install romfs.post image 2>&1 | tee evidence/firmware.log
+          shopt -s nullglob
+          images=("$output"/RT-AC1200GU_*.trx)
+          test "${#images[@]}" -eq 1
+          python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" sdk/trunk/romfs --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee evidence/image.json
+          cp sdk/trunk/.config "$output/firmware.effective.config"
+          cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"
+          cp evidence/image.json "$output/"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rt-ac1200gu-classic-verified-image
+          path: asus-image/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()
         with:
