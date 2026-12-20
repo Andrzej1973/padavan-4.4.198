@@ -86,7 +86,11 @@ jobs:
           printf 'revision=%s\nsdk=%s\nboard=RT-AC1200GU\nprofile=%s\n' "$GITHUB_SHA" "$SDK_SHA" "$ASUS_PROFILE" > evidence/build.txt
           sha256sum toolchain-sha256.txt >> evidence/build.txt
           diff -u \
-            <(grep '^CONFIG_FIRMWARE_.*=y$' configs.build/wr1200js.config | LC_ALL=C sort) \
+            <(grep '^CONFIG_FIRMWARE_.*=y$' configs.build/wr1200js.config | awk '
+                /^CONFIG_FIRMWARE_INCLUDE_SS(LOCAL|REDIR)=y$/ { shadowsocks = 1 }
+                { print }
+                END { if (shadowsocks) print "CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS=y" }
+              ' | LC_ALL=C sort -u) \
             <(grep '^CONFIG_FIRMWARE_.*=y$' configs.build/rt-ac1200gu.config | LC_ALL=C sort) \
             | tee evidence/requested-service-parity.txt
           python3 tools/prepare-rt-ac1200gu.py sdk
