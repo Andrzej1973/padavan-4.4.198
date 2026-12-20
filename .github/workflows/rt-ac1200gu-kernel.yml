@@ -120,6 +120,14 @@ jobs:
           shopt -s nullglob
           images=("$output"/RT-AC1200GU_*.trx)
           test "${#images[@]}" -eq 1
+          grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n' sdk/trunk/.config
+          for bin in sdk/trunk/romfs/sbin/rc sdk/trunk/romfs/usr/sbin/httpd; do
+            test -s "$bin"
+            if grep -aEq 'wr_bs_enable|observe_wr_band_steering' "$bin"; then
+              echo "Unverified Band Steering integration found in $bin" >&2
+              exit 1
+            fi
+          done
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" sdk/trunk/romfs --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee evidence/image.json
           cp sdk/trunk/.config "$output/firmware.effective.config"
           cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"
