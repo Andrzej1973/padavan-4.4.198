@@ -1,5 +1,16 @@
 name: Xiaomi R4 Standard kernel
 on:
+  workflow_call:
+    inputs:
+      profile:
+        type: string
+        required: true
+      build_firmware:
+        type: boolean
+        default: true
+      probe_iot_driver:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       profile:
@@ -41,6 +52,9 @@ jobs:
       DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
     steps:
+      - name: Validate R4 profile
+        run: |
+          case "$R4_PROFILE" in Standard|SQM|IoT) ;; *) exit 2 ;; esac
       - uses: actions/checkout@v6
       - name: Install kernel build prerequisites
         run: |
