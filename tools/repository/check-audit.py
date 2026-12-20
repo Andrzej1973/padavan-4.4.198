@@ -84,7 +84,9 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  catalogue=out/'boards.json';cbefore=catalogue.read_text()
  for name,change in (('missing bundle',lambda b:b.pop('bundle')),
                      ('bundle without its config',lambda b:b['bundle']['paths'].remove(b['config'])),
-                     ('bundle escaping path',lambda b:b['bundle']['paths'].append('../outside'))):
+                     ('bundle escaping path',lambda b:b['bundle']['paths'].append('../outside')),
+                     ('invalid release tag prefix',lambda b:b['bundle'].update(release_tag_prefix='../build')),
+                     ('unknown bundle key',lambda b:b['bundle'].update(release_tag='x'))):
   data=json.loads(cbefore);change(data['boards'][1]);catalogue.write_text(json.dumps(data))
   try:load(out)
   except ValueError:pass
@@ -95,7 +97,11 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  else:raise AssertionError('Pending board admitted to the firmware bundle')
  catalogue.write_text(cbefore)
  recipe=out/'.github/workflows/router-firmware-bundle.yml';rbefore=recipe.read_text()
- for name,old,new in (('missing job','  mi-mini:\n','  mini-renamed:\n'),('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4]','needs: [select, wr1200js, mi-mini]')):
+ for name,old,new in (
+  ('missing job','  mi-mini:\n','  mini-renamed:\n'),
+  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4]','needs: [select, wr1200js, mi-mini]'),
+  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4]','needs: [select, wr1200js, mi-4]'),
+  ('build number not passed',"      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}\n",'')):
   assert rbefore.count(old)==1;recipe.write_text(rbefore.replace(old,new))
   try:load(out)
   except ValueError:pass
@@ -103,4 +109,4 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  recipe.write_text(rbefore)
  (out/'a.md').write_text('[valid](boards.json) [missing](absent.md) [external](https://example.com)')
  assert links(out,['a.md'])==['a.md -> absent.md']
-print('PASS board catalogue compatibility, Mi Mini recipe admission/drift/missing workflow and #include files, per-workflow recipe filter, pending/unknown denial, duplicate/path/SoC/schema/missing-source failures and moved-link detection')
+print('PASS board catalogue compatibility, Mi Mini recipe admission/drift/missing workflow and #include files, per-workflow recipe filter, pending/unknown denial, bundle build-number drift, duplicate/path/SoC/schema/missing-source failures and moved-link detection')

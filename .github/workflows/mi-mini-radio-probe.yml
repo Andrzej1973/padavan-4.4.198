@@ -48,6 +48,10 @@ on:
       publish_release:
         type: boolean
         default: false
+      firmware_build_number:
+        description: Build number of the release ZIP; the run number when empty
+        type: string
+        default: ''
   push:
     # feat/mimini-* builds a branch before its PR is merged. main builds through
     # router-firmware-bundle.yml; publishing stays a manual dispatch on main.
@@ -340,6 +344,8 @@ jobs:
           done
       - name: Build and verify diagnostic Mi Mini ROMFS and TRX
         if: ${{ !inputs.probe_band_steering && (inputs.probe_romfs || github.event_name == 'push') }}
+        env:
+          FIRMWARE_NUMBER: ${{ inputs.firmware_build_number }}
         run: |
           set -euo pipefail
           compiler="$(find "$PWD/toolchain" -type f -name mipsel-linux-uclibc-gcc -print -quit)"
@@ -800,8 +806,10 @@ jobs:
           } > mi-mini-romfs-manifest.txt
           tar -C "$sdk" -czf mi-mini-diagnostic-romfs.tar.gz romfs
           sha256sum mi-mini-diagnostic-romfs.tar.gz >> mi-mini-romfs-manifest.txt
+          number="${FIRMWARE_NUMBER:-$GITHUB_RUN_NUMBER}"
+          [[ "$number" =~ ^[1-9][0-9]{0,5}$ ]] || { echo "Invalid firmware number $number" >&2; exit 1; }
           python3 tools/package-mi-mini-release.py mi-mini-diagnostic.trx mi-mini-diagnostic.trx.sha256 \
-            "$sdk/.config" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" mi-mini-release
+            "$sdk/.config" "$number" "$GITHUB_SHA" mi-mini-release
       - name: Upload diagnostic Mi Mini ROMFS
         if: ${{ always() && (inputs.probe_romfs || github.event_name == 'push') }}
         uses: actions/upload-artifact@v7

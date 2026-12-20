@@ -14,14 +14,24 @@ the automatic build on main. It bundles the release ZIP of every board in
 the boards with a file matching their `bundle.paths` changed since the
 revision of their ZIP in the previous bundle; the other ZIPs are reused from
 the run that built them. `manifest.json` in the bundle records each board's
-revision, run and file SHA-256. A manual dispatch can rebuild every board.
-Publishing a release stays a manual dispatch of the board's own workflow
-with publish_release.
+revision, run, build number and file SHA-256. A manual dispatch can rebuild
+every board. Publishing a release stays a manual dispatch of the board's own
+workflow with publish_release.
+
+Build numbers continue the release numbering. For a board whose bundle entry
+has `release_tag_prefix` (WR1200JS `wr1200js-classic-build`, Mi Mini
+`mi-mini-r1cm-build`), a rebuild gets N+1, where N is the larger of its newest
+GitHub release `<prefix>N` and its build in the previous bundle; the bundle
+job passes it as `firmware_build_number`, and assembly checks it against the
+artifact's `release.json`. A reused ZIP keeps its number. A board's own
+workflow run on its own keeps using its run number.
 
 To add a board with a ready port: give it `build_enabled`, a recipe and a
 `bundle` entry (its workflow, the release artifact that workflow uploads, the
-paths its image depends on), make that workflow callable (`workflow_call`),
-and add its job to the bundle workflow and to the `needs` of the bundle job.
+paths its image depends on, and `release_tag_prefix` if its releases are
+numbered), make that workflow callable (`workflow_call`, with a
+`firmware_build_number` input when numbered), and add its job to the bundle
+workflow and to the `needs` of the bundle job.
 `tools/repository/check-audit.py` rejects a buildable board without them.
 See [scope and device evidence](../CHANGELOG.md) for publication status.
 

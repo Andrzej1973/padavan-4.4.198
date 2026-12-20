@@ -48,6 +48,10 @@ on:
         description: Fixed firmware number for reports-only reproducibility
         type: string
         default: ''
+      firmware_build_number:
+        description: Firmware number chosen by the caller (the router firmware bundle); the run number when empty
+        type: string
+        default: ''
       evidence_only:
         description: Keep TRX images on the runner and upload verification reports
         type: boolean
@@ -102,6 +106,7 @@ jobs:
           COLD_CACHE: ${{ inputs.cold_compiler_cache }}
           DISABLE_CACHE: ${{ inputs.disable_compiler_cache }}
           COMPARISON_BUILD_NUMBER: ${{ inputs.comparison_build_number }}
+          FIRMWARE_NUMBER: ${{ inputs.firmware_build_number }}
           EVIDENCE_ONLY: ${{ inputs.evidence_only }}
         run: |
           if [[ "$COLD_CACHE" == true && ( "$EVIDENCE_ONLY" != true || "$DISABLE_CACHE" == true ) ]]; then
@@ -109,6 +114,13 @@ jobs:
             exit 1
           fi
           number="$GITHUB_RUN_NUMBER"
+          if [[ -n "$FIRMWARE_NUMBER" ]]; then
+            if [[ -n "$COMPARISON_BUILD_NUMBER" || ! "$FIRMWARE_NUMBER" =~ ^[1-9][0-9]{0,5}$ ]]; then
+              echo 'Caller firmware number needs one to six digits and no comparison number' >&2
+              exit 1
+            fi
+            number="$FIRMWARE_NUMBER"
+          fi
           if [[ -n "$COMPARISON_BUILD_NUMBER" ]]; then
             if [[ "$EVIDENCE_ONLY" != true || ! "$COMPARISON_BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}$ ]]; then
               echo 'Fixed firmware number requires reports-only mode and one to four digits' >&2
