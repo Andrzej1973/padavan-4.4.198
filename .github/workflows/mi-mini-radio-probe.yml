@@ -61,6 +61,10 @@ jobs:
         run: |
           gcc -std=c99 -Wall -Wextra -Werror overlay/padavan-4.4/candidates/mi-mini/check-mimini-apcli-observe.c -o /tmp/check-mimini-apcli
           /tmp/check-mimini-apcli
+      - name: Check Mi Mini network printer scan
+        run: |
+          gcc -std=gnu99 -Wall -Wextra -Werror overlay/padavan-4.4/candidates/mi-mini/check-mimini-printer-scan.c -o /tmp/check-mimini-printer-scan
+          /tmp/check-mimini-printer-scan
       - name: Check Mi Mini automatic uplink policy and daemon
         run: |
           gcc -std=gnu99 -Wall -Wextra -Werror overlay/padavan-4.4/candidates/mi-mini/check-mimini-uplink.c -o /tmp/check-mimini-uplink
@@ -300,6 +304,7 @@ jobs:
           test -s /tmp/mi-mini-net-wifi.c
           cp /tmp/mi-mini-net-wifi.c "$sdk/user/rc/net_wifi.c"
           python3 -B overlay/padavan-4.4/candidates/mi-mini/add-printer-web-help.py "$PWD/kernel-source"
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/add-network-printer-inventory.py "$PWD/kernel-source"
           # One authoritative k/v/r record per key: the pinned RC writes WNMEnable=0 first.
           python3 tools/prepare-wifi-kvr-config.py "$PWD/kernel-source"
           python3 -B overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py "$PWD/kernel-source"
@@ -605,6 +610,9 @@ jobs:
           uplink_cc=("$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os "$board_overlay/mimini-uplink.c" -o "$romfs/usr/bin/mimini-uplink")
           "${uplink_cc[@]}" || "${uplink_cc[@]}" -lrt
           "$toolchain_root/bin/mipsel-linux-uclibc-strip" "$romfs/usr/bin/mimini-uplink"
+          scan_cc=("$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os "$board_overlay/mimini-printer-scan.c" -o "$romfs/usr/bin/mimini-printer-scan")
+          "${scan_cc[@]}" || "${scan_cc[@]}" -lrt
+          "$toolchain_root/bin/mipsel-linux-uclibc-strip" "$romfs/usr/bin/mimini-printer-scan"
           "$toolchain_root/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Wall -Wextra -Werror -Os \
             "$board_overlay/mimini-switch-plan.c" -o "$romfs/usr/bin/mimini-switch-plan"
           "$toolchain_root/bin/mipsel-linux-uclibc-strip" "$romfs/usr/bin/mimini-switch-plan"
@@ -618,6 +626,7 @@ jobs:
           python3 -B overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py "$PWD/kernel-source" --verify-image
           python3 -B overlay/padavan-4.4/candidates/mi-mini/exclude-band-steering.py "$PWD/kernel-source" --verify-image
           python3 -B overlay/padavan-4.4/candidates/mi-mini/enable-vpn-stack.py "$PWD/kernel-source" --verify-image
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/add-network-printer-inventory.py "$PWD/kernel-source" --verify-image
           python3 overlay/padavan-4.4/scripts/localize-wireguard-page.py "$PWD/kernel-source" --verify-image
           python3 tools/vpn-profiles/prepare-storage-permissions.py "$PWD/kernel-source" --verify-image
           python3 tools/vpn-status/verify-image.py "$romfs"
@@ -659,7 +668,7 @@ jobs:
           trx_source="$(find "$sdk/images" -maxdepth 1 -type f -name 'MI-MINI_*.trx' -print -quit)"
           test -n "$trx_source" && test -s "$trx_source"
           python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
-            "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file sbin/rc --require-romfs-file usr/bin/mimini-apcli-status --require-romfs-file usr/bin/mimini-uplink --require-romfs-file usr/bin/mimini-boot-status --require-romfs-file usr/bin/mimini-switch-plan --require-romfs-file usr/bin/mimini-switch-stage --require-romfs-file usr/sbin/swconfig --require-romfs-file lib/libnl-tiny.so \
+            "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file sbin/rc --require-romfs-file usr/bin/mimini-apcli-status --require-romfs-file usr/bin/mimini-uplink --require-romfs-file usr/bin/mimini-printer-scan --require-romfs-file usr/bin/mimini-boot-status --require-romfs-file usr/bin/mimini-switch-plan --require-romfs-file usr/bin/mimini-switch-stage --require-romfs-file usr/sbin/swconfig --require-romfs-file lib/libnl-tiny.so \
             | tee mi-mini-trx-validation.txt
           rootfs_offset="$(python3 -c 'import struct,sys; f=open(sys.argv[1],"rb"); f.seek(60); print(struct.unpack(">I",f.read(4))[0])' "$trx_source")"
           unsquashfs -cat -o "$rootfs_offset" "$trx_source" www/Advanced_WAN_Content.asp > mi-mini-packed-wan.asp

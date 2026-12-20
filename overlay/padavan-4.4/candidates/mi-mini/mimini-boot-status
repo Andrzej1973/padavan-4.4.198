@@ -93,6 +93,13 @@ for table in /proc/net/tcp /proc/net/tcp6; do
     awk '$4 == "0A" && $2 ~ /:(0203|238C)$/ {print "listener=" $2}' "$table"
 done
 
+printf '\n== Network printers on the LAN ==\n'
+if type mimini-printer-scan >/dev/null 2>&1; then
+    mimini-printer-scan || printf 'scan unavailable\n'
+else
+    printf 'mimini-printer-scan unavailable\n'
+fi
+
 printf '\n== Printer firewall rules ==\n'
 for tool in iptables ip6tables; do
     type "$tool" >/dev/null 2>&1 || continue
