@@ -1,6 +1,6 @@
 # Potential Firmware Recipients
 
-Оновити документацію, потім порт за портом підготувати дев’ять моделей. Для кожної моделі потрібні незалежний профіль і рецепт, перевірений у CI образ та окремий GitHub pre-release перед переходом до наступної.
+Оновити документацію, потім порт за портом підготувати десять моделей. Для кожної моделі потрібні незалежний профіль і рецепт, перевірений у CI образ та окремий GitHub pre-release перед переходом до наступної.
 
 ## Початкова ревізія документації
 
@@ -39,17 +39,18 @@
 ## Черга на базі WR1200JS
 
 1. **ASUS RT-AC1200GU** — `ASUS/RT-AC1200GU`. [Стан порту](RT-AC1200GU-PORT.md). [Попередній реліз](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/rt-ac1200gu-classic-6694a67a). Наступна модель — Xiaomi Mi Router 3G v2.
-2. **Xiaomi Mi Router 3G v2** — `XIAOMI/MI-R3Gv2`. У донорі є окремий `XIAOMI-U-Boot/MI-R3Gv2`; вибір формату залежить від підтвердженого завантажувача.
-3. **TOTOLINK A3004NS** — `TOTOLINK/A3004NS`.
-4. **Xiaomi Mi Router 3G (R3G)** — `XIAOMI/MI-R3G`. Варіанти v2 і SPI зареєстровані в донорі окремо.
-5. **Lenovo Newifi D1** — `NEWIFI/NEWIFI-D1`.
-6. **Lenovo Newifi D2** — `NEWIFI/NEWIFI-D2`.
+2. **SNR-CPE-ME1 (SNR-ME1)** — `SNR/SNR-ME1`. Розпочати після публікації повного релізу ASUS. Використати профіль Padavan 3.4 як довідку й підготувати окремі профіль Linux 4.4.198, рецепт із `ccache` та документацію. У донорі вказано MT7621, однопортовий USB і вимогу single MAC mode. Перед складанням звірити ревізію плати, обидва радіочипи, GPIO, USB, Ethernet, флеш, калібрування і формат образу. Після програмної перевірки опублікувати окремий реліз із SHA-256 та позначкою **NOT TESTED ON HARDWARE**.
+3. **Xiaomi Mi Router 3G v2** — `XIAOMI/MI-R3Gv2`. У донорі є окремий `XIAOMI-U-Boot/MI-R3Gv2`; вибір формату залежить від підтвердженого завантажувача.
+4. **TOTOLINK A3004NS** — `TOTOLINK/A3004NS`.
+5. **Xiaomi Mi Router 3G (R3G)** — `XIAOMI/MI-R3G`. Варіанти v2 і SPI зареєстровані в донорі окремо.
+6. **Lenovo Newifi D1** — `NEWIFI/NEWIFI-D1`.
+7. **Lenovo Newifi D2** — `NEWIFI/NEWIFI-D2`.
 
 ## Черга на базі Xiaomi Mi Mini (R1CM)
 
-7. **Xiaomi Mi Router 3 (MI-3 SPI)** — `XIAOMI/MI-3_SPI`.
-8. **Xiaomi Mi Router 3 (MI-3)** — `XIAOMI/MI-3`.
-9. **Lenovo Newifi-Mini** — `NEWIFI/NEWIFI-MINI`.
+8. **Xiaomi Mi Router 3 (MI-3 SPI)** — `XIAOMI/MI-3_SPI`.
+9. **Xiaomi Mi Router 3 (MI-3)** — `XIAOMI/MI-3`.
+10. **Lenovo Newifi-Mini** — `NEWIFI/NEWIFI-MINI`.
 
 Шляхи в списках відносні до [інвентарю плат Nilabsent](../reference/boards/nilabsent-padavan-ng/trunk/configs/boards). Альтернативні джерела звіряти з [описом донорів](../reference/boards/PADAVAN-NG-SOURCES.md).
 
