@@ -154,6 +154,9 @@ jobs:
           PY
           # Keep the Tx/Rx rings when the RBUS DMA stop is not confirmed (close-path audit).
           python3 "$port/prepare-rbus-checked-stop.py" candidate
+          # Both radios speak the MT7612E Band Steering protocol (32-byte MT76X2 messages).
+          python3 "$port/transplant-band-steering.py" candidate \
+            kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x2
           python3 "$port/install-mi-mini-radio-candidate.py" kernel-source/trunk/linux-4.4.x candidate
           python3 - kernel-source/trunk/linux-4.4.x/drivers/net/wireless/mediatek <<'PY'
           import sys
