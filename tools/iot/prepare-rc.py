@@ -6,6 +6,9 @@ p=argparse.ArgumentParser()
 p.add_argument('source',type=Path)
 p.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU'),default='WR1200JS')
 a=p.parse_args()
+# ASUS stages its WG2 board guards before applying the isolated IoT overlay.
+wg2_board_macro='BOARD_AC1200GU' if a.board=='RT-AC1200GU' else 'BOARD_WR1200JS'
+wg2_guard=f'#if defined(APP_AMNEZIAWG) && defined({wg2_board_macro})'
 rc=a.source/'trunk/user/rc';local=Path(__file__).parent
 board=a.source/'trunk/configs/boards'/a.board/'l1profile.dat'
 profile=board.read_text(encoding='utf-8').splitlines()
@@ -812,7 +815,8 @@ for name,marker,result,arguments in [('ipt_filter_rules','\t// maclist chain','r
   # Preserve the effective order of the former head insertions.
   vpn_anchor="\t\t/* Accept VPN server client's outbound traffic */"
   vpn_end=body.index(vpn_anchor)
-  vpn_start=body.rindex('#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)',0,vpn_end)
+  vpn_start=body.rfind(wg2_guard,0,vpn_end)
+  if vpn_start<0:raise SystemExit('WG2 forwarding guard changed for '+a.board)
   vpn=body[vpn_start:vpn_end]
   drop_start=vpn.index('\t\tif (*wan_if)')
   lan_start=vpn.index('\t\tfprintf(fp, "-I %s 1 -i wg2 -o br0')
@@ -884,7 +888,7 @@ wg2_command = (
  "printf '%s\\n' \"$changes\" | /bin/iptables-restore -n; fi"
 )
 wg2_hook = (
- '#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
+ wg2_guard+'\n'
  '\tif (nvram_match("http_proto", "0") || nvram_match("http_proto", "2")) {\n'
  '\t\tint port = nvram_get_int("http_lanport");\n'
  '\t\tif (port > 0 && port <= 65535) {\n'
