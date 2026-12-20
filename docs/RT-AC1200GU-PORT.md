@@ -54,6 +54,16 @@ integration before Privoxy, matching the WR1200JS recipe order.
 
 [Правила для наступних портів за результатами CI](PORT-BUILD-REGRESSION-RULES.md).
 
+[Run 50678230599](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50678230599)
+passed Standard and SQM at `dc832e7a38`. Independently checked SHA256SUMS
+for each downloaded TRX and effective config. SquashFS path comparison against
+WR1200JS Classic build 39 found no missing entries in the audited executable
+and Advanced WebUI directories for SQM. For Standard the only difference in
+those directories was `bin/tc`. Both images restored the previously missing
+Shadowsocks, WG2, VPN profiles and IPSet files. IoT stopped at the source
+stage for the WG2 firewall overlay. Repeat the checks against all three
+images from one later revision before release.
+
 ## Compiler cache
 
 The standalone workflow and the Router firmware bundle call the same ASUS
