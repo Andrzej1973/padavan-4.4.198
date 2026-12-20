@@ -46,6 +46,17 @@ Shadowsocks selector is the first correction. Rebuild and compare the
 resulting ROMFS entries and their UI and backend integration before admitting
 the ASUS port to the common bundle or publishing a release.
 
+## Compiler cache
+
+The standalone workflow and the Router firmware bundle call the same ASUS
+matrix. Each profile restores and saves its own compiler cache, keyed by runner
+architecture, pinned SDK, toolchain manifest and profile. GitHub recorded
+separate cache entries from run `50673441962` and subsequent access to all
+three entries during run `50673710889`. The branch cache is scoped to the
+branch. The first run on `main` can start cold, then populate caches for
+subsequent bundle runs. Compiler cache hits are reported separately from the
+release ZIP reuse in the common bundle manifest.
+
 ## Using the Classic profiles
 
 **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
