@@ -49,7 +49,8 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.ccache-mimini
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 2G
-      MIMINI_USBIP: ${{ inputs.probe_usbip_host || github.event_name == 'push' }}
+      # Image builds always carry USB/IP; probe_usbip_host also compiles it alone.
+      MIMINI_USBIP: ${{ inputs.probe_usbip_host || inputs.probe_romfs || github.event_name == 'push' }}
     defaults:
       run:
         shell: bash
@@ -351,40 +352,29 @@ jobs:
           python3 -B overlay/padavan-4.4/candidates/mi-mini/enable-vpn-stack.py "$tree"
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\n' \
             "$(dirname "$(dirname "$compiler")")" >> "$sdk/.config"
-          if [ "$MIMINI_USBIP" = true ]; then
-            install -D -m 0644 overlay/padavan-4.4/trunk/libs/libudev/Makefile "$sdk/libs/libudev/Makefile"
-            install -D -m 0644 overlay/padavan-4.4/candidates/mi-mini/usbip-userspace.mk "$sdk/user/usbip/Makefile"
-            python3 - "$sdk" <<'PY'
-          import sys
-          from pathlib import Path
-
-          sdk = Path(sys.argv[1])
-          wire = sdk / "linux-4.4.x/tools/usb/usbip/src"
-          for name in ("usbip_network.c", "usbip_network.h"):
-              path = wire / name
-              source = path.read_text()
-              for bits, suffix in ((16, "s"), (32, "l")):
-                  signature = f"usbip_net_pack_uint{bits}_t(int pack, uint{bits}_t *num)"
-                  if source.count(signature) != 1:
-                      raise SystemExit(f"Unexpected USB/IP packing signature in {name}")
-                  source = source.replace(signature, signature.replace(f"uint{bits}_t *num", "void *num"))
-                  if name.endswith(".c"):
-                      before = f"\tuint{bits}_t i;\n\n\tif (pack)\n\t\ti = hton{suffix}(*num);\n\telse\n\t\ti = ntoh{suffix}(*num);\n\n\t*num = i;"
-                      after = f"\tuint{bits}_t i;\n\n\tmemcpy(&i, num, sizeof(i));\n\ti = pack ? hton{suffix}(i) : ntoh{suffix}(i);\n\tmemcpy(num, &i, sizeof(i));"
-                      if source.count(before) != 1:
-                          raise SystemExit(f"Unexpected USB/IP packing implementation for {bits} bits")
-                      source = source.replace(before, after)
-              path.write_text(source)
-
-          for section, package in (("libs", "libudev"), ("user", "usbip")):
-              path = sdk / section / "Makefile"
-              source = path.read_text()
-              anchor = "all: $(patsubst %,%_only,$(dir_y))"
-              if source.count(anchor) != 1:
-                  raise SystemExit(f"Unexpected USB/IP {section} Makefile layout")
-              path.write_text(source.replace(anchor, f"dir_y += {package}\n\n{anchor}"))
-          PY
-          fi
+          # The WR1200JS USB/IP stack: alignment-safe userspace without a build-host
+          # RPATH, the wr-usbip service, Classic controls, inventory and restore.
+          test "$MIMINI_USBIP" = true
+          grep -qx 'CONFIG_FIRMWARE_INCLUDE_USBIP=y' "$sdk/.config"
+          install -D -m 0644 overlay/padavan-4.4/trunk/libs/libudev/Makefile "$sdk/libs/libudev/Makefile"
+          install -D -m 0644 overlay/padavan-4.4/trunk/user/usbip/Makefile "$sdk/user/usbip/Makefile"
+          cp overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/src/usbip_network.{c,h} \
+            "$sdk/linux-4.4.x/tools/usb/usbip/src/"
+          cp overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c \
+            "$sdk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c"
+          python3 overlay/padavan-4.4/scripts/add-usbip.py "$tree" --no-template
+          for prepare in tools/prepare-usbip-status.py tools/usbip/prepare-firewall.py \
+            tools/usbip/prepare-lifecycle.py tools/usbip/prepare-web.py tools/usbip/prepare-inventory.py \
+            tools/usbip/prepare-http-actions.py tools/usbip/prepare-action-view.py \
+            tools/usbip/prepare-export-settings.py tools/usbip/prepare-settings-view.py; do
+            python3 "$prepare" "$tree" --config configs.build/mi-mini.config
+          done
+          # The USB/IP status hook uses the WR1200JS process scanner.
+          python3 -B overlay/padavan-4.4/candidates/mi-mini/add-process-scanner.py "$tree"
+          cp tools/usbip/service.sh tools/usbip/firewall-policy.sh tools/usbip/device-policy.sh \
+            tools/usbip/device-action.sh tools/usbip/restore.sh tools/usbip/export-table.c \
+            tools/usbip/export-store.h tools/usbip/export-codec.h tools/usbip/export-rules.h \
+            "$sdk/user/usbip/"
           grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' "$sdk/.config"
           grep -qx 'CONFIG_FIRMWARE_INCLUDE_LPRD=y' "$sdk/.config"
           record_ccache_stats() {
@@ -662,6 +652,32 @@ jobs:
             test -s "$modules_dir/$usbip_dir/usbip-host.ko"
             grep -Fxq "$usbip_dir/usbip-core.ko:" "$modules_dir/modules.dep"
             grep -Fxq "$usbip_dir/usbip-host.ko: $usbip_dir/usbip-core.ko" "$modules_dir/modules.dep"
+            for tool in usbip usbipd; do
+              readelf -h "$romfs/sbin/$tool" | grep -q 'Machine:.*MIPS'
+            done
+            page="$romfs/www/Advanced_Printer_others.asp"
+            for marker in wr_usbip_state 'name="usbip_enable"' wrUSBIPInventoryRefresh wrUSBIPActionSubmit; do
+              grep -q "$marker" "$page"
+            done
+            for marker in wr_usbip_state wr_usbip_inventory wr_usbip_action.cgi; do
+              grep -a -q "$marker" "$romfs/usr/sbin/httpd"
+            done
+            for dictionary in EN.dict UK.dict RU.dict; do
+              for key in WRUSBIPTitle WRUSBIPActionUnknown WRUSBIPEnableNote; do
+                grep -q "^$key=" "$romfs/www/$dictionary"
+              done
+            done
+            test -x "$romfs/usr/sbin/wr-usbip"
+            cmp tools/usbip/service.sh "$romfs/usr/sbin/wr-usbip"
+            for script in firewall-policy device-policy device-action restore; do
+              cmp "tools/usbip/$script.sh" "$romfs/usr/libexec/wr-usbip/$script.sh"
+            done
+            test -x "$romfs/usr/libexec/wr-usbip/export-table"
+            readelf -h "$romfs/usr/libexec/wr-usbip/export-table" | grep -q 'Machine:.*MIPS'
+            grep -Eq '^usbip [(]usbip-utils [^)]{1,32}[)]$' <<< "$(timeout 15s qemu-mipsel-static -L "$romfs" "$romfs/sbin/usbip" version)"
+            grep -Eq '^usbipd [(]usbip-utils [^)]{1,32}[)]$' <<< "$(timeout 15s qemu-mipsel-static -L "$romfs" "$romfs/sbin/usbipd" --version)"
+            python3 tools/usbip/check-restore.py --target-root "$romfs"
+            python3 tools/usbip/verify-settings-image.py "$PWD/kernel-source" --output mi-mini-usbip-settings-image.json
           fi
           module_rel="${module#"$romfs/"}"
           make -C "$sdk" romfs.post image 2>&1 | tee -a mi-mini-romfs-build.log
@@ -742,6 +758,7 @@ jobs:
           path: |
             mi-mini-romfs-build.log
             mi-mini-usbip-elf.json
+            mi-mini-usbip-settings-image.json
             mi-mini-wg-export-check.txt
             mi-mini-vpn-service.json
             mi-mini-vpn-profile-image.json

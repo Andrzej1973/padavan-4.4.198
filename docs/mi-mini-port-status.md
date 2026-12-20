@@ -796,6 +796,25 @@ The USB printer model was already shown by stock Classic on the network map (`de
 
 The list contains only hosts in the router's ARP table. A printer that has not communicated recently appears after it does.
 
+## USB/IP stack from WR1200JS (2026-12-20)
+
+Earlier the image had the USB/IP modules and `usbip`/`usbipd` only on push builds. A manual `probe_romfs` build (the `publish_release` path) had no USB/IP unless `probe_usbip_host` was also set. There was no service or Classic control.
+
+- `MIMINI_USBIP` is now true for every image build.
+- `CONFIG_FIRMWARE_INCLUDE_USBIP=y` in `mi-mini.config`.
+- The ROMFS step uses the WR1200JS stack:
+  - the shared `user/usbip` Makefile, which links statically without a build-host RPATH;
+  - the alignment-safe `usbip_network.{c,h}` and length-checked `usbip_common.c` from the overlay;
+  - `add-usbip.py --no-template` and the `tools/usbip/prepare-*` chain: status, firewall, default-off lifecycle, Classic controls, inventory, HTTP actions, export settings;
+  - the `wr-usbip` service and its policy scripts.
+
+  This replaces the Mi Mini makefile and its own wire-field patch.
+- Host side only: the kernel keeps `usbip-core` and `usbip-host`; VHCI is not built.
+
+**Image checks:** the modules and `modules.dep`, MIPS `usbip`, `usbipd` and `export-table`, the printer page, httpd markers, translations and shipped scripts. Also: `usbip`/`usbipd` version under QEMU, `check-restore.py` with the image BusyBox, `verify-settings-image.py` and `verify-usbip-elf.py`.
+
+Not verified on a device: attaching a printer or MFP from Windows, scanning, status and return to RAW/LPR after detach.
+
 ## CI packaging progress and failure monitor
 
 - [#33](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/49158215074)
