@@ -25,7 +25,7 @@
 - Standard `30459122`: `WR1200JS_4.4.198.9-1559_30459122.trx`, SHA-256 `b8a2ebeca164ba6b13c69a66a97986ea97fd5a8ed4fef033a9afe8a05cd67d8a`. CI зберіг звіти перевірки. [GitHub Actions](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46259312436)
 - SQM #1561 на `363346cc`: `WR1200JS_4.4.198.9-1561_363346cc.trx`, 13099587 байтів, SHA-256 `c7f13eada1ae29e2249cc5c93edc68a6f68488e398f639336c66dbcdaf15edac`. CI підтвердив заводський OFF. Фізичне приймання не заплановано. [GitHub Actions](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46266517245)
 - SQM `9a997856`: `WR1200JS_4.4.198.9-1558_9a997856.trx`, SHA-256 `e94f03260d5ed6b98ec81914ad41aa900e5bf8ece3cdb17fd7fb604693e742ec`. CI зберіг звіти перевірки. [GitHub Actions](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/46245382286)
-- Локальний Standard `eb89aa66` із виправленням рецепта ipt2socks: `WR1200JS_4.4.198.9-1_eb89aa66.trx`, SHA-256 `17084612056a7bafec91ecc1f895b865aee4b7e0881d079dee6df2651363b00f`. TRX і тестовий ZIP є в робочому середовищі. [README збірки](../README-WR1200JS-OFFLINE.md).
+- Локальний Standard `eb89aa66` із виправленням рецепта ipt2socks: `WR1200JS_4.4.198.9-1_eb89aa66.trx`, SHA-256 `17084612056a7bafec91ecc1f895b865aee4b7e0881d079dee6df2651363b00f`. TRX і тестовий ZIP є в робочому середовищі. [Історичний опис збірки](https://github.com/Andrzej1973/padavan-4.4.198/blob/323fdce07e76ef2d5654e13d5f2a84504df5f6c2/README-WR1200JS-OFFLINE.md).
 
 Фізичне приймання попередніх кандидатів, перелічених вище, — **NOT RUN**. Протокол потрібен для вибраного TRX Standard за [планом приймання](status/WR1200JS-RUNTIME-ACCEPTANCE-PLAN.md). Записи нижче описують попередні перевірки.
 
