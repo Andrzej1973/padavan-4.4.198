@@ -219,7 +219,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: mi-4-standard-build-evidence
+          name: mi-4-${{ env.R4_PROFILE }}-build-evidence
           path: |
             evidence/
             !evidence/firmware-image/*.trx
