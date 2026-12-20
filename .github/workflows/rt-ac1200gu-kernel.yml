@@ -132,8 +132,31 @@ jobs:
           git -C package-donor checkout --detach FETCH_HEAD
           test "$(git -C package-donor rev-parse HEAD)" = "$DONOR_SHA"
           printf 'package_donor_sha=%s\n' "$DONOR_SHA" >> evidence/build.txt
+          mkdir -p sdk/trunk/libs/libudev sdk/trunk/user/usbip
+          cp overlay/padavan-4.4/trunk/libs/libudev/Makefile \
+            sdk/trunk/libs/libudev/Makefile
+          cp overlay/padavan-4.4/trunk/user/usbip/Makefile \
+            sdk/trunk/user/usbip/Makefile
+          cp overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/src/usbip_network.{c,h} \
+            sdk/trunk/linux-4.4.x/tools/usb/usbip/src/
+          python3 overlay/padavan-4.4/scripts/add-usbip.py sdk --no-template
+          python3 tools/prepare-usbip-status.py sdk --config configs.build/rt-ac1200gu.config
+          python3 tools/usbip/prepare-firewall.py sdk --config configs.build/rt-ac1200gu.config
+          python3 tools/usbip/prepare-lifecycle.py sdk --config configs.build/rt-ac1200gu.config
+          python3 tools/usbip/prepare-web.py sdk --config configs.build/rt-ac1200gu.config
+          python3 tools/usbip/prepare-inventory.py sdk --config configs.build/rt-ac1200gu.config
+          python3 tools/usbip/prepare-http-actions.py sdk --config configs.build/rt-ac1200gu.config
+          python3 tools/usbip/prepare-action-view.py sdk --config configs.build/rt-ac1200gu.config
+          python3 tools/usbip/prepare-export-settings.py sdk --config configs.build/rt-ac1200gu.config
+          python3 tools/usbip/prepare-settings-view.py sdk --config configs.build/rt-ac1200gu.config
+          cp tools/usbip/service.sh tools/usbip/firewall-policy.sh sdk/trunk/user/usbip/
+          cp tools/usbip/device-policy.sh tools/usbip/device-action.sh sdk/trunk/user/usbip/
+          cp tools/usbip/restore.sh sdk/trunk/user/usbip/
+          cp tools/usbip/export-table.c tools/usbip/export-store.h tools/usbip/export-codec.h tools/usbip/export-rules.h sdk/trunk/user/usbip/
+          cp overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c \
+            sdk/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c
           bash tools/prepare-classic-userspace.sh sdk package-donor RT-AC1200GU 2>&1 | tee evidence/userspace-preparation.log
-          python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives --without-usbip
+          python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
           output="$PWD/asus-image"
           mkdir "$output"
@@ -142,6 +165,9 @@ jobs:
           images=("$output"/RT-AC1200GU_*.trx)
           test "${#images[@]}" -eq 1
           romfs=sdk/trunk/romfs
+          grep -Fxq 'CONFIG_USBIP_CORE=m' sdk/trunk/linux-4.4.x/.config
+          grep -Fxq 'CONFIG_USBIP_HOST=m' sdk/trunk/linux-4.4.x/.config
+          python3 tools/usbip/verify-settings-image.py sdk --output evidence/usbip-settings.json
           grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y' sdk/trunk/.config
           test -x "$romfs/usr/sbin/wr-band-steering"
           test -x "$romfs/usr/sbin/wr-band-steering-ctl"
