@@ -12,6 +12,8 @@ python3 tools/band-steering/prepare-nvram-snapshot.py "$sdk"
 python3 tools/band-steering/prepare-nvram-commit-order.py "$sdk"
 python3 tools/band-steering/prepare-nvram-flash-readback.py "$sdk"
 python3 tools/band-steering/prepare-profile-integration.py "$sdk"
+python3 tools/band-steering/prepare-child-reaper.py "$sdk"
+python3 tools/band-steering/prepare-wifi-lifecycle.py "$sdk"
 python3 tools/band-steering/prepare-profile-snapshot.py "$sdk"
 for source in rc http control runtime; do
     if [ "$source" = runtime ]; then
