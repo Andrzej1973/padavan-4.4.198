@@ -11,6 +11,16 @@ on:
         description: Publish the release ZIP as a GitHub Release (main only)
         type: boolean
         default: false
+  # Called by router-firmware-bundle.yml after a push to main that changes a
+  # file of the WR1200JS image (its paths are in boards.json).
+  workflow_call:
+    inputs:
+      full_iot_diagnostics:
+        type: boolean
+        default: false
+      publish_release:
+        type: boolean
+        default: false
   push:
     branches: [codex/wr1200js-three-image-bundle]
 

@@ -26,6 +26,9 @@ def load(root):
   if not re.fullmatch('[a-z0-9-]+',b['id']) or b['id'] in ids:raise ValueError('Invalid/duplicate board ID')
   ids.add(b['id'])
   if type(b['build_enabled']) is not bool:raise ValueError('build_enabled must be boolean')
+  # Every buildable board delivers its release ZIP to the automatic firmware bundle.
+  if b['build_enabled']:validate_bundle(root,b)
+  elif 'bundle' in b:raise ValueError('Pending board must not join the firmware bundle: '+b['id'])
   config=read_config(local_file(root,b['config']))
   expected=b['id'].upper()
   if config.get('CONFIG_FIRMWARE_PRODUCT_ID','').strip('"')!=expected:raise ValueError('Board product ID/config mismatch: '+b['id'])
@@ -46,6 +49,25 @@ def load(root):
    validate_wr_layout(root)
   elif b['recipe'] is not None:raise ValueError('Pending board must not carry active recipe')
  return boards
+
+def validate_bundle(root,b):
+ """router-firmware-bundle.yml rebuilds a board when a file matching its paths changes."""
+ bundle=b.get('bundle')
+ if not isinstance(bundle,dict) or set(bundle)!={'workflow','artifact','paths'}:raise ValueError('Buildable board needs a firmware bundle entry: '+b['id'])
+ if not bundle['workflow'].startswith('.github/workflows/'):raise ValueError('Bundle workflow outside .github/workflows: '+b['id'])
+ local_file(root,bundle['workflow'])
+ if not isinstance(bundle['artifact'],str) or not re.fullmatch(r'[A-Za-z0-9._-]+',bundle['artifact']):raise ValueError('Invalid bundle artifact: '+b['id'])
+ paths=bundle['paths']
+ if not isinstance(paths,list) or not paths or any(not isinstance(x,str) or not x or x.startswith('/') or '..' in x.split('/') for x in paths) or len(paths)!=len(set(paths)):raise ValueError('Invalid bundle paths: '+b['id'])
+ for required in (bundle['workflow'],b['config']):
+  if required not in paths:raise ValueError('Bundle paths must cover '+required+': '+b['id'])
+ # A ready board needs its job in the automatic bundle workflow.
+ recipe=local_file(root,'.github/workflows/router-firmware-bundle.yml').read_text()
+ job=re.search(r'^  '+re.escape(b['id'])+r':\n((?:    .*\n|\n)+)',recipe,re.M)
+ if not job or "contains(fromJSON(needs.select.outputs.rebuild), '"+b['id']+"')" not in job.group(1) \
+    or 'uses: ./'+bundle['workflow'] not in job.group(1):raise ValueError('No router-firmware-bundle job for '+b['id'])
+ if not re.search(r'^  bundle:\n    needs: \[select(?:, [a-z0-9-]+)*\]',recipe,re.M) or b['id'] not in re.search(r'^  bundle:\n    needs: \[([^\]]*)\]',recipe,re.M).group(1).split(', '):
+  raise ValueError('Bundle job does not wait for '+b['id'])
 
 def select(boards,selection,recipe=None):
  ids={b['id'] for b in boards};requested=ids if selection=='all-supported' else set(selection.split(','))

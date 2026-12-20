@@ -26,9 +26,32 @@ on:
         description: Publish the Mi Mini release ZIP as a pre-release (main only, needs probe_romfs)
         type: boolean
         default: false
+  # Called by router-firmware-bundle.yml after a push to main that changes a
+  # file of the Mi Mini image (its paths are in boards.json).
+  workflow_call:
+    inputs:
+      probe_5g_kr:
+        type: boolean
+        default: false
+      probe_5g_wnm:
+        type: boolean
+        default: false
+      probe_band_steering:
+        type: boolean
+        default: false
+      probe_usbip_host:
+        type: boolean
+        default: false
+      probe_romfs:
+        type: boolean
+        default: false
+      publish_release:
+        type: boolean
+        default: false
   push:
-    # feat/mimini-* builds a branch before its PR is merged; publishing stays on main.
-    branches: [codex/mimini-radio-audit, main, 'feat/mimini-**']
+    # feat/mimini-* builds a branch before its PR is merged. main builds through
+    # router-firmware-bundle.yml; publishing stays a manual dispatch on main.
+    branches: [codex/mimini-radio-audit, 'feat/mimini-**']
     paths:
       - '.github/workflows/mi-mini-radio-probe.yml'
       - 'tools/mt7612e-wnm.sh'
