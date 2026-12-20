@@ -30,7 +30,21 @@ The [baseline Classic build](https://github.com/Andrzej1973/padavan-4.4.198/acti
 
 [Kernel workflow](../.github/workflows/rt-ac1200gu-kernel.yml) stages the independent board sources and checks the effective config, compiled DTB, MIPS kernel and both radio modules. Its artifacts are build evidence. The [first run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50626573974) exposed a missing conntrack event notifier required by the enabled FULLCONENAT target. The ASUS kernel configuration now selects it, and CI checks that it survives Kconfig normalization.
 
-The current workflow defines Standard, SQM and IoT builds. It checks firmware identity, flash bounds, CRC and ROMFS. It also checks the USB/IP module and userspace paths and Band Steering driver ABI and Classic integration. The full three-profile run and package are pending.
+The current workflow defines Standard, SQM and IoT builds. It checks firmware identity, flash bounds, CRC and ROMFS. It also checks the USB/IP module and userspace paths and Band Steering driver ABI and Classic integration. [Run 50667758271](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50667758271)
+built all three profiles at `0da350e85a9504ef08db9f66afda776bef3747d5`.
+The downloaded ZIP SHA-256 is `65d0795b2b1a2252227a113f99a9e61c0deba88d162191056ba9428ecb407afa`.
+All entries listed in SHA256SUMS matched. The TRX sizes were 11,547,089 bytes
+(Standard), 11,738,979 bytes (SQM), and 11,901,251 bytes (IoT).
+
+Compared the SquashFS file lists against the corresponding profiles from the
+published WR1200JS Classic build 39. All three profiles are missing the
+Shadowsocks client binaries, WG2 server script, standard WireGuard tool,
+VPN profile manager and service, Classic IPSet service scripts, and Classic
+service catalog and IPSet pages. The comparison also found missing helper
+utilities, including resolveip, od, dbus and skipd. Restoring the SDK
+Shadowsocks selector is the first correction. Rebuild and compare the
+resulting ROMFS entries and their UI and backend integration before admitting
+the ASUS port to the common bundle or publishing a release.
 
 ## Using the Classic profiles
 
