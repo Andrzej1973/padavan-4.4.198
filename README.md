@@ -8,7 +8,7 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 - **Xiaomi Mi WiFi Mini (R1CM)** — [Pre-release, build #92](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build92) · Not tested on hardware.
 - **Xiaomi Mi Router 4 (R4)** — [Pre-release](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/xiaomi-r4-classic-82a0455b) · [Download ZIP](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/xiaomi-r4-classic-82a0455b/Xiaomi-R4-4.4.198-untested.zip) · Standard, SQM and IoT · Not tested on hardware.
 
-[Install or update WR1200JS](docs/BUILD-SYSTEM.md#install-wr1200js) · [Build in a fork](docs/BUILD-SYSTEM.md#build-in-a-fork) · [Router and service setup](docs/setup/WR1200JS.md) · [Documentation](docs/README.md)
+[Install or update WR1200JS](docs/BUILD-SYSTEM.md#install-wr1200js) · [Build in a fork](docs/BUILD-SYSTEM.md#build-in-a-fork) · [Prepare WR1200JS dependencies offline](docs/BUILD-SYSTEM.md#prepare-package-archives-offline) · [Router and service setup](docs/setup/WR1200JS.md) · [Documentation](docs/README.md)
 
 ## WR1200JS profiles
 
