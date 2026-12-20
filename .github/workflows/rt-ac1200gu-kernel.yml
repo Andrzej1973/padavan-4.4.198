@@ -1,6 +1,7 @@
 name: ASUS RT-AC1200GU firmware
 
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [codex/rt-ac1200gu-port]
@@ -142,6 +143,7 @@ jobs:
           git -C package-donor checkout --detach FETCH_HEAD
           test "$(git -C package-donor rev-parse HEAD)" = "$DONOR_SHA"
           printf 'package_donor_sha=%s\n' "$DONOR_SHA" >> evidence/build.txt
+          bash tools/prepare-classic-userspace.sh sdk package-donor RT-AC1200GU 2>&1 | tee evidence/userspace-preparation.log
           mkdir -p sdk/trunk/libs/libudev sdk/trunk/user/usbip
           cp overlay/padavan-4.4/trunk/libs/libudev/Makefile \
             sdk/trunk/libs/libudev/Makefile
@@ -165,7 +167,6 @@ jobs:
           cp tools/usbip/export-table.c tools/usbip/export-store.h tools/usbip/export-codec.h tools/usbip/export-rules.h sdk/trunk/user/usbip/
           cp overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c \
             sdk/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c
-          bash tools/prepare-classic-userspace.sh sdk package-donor RT-AC1200GU 2>&1 | tee evidence/userspace-preparation.log
           python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
           output="$PWD/asus-image"
