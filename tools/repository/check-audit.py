@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  for name,old_value,new_value in [
   (original['boards'][1]['config'],'CONFIG_PRODUCT=MT7620','CONFIG_PRODUCT=MT7621'),
   ('overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py','0xF70000','0xF80000'),
-  ('.github/workflows/mi-mini-radio-probe.yml','exclude-band-steering.py','excluded-step.py')]:
+  ('.github/workflows/mi-mini-radio-probe.yml','verify-band-steering-image.py','missing-image-gate.py')]:
   path=out/name;before=path.read_text();assert old_value in before;path.write_text(before.replace(old_value,new_value))
   try:load(out)
   except ValueError:pass

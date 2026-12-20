@@ -65,7 +65,12 @@ mimini_wisp_ifname(int is_5g)
     for band, suffix in enumerate(("rt", "wl")):
         old = f"if (get_enabled_radio_{suffix}() && (i_mode_x == 3 || i_mode_x == 4)"
         edits.append((old, old.replace("if (", f"if (mimini_apcli_selected({band}) && ", 1)))
-        old = f'if (radio_on && (i_mode_x == 3 || i_mode_x == 4) && (strlen(nvram_wlan_get({band}, "sta_ssid")) > 0))'
+        # On a tree with the WR Band Steering service, prepare-radio-snapshot.py
+        # has already routed this read through wr_radio_wlan_get.
+        old = next((candidate for candidate in (
+            f'if (radio_on && (i_mode_x == 3 || i_mode_x == 4) && (strlen({getter}({band}, "sta_ssid")) > 0))'
+            for getter in ("nvram_wlan_get", "wr_radio_wlan_get")) if source.count(candidate) == 1),
+            f"the band {band} APCLI start condition")
         stop_unselected = (
             f"if (!mimini_apcli_selected({band})) {{\n"
             "\t\tbr_add_del_if(IFNAME_BR, ifname_apcli, 0);\n"
