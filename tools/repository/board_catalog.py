@@ -41,6 +41,14 @@ def load(root):
     raise ValueError('MI-4 SoC/kernel drift')
    for k in ('ENABLE_USB','INCLUDE_HID','INCLUDE_U2EC','INCLUDE_USBIP','INCLUDE_SQM'):
     if config.get('CONFIG_FIRMWARE_'+k)!='n':raise ValueError('Invalid MI-4 Standard selector '+k)
+  elif b['build_enabled'] and b['recipe']=='rt-ac1200gu':
+   if b['id']!='rt-ac1200gu':raise ValueError('RT-AC1200GU recipe is restricted to the rt-ac1200gu board')
+   if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':
+    raise ValueError('RT-AC1200GU SoC/kernel drift')
+   if config.get('CONFIG_FIRMWARE_ENABLE_USB')!='y' or config.get('CONFIG_FIRMWARE_INCLUDE_USBIP')!='y':
+    raise ValueError('RT-AC1200GU must retain USB and USB/IP')
+   if config.get('CONFIG_FIRMWARE_INCLUDE_SQM')!='n':
+    raise ValueError('Standard RT-AC1200GU profile must exclude CAKE/SQM')
   elif b['build_enabled']:
    if b['recipe']!='wr1200js' or b['id']!='wr1200js':raise ValueError('No verified reusable recipe for admitted board')
    if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError('WR1200JS SoC/kernel drift')

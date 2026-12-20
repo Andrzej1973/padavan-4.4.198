@@ -10,6 +10,7 @@ original=json.loads((root/'boards.json').read_text())
 with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
  paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
+ paths+=['.github/workflows/rt-ac1200gu-kernel.yml']
  paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+list(MI_MINI_FILES)+mi_mini_referenced_files(root)
  paths+=['overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
  for name in paths:
@@ -65,6 +66,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  try:load(out)
  except ValueError:pass
  else:raise AssertionError('Missing required board source accepted')
+ shutil.copyfile(root/board.relative_to(out),board)
  mini_profile=out/original['boards'][1]['config'];mold=mini_profile.read_text()
  for name,old_value,new_value in [
   (original['boards'][1]['config'],'CONFIG_PRODUCT=MT7620','CONFIG_PRODUCT=MT7621'),
@@ -99,14 +101,27 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  recipe=out/'.github/workflows/router-firmware-bundle.yml';rbefore=recipe.read_text()
  for name,old,new in (
   ('missing job','  mi-mini:\n','  mini-renamed:\n'),
-  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4]','needs: [select, wr1200js, mi-mini]'),
-  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4]','needs: [select, wr1200js, mi-4]'),
+  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu]','needs: [select, wr1200js, mi-mini, rt-ac1200gu]'),
+  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu]','needs: [select, wr1200js, mi-4, rt-ac1200gu]'),
   ('build number not passed',"      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}\n",'')):
   assert rbefore.count(old)==1;recipe.write_text(rbefore.replace(old,new))
   try:load(out)
   except ValueError:pass
   else:raise AssertionError('Bundle workflow drift accepted: '+name)
  recipe.write_text(rbefore)
+ data=json.loads(cbefore)
+ asus=next(b for b in data['boards'] if b['id']=='rt-ac1200gu')
+ workflow='.github/workflows/rt-ac1200gu-kernel.yml'
+ asus.update(build_enabled=True,recipe='rt-ac1200gu',bundle={
+  'workflow':workflow,'artifact':'rt-ac1200gu-classic-three-images','paths':[workflow,asus['config']]})
+ write(data)
+ assert select(load(out),'rt-ac1200gu','rt-ac1200gu')==[asus]
+ recipe.write_text(rbefore.replace(', rt-ac1200gu]', ']'))
+ try:load(out)
+ except ValueError as error:assert 'does not wait for rt-ac1200gu' in str(error)
+ else:raise AssertionError('ASUS admitted without a bundle dependency')
+ recipe.write_text(rbefore)
+ write(original)
  (out/'a.md').write_text('[valid](boards.json) [missing](absent.md) [external](https://example.com)')
  assert links(out,['a.md'])==['a.md -> absent.md']
 print('PASS board catalogue compatibility, Mi Mini recipe admission/drift/missing workflow and #include files, per-workflow recipe filter, pending/unknown denial, bundle build-number drift, duplicate/path/SoC/schema/missing-source failures and moved-link detection')
