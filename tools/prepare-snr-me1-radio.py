@@ -21,6 +21,50 @@ def replace_once(text, old, new):
     return text.replace(old, new, 1)
 
 
+
+def port_linux_interfaces(driver):
+    flash = driver / "os/linux/rt_linux.c"
+    text = flash.read_text(encoding="latin-1")
+    anchor = 'extern int ra_mtd_write_nm(char *name, loff_t to, size_t len, const u_char *buf);\nextern int ra_mtd_read_nm(char *name, loff_t from, size_t len, u_char *buf);'
+    text = replace_once(text, anchor, """#include <linux/mtd/mtd.h>
+
+static void mt7610_read_factory(loff_t offset, size_t len, u_char *buf)
+{
+	struct mtd_info *factory;
+	size_t read = 0;
+	int result;
+
+	memset(buf, 0xff, len);
+	factory = get_mtd_device_nm("Factory");
+	if (IS_ERR(factory)) {
+		pr_err("mt7610: Factory partition unavailable\\n");
+		return;
+	}
+	result = mtd_read(factory, offset, len, &read, buf);
+	put_mtd_device(factory);
+	if ((result && !mtd_is_bitflip(result)) || read != len) {
+		memset(buf, 0xff, len);
+		pr_err("mt7610: incomplete Factory EEPROM read\\n");
+	}
+}""")
+    text = replace_once(text, 'ra_mtd_read_nm("Factory", a&0xFFFF, (size_t) b, p);',
+                        'mt7610_read_factory(a & 0xffff, (size_t)b, p);')
+    text = replace_once(text, 'ra_mtd_write_nm("Factory", a&0xFFFF, (size_t) b, p);',
+                        'pr_warn_ratelimited("mt7610: Factory EEPROM writes are disabled\\n");')
+
+    proc = driver / "os/linux/rt_proc.c"
+    proc_text = proc.read_text(encoding="latin-1")
+    proc_text = replace_once(proc_text, "extern struct proc_dir_entry *procRegDir;",
+                             "static struct proc_dir_entry *procRegDir;")
+    cleanup = '\t\tremove_proc_entry("wl", procRegDir);\n#endif /* VIDEO_TURBINE_SUPPORT */'
+    proc_text = replace_once(proc_text, cleanup, cleanup + """
+	if (procRegDir) {
+		remove_proc_entry(PROCREG_DIR, NULL);
+		procRegDir = NULL;
+	}""")
+    flash.write_text(text, encoding="latin-1")
+    proc.write_text(proc_text, encoding="latin-1")
+
 def stage(sdk, donor):
     trunk = sdk / "trunk"
     if 'CONFIG_FIRMWARE_PRODUCT_ID="SNR-ME1"' not in (trunk / ".config").read_text().splitlines():
@@ -69,6 +113,7 @@ def stage(sdk, donor):
         text = replace_once(text, old + directory + "\n",
                             "drivers/net/wireless/mediatek/$(RT_DRV_DIR)/" + directory + "\n")
     driver_rules.write_text(text)
+    port_linux_interfaces(wireless / "mt7610")
     kconfig.write_text(config)
     makefile.write_text(rules)
     print("Staged pinned MT7610E sources; target compilation is required")
