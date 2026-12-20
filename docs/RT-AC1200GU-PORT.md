@@ -11,6 +11,18 @@
 - The Padavan donor reserves the final 256 KiB for Storage. The candidate DTS keeps this layout and caps firmware at `0xf70000` bytes starting at `0x50000`. Bootloader and Factory partitions are marked read-only. The Factory MAC locations reported by OpenWrt are `0xe000` and `0xe006` within Factory. OpenWrt assigns the first to LAN and the second to WAN. The ASUS staging recipe selects those offsets in the pinned SDK RC. The existing startup path reads both Factory cells into temporary NVRAM as `il0macaddr` and `il1macaddr`, then applies them to LAN and WAN. Verification on a physical device remains open.
 - The [ASUS stock firmware](https://www.asus.com/us/supportonly/rt-ac1200gu/helpdesk_bios/) version `3.0.0.4.380.10923` was inspected without installing it. Its 12,159,264-byte TRX matches the manufacturer’s MD5 `e2b0bc4da41db38018af3cf378a1d65b`; SHA-256 is `343fd8eb1af220b4d2a20c02eb9fd220268159166a4fbaec361d5a72ee41521b`. The stock header uses the uImage magic and includes the exact model string. The stock header and payload CRCs both pass. The stock load and entry addresses are `0x80001000` and `0x8000d1d0`. Header bytes 60–63 cannot be interpreted as a Padavan-style rootfs offset because that value exceeds the stock file size. The SDK Ralink packer instead uses load address `0x81001000` for MT7621 and the linked kernel entry. These are distinct image conventions. Stock loader acceptance and installation remain unverified.
 
+## Full release requirements
+
+The published Classic pre-release contains one Standard image. Use it as the regression baseline for a new package containing three images from the same revision:
+
+- Standard (Classic, main and guest Wi-Fi).
+- SQM (Classic with CAKE/SQM, factory OFF).
+- IoT (Classic with isolated 2.4 GHz ra2, following the WR1200JS profile).
+
+Compare the enabled services against the effective WR1200JS release configs and ROMFS. This ASUS has a physical USB port, so include USB/IP and USB printer integration in the parity audit alongside VPN, DNS, administration and network services. The existing ASUS pre-release excludes USB/IP. Confirm board-specific integration and firmware space in CI before release.
+
+Release only when each TRX passes board identity, protected flash boundaries, CRC, full ROMFS comparison and SHA-256 checks, and the package documents any hardware-specific limitations. Verify CAKE factory OFF, the IoT control and isolation paths, and retention of Band Steering. Carry the label **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**.
+
 ## Build and verification
 
 The [baseline Classic build](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50639258366) at `4b05ac2ad9` passed the uImage header and payload CRC checks and matched all 1,545 extracted ROMFS entries. The downloaded TRX is 11,410,024 bytes (firmware partition limit 16,187,392 bytes) with independently checked SHA-256 `7b3465a79247bc350dfed53843279d7a2521fe728569c81e323c48ef1be7e01c`. This image is the USB and MAC regression baseline. The release candidate includes Band Steering and has its [own CI run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50641588875).
