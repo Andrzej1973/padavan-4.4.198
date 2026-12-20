@@ -56,3 +56,13 @@ Factory. У DTB присутня конфігурація GMAC1 і немає в
 2. Зібрати Classic Standard, SQM із заводським OFF та ізольований IoT, якщо це підтверджують можливості драйвера MT7603E. Перевірити паритет служб WR1200JS. Підтвердити Band Steering на обох драйверах, включно з MT7610E, перш ніж додати його до образу.
 3. Підключити незалежний рецепт із `workflow_call` та окремим `ccache` для кожного профілю. Перевірити ідентичність моделі, розмітку, CRC, ROMFS, контрольні суми, спільну ревізію та ZIP у Router firmware bundle. [Правила для портів](PORT-BUILD-REGRESSION-RULES.md)
 4. Після програмної перевірки опублікувати окремий pre-release із SHA-256 та позначкою **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**. Приймання штатним завантажувачем і робота пристрою залишаються неперевіреними.
+
+## Using the Classic profiles
+
+**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
+
+- **Standard:** main and guest Wi-Fi.
+- **SQM:** CAKE is off by default. Configure bandwidth and explicitly enable SQM in the Classic traffic settings.
+- **IoT:** open **Wireless → IoT (2.4 GHz)**. Set the desired state, SSID or password, choose **Apply**, and wait for the result. Choose **Commit** to persist the profile. Reconnect clients after a credential change. After saving IoT changes, reboot before changing the main or guest network on the shared 2.4 GHz radio.
+
+Verify the package against SHA256SUMS. Stock loader acceptance and installation remain unverified.

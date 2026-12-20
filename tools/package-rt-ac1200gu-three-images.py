@@ -11,10 +11,15 @@ import time
 
 PROFILES = ("Standard", "SQM", "IoT")
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
+MODELS = {
+    "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md",
+                   ("usbip-settings.json", "steering-status.json")),
+    "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ()),
+}
 
 
-def verified_files(folder, profile, revision):
-    image, = folder.glob("RT-AC1200GU_*.trx")
+def verified_files(folder, profile, revision, model):
+    image, = folder.glob(f"{model}_*.trx")
     names = (image.name, "firmware.effective.config", "kernel.effective.config")
     files = {name: (folder / name).read_bytes() for name in names}
     digests = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
@@ -25,47 +30,48 @@ def verified_files(folder, profile, revision):
     if digests:
         raise ValueError(f"{profile}: incomplete checksums")
     build = (folder / "build.txt").read_text().splitlines()
-    if not {f"revision={revision}", f"profile={profile}", "board=RT-AC1200GU"}.issubset(build):
+    if not {f"revision={revision}", f"profile={profile}", f"board={model}"}.issubset(build):
         raise ValueError(f"{profile}: mismatched CI provenance")
     audit = json.loads((folder / "image.json").read_text())
     digest = hashlib.sha256(files[image.name]).hexdigest()
     if (audit.get("model"), audit.get("image_sha256"), audit.get("image_bytes")) != (
-        "RT-AC1200GU", digest, len(files[image.name])
+        model, digest, len(files[image.name])
     ) or not all(audit.get(key) is True for key in (
         "uboot_header_crc_verified", "payload_crc_verified", "isolated_trx_contents_verified"
     )):
         raise ValueError(f"{profile}: image audit does not match the TRX")
-    for report in ("image.json", "build.txt", "toolchain-sha256.txt", "usbip-settings.json",
-                   "steering-status.json"):
+    for report in ("image.json", "build.txt", "toolchain-sha256.txt", *MODELS[model][2]):
         files[report] = (folder / report).read_bytes()
     if profile != "Standard":
         report = "cake-image.json" if profile == "SQM" else "iot-classic.json"
         files[report] = (folder / report).read_bytes()
-    files[f"RT-AC1200GU-Classic-{profile}-{revision[:8]}.trx"] = files.pop(image.name)
+    files[f"{model}-Classic-{profile}-{revision[:8]}.trx"] = files.pop(image.name)
     return files, digest
 
 
-def package(root, output, revision):
+def package(root, output, revision, model='RT-AC1200GU'):
+    title, document, _ = MODELS[model]
     if not re.fullmatch(r"[a-f0-9]{40}", revision):
         raise ValueError("Expected the complete build source Git SHA")
     files = {}
     seen = set()
     for profile in PROFILES:
-        verified, digest = verified_files(root / profile, profile, revision)
+        verified, digest = verified_files(root / profile, profile, revision, model)
         if digest in seen:
             raise ValueError(f"{profile}: duplicate image")
         seen.add(digest)
         files.update((f"{profile}/{name}", value) for name, value in verified.items())
     files["README.md"] = (
-        f"# ASUS RT-AC1200GU Classic\n\n**{NOTICE}**\n\nBuild revision: `{revision}`.\n\n"
+        f"# {title} Classic\n\n**{NOTICE}**\n\nBuild revision: `{revision}`.\n\n"
         "Standard: main and guest Wi-Fi. SQM: CAKE, factory OFF. IoT: isolated 2.4 GHz ra2.\n\n"
         "Only software validation was performed. Stock loader acceptance and hardware operation remain unverified.\n"
     ).encode()
-    guide = Path(__file__).resolve().parents[1] / "docs" / "RT-AC1200GU-PORT.md"
+    guide = Path(__file__).resolve().parents[1] / "docs" / document
     instructions = guide.read_text(encoding="utf-8").split("## Using the Classic profiles", 1)[1]
     if NOTICE not in instructions:
-        raise ValueError("ASUS instructions must carry the hardware testing label")
-    files["Instructions.md"] = ("# Using the ASUS Classic profiles" + instructions).encode()
+        raise ValueError("Instructions must carry the hardware testing label")
+    guide_title = "ASUS" if model == "RT-AC1200GU" else title
+    files["Instructions.md"] = (f"# Using the {guide_title} Classic profiles" + instructions).encode()
     files["SHA256SUMS"] = "".join(
         f"{hashlib.sha256(value).hexdigest()}  {name}\n" for name, value in sorted(files.items())
     ).encode()
@@ -81,5 +87,6 @@ if __name__ == "__main__":
     parser.add_argument("staging", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("revision")
+    parser.add_argument("--model", choices=MODELS, default="RT-AC1200GU")
     args = parser.parse_args()
-    package(args.staging, args.output, args.revision)
+    package(args.staging, args.output, args.revision, args.model)

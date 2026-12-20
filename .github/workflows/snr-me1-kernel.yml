@@ -81,6 +81,7 @@ jobs:
           set -euo pipefail
           mkdir -p evidence
           printf 'revision=%s\nsdk=%s\ndonor=%s\n' "$GITHUB_SHA" "$SDK_SHA" "$DONOR_SHA" > evidence/build.txt
+          printf 'board=SNR-ME1\nprofile=%s\n' "$SNR_PROFILE" >> evidence/build.txt
           git init donor
           git -C donor remote add origin https://github.com/nilabsent/padavan-ng.git
           python3 tools/retry-source-command.py git -C donor fetch --filter=blob:none --depth=1 origin "$DONOR_SHA"
@@ -282,11 +283,20 @@ jobs:
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model SNR-ME1 \
             --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee evidence/image.json
           cp sdk/trunk/.config evidence/firmware.effective.config
-          sha256sum "${images[0]}" > evidence/image.sha256
+          cp sdk/trunk/linux-4.4.x/.config evidence/kernel.effective.config
+          sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > toolchain-sha256.txt
+          cp evidence/{firmware.effective.config,kernel.effective.config,image.json,build.txt} toolchain-sha256.txt "$output/"
+          if [ "$SNR_PROFILE" = SQM ]; then cp evidence/cake-image.json "$output/"; fi
+          (cd "$output" && sha256sum SNR-ME1_*.trx firmware.effective.config kernel.effective.config > SHA256SUMS)
       - uses: actions/upload-artifact@v7
         with:
           name: snr-me1-${{ matrix.profile }}-development-image
-          path: snr-image/SNR-ME1_*.trx
+          path: |
+            snr-image/SNR-ME1_*.trx
+            snr-image/*.config
+            snr-image/*.json
+            snr-image/*.txt
+            snr-image/SHA256SUMS
           if-no-files-found: error
       - name: Record compiler cache statistics
         if: ${{ !cancelled() && hashFiles('evidence/build.txt') != '' }}
@@ -305,3 +315,25 @@ jobs:
           name: snr-me1-${{ matrix.profile }}-evidence
           path: evidence/
           if-no-files-found: warn
+
+  package:
+    needs: kernel
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: snr-me1-*-development-image
+          path: staging
+      - name: Package the three verified profiles
+        run: |
+          set -euo pipefail
+          for profile in Standard SQM IoT; do
+            mv "staging/snr-me1-$profile-development-image" "staging/$profile"
+          done
+          python3 tools/package-rt-ac1200gu-three-images.py staging             "SNR-CPE-ME1-Classic-${GITHUB_SHA:0:8}-untested.zip" "$GITHUB_SHA" --model SNR-ME1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: snr-me1-classic-three-images
+          path: SNR-CPE-ME1-Classic-*-untested.zip
+          if-no-files-found: error
