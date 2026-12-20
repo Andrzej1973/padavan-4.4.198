@@ -326,6 +326,14 @@
           "docs/MI-4-*"
         ]
       }
+    },
+    {
+      "id": "rt-ac1200gu",
+      "name": "ASUS RT-AC1200GU",
+      "config": "configs.build/rt-ac1200gu.config",
+      "build_enabled": false,
+      "recipe": null,
+      "status": "kernel-port-in-progress; no-firmware-release"
     }
   ]
 }

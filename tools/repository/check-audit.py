@@ -18,13 +18,13 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   else:shutil.copyfile(root/name,p)
  def write(data):(out/'boards.json').write_text(json.dumps(data))
  write(original);boards=load(out)
- wr,mini,r4=original['boards']
+ wr,mini,r4=original['boards'][:3]
  assert select(boards,'all-supported')==[wr,mini,r4]
  assert select(boards,'mi-4','mi-4')==[r4]
  assert select(boards,'all-supported','wr1200js')==[wr]
  assert select(boards,'wr1200js,wr1200js','wr1200js')==[wr]
  assert select(boards,'mi-mini')==[mini] and select(boards,'mi-mini','mi-mini')==[mini]
- for selection,recipe in [('mi-4','wr1200js'),('future-board',None),('mi-mini','wr1200js'),('wr1200js,mi-mini','wr1200js')]:
+ for selection,recipe in [('mi-4','wr1200js'),('rt-ac1200gu',None),('future-board',None),('mi-mini','wr1200js'),('wr1200js,mi-mini','wr1200js')]:
   try:select(boards,selection,recipe)
   except ValueError:pass
   else:raise AssertionError('Admitted '+selection)
