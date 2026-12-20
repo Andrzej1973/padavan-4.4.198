@@ -6,6 +6,8 @@
 - **Xiaomi Mi WiFi Mini (R1CM).** [Попередній реліз №92](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build92) пройшов перевірки CI. На обладнанні його не перевіряли. [Стан порту](mi-mini-port-status.md).
 - **Xiaomi Mi Router 4 (R4).** [Попередній реліз](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/xiaomi-r4-classic-82a0455b) містить Standard, SQM та IoT однієї ревізії. Усі три пройшли CI, фізичного тестування не було. Інтеграцію каталогу [злито в main](https://github.com/Andrzej1973/padavan-4.4.198/pull/44). [Перший спільний запуск із R4](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50625249946) розпочато.
 
+- **ASUS RT-AC1200GU.** Standard, SQM та IoT пройшли CI з однієї ревізії. Реліз очікує успішної збірки у спільному пакеті. На обладнанні не перевіряли. [Стан порту](RT-AC1200GU-PORT.md).
+
 ## Наступні плати
 
 [Аудит документації та черга дев’яти моделей](POTENTIAL-FIRMWARE-RECIPIENTS.md).

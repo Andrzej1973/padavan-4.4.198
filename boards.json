@@ -311,6 +311,7 @@
           "configs/wr1200js-nested-source-archives.json",
           "sources/archives/**",
           "tools/*mi-4*",
+          "tools/prepare-classic-userspace.sh",
           "tools/*r4-image*",
           "tools/mt7612e-wnm.sh",
           "tools/prepare-mt7603-wnm-category.py",
@@ -324,6 +325,29 @@
           "tools/iot/**",
           "overlay/padavan-4.4/**",
           "docs/MI-4-*"
+        ]
+      }
+    },
+    {
+      "id": "rt-ac1200gu",
+      "name": "ASUS RT-AC1200GU",
+      "config": "configs.build/rt-ac1200gu.config",
+      "build_enabled": true,
+      "recipe": "rt-ac1200gu",
+      "status": "three-profiles-ci-verified; bundle-release-pending; not-tested-on-hardware",
+      "bundle": {
+        "workflow": ".github/workflows/rt-ac1200gu-kernel.yml",
+        "artifact": "rt-ac1200gu-classic-three-images",
+        "paths": [
+          ".github/workflows/rt-ac1200gu-kernel.yml",
+          "configs.build/rt-ac1200gu.config",
+          "configs.build/wr1200js.config",
+          "configs/owned-*.json",
+          "configs/wr1200js-nested-source-archives.json",
+          "sources/archives/**",
+          "overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/RT-AC1200GU-PORT.md"
         ]
       }
     }

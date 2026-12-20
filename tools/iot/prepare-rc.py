@@ -4,8 +4,11 @@ import argparse,json
 from pathlib import Path
 p=argparse.ArgumentParser()
 p.add_argument('source',type=Path)
-p.add_argument('--board',choices=('WR1200JS','MI-4'),default='WR1200JS')
+p.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU'),default='WR1200JS')
 a=p.parse_args()
+# ASUS stages its WG2 board guards before applying the isolated IoT overlay.
+wg2_board_macro='BOARD_AC1200GU' if a.board=='RT-AC1200GU' else 'BOARD_WR1200JS'
+wg2_guard=f'#if defined(APP_AMNEZIAWG) && defined({wg2_board_macro})'
 rc=a.source/'trunk/user/rc';local=Path(__file__).parent
 board=a.source/'trunk/configs/boards'/a.board/'l1profile.dat'
 profile=board.read_text(encoding='utf-8').splitlines()
@@ -17,9 +20,9 @@ r4_guards={
  **dict.fromkeys(('net_wifi.c','ralink.c','services_ex.c','net_wan.c','net_lan.c','net6.c','firewall_ex.c'),
                 '#if defined(BOARD_WR1200JS)'),
 }
-if a.board=='MI-4':
+if a.board!='WR1200JS':
  if 'INDEX0=MT7603' not in profile:
-  raise SystemExit('MI-4 IoT requires the MT7603 profile at index 0')
+  raise SystemExit(a.board+' IoT requires the MT7603 profile at index 0')
  for name,guard in r4_guards.items():
   if guard in (rc/name).read_text(encoding='utf-8').splitlines() or (
       name=='Makefile' and guard in (rc/name).read_text(encoding='utf-8')):
@@ -812,7 +815,8 @@ for name,marker,result,arguments in [('ipt_filter_rules','\t// maclist chain','r
   # Preserve the effective order of the former head insertions.
   vpn_anchor="\t\t/* Accept VPN server client's outbound traffic */"
   vpn_end=body.index(vpn_anchor)
-  vpn_start=body.rindex('#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)',0,vpn_end)
+  vpn_start=body.rfind(wg2_guard,0,vpn_end)
+  if vpn_start<0:raise SystemExit('WG2 forwarding guard changed for '+a.board)
   vpn=body[vpn_start:vpn_end]
   drop_start=vpn.index('\t\tif (*wan_if)')
   lan_start=vpn.index('\t\tfprintf(fp, "-I %s 1 -i wg2 -o br0')
@@ -884,7 +888,7 @@ wg2_command = (
  "printf '%s\\n' \"$changes\" | /bin/iptables-restore -n; fi"
 )
 wg2_hook = (
- '#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
+ wg2_guard+'\n'
  '\tif (nvram_match("http_proto", "0") || nvram_match("http_proto", "2")) {\n'
  '\t\tint port = nvram_get_int("http_lanport");\n'
  '\t\tif (port > 0 && port <= 65535) {\n'
@@ -1104,7 +1108,7 @@ report['radio_stop_fence_staged']=True
 report['reopen_staged']=True
 report['reopen_runtime_bound']=False
 
-if a.board=='MI-4':
+if a.board!='WR1200JS':
  # Rebind only the newly installed IoT guards. Mixed AWG/WR1200JS guards
  # are board policy and must remain tied to their original board.
  for name,guard in r4_guards.items():
@@ -1113,14 +1117,14 @@ if a.board=='MI-4':
   if guard not in content:
    raise SystemExit('Missing staged IoT guard: '+name)
   if name=='Makefile':
-   content=content.replace(guard,guard.replace('BOARD_WR1200JS','BOARD_MI_4'))
+   content=content.replace(guard,guard.replace('BOARD_WR1200JS',('BOARD_MI_4' if a.board == 'MI-4' else 'BOARD_AC1200GU')))
   else:
-   content=''.join(guard.replace('BOARD_WR1200JS','BOARD_MI_4')+'\n'
+   content=''.join(guard.replace('BOARD_WR1200JS',('BOARD_MI_4' if a.board == 'MI-4' else 'BOARD_AC1200GU'))+'\n'
                    if line.rstrip('\n')==guard else line
                    for line in content.splitlines(keepends=True))
   target.write_text(content,encoding='utf-8')
- report['board']='MI-4'
- report['rc_guard']='BOARD_MI_4'
+ report['board']=a.board
+ report['rc_guard']=('BOARD_MI_4' if a.board == 'MI-4' else 'BOARD_AC1200GU')
 
 (a.source/'iot-rc-source.json').write_text(json.dumps(report,indent=2)+'\n')
 print('PASS board-scoped IoT bridge and controller stop contract staged; controller/activation backend remains unbound')

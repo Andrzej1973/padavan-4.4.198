@@ -1,10 +1,10 @@
 # Potential Firmware Recipients
 
-Оновити документацію, потім порт за портом підготувати дев’ять моделей. Для кожної моделі потрібні незалежний профіль і рецепт, перевірений у CI образ та окремий GitHub pre-release перед переходом до наступної.
+Оновити документацію, потім порт за портом підготувати десять моделей. Для кожної моделі потрібні незалежний профіль і рецепт, перевірений у CI образ та окремий GitHub pre-release перед переходом до наступної.
 
 ## Початкова ревізія документації
 
-**Стан: початкову ревізію завершено.** Знімок джерел — `818c683496`, уточнення — `7b4cfdc46f`. Перелік нижче визначає послідовність і місце для фіксації доказів. Записи в черзі демонструють наявність довідкового профілю в Git. Порти ще не розпочато.
+**Стан: початкову ревізію завершено.** Знімок джерел — `818c683496`, уточнення — `7b4cfdc46f`. Перелік нижче визначає послідовність і місце для фіксації доказів. Записи в черзі демонструють наявність довідкового профілю в Git. Першим розпочато порт ASUS RT-AC1200GU.
 
 - Вхідні точки — [README](../README.md), [стан проєкту](PROJECT-STATUS.md), [каталог активних збірок](../boards.json), [архітектура профілів](BOARD-PROFILE-ARCHITECTURE.md) і [система збірки](BUILD-SYSTEM.md). Активний каталог містить WR1200JS, Mi Mini та R4. Черга кандидатів не запускає збірок.
 - Джерела для звірки — [довідкові профілі та їхнє походження](../reference/boards/PADAVAN-NG-SOURCES.md), `sources.lock.json`, `configs.build/`, [накладки](../overlay/padavan-4.4) і [сценарії CI](../.github/workflows). Для кожної моделі потрібна звірка board.h, board.mk, kernel config, DTS, розділів і пакувальника з точними ревізіями джерел.
@@ -38,18 +38,19 @@
 
 ## Черга на базі WR1200JS
 
-1. **ASUS RT-AC1200GU** — `ASUS/RT-AC1200GU`.
-2. **Xiaomi Mi Router 3G v2** — `XIAOMI/MI-R3Gv2`. У донорі є окремий `XIAOMI-U-Boot/MI-R3Gv2`; вибір формату залежить від підтвердженого завантажувача.
-3. **TOTOLINK A3004NS** — `TOTOLINK/A3004NS`.
-4. **Xiaomi Mi Router 3G (R3G)** — `XIAOMI/MI-R3G`. Варіанти v2 і SPI зареєстровані в донорі окремо.
-5. **Lenovo Newifi D1** — `NEWIFI/NEWIFI-D1`.
-6. **Lenovo Newifi D2** — `NEWIFI/NEWIFI-D2`.
+1. **ASUS RT-AC1200GU** — `ASUS/RT-AC1200GU`. [Стан порту](RT-AC1200GU-PORT.md). [Попередній реліз](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/rt-ac1200gu-classic-6694a67a). Наступна модель — Xiaomi Mi Router 3G v2.
+2. **SNR-CPE-ME1 (SNR-ME1)** — `SNR/SNR-ME1`. Розпочати після публікації повного релізу ASUS. Використати профіль Padavan 3.4 як довідку й підготувати окремі профіль Linux 4.4.198, рецепт із `ccache` та документацію. У донорі вказано MT7621, однопортовий USB і вимогу single MAC mode. Перед складанням звірити ревізію плати, обидва радіочипи, GPIO, USB, Ethernet, флеш, калібрування і формат образу. Після програмної перевірки опублікувати окремий реліз із SHA-256 та позначкою **NOT TESTED ON HARDWARE**.
+3. **Xiaomi Mi Router 3G v2** — `XIAOMI/MI-R3Gv2`. У донорі є окремий `XIAOMI-U-Boot/MI-R3Gv2`; вибір формату залежить від підтвердженого завантажувача.
+4. **TOTOLINK A3004NS** — `TOTOLINK/A3004NS`.
+5. **Xiaomi Mi Router 3G (R3G)** — `XIAOMI/MI-R3G`. Варіанти v2 і SPI зареєстровані в донорі окремо.
+6. **Lenovo Newifi D1** — `NEWIFI/NEWIFI-D1`.
+7. **Lenovo Newifi D2** — `NEWIFI/NEWIFI-D2`.
 
 ## Черга на базі Xiaomi Mi Mini (R1CM)
 
-7. **Xiaomi Mi Router 3 (MI-3 SPI)** — `XIAOMI/MI-3_SPI`.
-8. **Xiaomi Mi Router 3 (MI-3)** — `XIAOMI/MI-3`.
-9. **Lenovo Newifi-Mini** — `NEWIFI/NEWIFI-MINI`.
+8. **Xiaomi Mi Router 3 (MI-3 SPI)** — `XIAOMI/MI-3_SPI`.
+9. **Xiaomi Mi Router 3 (MI-3)** — `XIAOMI/MI-3`.
+10. **Lenovo Newifi-Mini** — `NEWIFI/NEWIFI-MINI`.
 
 Шляхи в списках відносні до [інвентарю плат Nilabsent](../reference/boards/nilabsent-padavan-ng/trunk/configs/boards). Альтернативні джерела звіряти з [описом донорів](../reference/boards/PADAVAN-NG-SOURCES.md).
 

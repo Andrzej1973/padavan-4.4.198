@@ -9,7 +9,9 @@ radio_evidence=$(realpath "${4:?Radio build evidence directory is required}")
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 romfs="$sdk/trunk/romfs"
 test ! -e "$report"
-grep -Fxq 'CONFIG_FIRMWARE_PRODUCT_ID="MI-4"' "$sdk/trunk/.config"
+board=${5:-MI-4}
+case "$board" in MI-4|RT-AC1200GU) ;; *) exit 2 ;; esac
+grep -Fxq "CONFIG_FIRMWARE_PRODUCT_ID=\"$board\"" "$sdk/trunk/.config"
 test -x "$romfs/sbin/rc"
 test -x "$romfs/usr/sbin/httpd"
 
@@ -43,4 +45,4 @@ radio_symbols=$("$nm" --defined-only "$radio")
 grep -Eq '[[:space:]][Tt][[:space:]]wr_iot_mt7603_closed_probe$' <<< "$radio_symbols"
 
 python3 -B "$repo/tools/iot/stage-classic-config-romfs.py" "$romfs" \
-    "$sdk/iot-edit-view-source.json" --board MI-4 --report "$report"
+    "$sdk/iot-edit-view-source.json" --board "$board" --report "$report"

@@ -19,14 +19,14 @@ a = p.parse_args()
 lines = a.config.read_text(encoding='utf-8').splitlines()
 if lines.count('CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y') != 1:
     raise SystemExit('Explicit steering build selector required; no preparation performed')
-# Both boards pair a 2.4 GHz radio with the MT7612E on the same pinned SDK.
+# The boards pair a 2.4 GHz radio with the MT7612E on the same pinned SDK.
 # Mi Mini's MT7620A driver carries the MT7612E steering code (transplanted
 # from the prepared mt76x2 tree after this sequence), so the rc, web, NVRAM
 # and package steps are shared; only the board kernel selection differs.
-PRODUCTS = ('WR1200JS', 'MI-MINI')
+PRODUCTS = ('WR1200JS', 'MI-MINI', 'RT-AC1200GU')
 products = [name for name in PRODUCTS if lines.count(f'CONFIG_FIRMWARE_PRODUCT_ID="{name}"') == 1]
 if len(products) != 1:
-    raise SystemExit('Complete steering integration supports WR1200JS and MI-MINI only')
+    raise SystemExit('Complete steering integration requires WR1200JS, MI-MINI or RT-AC1200GU')
 product = products[0]
 root = a.source.resolve()
 compiler = a.compiler.resolve()

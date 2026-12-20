@@ -1,0 +1,97 @@
+# ASUS RT-AC1200GU — Linux 4.4.198 port
+
+**Status:** The Standard-only pre-release was withdrawn. The verified baseline was built from `6694a67abf`. The TRX is 11,466,769 bytes, has SHA-256 `aa7da2a9c3b815efb9009e3122810505a405e44e14c8e7010a891063bce0e8bc`, and passed the full 1,548-entry ROMFS comparison plus the Band Steering gates. Stock loader acceptance remains open.
+**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
+
+## Provenance and hardware inputs
+
+- Exact Padavan SDK: `c25283e915a2a00a763774dd255b14aff997285e`. Its board catalog has no RT-AC1200GU entry. The existing WR1200JS Linux 4.4 kernel configuration supplies common MT7621 and radio selectors. The new model has its own firmware config, DTS and kernel config.
+- The [Nilabsent donor manifest](../reference/boards/nilabsent-padavan-ng/SOURCE.json) pins the original ASUS board header and documents the board definition's hashes. The donor declares one USB port and MT7603E/MT7612E. [OpenWrt RT-AC57U v1 support](https://lists.infradead.org/pipermail/openwrt-devel/2019-July/023648.html) documents 128 MiB of RAM and 16 MiB of SPI NOR. The [OpenWrt image recipe](https://github.com/openwrt/openwrt/blob/v24.10.5/target/linux/ramips/image/mt7621.mk) lists RT-AC1200GU as an alternate model.
+- The [OpenWrt DTS](https://github.com/openwrt/openwrt/blob/v24.10.5/target/linux/ramips/dts/mt7621_asus_rt-ac57u-v1.dts) supplies GPIO identities and polarities, WAN PHY 0, LAN switch ports 1–4 and Factory EEPROM offsets `0` and `0x8000`. The current Padavan DTS maps GPIO 48, 47, 41 and 43 to the power LED, USB LED, Reset and WPS. The separate Wi-Fi LED power control and actual port ordering still need verification.
+- The Padavan donor reserves the final 256 KiB for Storage. The candidate DTS keeps this layout and caps firmware at `0xf70000` bytes starting at `0x50000`. Bootloader and Factory partitions are marked read-only. The Factory MAC locations reported by OpenWrt are `0xe000` and `0xe006` within Factory. OpenWrt assigns the first to LAN and the second to WAN. The ASUS staging recipe selects those offsets in the pinned SDK RC. The existing startup path reads both Factory cells into temporary NVRAM as `il0macaddr` and `il1macaddr`, then applies them to LAN and WAN. Verification on a physical device remains open.
+- The [ASUS stock firmware](https://www.asus.com/us/supportonly/rt-ac1200gu/helpdesk_bios/) version `3.0.0.4.380.10923` was inspected without installing it. Its 12,159,264-byte TRX matches the manufacturer’s MD5 `e2b0bc4da41db38018af3cf378a1d65b`; SHA-256 is `343fd8eb1af220b4d2a20c02eb9fd220268159166a4fbaec361d5a72ee41521b`. The stock header uses the uImage magic and includes the exact model string. The stock header and payload CRCs both pass. The stock load and entry addresses are `0x80001000` and `0x8000d1d0`. Header bytes 60–63 cannot be interpreted as a Padavan-style rootfs offset because that value exceeds the stock file size. The SDK Ralink packer instead uses load address `0x81001000` for MT7621 and the linked kernel entry. These are distinct image conventions. Stock loader acceptance and installation remain unverified.
+
+## Full release requirements
+
+Use the verified Standard image as the regression baseline for a new package containing three images from the same revision:
+
+- Standard (Classic, main and guest Wi-Fi).
+- SQM (Classic with CAKE/SQM, factory OFF).
+- IoT (Classic with isolated 2.4 GHz ra2, following the WR1200JS profile).
+
+Compare the enabled services against the effective WR1200JS release configs and ROMFS. This ASUS has a physical USB port, so include USB/IP and USB printer integration in the parity audit alongside VPN, DNS, administration and network services. The existing ASUS pre-release excludes USB/IP. Confirm board-specific integration and firmware space in CI before release.
+
+Release only when each TRX passes board identity, protected flash boundaries, CRC, full ROMFS comparison and SHA-256 checks, and the package documents any hardware-specific limitations. Verify CAKE factory OFF, the IoT control and isolation paths, and retention of Band Steering. Carry the label **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**.
+
+## Build and verification
+
+The [baseline Classic build](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50639258366) at `4b05ac2ad9` passed the uImage header and payload CRC checks and matched all 1,545 extracted ROMFS entries. The downloaded TRX is 11,410,024 bytes (firmware partition limit 16,187,392 bytes) with independently checked SHA-256 `7b3465a79247bc350dfed53843279d7a2521fe728569c81e323c48ef1be7e01c`. This image is the USB and MAC regression baseline. The release candidate includes Band Steering and has its [own CI run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50641588875).
+
+
+[Kernel workflow](../.github/workflows/rt-ac1200gu-kernel.yml) stages the independent board sources and checks the effective config, compiled DTB, MIPS kernel and both radio modules. Its artifacts are build evidence. The [first run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50626573974) exposed a missing conntrack event notifier required by the enabled FULLCONENAT target. The ASUS kernel configuration now selects it, and CI checks that it survives Kconfig normalization.
+
+The current workflow defines Standard, SQM and IoT builds. It checks firmware identity, flash bounds, CRC and ROMFS. It also checks the USB/IP module and userspace paths and Band Steering driver ABI and Classic integration. [Run 50667758271](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50667758271)
+built all three profiles at `0da350e85a9504ef08db9f66afda776bef3747d5`.
+The downloaded ZIP SHA-256 is `65d0795b2b1a2252227a113f99a9e61c0deba88d162191056ba9428ecb407afa`.
+All entries listed in SHA256SUMS matched. The TRX sizes were 11,547,089 bytes
+(Standard), 11,738,979 bytes (SQM), and 11,901,251 bytes (IoT).
+
+Compared the SquashFS file lists against the corresponding profiles from the
+published WR1200JS Classic build 39. All three profiles are missing the
+Shadowsocks client binaries, WG2 server script, standard WireGuard tool,
+VPN profile manager and service, Classic IPSet service scripts, and Classic
+service catalog and IPSet pages. The comparison also found missing helper
+utilities, including resolveip, od, dbus and skipd. Restoring the SDK
+Shadowsocks selector is the first correction. Rebuild and compare the
+resulting ROMFS entries and their UI and backend integration before admitting
+the ASUS port to the common bundle or publishing a release.
+
+[Run 50673710889](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50673710889)
+passed the kernel and radio gates in all three profiles. Userspace preparation
+stopped when the WPAD script could no longer match the original HTTP file
+routing branch after Privoxy had rewritten it. Run the existing WPAD
+integration before Privoxy, matching the WR1200JS recipe order.
+
+[Правила для наступних портів за результатами CI](PORT-BUILD-REGRESSION-RULES.md).
+
+[Run 50678230599](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50678230599)
+passed Standard and SQM at `dc832e7a38`. Independently checked SHA256SUMS
+for each downloaded TRX and effective config. SquashFS path comparison against
+WR1200JS Classic build 39 found no missing entries in the audited executable
+and Advanced WebUI directories for SQM. For Standard the only difference in
+those directories was `bin/tc`. Both images restored the previously missing
+Shadowsocks, WG2, VPN profiles and IPSet files. IoT stopped at the source
+stage for the WG2 firewall overlay. Repeat the checks against all three
+images from one later revision before release.
+
+[Run 50681336799](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50681336799)
+passed Standard, SQM and IoT from `73b0733fe88a596c923467583897c33cdf011013`.
+Each image passed board identity, partition limits, header and payload CRC,
+and full ROMFS comparison. Checked the downloaded ZIP independently:
+SHA-256 `24b7f194e2bcc4e7e561cbc8a76552d31240f7558b273e7954e4d0c1f452d237`.
+All listed hashes matched. Comparing executable and Advanced WebUI paths
+against WR1200JS build 39 found only `bin/tc` missing in Standard and IoT.
+The SQM variant includes it and passed the factory-OFF gate. The IoT variant
+passed the Classic activation/navigation and isolated-driver build gates.
+The separate pre-release requires the common bundle to pass on `main`.
+
+## Compiler cache
+
+The standalone workflow and the Router firmware bundle call the same ASUS
+matrix. Each profile restores and saves its own compiler cache, keyed by runner
+architecture, pinned SDK, toolchain manifest and profile. GitHub recorded
+separate cache entries from run `50673441962` and subsequent access to all
+three entries during run `50673710889`. The branch cache is scoped to the
+branch. The first run on `main` can start cold, then populate caches for
+subsequent bundle runs. Compiler cache hits are reported separately from the
+release ZIP reuse in the common bundle manifest.
+
+## Using the Classic profiles
+
+**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
+
+- **Standard:** main and guest Wi-Fi.
+- **SQM:** CAKE is OFF by default. Configure bandwidth and explicitly enable SQM in the Classic traffic settings if needed.
+- **IoT:** open **Wireless → IoT (2.4 GHz)**. Set the desired state, SSID or password and choose **Apply**. Wait for the result, then choose **Commit** to persist the profile. Reconnect clients after credentials change. When editing main or guest settings on the shared 2.4 GHz radio, save them and reboot to apply. If the IoT status is unknown, refresh and check the current state before retrying.
+
+Verify the package against SHA256SUMS before selecting the model and profile. Stock loader acceptance and installation remain unverified.

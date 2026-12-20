@@ -10,21 +10,21 @@ from pathlib import Path
 
 p=argparse.ArgumentParser()
 p.add_argument('source',type=Path)
-p.add_argument('--board',choices=('WR1200JS','MI-4'),default='WR1200JS')
+p.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU'),default='WR1200JS')
 a=p.parse_args()
 local=Path(__file__).parent
 rc=a.source/'trunk/user/rc'
 http=a.source/'trunk/user/httpd'
 pending={}
-if a.board=='MI-4':
+if a.board!='WR1200JS':
     report=json.loads((a.source/'iot-rc-source.json').read_text())
-    if (report.get('board'), report.get('rc_guard'))!=('MI-4','BOARD_MI_4'):
-        raise SystemExit('Prepare the MI-4 IoT RC sources first')
+    if (report.get('board'), report.get('rc_guard'))!=(a.board,('BOARD_MI_4' if a.board == 'MI-4' else 'BOARD_AC1200GU')):
+        raise SystemExit('Prepare the '+a.board+' IoT RC sources first')
 
 def once(text,anchor,replacement):
     if text.count(anchor)!=1:
         raise SystemExit('IoT control source anchor changed: '+anchor[:70])
-    if a.board=='MI-4':replacement=replacement.replace('BOARD_WR1200JS','BOARD_MI_4')
+    if a.board!='WR1200JS':replacement=replacement.replace('BOARD_WR1200JS',('BOARD_MI_4' if a.board == 'MI-4' else 'BOARD_AC1200GU'))
     return text.replace(anchor,replacement,1)
 
 rc_make=(rc/'Makefile').read_text(encoding='utf-8')
