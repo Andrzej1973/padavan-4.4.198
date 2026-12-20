@@ -182,6 +182,12 @@ jobs:
               if text.count(guard) != count:
                   raise SystemExit(f"Unexpected WG2 board guards in {path}")
               path.write_text(text.replace(guard, guard.replace("BOARD_WR1200JS", "BOARD_AC1200GU")))
+          web = user / "httpd/web_ex.c"
+          text = web.read_text()
+          actions_guard = '#if defined(BOARD_WR1200JS)\n\telse if (!strcmp(value, " InitWG2Server "))'
+          if text.count(actions_guard) != 1:
+              raise SystemExit("Unexpected WG2 HTTP action guard")
+          web.write_text(text.replace(actions_guard, actions_guard.replace("BOARD_WR1200JS", "BOARD_AC1200GU")))
           makefile = user / "amneziawg/Makefile"
           rule = 'ifeq ($(subst ",,$(CONFIG_FIRMWARE_PRODUCT_ID)),WR1200JS)'
           text = makefile.read_text()
@@ -286,10 +292,16 @@ jobs:
           grep -Fq 'id="wg2_server_panel"' "$romfs/www/vpnsrv.asp"
           grep -Fq 'wr_vpn_profile_rows();' "$romfs/www/vpncli.asp"
           for marker in ApplyWG2Server WG2ServerStatus WG2PeerExportInfo wr_vpn_profile_rows; do
-            grep -aFq "$marker" "$romfs/usr/sbin/httpd"
+            grep -aFq "$marker" "$romfs/usr/sbin/httpd" || {
+              printf 'Missing %s in %s\n' "$marker" "usr/sbin/httpd" | tee evidence/romfs-failure.txt >&2
+              exit 1
+            }
           done
           for marker in apply_wg2_server WR_WG2_FORWARD WR_WG2_SNAT; do
-            grep -aFq "$marker" "$romfs/sbin/rc"
+            grep -aFq "$marker" "$romfs/sbin/rc" || {
+              printf 'Missing %s in %s\n' "$marker" "sbin/rc" | tee evidence/romfs-failure.txt >&2
+              exit 1
+            }
           done
           python3 tools/vpn-profiles/prepare-storage-permissions.py sdk --verify-image
           for action in apply refresh watch; do
