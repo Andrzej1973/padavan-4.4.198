@@ -82,6 +82,10 @@ jobs:
           mkdir -p evidence
           printf 'revision=%s\nsdk=%s\nboard=RT-AC1200GU\nprofile=%s\n' "$GITHUB_SHA" "$SDK_SHA" "$ASUS_PROFILE" > evidence/build.txt
           sha256sum toolchain-sha256.txt >> evidence/build.txt
+          diff -u \
+            <(grep '^CONFIG_FIRMWARE_.*=y$' configs.build/wr1200js.config | LC_ALL=C sort) \
+            <(grep '^CONFIG_FIRMWARE_.*=y$' configs.build/rt-ac1200gu.config | LC_ALL=C sort) \
+            | tee evidence/requested-service-parity.txt
           python3 tools/prepare-rt-ac1200gu.py sdk
           if [ "$ASUS_PROFILE" = SQM ]; then
             port=overlay/padavan-4.4/ports/sqm
@@ -199,8 +203,18 @@ jobs:
           images=("$output"/RT-AC1200GU_*.trx)
           test "${#images[@]}" -eq 1
           romfs=sdk/trunk/romfs
-          grep -Fxq 'CONFIG_USBIP_CORE=m' sdk/trunk/linux-4.4.x/.config
-          grep -Fxq 'CONFIG_USBIP_HOST=m' sdk/trunk/linux-4.4.x/.config
+          for symbol in USBIP_CORE USBIP_HOST USBIP_VHCI_HCD; do
+            grep -Fxq "CONFIG_$symbol=m" sdk/trunk/linux-4.4.x/.config
+          done
+          for module in usbip-core usbip-host vhci-hcd; do
+            test -n "$(find "$romfs/lib/modules" -name "$module.ko" -print -quit)"
+          done
+          for tool in usbip usbipd; do
+            test -x "$romfs/sbin/$tool"
+            readelf -h "$romfs/sbin/$tool" | grep 'Machine:.*MIPS'
+          done
+          test -x "$romfs/usr/sbin/wr-usbip"
+          python3 overlay/padavan-4.4/scripts/verify-usbip-elf.py "$romfs" evidence/usbip-elf.json
           python3 tools/usbip/verify-settings-image.py sdk --output evidence/usbip-settings.json
           grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y' sdk/trunk/.config
           test -x "$romfs/usr/sbin/wr-band-steering"
