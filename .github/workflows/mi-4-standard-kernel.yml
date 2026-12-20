@@ -26,15 +26,6 @@ on:
         description: Build a full R4 integration candidate after the kernel checks
         type: boolean
         default: false
-  push:
-    branches: [codex/mi-4-port]
-    paths:
-      - '.github/workflows/mi-4-standard-kernel.yml'
-      - 'tools/*mi-4*'
-      - 'tools/mt7612e-wnm.sh'
-      - 'tools/prepare-wifi-kvr-config.py'
-      - 'configs.build/wr1200js.config'
-      - 'configs.build/mi-4.config'
 
 permissions:
   contents: read
@@ -64,7 +55,7 @@ jobs:
         run: |
           git init sdk
           git -C sdk remote add origin https://github.com/vipshmily/padavan-4.4.git
-          if [ "${{ inputs.build_firmware || (inputs.profile == 'SQM' || inputs.profile == 'IoT') || github.event_name == 'push' }}" != true ]; then
+          if [ "${{ inputs.build_firmware || (inputs.profile == 'SQM' || inputs.profile == 'IoT') }}" != true ]; then
             git -C sdk sparse-checkout init --cone
             git -C sdk sparse-checkout set trunk/linux-4.4.x trunk/user/rc trunk/configs/boards/MI-4
           fi
@@ -99,10 +90,12 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-mi-4-kernel-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-${{ runner.arch }}-mi-4-kernel-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ env.R4_PROFILE }}
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-mi-4-kernel-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-
-      - name: Prepare Standard sources and link the R4 kernel
+      - name: Prepare profile sources and link the R4 kernel
+        env:
+          PROBE_IOT_DRIVER: ${{ inputs.probe_iot_driver && inputs.profile == 'Standard' }}
         run: |
           set -o pipefail
           mkdir -p evidence
@@ -121,8 +114,15 @@ jobs:
           cross=${compiler%gcc}
           "$compiler" --version >> evidence/build.txt
           kernel="$PWD/sdk/trunk/linux-4.4.x"
-          cp sdk/trunk/configs/boards/MI-4/kernel-4.4.x.config "$kernel/.config"
+          board_config=sdk/trunk/configs/boards/MI-4/kernel-4.4.x.config
+          if [ "$R4_PROFILE" = IoT ] || [ "$PROBE_IOT_DRIVER" = true ]; then
+            bash "$kernel/scripts/config" --file "$board_config" --enable MT7603E_DOT11R_FT_SUPPORT
+          fi
+          cp "$board_config" "$kernel/.config"
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig 2>&1 | tee evidence/kconfig.log
+          if [ "$R4_PROFILE" = IoT ] || [ "$PROBE_IOT_DRIVER" = true ]; then
+            grep -Fxq 'CONFIG_MT7603E_DOT11R_FT_SUPPORT=y' "$kernel/.config"
+          fi
           cp "$kernel/.config" evidence/kernel.effective.config
           for option in CONFIG_SOC_MT7621=y CONFIG_BUILTIN_DTB=y 'CONFIG_RALINK_BUILTIN_DTB_NAME="mi-4"' CONFIG_MTD_NAND_MTK=y CONFIG_MTD_UBI=y CONFIG_MTD_SPLIT_UIMAGE_FW=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m; do
             grep -Fxq "$option" "$kernel/.config"
@@ -142,7 +142,7 @@ jobs:
           sha256sum "$dtb" "$module" >> evidence/build.txt
       - name: Build R4 integration firmware and stage ROMFS
         id: firmware_build
-        if: inputs.build_firmware || (inputs.profile == 'SQM' || inputs.profile == 'IoT') || github.event_name == 'push'
+        if: inputs.build_firmware || (inputs.profile == 'SQM' || inputs.profile == 'IoT')
         run: |
           set -o pipefail
           bash tools/install-wr1200js-build-deps.sh
@@ -204,7 +204,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-mi-4-kernel-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-${{ runner.arch }}-mi-4-kernel-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ env.R4_PROFILE }}
       - name: Upload the verified R4 image and build inputs
         if: ${{ steps.firmware_image.outcome == 'success' }}
         uses: actions/upload-artifact@v7

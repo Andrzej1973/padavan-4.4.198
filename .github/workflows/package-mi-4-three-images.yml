@@ -2,6 +2,11 @@ name: Package Xiaomi R4 verified profiles
 
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/mi-4-port]
+    paths:
+      - '.github/workflows/package-mi-4-three-images.yml'
+      - '.github/workflows/mi-4-standard-kernel.yml'
 
 permissions:
   contents: read
