@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/snr-me1-kernel.yml'
       - 'tools/prepare-snr-me1-radio.py'
+      - 'configs.build/snr-me1.config'
       - 'overlay/padavan-4.4/trunk/configs/boards/SNR-ME1/**'
       - 'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/snr-me1.dts'
 
@@ -85,7 +86,7 @@ jobs:
           board="$overlay/configs/boards/SNR-ME1"
           mkdir -p sdk/trunk/configs/boards/SNR-ME1
           cp "$board"/board.{h,mk} sdk/trunk/configs/boards/SNR-ME1/
-          printf 'CONFIG_FIRMWARE_PRODUCT_ID="SNR-ME1"\n' > sdk/trunk/.config
+          cp configs.build/snr-me1.config sdk/trunk/.config
           python3 tools/prepare-snr-me1-radio.py sdk donor
           cp "$overlay/linux-4.4.x/arch/mips/boot/dts/ralink/snr-me1.dts" "$kernel/arch/mips/boot/dts/ralink/"
           python3 - "$kernel/.config" <<'PY'
