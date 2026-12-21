@@ -431,6 +431,14 @@ jobs:
           python3 overlay/padavan-4.4/scripts/localize-rssi-thresholds.py padavan-4.4
           python3 overlay/padavan-4.4/scripts/preserve-ddns-defaults.py padavan-4.4
           python3 overlay/padavan-4.4/scripts/add-logo-ddns-selectors.py padavan-4.4 amnezia-source
+          inadyn_package=padavan-4.4/trunk/user/inadyn
+          grep -Fxq 'SRC_NAME = inadyn-2.12.0' "$inadyn_package/Makefile"
+          sed -i -e 's/inadyn-2[.]12[.]0/inadyn-2.13.0/g' -e 's|/v2[.]12[.]0/|/v2.13.0/|' "$inadyn_package/Makefile"
+          cp sources/archives/inadyn-2.13.0.tar.xz "$inadyn_package/"
+          printf '%s  %s\n' d08ca63a35896f2a809ba9b704da16ec6812b94dd410e7b3ea536a16d93860c2 \
+            "$inadyn_package/inadyn-2.13.0.tar.xz" | sha256sum -c -
+          make -C "$inadyn_package" extract_test
+          test -f "$inadyn_package/inadyn-2.13.0/configure.ac"
           python3 overlay/padavan-4.4/scripts/integrate-eoip.py padavan-4.4
           python3 tools/eoip/prepare-defaults.py padavan-4.4 --config configs.build/wr1200js.config
           python3 overlay/padavan-4.4/scripts/integrate-dnsmasq-regex.py padavan-4.4 amnezia-source

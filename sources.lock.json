@@ -77,6 +77,20 @@
       "repository_archive": "sources/archives/pcre2-10.49.tar.bz2"
     },
     {
+      "id": "inadyn-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/troglobit/inadyn/releases/download/v2.13.0/inadyn-2.13.0.tar.xz",
+      "revision": "2.13.0",
+      "sha256": "d08ca63a35896f2a809ba9b704da16ec6812b94dd410e7b3ea536a16d93860c2",
+      "repository_archive": "sources/archives/inadyn-2.13.0.tar.xz",
+      "size_bytes": 346752,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "inadyn-2.13.0/COPYING"
+      ]
+    },
+    {
       "id": "pcre2-wr1200js-candidate",
       "kind": "archive",
       "origin": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.50/pcre2-10.50.tar.bz2",
