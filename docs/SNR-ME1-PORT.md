@@ -57,6 +57,23 @@ Factory. У DTB присутня конфігурація GMAC1 і немає в
 3. Підключити незалежний рецепт із `workflow_call` та окремим `ccache` для кожного профілю. Перевірити ідентичність моделі, розмітку, CRC, ROMFS, контрольні суми, спільну ревізію та ZIP у Router firmware bundle. [Правила для портів](PORT-BUILD-REGRESSION-RULES.md)
 4. Після програмної перевірки опублікувати окремий pre-release із SHA-256 та позначкою **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**. Приймання штатним завантажувачем і робота пристрою залишаються неперевіреними.
 
+## First verified Standard image
+
+[CI 50695898178](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50695898178)
+built Classic Standard at `fe57da4fbda2d32ec12f4e364d7919e293508fbd`.
+The downloaded TRX was 12,230,239 bytes against a 16,187,392-byte
+firmware partition and independently matched SHA-256
+`88473d74b9b16e6bbbd2aa848f9729702141685144ff779da311a1c33fd1c5d7`.
+The uImage header and payload CRCs passed and the image filesystem matched
+1,640 staged ROMFS entries. The recipe also checked that both radio modules
+were built for MIPS and referenced by rc. Bootloader acceptance and hardware
+operation remain unverified.
+
+[CI 50698401486](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50698401486)
+is the first three-profile run. Before catalog admission, inspect all
+three checksum manifests, the factory-OFF SQM report, the IoT driver and
+WebUI reports, and compare the extracted service inventory with WR1200JS.
+
 ## Band Steering ABI
 
 The pinned MT7610E donor implements the Band Steering ioctl handler and
