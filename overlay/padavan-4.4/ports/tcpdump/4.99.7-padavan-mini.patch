@@ -1,0 +1,618 @@
+--- a/configure
++++ b/configure
+@@ -7699,95 +7699,2 @@
+ 
+-#
+-# Check for special debugging functions
+-#
+-ac_fn_c_check_func "$LINENO" "pcap_set_parser_debug" "ac_cv_func_pcap_set_parser_debug"
+-if test "x$ac_cv_func_pcap_set_parser_debug" = xyes
+-then :
+-  printf "%s\n" "#define HAVE_PCAP_SET_PARSER_DEBUG 1" >>confdefs.h
+-
+-fi
+-
+-if test "$ac_cv_func_pcap_set_parser_debug" = "no" ; then
+-	#
+-	# OK, we don't have pcap_set_parser_debug() to set the libpcap
+-	# filter expression parser debug flag; can we directly set the
+-	# flag?
+-	{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether pcap_debug is defined by libpcap" >&5
+-printf %s "checking whether pcap_debug is defined by libpcap... " >&6; }
+-	cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+-/* end confdefs.h.  */
+-
+-int
+-main (void)
+-{
+-
+-		extern int pcap_debug;
+-
+-		return pcap_debug;
+-
+-  ;
+-  return 0;
+-}
+-
+-_ACEOF
+-if ac_fn_c_try_link "$LINENO"
+-then :
+-  ac_lbl_cv_pcap_debug_defined=yes
+-else case e in #(
+-  e) ac_lbl_cv_pcap_debug_defined=no ;;
+-esac
+-fi
+-rm -f core conftest.err conftest.$ac_objext conftest.beam \
+-    conftest$ac_exeext conftest.$ac_ext
+-	if test "$ac_lbl_cv_pcap_debug_defined" = yes ; then
+-		{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+-printf "%s\n" "yes" >&6; }
+-
+-printf "%s\n" "#define HAVE_PCAP_DEBUG 1" >>confdefs.h
+-
+-	else
+-		{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
+-printf "%s\n" "no" >&6; }
+-		#
+-		# OK, what about "yydebug"?
+-		#
+-		{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether yydebug is defined by libpcap" >&5
+-printf %s "checking whether yydebug is defined by libpcap... " >&6; }
+-		cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+-/* end confdefs.h.  */
+-
+-int
+-main (void)
+-{
+-
+-			extern int yydebug;
+-
+-			return yydebug;
+-
+-  ;
+-  return 0;
+-}
+-
+-_ACEOF
+-if ac_fn_c_try_link "$LINENO"
+-then :
+-  ac_lbl_cv_yydebug_defined=yes
+-else case e in #(
+-  e) ac_lbl_cv_yydebug_defined=no ;;
+-esac
+-fi
+-rm -f core conftest.err conftest.$ac_objext conftest.beam \
+-    conftest$ac_exeext conftest.$ac_ext
+-		if test "$ac_lbl_cv_yydebug_defined" = yes ; then
+-			{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+-printf "%s\n" "yes" >&6; }
+-
+-printf "%s\n" "#define HAVE_YYDEBUG 1" >>confdefs.h
+-
+-		else
+-			{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
+-printf "%s\n" "no" >&6; }
+-		fi
+-	fi
+-fi
+ ac_fn_c_check_func "$LINENO" "pcap_set_optimizer_debug" "ac_cv_func_pcap_set_optimizer_debug"
+--- a/print-ppp.c
++++ b/print-ppp.c
+@@ -1356,2 +1356,3 @@
+  */
++#ifndef TCPDUMP_MINI
+ static void
+@@ -1453,3 +1454,3 @@
+ }
+-
++#endif
+ 
+@@ -1460,2 +1461,3 @@
+ {
++#ifndef TCPDUMP_MINI
+ 	if ((proto & 0xff00) == 0x7e00) { /* is this an escape code ? */
+@@ -1464,2 +1466,3 @@
+ 	}
++#endif
+ 
+@@ -1496,2 +1499,3 @@
+ 		break;
++#ifndef TCPDUMP_MINI
+ 	case ETHERTYPE_IPX:	/*XXX*/
+@@ -1507,2 +1511,3 @@
+ 		break;
++#endif
+ 	case PPP_COMP:
+@@ -1654,2 +1659,3 @@
+ 
++#ifndef TCPDUMP_MINI
+ /*
+@@ -1897 +1903,2 @@
+ }
++#endif
+--- a/print-tcp.c
++++ b/print-tcp.c
+@@ -632,0 +633 @@
++#ifndef TCPDUMP_MINI
+@@ -656 +657 @@
+-
++#endif
+@@ -743,0 +745 @@
++#ifndef TCPDUMP_MINI
+@@ -758,0 +761 @@
++#endif
+@@ -763 +766,3 @@
+-        } else if (IS_SRC_OR_DST_PORT(SSH_PORT)) {
++        }
++#ifndef TCPDUMP_MINI
++        else if (IS_SRC_OR_DST_PORT(SSH_PORT)) {
+@@ -765 +770,3 @@
+-        } else if (IS_SRC_OR_DST_PORT(TELNET_PORT)) {
++        }
++#endif
++        else if (IS_SRC_OR_DST_PORT(TELNET_PORT)) {
+@@ -767 +774,2 @@
+-        } else if (IS_SRC_OR_DST_PORT(SMTP_PORT)) {
++        }
++        else if (IS_SRC_OR_DST_PORT(SMTP_PORT)) {
+@@ -770 +778,2 @@
+-        } else if (IS_SRC_OR_DST_PORT(WHOIS_PORT)) {
++        }
++        else if (IS_SRC_OR_DST_PORT(WHOIS_PORT)) {
+@@ -773 +782,2 @@
+-        } else if (IS_SRC_OR_DST_PORT(NAMESERVER_PORT)) {
++        }
++        else if (IS_SRC_OR_DST_PORT(NAMESERVER_PORT)) {
+@@ -776 +786,2 @@
+-        } else if (IS_SRC_OR_DST_PORT(HTTP_PORT)) {
++        }
++        else if (IS_SRC_OR_DST_PORT(HTTP_PORT)) {
+@@ -778,0 +790 @@
++        }
+@@ -780 +792 @@
+-        } else if (IS_SRC_OR_DST_PORT(NETBIOS_SSN_PORT)) {
++        else if (IS_SRC_OR_DST_PORT(NETBIOS_SSN_PORT)) {
+@@ -782,2 +794,4 @@
+-#endif
+-        } else if (IS_SRC_OR_DST_PORT(BGP_PORT)) {
++        }
++#endif
++#ifndef TCPDUMP_MINI
++        else if (IS_SRC_OR_DST_PORT(BGP_PORT)) {
+@@ -785 +799,4 @@
+-        } else if (IS_SRC_OR_DST_PORT(RPKI_RTR_PORT)) {
++        }
++#endif
++#ifndef TCPDUMP_MINI
++        else if (IS_SRC_OR_DST_PORT(RPKI_RTR_PORT)) {
+@@ -786,0 +804,2 @@
++        }
++#endif
+@@ -788 +807 @@
+-        } else if (IS_SRC_OR_DST_PORT(SMB_PORT)) {
++        else if (IS_SRC_OR_DST_PORT(SMB_PORT)) {
+@@ -790,2 +809,3 @@
+-#endif
+-        } else if (IS_SRC_OR_DST_PORT(RTSP_PORT)) {
++        }
++#endif
++        else if (IS_SRC_OR_DST_PORT(RTSP_PORT)) {
+@@ -794 +814,3 @@
+-        } else if (IS_SRC_OR_DST_PORT(MSDP_PORT)) {
++        }
++#ifndef TCPDUMP_MINI
++        else if (IS_SRC_OR_DST_PORT(MSDP_PORT)) {
+@@ -796 +818,4 @@
+-        } else if (IS_SRC_OR_DST_PORT(LDP_PORT)) {
++        }
++#endif
++#ifndef TCPDUMP_MINI
++        else if (IS_SRC_OR_DST_PORT(LDP_PORT)) {
+@@ -798 +823,3 @@
+-        } else if (IS_SRC_OR_DST_PORT(PPTP_PORT))
++        }
++#endif
++        else if (IS_SRC_OR_DST_PORT(PPTP_PORT))
+@@ -799,0 +827 @@
++#ifndef TCPDUMP_MINI
+@@ -801,0 +830,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -803,0 +834,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -806 +838,3 @@
+-        } else if (IS_SRC_OR_DST_PORT(HTTP_PORT_ALT)) {
++        }
++#endif
++        else if (IS_SRC_OR_DST_PORT(HTTP_PORT_ALT)) {
+@@ -809 +843,2 @@
+-        } else if (IS_SRC_OR_DST_PORT(RTSP_PORT_ALT)) {
++        }
++        else if (IS_SRC_OR_DST_PORT(RTSP_PORT_ALT)) {
+@@ -812 +847,2 @@
+-        } else if ((IS_SRC_OR_DST_PORT(NFS_PORT)) &&
++        }
++        else if ((IS_SRC_OR_DST_PORT(NFS_PORT)) &&
+--- a/print-udp.c
++++ b/print-udp.c
+@@ -435,0 +436 @@
++#ifndef TCPDUMP_MINI
+@@ -439,0 +441 @@
++#endif
+@@ -467,0 +470 @@
++#ifndef TCPDUMP_MINI
+@@ -471,0 +475 @@
++#endif
+@@ -487,0 +492 @@
++#ifndef TCPDUMP_MINI
+@@ -509,0 +515 @@
++#endif
+@@ -596,0 +603 @@
++#ifndef TCPDUMP_MINI
+@@ -598,0 +606 @@
++#endif
+@@ -609,0 +618 @@
++#ifndef TCPDUMP_MINI
+@@ -612,0 +622,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -614,0 +626,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -616,0 +630 @@
++#endif
+@@ -618,0 +633 @@
++#ifndef TCPDUMP_MINI
+@@ -620,0 +636,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -622,0 +640,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -624,0 +644 @@
++#endif
+@@ -627,0 +648 @@
++#ifndef TCPDUMP_MINI
+@@ -629,0 +651 @@
++#endif
+@@ -633,0 +656 @@
++#ifndef TCPDUMP_MINI
+@@ -635,0 +659,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -637,0 +663,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -639,0 +667 @@
++#endif
+@@ -642,0 +671 @@
++#ifndef TCPDUMP_MINI
+@@ -644,0 +674,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -646,0 +678 @@
++#endif
+@@ -650,0 +683 @@
++#ifndef TCPDUMP_MINI
+@@ -652,0 +686 @@
++#endif
+@@ -656,0 +691 @@
++#ifndef TCPDUMP_MINI
+@@ -660,0 +696,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -662,0 +700,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -664,0 +704,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -666,0 +708 @@
++#endif
+@@ -669,0 +712 @@
++#ifndef TCPDUMP_MINI
+@@ -671,0 +715 @@
++#endif
+@@ -678,0 +723 @@
++#ifndef TCPDUMP_MINI
+@@ -680,0 +726,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -682,0 +730,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -687,0 +737,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -689,0 +741,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -691,0 +745,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -693,0 +749,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -695,0 +753,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -697,0 +757 @@
++#endif
+@@ -699,0 +760 @@
++#ifndef TCPDUMP_MINI
+@@ -701,0 +763,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -703,0 +767,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -705,0 +771,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -707,0 +775,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -709,0 +779,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -711,0 +783,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -713,0 +787,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -736,0 +812,14 @@
++#endif
++		else {
++			if (ulen > length && !fragmented)
++				ND_PRINT("UDP, bad length %u > %u",
++				    ulen, length);
++			else
++				ND_PRINT("UDP, length %u", ulen);
++		}
++	} else {
++		if (ulen > length && !fragmented)
++			ND_PRINT("UDP, bad length %u > %u",
++			    ulen, length);
++		else
++			ND_PRINT("UDP, length %u", ulen);
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -74,0 +75,80 @@
++
++ifdef TCPDUMP_MINI
++
++LIBNETDISSECT_SRC=\
++	netdissect.c \
++	netdissect-alloc.c \
++	addrtoname.c \
++	addrtostr.c \
++	af.c \
++	ascii_strcasecmp.c \
++	checksum.c \
++	cpack.c \
++	gmpls.c \
++	in_cksum.c \
++	ipproto.c \
++	l2vpn.c \
++	machdep.c \
++	ntp.c \
++	nlpid.c \
++	oui.c \
++	parsenfsfh.c \
++	print.c \
++	print-802_11.c \
++	print-aodv.c \
++	print-arista.c \
++	print-arp.c \
++	print-ascii.c \
++	print-bootp.c \
++	print-dhcp6.c \
++	print-domain.c \
++	print-eap.c \
++	print-ether.c \
++	print-ftp.c \
++	print-gre.c \
++	print-http.c \
++	print-icmp.c \
++	print-icmp6.c \
++	print-igmp.c \
++	print-ip-demux.c \
++	print-ip.c \
++	print-ip6.c \
++	print-ip6opts.c \
++	print-ipnet.c \
++	print-l2tp.c \
++	print-llc.c \
++	print-lldp.c \
++	print-loopback.c \
++	print-macsec.c \
++	print-nfs.c \
++	print-ntp.c \
++	print-null.c \
++	print-olsr.c \
++	print-ospf.c \
++	print-ospf6.c \
++	print-ppp.c \
++	print-pppoe.c \
++	print-pptp.c \
++	print-radius.c \
++	print-raw.c \
++	print-rsvp.c \
++	print-rt6.c \
++	print-rtsp.c \
++	print-sip.c \
++	print-sll.c \
++	print-smtp.c \
++	print-snmp.c \
++	print-stp.c \
++	print-sunrpc.c \
++	print-syslog.c \
++	print-tcp.c \
++	print-telnet.c \
++	print-tftp.c \
++	print-udp.c \
++	print-unsupported.c \
++	print-whois.c \
++	signature.c \
++	strtoaddr.c \
++	util-print.c
++
++else
+@@ -255,0 +336,2 @@
++endif
++
+--- a/addrtoname.c
++++ b/addrtoname.c
+@@ -679,0 +680 @@
++#ifndef TCPDUMP_MINI
+@@ -681,0 +683 @@
++#endif
+@@ -1259,0 +1262 @@
++#ifndef TCPDUMP_MINI
+@@ -1275,0 +1279 @@
++#endif
+--- a/print-ether.c
++++ b/print-ether.c
+@@ -545,0 +546 @@
++#ifndef TCPDUMP_MINI
+@@ -575,0 +577 @@
++#endif
+@@ -587,0 +590 @@
++#ifndef TCPDUMP_MINI
+@@ -590,0 +594 @@
++#endif
+@@ -598,0 +603 @@
++#ifndef TCPDUMP_MINI
+@@ -610,0 +616 @@
++#endif
+@@ -615,0 +622 @@
++#ifndef TCPDUMP_MINI
+@@ -618,0 +626 @@
++#endif
+@@ -623,0 +632 @@
++#ifndef TCPDUMP_MINI
+@@ -652,0 +662 @@
++#endif
+--- a/print-gre.c
++++ b/print-gre.c
+@@ -207,0 +208 @@
++#ifndef TCPDUMP_MINI
+@@ -219,0 +221 @@
++#endif
+--- a/print-icmp6.c
++++ b/print-icmp6.c
+@@ -1386 +1386 @@
+-
++#ifndef TCPDUMP_MINI
+@@ -1394 +1394 @@
+-
++#endif
+--- a/print-igmp.c
++++ b/print-igmp.c
+@@ -269,0 +270 @@
++#ifndef TCPDUMP_MINI
+@@ -280,0 +282 @@
++#endif
+--- a/print-ip-demux.c
++++ b/print-ip-demux.c
+@@ -48,0 +49 @@
++#ifndef TCPDUMP_MINI
+@@ -86 +87,3 @@
+-
++#endif
++
++#ifndef TCPDUMP_MINI
+@@ -94 +97 @@
+-
++#endif
+@@ -122,0 +126 @@
++#ifndef TCPDUMP_MINI
+@@ -142,0 +147 @@
++#endif
+@@ -147,0 +153 @@
++#ifndef TCPDUMP_MINI
+@@ -150,0 +157 @@
++#endif
+@@ -186,0 +194 @@
++#ifndef TCPDUMP_MINI
+@@ -205,0 +214 @@
++#endif
+--- a/print-ip6.c
++++ b/print-ip6.c
+@@ -136 +136 @@
+-
++#ifndef TCPDUMP_MINI
+@@ -139,0 +140 @@
++#endif
+@@ -375,0 +377 @@
++#ifndef TCPDUMP_MINI
+@@ -406 +408 @@
+-
++#endif
+--- a/print-llc.c
++++ b/print-llc.c
+@@ -207,0 +208 @@
++#ifndef TCPDUMP_MINI
+@@ -229,0 +231 @@
++#endif
+@@ -292,0 +295 @@
++#ifndef TCPDUMP_MINI
+@@ -305,0 +309 @@
++#endif
+@@ -323,0 +328 @@
++#ifndef TCPDUMP_MINI
+@@ -329 +334 @@
+-
++#endif
+@@ -484,0 +490 @@
++#ifndef TCPDUMP_MINI
+@@ -496,0 +503 @@
++#endif
+@@ -508,0 +516 @@
++#ifndef TCPDUMP_MINI
+@@ -569,0 +578 @@
++#endif
+--- a/print-null.c
++++ b/print-null.c
+@@ -116,0 +117 @@
++#ifndef TCPDUMP_MINI
+@@ -127,0 +129 @@
++#endif
+--- a/print-sll.c
++++ b/print-sll.c
+@@ -465,0 +466 @@
++#ifndef TCPDUMP_MINI
+@@ -471,0 +473 @@
++#endif
+--- a/print.c
++++ b/print.c
+@@ -48,0 +49 @@
++#ifndef TCPDUMP_MINI
+@@ -86,0 +88 @@
++#endif
+@@ -87,0 +90 @@
++#ifndef TCPDUMP_MINI
+@@ -94,0 +98 @@
++#endif
+@@ -103,0 +108 @@
++#ifndef TCPDUMP_MINI
+@@ -115,0 +121 @@
++#endif
+@@ -118,0 +125 @@
++#ifndef TCPDUMP_MINI
+@@ -172,0 +180 @@
++#endif
+@@ -178,0 +187 @@
++#ifndef TCPDUMP_MINI
+@@ -180,0 +190 @@
++#endif
+@@ -185,0 +196 @@
++#ifndef TCPDUMP_MINI
+@@ -199,0 +211 @@
++#endif
+@@ -211,0 +224 @@
++#ifndef TCPDUMP_MINI
+@@ -242,0 +256 @@
++#endif

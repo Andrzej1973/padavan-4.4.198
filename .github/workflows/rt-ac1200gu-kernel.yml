@@ -47,38 +47,24 @@ jobs:
           python3 tools/retry-source-command.py git -C sdk fetch --filter=blob:none --depth=1 origin "$SDK_SHA"
           git -C sdk checkout --detach FETCH_HEAD
           test "$(git -C sdk rev-parse HEAD)" = "$SDK_SHA"
-      - name: Restore the release source toolchain cache
+      - name: Restore the SSP toolchain archive cache
         uses: actions/cache@v6
         with:
-          path: .cache/wr1200js-source-toolchain
-          key: wr1200js-source-toolchain-${{ runner.os }}-${{ hashFiles('configs/owned-source-toolchain.json') }}
-      - name: Install release source toolchain
+          path: .cache/wr1200js-ssp-toolchain
+          key: wr1200js-ssp-toolchain-${{ runner.os }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}
+      - name: Install verified SSP toolchain
         run: |
-          python3 tools/toolchain/check-owned-candidate.py
-          python3 - <<'PY'
-          import json
-          import runpy
-          from pathlib import Path
-
-          manifest = json.loads(Path("configs/owned-source-toolchain.json").read_text())
-          loader = runpy.run_path("tools/toolchain/fetch-owned-candidate.py")
-          release = "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-candidate-v1/"
-          assets = {item["url"]: release + item["filename"] for item in manifest["files"]}
-
-          def download(url, destination):
-              loader["owned"].download(assets[url], destination)
-
-          loader["fetch"](Path("source-toolchain"), Path(".cache/wr1200js-source-toolchain"), manifest, download)
-          PY
-          python3 tools/toolchain/install-candidate.py source-toolchain "$PWD/toolchain"
+          bash tools/toolchain/fetch-ssp-candidate.sh .cache/wr1200js-ssp-toolchain
+          python3 tools/toolchain/install-candidate.py .cache/wr1200js-ssp-toolchain "$PWD/toolchain" \
+            --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
       - name: Restore the ASUS compiler cache
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ matrix.profile }}-
-            ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-
+            ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ matrix.profile }}-
+            ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-
       - name: Build and verify the model-specific kernel and radio modules
         run: |
           set -o pipefail
@@ -195,6 +181,8 @@ jobs:
           python3 tools/services-nav/prepare-unified-nav.py sdk \
             --config configs.build/rt-ac1200gu.config --exclude-service watchdog_cpu
           python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives
+          python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py sdk sources/archives/dropbear-2026.95.tar.bz2 --config configs.build/rt-ac1200gu.config
+          python3 overlay/padavan-4.4/ports/tcpdump/prepare.py sdk sources/archives/tcpdump-4.99.7.tar.gz
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
           output="$PWD/asus-image"
           mkdir "$output"
@@ -218,6 +206,10 @@ jobs:
           PY
           fi
           make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/firmware.log
+          tcpdump_bin=sdk/trunk/romfs/usr/sbin/tcpdump
+          test -x "$tcpdump_bin"
+          readelf -h "$tcpdump_bin" | grep 'Machine:.*MIPS'
+          python3 -c 'from pathlib import Path; import sys; data = Path(sys.argv[1]).read_bytes(); raise SystemExit(0 if b"%s version 4.99.7\n\0" in data else "Expected tcpdump 4.99.7 in ROMFS")' "$tcpdump_bin"
           if [ "$ASUS_PROFILE" = IoT ]; then
             IOT_R4_DRIVER_ONLY=true IOT_PORT_BOARD=RT-AC1200GU IOT_R4_SDK="$PWD/sdk" IOT_R4_TOOLCHAIN="$PWD/toolchain" \
               IOT_CANDIDATE_VARIANT=peer82 CANDIDATE_SCOPE=iot CANDIDATE_SHA="$GITHUB_SHA" IOT_PACKAGE_ONLY=true \
@@ -335,7 +327,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('configs/owned-source-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-${{ runner.arch }}-rt-ac1200gu-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

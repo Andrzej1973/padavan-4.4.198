@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/bol-van/zapret2",
-  "commit": "038c97e5819df10f8e8c22a2f1fffe57f2f7379b",
-  "archive_sha256": "f31711fa2dc94135bd295542c8024e5db8f6adf71d4c542f7289f3e04347e29d",
-  "file_count": 253,
+  "commit": "7ed891086e276c9b749825d4d4b4d4e23180a593",
+  "archive_sha256": "23b0670ef9227b990df8136c36bf6bf2530a668f0629830d2ff72eb28e4aef62",
+  "file_count": 260,
   "files": [
     {
       "path": ".gitattributes",
@@ -16,13 +16,13 @@
     },
     {
       "path": ".github/ISSUE_TEMPLATE/issue-warning.md",
-      "size": 2261,
-      "sha256": "60ad3ad20f67806aa52ca971ff5b1552a21b6d13a6995f0acdb54a12792f09e3"
+      "size": 2262,
+      "sha256": "5a096cebaa40026ca10b542dd3f47cae19164b0b0279e4258ebcdd8224fff017"
     },
     {
       "path": ".github/workflows/build.yml",
-      "size": 23672,
-      "sha256": "24d184d2dd11701c794fcf48136fff8ba4edaf503e5f01c4dc8ed8da51f93ada"
+      "size": 23635,
+      "sha256": "8dcb820e38f9217e0e5014b508ea8b0735f931c4ac1472de6f7a657baba25ea2"
     },
     {
       "path": ".github/workflows/libnetfilter_queue-android.patch",
@@ -35,6 +35,11 @@
       "sha256": "20048578d0c2d47c2a1501a43bb8d39d22d1e05f5610b65585e182077dfa9da8"
     },
     {
+      "path": "Makefile",
+      "size": 1707,
+      "sha256": "faff36676e3f4038246f6c9a722429be4e51c1cb5151b653792d6fd88b4bf137"
+    },
+    {
       "path": "binaries/readme.txt",
       "size": 282,
       "sha256": "0da198a913de9ccec3d2deae5fb46f28f075e0650b930374ce8d8129688a3ad6"
@@ -43,6 +48,11 @@
       "path": "blockcheck2.d/custom/10-list.sh",
       "size": 1942,
       "sha256": "932a32685ac5b9de3ee95a09f6449f373dc5f6f94c9d229650d06c1d4f1d3a9f"
+    },
+    {
+      "path": "blockcheck2.d/custom/README.txt",
+      "size": 1585,
+      "sha256": "863ab3ee44a04072a6404d9acdea81c49602560430a94a5afcbe898199874a4e"
     },
     {
       "path": "blockcheck2.d/custom/list_http.txt",
@@ -63,11 +73,6 @@
       "path": "blockcheck2.d/custom/list_quic.txt",
       "size": 261,
       "sha256": "d5a1895db91e903554f65910b8619f250649c4fadb5f5a5c697d5758e94e75ff"
-    },
-    {
-      "path": "blockcheck2.d/custom/README.txt",
-      "size": 1585,
-      "sha256": "863ab3ee44a04072a6404d9acdea81c49602560430a94a5afcbe898199874a4e"
     },
     {
       "path": "blockcheck2.d/standard/10-http-basic.sh",
@@ -215,9 +220,19 @@
       "sha256": "758cf25e3d57ccf2c0dd053b218d571e6ebb293293f341c8e5294a35ceed2f7b"
     },
     {
+      "path": "docs/LICENSE.txt",
+      "size": 1069,
+      "sha256": "d089978dd77d53cb6aa5dff51cfdbff617e52dd44af1ac44a6df02c6644f17d5"
+    },
+    {
       "path": "docs/changes.txt",
-      "size": 12798,
-      "sha256": "6f86ae917b347af4b7a27768e6621f5363c238642f93d4e593b8b8231465133b"
+      "size": 13858,
+      "sha256": "33aea298561a78daec76fc22f91caae9dde9373c91b1a4d6bacac532ce84db73"
+    },
+    {
+      "path": "docs/compile/build_howto_builder.txt",
+      "size": 983,
+      "sha256": "8f0765e95e30dd318c05a98b96441f3e4125f31556df545b2225bc8e898cf973"
     },
     {
       "path": "docs/compile/build_howto_openwrt.txt",
@@ -226,33 +241,48 @@
     },
     {
       "path": "docs/compile/build_howto_unix.txt",
-      "size": 1745,
-      "sha256": "3842bc00f8b644a9f2abb59d31f24c713634f97a8b5efaba7f36998df8ab8bd7"
+      "size": 2162,
+      "sha256": "ce08c967624f020cf3142c73238e81d880f7c1c500c9a0b7c058afc44eef0a45"
     },
     {
       "path": "docs/compile/build_howto_windows.txt",
-      "size": 1163,
-      "sha256": "80309dc61e62f953359692781a403e34d379f0b99ae9ae8c8799fbc3ce22c0fe"
+      "size": 2080,
+      "sha256": "d221ea7221cb581efc62a9643326a13f9c3199adc6f4accb562fd184076849a3"
     },
     {
       "path": "docs/compile/builder-linux/build_deps.sh",
-      "size": 3329,
-      "sha256": "243e7f4497056ce2beb31c4b5d42aa40714d4102131dcb96330ddd4f3e813b65"
+      "size": 4062,
+      "sha256": "fc2d307c65ae3d6b80aaae907bc3fdec2465d730b08afbf7f8c645d3b663ce3f"
+    },
+    {
+      "path": "docs/compile/builder-linux/build_lanes.sh",
+      "size": 1498,
+      "sha256": "6453f8aa3a7865fe9c74545b404e1ed7de26d23643cf97346071b4a4485a3f87"
+    },
+    {
+      "path": "docs/compile/builder-linux/build_luautf8.sh",
+      "size": 1133,
+      "sha256": "b45f692d0cbfe54202e1641b26dd449ba323d9a4e1a6917fef607563cda9aaa2"
+    },
+    {
+      "path": "docs/compile/builder-linux/build_spcdns.sh",
+      "size": 1222,
+      "sha256": "97ea23346f2432ebc1fee9f02ba0a4c27f216896ee0f48dfca1286705bfb59f0"
     },
     {
       "path": "docs/compile/builder-linux/build_zapret1.sh",
-      "size": 1181,
-      "sha256": "d038ca1f20e67e2bcebce5bdd0bfe5f45d0716092165a2aba70c0489221eb800"
+      "size": 1207,
+      "sha256": "40c4b4503a5c46485ac474727cba991dc714081bc08ad165da322c24c4d4798d"
     },
     {
       "path": "docs/compile/builder-linux/build_zapret2.sh",
-      "size": 1589,
-      "sha256": "a6f750928c0fbaeabfec913a009cc423f2a9d5dc81017d4e461c453fdf00f11f"
+      "size": 1236,
+      "sha256": "cff0235a00589db26a19d743a174b575d591696bf2ca06ba15ddcdc4e9536bd5"
     },
     {
       "path": "docs/compile/builder-linux/common.inc",
-      "size": 6255,
-      "sha256": "0d5e4a0cca50648f1c8e805dfc4c77fd923858f67f7c3d1a428f32dd96c1a1fd"
+      "size": 7026,
+      "sha256": "9d439d19fc92f3ebf5b3d4d16b8c56e4eed9829ef00ad8ecd5f82e57f0c16bc2"
     },
     {
       "path": "docs/compile/builder-linux/get_toolchains.sh",
@@ -290,24 +320,19 @@
       "sha256": "5bd4e05cb6860e4ad3d81034a4fe2cc5fec0fcd0fdaece8fceda52236ae6355e"
     },
     {
-      "path": "docs/LICENSE.txt",
-      "size": 1069,
-      "sha256": "d089978dd77d53cb6aa5dff51cfdbff617e52dd44af1ac44a6df02c6644f17d5"
-    },
-    {
       "path": "docs/manual.en.md",
-      "size": 349236,
-      "sha256": "eb9bb9f9f8bc8e9a828c1f7094a426d63d7b9a20173aafe9cf66bdbfd1976f8a"
+      "size": 357507,
+      "sha256": "e7bee5e24480fe5c9f68c4d535186c6b2af4cacb42701d2136d4c1e0fc65d89b"
     },
     {
       "path": "docs/manual.md",
-      "size": 514295,
-      "sha256": "b637cd8f5d0494f7dd463ed59f886035548f0ba6672e9f7393e59487187cce4c"
+      "size": 529099,
+      "sha256": "e655c2165b789fdae57db71767496c9ec2ec6f1193c104eb1f65470bb009c9ea"
     },
     {
       "path": "docs/readme.md",
-      "size": 52388,
-      "sha256": "487fdada87548933f59a1caeea6aa919022f4a563143d704980771d11b219eb4"
+      "size": 52405,
+      "sha256": "588a67b82141a857c521ea6d715ecd8492ea83b675d8778851a75707a19c1a5a"
     },
     {
       "path": "files/fake/bgp_open.bin",
@@ -616,8 +641,8 @@
     },
     {
       "path": "init.d/openwrt/functions",
-      "size": 6105,
-      "sha256": "3f88187d2e0744ae51bf6587269d91b3d7ec2ba3581868642cc0a3c4ee919f22"
+      "size": 6132,
+      "sha256": "7cf0c8877cc8d245f60cd0f6d21062ed6477ee87b9bb376d376dbaafaae47a56"
     },
     {
       "path": "init.d/openwrt/zapret2",
@@ -681,8 +706,8 @@
     },
     {
       "path": "init.d/sysv/functions",
-      "size": 4317,
-      "sha256": "8b504ab7461a0e11e9e0e2277afba0f9562d4f1c11d3c5f63771b369bcd2d9bd"
+      "size": 4344,
+      "sha256": "080d7af1965cf8e9ded0eaeb9fc453a4bff170a8dbd8c264f0ef946a90fd7985"
     },
     {
       "path": "init.d/sysv/zapret2",
@@ -721,8 +746,8 @@
     },
     {
       "path": "install_bin.sh",
-      "size": 4846,
-      "sha256": "524321c662d5f77feae034208e52a404bdc4286d2b779616e60f420b3b0d93f6"
+      "size": 5022,
+      "sha256": "64fe0e1961a0359c7b04f9086af9e603c69bb4921f59f94cf84d9144071e4e46"
     },
     {
       "path": "install_easy.sh",
@@ -735,14 +760,14 @@
       "sha256": "de7c60f2c19e1fccb35ad7fc92a6d2529aa29ec6f568055f31ec9eb274c14215"
     },
     {
+      "path": "ip2net/Makefile",
+      "size": 1165,
+      "sha256": "123d1eb196bf32c627dae7e93f8066a6aae229785cc46fffbd2f1a9e3907a16f"
+    },
+    {
       "path": "ip2net/ip2net.c",
       "size": 14937,
       "sha256": "1d7c0c04e36d11a999c0d929af0663dfae1c4114dae3eabdea0f459646ec3176"
-    },
-    {
-      "path": "ip2net/Makefile",
-      "size": 1193,
-      "sha256": "334545273adf43fe9127aeb086c3f41914626d2fd8fe8031984895f4680ef140"
     },
     {
       "path": "ip2net/qsort.c",
@@ -766,8 +791,8 @@
     },
     {
       "path": "ipset/create_ipset.sh",
-      "size": 8186,
-      "sha256": "4dfbd33276107497272bb4462c6ca01eb962e40dcf9ab34cab021dc8b2d321db"
+      "size": 8213,
+      "sha256": "8e85dff2b9d238276b40d95b77dab48d59014ce486132cd87c3d696df19383b9"
     },
     {
       "path": "ipset/def.sh",
@@ -856,23 +881,23 @@
     },
     {
       "path": "lua/zapret-antidpi.lua",
-      "size": 51866,
-      "sha256": "6d1fa9168e5de1682fef91fd174f68b58c50f6739ef00f42ca7db2b940b6246d"
+      "size": 55907,
+      "sha256": "89f7185d50f9313fd0678ee71edfee96b1d5a88925226067824ee0396f2d9bee"
     },
     {
       "path": "lua/zapret-auto.lua",
-      "size": 21123,
-      "sha256": "23a9b99a776d868d92f4cc0ee5110f5c1f12fe746620d9c0337022dbc2f52df0"
+      "size": 23098,
+      "sha256": "a098ed59ca27285f2e2676d78af8b9348e61a118e4629978f006d0cd1aff9e61"
     },
     {
       "path": "lua/zapret-lib.lua",
-      "size": 93714,
-      "sha256": "6bf528fef1f0fc3c65e189216fc8a06bb873f6e25d1c29d2bfa4695a09b73440"
+      "size": 96738,
+      "sha256": "e5a0e83ca363f8df8ff8e7460fa1dc5e3b4a930932be1048593a9465fffbd944"
     },
     {
       "path": "lua/zapret-obfs.lua",
-      "size": 21334,
-      "sha256": "75d91452eae06c672aecebe87d753fa968f939d95452a6103292aed658c533f3"
+      "size": 21530,
+      "sha256": "aeceea3b375b93a2744fa93e746a45c7637e4dd9596f50cb12e56fb3c534c19a"
     },
     {
       "path": "lua/zapret-pcap.lua",
@@ -885,19 +910,24 @@
       "sha256": "82664cb50a751a531b63dce094ac03de5045b16b489e726ff32a9a1034811459"
     },
     {
-      "path": "Makefile",
-      "size": 1707,
-      "sha256": "faff36676e3f4038246f6c9a722429be4e51c1cb5151b653792d6fd88b4bf137"
-    },
-    {
       "path": "mdig/Makefile",
-      "size": 1292,
-      "sha256": "9b877a4b19ef9b9a2763878886ed275ff7c463c75e042dc6df68727945d361dc"
+      "size": 1238,
+      "sha256": "e25cda93ce6dab4fce2af0e335fb9f574b3d872cbedefb54b0fb9b6de11137cb"
     },
     {
       "path": "mdig/mdig.c",
       "size": 14854,
       "sha256": "60b544b05fa46281087f73edb863102f0c08feab10a83c6ba81cfe697ca089a2"
+    },
+    {
+      "path": "nfq2/BSDmakefile",
+      "size": 1094,
+      "sha256": "5af5018dbfe84d097c4060a41243dea2f31c0a860b235eea168d29e403488445"
+    },
+    {
+      "path": "nfq2/Makefile",
+      "size": 5247,
+      "sha256": "1b58fb5ce516bba49ec9a082e12ded87e701b0d5eba5bf1422e9eddb86d4b7e2"
     },
     {
       "path": "nfq2/andr/getifaddrs.c",
@@ -920,29 +950,34 @@
       "sha256": "5c5e45a68a42b497b0ff4afe44cbfc66f7b3417459b33c745ed79581d1b60970"
     },
     {
-      "path": "nfq2/BSDmakefile",
-      "size": 945,
-      "sha256": "3366782987737775ec4167e93bdf45432813257982c1318e61442512dee8a23f"
+      "path": "nfq2/applist.c",
+      "size": 18369,
+      "sha256": "7897ea7c486e4891094df24f48ebc821c415dbf6b6de525f55188524b434862c"
+    },
+    {
+      "path": "nfq2/applist.h",
+      "size": 1103,
+      "sha256": "6d88d792f91dfaeecc7d4700bc9a1426e4c2d300493bd9862bd0e3c6d8029057"
     },
     {
       "path": "nfq2/checksum.c",
-      "size": 4942,
-      "sha256": "6859b6a986d13454d49754b57992cd4d71e0b545457349070c2bd787e7f16b53"
+      "size": 5048,
+      "sha256": "b8d8b4d951072a0cca376b0e6bbb196bc30751e1e78a70c7314935f1b6700674"
     },
     {
       "path": "nfq2/checksum.h",
-      "size": 1729,
-      "sha256": "c9768e5403afd2a6cb983e160f712768fc3f7d1c7625894140f46e2fe0b6e7cf"
+      "size": 1522,
+      "sha256": "9d1b5d98c942045af09b579747f07cc16252f1280987c52f4726d02348a8c6db"
     },
     {
       "path": "nfq2/conntrack.c",
-      "size": 13215,
-      "sha256": "f0d24a55956419940c0232d269ed8e6da4b6a4d54ba94f81a08f130fbfa1a73a"
+      "size": 13938,
+      "sha256": "2e6318aeca1d38584eeeeeb8acc9e049d588b78bc7160bf5699643c02d0d1b6f"
     },
     {
       "path": "nfq2/conntrack.h",
-      "size": 4206,
-      "sha256": "5aebe64005eed40ef1f304bf0efe90ae7acc501c673706db2552b7b57afe68bc"
+      "size": 4228,
+      "sha256": "487978007ed9b9fdfda765ebe6da6ed493043c1f60e0fee165aced1e7cad7a4c"
     },
     {
       "path": "nfq2/conntrack_base.h",
@@ -1021,18 +1056,18 @@
     },
     {
       "path": "nfq2/darkmagic.c",
-      "size": 69144,
-      "sha256": "04065994ccdba05da30616566f94aac0ebe6e73f64a1180142bd29ee279ad7fe"
+      "size": 69501,
+      "sha256": "d9e9163300ef0490c0cf514d6a9e8c611bdfc1cb7793ca8a77fafe63ca0ed977"
     },
     {
       "path": "nfq2/darkmagic.h",
-      "size": 8249,
-      "sha256": "988a5a84cb28fb462478f42037eecc93612407d3fd94befb89c002c847befa03"
+      "size": 8251,
+      "sha256": "57afd5d48ea810b105ca7d47a71babb3a9acee32be8c30aae072ab6284b388fb"
     },
     {
       "path": "nfq2/desync.c",
-      "size": 74471,
-      "sha256": "474e609a9f6642f5156037fa7f349976c39e8f850f6390827ca8efa1c8287251"
+      "size": 76367,
+      "sha256": "8e1133a034256db73677894bbfaef6d202ce511486b91fd2732fe42013dac599"
     },
     {
       "path": "nfq2/desync.h",
@@ -1061,13 +1096,13 @@
     },
     {
       "path": "nfq2/helpers.c",
-      "size": 16457,
-      "sha256": "1a9ba7d5d6fcc927e6d18223564c88b1a6d6b54bae72a088ec577c6c76bd46c3"
+      "size": 16347,
+      "sha256": "1d6c7886edbbd72c1c43bd0f3f1c3b857a79a599c491a3d22fe8ade23ed66884"
     },
     {
       "path": "nfq2/helpers.h",
-      "size": 4324,
-      "sha256": "13772a53449d07c773c31bcf177bd673f926e2466d1572f170bc73957ea173dd"
+      "size": 4331,
+      "sha256": "a44100743b675237114526777cb822fa38e3d112e7d3de4299ee569e1b2de4f7"
     },
     {
       "path": "nfq2/hostlist.c",
@@ -1096,33 +1131,33 @@
     },
     {
       "path": "nfq2/lua.c",
-      "size": 117825,
-      "sha256": "5f53a586f6e3b11ff133c6f2c428db479a5a8bc6bbb5bd449378ad0ac179f128"
+      "size": 119013,
+      "sha256": "2fae4f85520b04361e8d1cd1d47806f074809b3e85125aeae9ba24d48c5a83df"
     },
     {
       "path": "nfq2/lua.h",
-      "size": 6019,
-      "sha256": "9d956bf5c38a3ab1aae3c65cc6667e9a71a68391790c86005e7499371e7bf95e"
+      "size": 6069,
+      "sha256": "067a3e13a9ae59d2dfb7ef8aa87fcb33b4470a23ebe4db3966f5418bcc647747"
     },
     {
-      "path": "nfq2/Makefile",
-      "size": 4955,
-      "sha256": "3700c0c91f185354a5ea137b319eb333e654d7181e48d45f03d71ee25bf7bbb7"
+      "path": "nfq2/luaexport.txt",
+      "size": 49,
+      "sha256": "20d5ac908f2fd254a1e245c5533e72006d2519a839ebb70597c10dfa942f1a0e"
     },
     {
       "path": "nfq2/nfqws.c",
-      "size": 94568,
-      "sha256": "da4a95a49c91781e976f3d96399998f014d3859787ad7d360898b258f5072071"
+      "size": 98865,
+      "sha256": "f88510c4a0cb64ea705ebf2444d961519222ade6a7b32915ab22218771610175"
     },
     {
       "path": "nfq2/nfqws.h",
-      "size": 274,
-      "sha256": "745fb0d415b51827eb0fb6fa0354bf0cac8ab015870cafd26e2bc6c095304cce"
+      "size": 389,
+      "sha256": "a2d0e09f23f211deb4b811d292e2ec32aa3997bfaaf29ed83cf622217e86b5c4"
     },
     {
       "path": "nfq2/packet_queue.c",
-      "size": 1930,
-      "sha256": "24a976512b7c8e496300fbc71792e557881e1c3d8792506803cf4b6d025d8e28"
+      "size": 2044,
+      "sha256": "603ee940e1c55a32e6ddc246d850f12b1cdb2264a7002c67ba79c95a0410678b"
     },
     {
       "path": "nfq2/packet_queue.h",
@@ -1131,33 +1166,33 @@
     },
     {
       "path": "nfq2/params.c",
-      "size": 18197,
-      "sha256": "9d2affab92d86dcff3a11b6a61cd06ad3e186485d55542493a0d272de73de7cc"
+      "size": 19465,
+      "sha256": "9b4eb164973dfb9d49b8c63c7c44d1dd34ead106b2c181701a2f1a57b79829cd"
     },
     {
       "path": "nfq2/params.h",
-      "size": 7156,
-      "sha256": "14e05ef0a71ddd703c7fe655131c8e2b851bb4094553b4d37b7dd92273ed32bb"
+      "size": 7749,
+      "sha256": "770fa67e4fd49aba0267a6065759a3aa7de04383c678a5c326fccf9cd2b9aed0"
     },
     {
       "path": "nfq2/pools.c",
-      "size": 28697,
-      "sha256": "d4e2e501ad33bc6c05d295dda8920e7fff3de6dd6fb833f2deb18f754121ce11"
+      "size": 29365,
+      "sha256": "4a1bdf43e02f95cb70db52458675789bd3662c7bb4cb66f901c37563dc66c4ec"
     },
     {
       "path": "nfq2/pools.h",
-      "size": 10396,
-      "sha256": "189b6e59f72e46193355839c73317b0dcd72e0705f81a6e24081a76a9995694c"
+      "size": 10731,
+      "sha256": "8d724adefc2fecd9dd197eaa0b7008989b0348866663bcd090e8b33d364249fb"
     },
     {
       "path": "nfq2/protocol.c",
-      "size": 44955,
-      "sha256": "4624702e17aba6c2ca507ed9efd5fc4aa9689e1dbe4303aaee220ae4097f1e8b"
+      "size": 45482,
+      "sha256": "da83c26302c5eff65034270fad8927c75cdb064bf263bfdc1e9d063e7fed0019"
     },
     {
       "path": "nfq2/protocol.h",
-      "size": 7272,
-      "sha256": "96c18c251efd79c6e53281552c56f524d07c545afb227b6ec0077ef8220d3577"
+      "size": 7290,
+      "sha256": "fc9e39c987768288cf248ab41d744b8a494193c2cda391845e6148ab3028aa85"
     },
     {
       "path": "nfq2/random.c",
@@ -1171,8 +1206,8 @@
     },
     {
       "path": "nfq2/sec.c",
-      "size": 8273,
-      "sha256": "d6f338d48de0e3a5b378063f1ca72d5da35795f1e2c889cadda18813ce97e28a"
+      "size": 9377,
+      "sha256": "f9952f115a689e762c7a7dec04bd297972e6d07adfc89766bde0d8d5c481505a"
     },
     {
       "path": "nfq2/sec.h",
@@ -1216,8 +1251,8 @@
     },
     {
       "path": "nfq2/windows/nthacks.h",
-      "size": 1098,
-      "sha256": "083c9a928f987caa65caba38fc23459b760beea4ffe38331281e086f1fa26a78"
+      "size": 1350,
+      "sha256": "5bb393dc84a975cc56bb424484915614625e3b6b01172ae8852df01697c7c4bb"
     },
     {
       "path": "nfq2/windows/res/howto.txt",

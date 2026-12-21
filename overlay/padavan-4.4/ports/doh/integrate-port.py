@@ -21,6 +21,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('tree', type=Path)
     parser.add_argument('--config', type=Path, required=True)
+    parser.add_argument('--upstream-candidate', action='store_true')
     args = parser.parse_args()
     selected = [line.strip() for line in args.config.read_text().splitlines()
                 if line.strip().startswith('CONFIG_FIRMWARE_INCLUDE_DOH=')]
@@ -29,12 +30,19 @@ def main():
     root = args.tree.resolve()
     trunk = root / 'trunk'
     assets = Path(__file__).resolve().parent
-    archive = assets.parents[3] / 'sources/archives/https_dns_proxy-0ba0525.tar.gz'
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != 'd3723d0e14612d2d2cab1f64150558a2a9804b54b2108afbb3e08949b4220ba6':
+    donor_name = 'https_dns_proxy-0ba0525'
+    donor_digest = 'd3723d0e14612d2d2cab1f64150558a2a9804b54b2108afbb3e08949b4220ba6'
+    name, digest, member = donor_name, donor_digest, 'https_dns_proxy-master/LICENSE'
+    if args.upstream_candidate:
+        name = 'https_dns_proxy-f654e55'
+        digest = 'cd9a0e4378a9829e65fac2c48ac6a688b15c2e8d86375b539aa818f6204cae88'
+        member = 'https_dns_proxy-f654e5577bbb0c8d9d60aced60db193d109b7888/LICENSE'
+    archive = assets.parents[3] / 'sources/archives' / (name + '.tar.gz')
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
         raise RuntimeError('Preserved DoH source archive mismatch')
     license_copy = archive.parent.parent / 'licenses/https-dns-proxy-LICENSE'
     with tarfile.open(archive) as source:
-        license_member = source.getmember('https_dns_proxy-master/LICENSE')
+        license_member = source.getmember(member)
         if not license_member.isfile():
             raise RuntimeError('Expected a regular DoH license file in source archive')
         with source.extractfile(license_member) as license_file:
@@ -163,7 +171,12 @@ def main():
         destination.write_text(text, encoding='utf-8')
     for source, destination in copies:
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, destination)
+        if args.upstream_candidate and source == assets / 'Makefile':
+            recipe = replace(source.read_text(), donor_name, 'https_dns_proxy-f654e55')
+            recipe = replace(recipe, donor_digest, digest)
+            destination.write_text(replace(recipe, 'donor-archive-d3723d0e', 'f654e55'))
+        else:
+            shutil.copyfile(source, destination)
     print('DoH package/backend/WebUI integrated; full image and runtime checks remain required')
 
 

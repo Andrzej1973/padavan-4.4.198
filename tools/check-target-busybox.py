@@ -129,13 +129,15 @@ report['selected_service_entrypoints']=[]
 report['feature_image_gates']={}
 report['entrypoint_gaps']=[]
 zapret2_enabled='CONFIG_FIRMWARE_INCLUDE_ZAPRET2=y' in effective_config
-zapret2_hashes={
-    'usr/share/zapret2/zapret-lib.lua':'6bf528fef1f0fc3c65e189216fc8a06bb873f6e25d1c29d2bfa4695a09b73440',
-    'usr/share/zapret2/zapret-antidpi.lua':'6d1fa9168e5de1682fef91fd174f68b58c50f6739ef00f42ca7db2b940b6246d',
-    'usr/share/zapret2/zapret-auto.lua':'23a9b99a776d868d92f4cc0ee5110f5c1f12fe746620d9c0337022dbc2f52df0',
-    'usr/share/licenses/zapret2/LICENSE.txt':'d089978dd77d53cb6aa5dff51cfdbff617e52dd44af1ac44a6df02c6644f17d5',
-}
 if zapret2_enabled:
+    manifest_path=Path(__file__).resolve().parents[1]/'third_party/bol-van/zapret2-source-manifest.json'
+    source_hashes={entry['path']:entry['sha256']
+                   for entry in json.loads(manifest_path.read_text())['files']}
+    zapret2_hashes={
+        f'usr/share/zapret2/{name}':source_hashes[f'lua/{name}']
+        for name in ('zapret-lib.lua','zapret-antidpi.lua','zapret-auto.lua')
+    }
+    zapret2_hashes['usr/share/licenses/zapret2/LICENSE.txt']=source_hashes['docs/LICENSE.txt']
     zapret2_actual={path:digest(root/path) for path in zapret2_hashes
                     if (root/path).is_file()}
     report['zapret2_pinned_assets']={

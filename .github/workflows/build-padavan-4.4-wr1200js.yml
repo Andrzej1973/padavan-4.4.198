@@ -98,7 +98,7 @@ jobs:
           case "$BUILD_HOST" in ubuntu-22.04|ubuntu-24.04) ;; *) exit 1;; esac
           cat /etc/os-release
           case "$VARIANT:$SUFFIX" in
-            pinned:|pinned:-control|source:|source:-source|source:-standard|source:-sqm|source:-iot) ;;
+            pinned:|pinned:-control|source:|source:-source|source:-standard|source:-sqm|source:-iot|ssp:-standard|ssp:-sqm|ssp:-iot) ;;
             *) echo 'Unsupported toolchain comparison lane' >&2; exit 1;;
           esac
       - name: Select firmware build number
@@ -395,8 +395,9 @@ jobs:
           cp overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c \
             padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c
           python3 overlay/padavan-4.4/scripts/add-amneziawg.py padavan-4.4 amnezia-source
-          python3 overlay/padavan-4.4/scripts/prepare-openssl35.py padavan-4.4 amnezia-source
-          python3 overlay/padavan-4.4/scripts/prepare-quic.py padavan-4.4 amnezia-source
+          python3 overlay/padavan-4.4/scripts/prepare-openssl35.py padavan-4.4 amnezia-source \
+            --archive sources/archives/openssl-3.5.10.tar.gz
+          python3 overlay/padavan-4.4/scripts/prepare-quic.py padavan-4.4 amnezia-source --source-lock sources.lock.json
           python3 overlay/padavan-4.4/scripts/add-lua-selector.py padavan-4.4
           python3 overlay/padavan-4.4/scripts/add-fs-tools-selector.py padavan-4.4
           python3 overlay/padavan-4.4/scripts/add-tproxy-selector.py padavan-4.4
@@ -430,6 +431,14 @@ jobs:
           python3 overlay/padavan-4.4/scripts/localize-rssi-thresholds.py padavan-4.4
           python3 overlay/padavan-4.4/scripts/preserve-ddns-defaults.py padavan-4.4
           python3 overlay/padavan-4.4/scripts/add-logo-ddns-selectors.py padavan-4.4 amnezia-source
+          inadyn_package=padavan-4.4/trunk/user/inadyn
+          grep -Fxq 'SRC_NAME = inadyn-2.12.0' "$inadyn_package/Makefile"
+          sed -i -e 's/inadyn-2[.]12[.]0/inadyn-2.13.0/g' -e 's|/v2[.]12[.]0/|/v2.13.0/|' "$inadyn_package/Makefile"
+          cp sources/archives/inadyn-2.13.0.tar.xz "$inadyn_package/"
+          printf '%s  %s\n' d08ca63a35896f2a809ba9b704da16ec6812b94dd410e7b3ea536a16d93860c2 \
+            "$inadyn_package/inadyn-2.13.0.tar.xz" | sha256sum -c -
+          make -C "$inadyn_package" extract_test
+          test -f "$inadyn_package/inadyn-2.13.0/configure.ac"
           python3 overlay/padavan-4.4/scripts/integrate-eoip.py padavan-4.4
           python3 tools/eoip/prepare-defaults.py padavan-4.4 --config configs.build/wr1200js.config
           python3 overlay/padavan-4.4/scripts/integrate-dnsmasq-regex.py padavan-4.4 amnezia-source
@@ -446,10 +455,18 @@ jobs:
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/privoxy/integrate-port.py padavan-4.4 \
               --config configs.build/wr1200js.config
+            recipe=padavan-4.4/trunk/libs/libpcre2/Makefile
+            grep -Fxq 'SRC_NAME = pcre2-10.49' "$recipe"
+            sed -i -e 's/pcre2-10[.]49/pcre2-10.50/g' \
+              -e 's/^SRC_SHA256 = .*/SRC_SHA256 = 7fab184d17d8f24f52deb4eb3782af7484541913cbc75295c5d292b1cf9e1a1d/' "$recipe"
+            cp sources/archives/pcre2-10.50.tar.bz2 "$(dirname "$recipe")/"
+            make -C "$(dirname "$recipe")" download_test
           fi
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' configs.build/wr1200js.config; then
+            doh_options=()
+            if [ "${{ inputs.toolchain_variant }}" = ssp ]; then doh_options+=(--upstream-candidate); fi
             python3 overlay/padavan-4.4/ports/doh/integrate-port.py padavan-4.4 \
-              --config configs.build/wr1200js.config
+              --config configs.build/wr1200js.config "${doh_options[@]}"
           fi
           python3 tools/prepare-dns-process-status.py padavan-4.4
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' configs.build/wr1200js.config; then
@@ -670,13 +687,13 @@ jobs:
           python3 tools/vpn-profiles/prepare-package.py padavan-4.4 --config configs.build/wr1200js.config
 
       - name: Restore pinned owned toolchain archive
-        if: inputs.toolchain_variant != 'source'
+        if: inputs.toolchain_variant == 'pinned'
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/.cache/mips-toolchains
           key: mips-toolchain-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256
       - name: Download the Linux 4.4 uClibc toolchain
-        if: inputs.toolchain_variant != 'source'
+        if: inputs.toolchain_variant == 'pinned'
         run: |
           mkdir -p padavan-4.4/toolchain/toolchain-mipsel
           toolchain_cache="$GITHUB_WORKSPACE/.cache/mips-toolchains/de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256.tar.xz"
@@ -729,6 +746,16 @@ jobs:
         run: |
           python3 .toolchain-verification/tools/toolchain/check-extraction.py
           python3 .toolchain-verification/tools/toolchain/install-candidate.py source-toolchain padavan-4.4/toolchain/toolchain-mipsel
+      - name: Download verified MIPS stack-protection candidate
+        if: inputs.toolchain_variant == 'ssp'
+        run: |
+          bash tools/toolchain/fetch-ssp-candidate.sh ssp-toolchain
+      - name: Install isolated MIPS stack-protection candidate
+        if: inputs.toolchain_variant == 'ssp'
+        run: |
+          python3 tools/toolchain/install-candidate.py ssp-toolchain padavan-4.4/toolchain/toolchain-mipsel \
+            --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
+          printf '%s\n' b029270fd2c2e0eb00b770d34b4237ab76037cc4 > toolchain-loader-revision.txt
       - name: Prepare requested WR Band Steering integration
         id: steering_prepare
         run: |
@@ -830,6 +857,15 @@ jobs:
         run: |
           python3 tools/check-owned-build-dependencies.py
           python3 tools/prepare-owned-build-dependencies.py padavan-4.4 .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives
+      - name: Stage the WR1200JS Dropbear update
+        run: |
+          python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py \
+            padavan-4.4 sources/archives/dropbear-2026.95.tar.bz2 \
+            --config configs.build/wr1200js.config
+      - name: Stage compact tcpdump 4.99.7
+        run: |
+          python3 overlay/padavan-4.4/ports/tcpdump/prepare.py \
+            padavan-4.4 sources/archives/tcpdump-4.99.7.tar.gz
       - name: Set stable kernel build metadata
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
@@ -986,6 +1022,44 @@ jobs:
           else
             SOURCE_DATE_EPOCH="$WR_FIRMWARE_EPOCH" make WR1200JS TOOLCHAIN=mipsel-linux-uclibc CONFIG_CCACHE=y
           fi
+      - name: Verify the tcpdump executable and SSP runtime in ROMFS
+        id: romfs_runtime
+        env:
+          TOOLCHAIN_VARIANT: ${{ inputs.toolchain_variant }}
+        run: |
+          cd padavan-4.4
+          if [ "$TOOLCHAIN_VARIANT" = ssp ]; then
+            doh_binary=trunk/romfs/usr/sbin/https_dns_proxy
+            readelf --wide --dyn-syms "$doh_binary" > doh-ssp-symbols.txt
+            readelf --wide --dyn-syms trunk/romfs/lib/libc.so.0 > libc-ssp-symbols.txt
+            readelf --wide --program-headers "$doh_binary" | grep -F 'Requesting program interpreter: /lib/ld-uClibc.so.0]'
+            readelf --wide --dyn-syms trunk/romfs/lib/ld-uClibc.so.0 > loader-ssp-symbols.txt
+            for symbol in __stack_chk_guard __stack_chk_fail; do
+              if ! awk -v symbol="$symbol" '$7 == "UND" && ($8 == symbol || index($8, symbol "@") == 1) { found = 1 } END { exit !found }' doh-ssp-symbols.txt; then
+                echo "::error::Packaged DoH does not reference $symbol"
+                exit 1
+              fi
+              if ! awk -v symbol="$symbol" '$7 != "UND" && ($8 == symbol || index($8, symbol "@") == 1) { found = 1 } END { exit !found }' libc-ssp-symbols.txt loader-ssp-symbols.txt; then
+                echo "::error::Packaged uClibc runtime does not export $symbol"
+                exit 1
+              fi
+            done
+          fi
+          test -x trunk/romfs/usr/sbin/tcpdump
+          LC_ALL=C readelf -h trunk/romfs/usr/sbin/tcpdump | grep 'Machine:.*MIPS'
+          python3 -c 'from pathlib import Path; data = Path("trunk/romfs/usr/sbin/tcpdump").read_bytes(); raise SystemExit(0 if b"%s version 4.99.7\n\0" in data else "Expected tcpdump 4.99.7 in ROMFS")'
+
+      - name: Preserve SSP runtime verification evidence
+        if: ${{ !cancelled() && inputs.toolchain_variant == 'ssp' && steps.romfs_runtime.outcome != 'skipped' && steps.romfs_runtime.outcome != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: wr1200js-ssp-runtime${{ inputs.artifact_suffix }}
+          path: |
+            padavan-4.4/doh-ssp-symbols.txt
+            padavan-4.4/libc-ssp-symbols.txt
+            padavan-4.4/loader-ssp-symbols.txt
+          if-no-files-found: warn
+
       - name: Verify compiled WR1200JS firmware
         id: firmware_build
         run: |
@@ -1237,11 +1311,11 @@ jobs:
             test -s trunk/romfs/lib/libssl.so.3
             test -s trunk/romfs/lib/libcrypto.so.3
             test -s trunk/romfs/lib/libatomic.so.1
-            grep -q '^SRC_NAME = openssl-3.5.7$' trunk/libs/libssl/3.5/Makefile
+            grep -q '^SRC_NAME = openssl-3.5.10$' trunk/libs/libssl/3.5/Makefile
           fi
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_QUIC=y$' trunk/.config; then
-            grep -q '^#define USE_NGTCP2 1$' trunk/libs/libcurl/curl-8.20.0/lib/curl_config.h
-            grep -q '^#define USE_NGHTTP3 1$' trunk/libs/libcurl/curl-8.20.0/lib/curl_config.h
+            grep -q '^#define USE_NGTCP2 1$' trunk/libs/libcurl/curl-8.24.0/lib/curl_config.h
+            grep -q '^#define USE_NGHTTP3 1$' trunk/libs/libcurl/curl-8.24.0/lib/curl_config.h
             test -x trunk/romfs/usr/bin/curl
             readelf -h trunk/romfs/usr/bin/curl | grep -q 'Machine:.*MIPS'
             python3 ../overlay/padavan-4.4/scripts/verify-curl-elf.py \
@@ -2261,29 +2335,39 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /sources/licenses/dropbear-2024.85-LICENSE
+            /sources/licenses/dropbear-2026.95-LICENSE
             /sources/licenses/tcpdump-4.99.4-LICENSE
             /sources/licenses/wr1200js-component-notices.txt
 
       - name: Verify WR1200JS distribution license notices
         run: |
-          grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*dropbear-2024\.85[[:blank:]]*$' padavan-4.4/trunk/user/dropbear/Makefile
-          grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*tcpdump-4\.99\.4[[:blank:]]*$' padavan-4.4/trunk/user/tcpdump/Makefile
+          dropbear_version=$(sed -n 's/^SRC_NAME[[:blank:]]*=[[:blank:]]*dropbear-//p' padavan-4.4/trunk/user/dropbear/Makefile)
+          case "$dropbear_version" in 2024.85|2026.95) ;; *) exit 1 ;; esac
+          dropbear_notice="dropbear-$dropbear_version-LICENSE"
+          tcpdump_version=$(sed -n 's/^SRC_NAME[[:blank:]]*=[[:blank:]]*tcpdump-//p' padavan-4.4/trunk/user/tcpdump/Makefile)
+          case "$tcpdump_version" in 4.99.4|4.99.7) ;; *) exit 1 ;; esac
+          tcpdump_notice="tcpdump-$tcpdump_version-LICENSE"
           notice_source=sources/licenses
           grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*libpcap-1[.]10[.]4[[:blank:]]*$' padavan-4.4/trunk/libs/libpcap/Makefile
           if [ -d .distribution-notices ]; then
             notice_source=.distribution-notices/sources/licenses
           fi
           mkdir -p distribution-notices
-          cp -- "$notice_source"/{dropbear-2024.85,tcpdump-4.99.4}-LICENSE distribution-notices/
+          cp -- "$notice_source/$dropbear_notice" distribution-notices/
+          cp -- "$notice_source/tcpdump-4.99.4-LICENSE" "distribution-notices/$tcpdump_notice"
+          test "$(sha256sum "distribution-notices/$dropbear_notice" | cut -d" " -f1)" = a99ce657d790b761c132ee7e0de18edb437ae6361e536d991c6a12f36e770445
           cp -- "$notice_source/wr1200js-component-notices.txt" distribution-notices/
-          sha256sum --check --strict <<'EOF'
-          a99ce657d790b761c132ee7e0de18edb437ae6361e536d991c6a12f36e770445  distribution-notices/dropbear-2024.85-LICENSE
-          8a54594d257e14a5260ac770f1633516cb51e3fc28c40136ce2697014eda7afd  distribution-notices/tcpdump-4.99.4-LICENSE
+          sha256sum --check --strict <<EOF
+          8a54594d257e14a5260ac770f1633516cb51e3fc28c40136ce2697014eda7afd  distribution-notices/$tcpdump_notice
           546c17a865d9a0c309b7f0bc2b09d533e6943cd6f7b1d48ce9dc556e8b3233bf  distribution-notices/wr1200js-component-notices.txt
           EOF
-          cmp distribution-notices/dropbear-2024.85-LICENSE padavan-4.4/trunk/user/dropbear/dropbear-2024.85/LICENSE
-          cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/user/tcpdump/tcpdump-4.99.4/LICENSE
-          cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/libs/libpcap/libpcap-1.10.4/LICENSE
+          if [ "$dropbear_version" = 2026.95 ]; then
+            sed -i 's/2024\.85/2026.95/g' distribution-notices/wr1200js-component-notices.txt
+          fi
+          sed -i "s/4[.]99[.]4/$tcpdump_version/g" distribution-notices/wr1200js-component-notices.txt
+          cmp "distribution-notices/$dropbear_notice" "padavan-4.4/trunk/user/dropbear/dropbear-$dropbear_version/LICENSE"
+          cmp "distribution-notices/$tcpdump_notice" "padavan-4.4/trunk/user/tcpdump/tcpdump-$tcpdump_version/LICENSE"
+          cmp "distribution-notices/$tcpdump_notice" padavan-4.4/trunk/libs/libpcap/libpcap-1.10.4/LICENSE
 
       - name: Verify VPN tool license texts for audit
         if: ${{ inputs.evidence_only }}
@@ -2345,7 +2429,7 @@ jobs:
                       archive.write(path, path.name)
               expected_names = {
                   image.name, "wr1200js.config", "SETUP_WR1200JS.txt",
-                  "dropbear-2024.85-LICENSE", "tcpdump-4.99.4-LICENSE",
+                  next(stage.glob("dropbear-*-LICENSE")).name, next(stage.glob("tcpdump-*-LICENSE")).name,
                   "wr1200js-component-notices.txt",
               }
               with zipfile.ZipFile(archive_path) as archive:
@@ -2381,8 +2465,8 @@ jobs:
           retention-days: ${{ inputs.bundle_intermediates && 3 || 14 }}
           path: |
             padavan-4.4/trunk/images/*.trx
-            distribution-notices/dropbear-2024.85-LICENSE
-            distribution-notices/tcpdump-4.99.4-LICENSE
+            distribution-notices/dropbear-*-LICENSE
+            distribution-notices/tcpdump-*-LICENSE
             distribution-notices/wr1200js-component-notices.txt
             toolchain-sha256.txt
             toolchain-loader-revision.txt

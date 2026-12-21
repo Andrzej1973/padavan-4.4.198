@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Stage firmware, requested configuration, setup guide and license notices."""
+import runpy
 import hashlib
 import os
 from pathlib import Path
@@ -24,11 +25,7 @@ if output.exists():
 notices = []
 if board == 'wr1200js':
     licenses = artifact / 'distribution-notices'
-    expected = {
-        'dropbear-2024.85-LICENSE': 'a99ce657d790b761c132ee7e0de18edb437ae6361e536d991c6a12f36e770445',
-        'tcpdump-4.99.4-LICENSE': '8a54594d257e14a5260ac770f1633516cb51e3fc28c40136ce2697014eda7afd',
-        'wr1200js-component-notices.txt': '546c17a865d9a0c309b7f0bc2b09d533e6943cd6f7b1d48ce9dc556e8b3233bf',
-    }
+    expected = runpy.run_path(str(Path(__file__).with_name("wr1200js-notices.py")))["expected_notices"](licenses)
     for name, digest in expected.items():
         notice = licenses / name
         if not notice.is_file() or hashlib.sha256(notice.read_bytes()).hexdigest() != digest:

@@ -7,6 +7,10 @@ on:
         description: 'Preserve the reviewed existing compiler artifact in Release without rebuilding'
         type: boolean
         default: false
+      stack_protection:
+        description: Build an isolated uClibc stack-protection candidate for DoH
+        type: boolean
+        default: false
       publish_candidate:
         description: 'Publish verified source-built compiler as a separate prerelease; never promote firmware'
         type: boolean
@@ -41,6 +45,7 @@ jobs:
           key: ctng-sources-${{ runner.os }}-${{ hashFiles('toolchains/wr1200js/*') }}
       - name: Generate compiler from verified sources and test relocated ABI
         env:
+          TOOLCHAIN_STACK_PROTECTION: ${{ inputs.stack_protection }}
           TOOLCHAIN_SOURCE_CACHE: ${{ github.workspace }}/.cache/ctng-source-downloads
         run: |
           mkdir -p toolchain-results
