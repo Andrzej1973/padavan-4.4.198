@@ -16,9 +16,12 @@ def main():
     parser.add_argument("archive", type=Path)
     parser.add_argument("--config", type=Path, required=True)
     args = parser.parse_args()
+    digest = hashlib.sha256()
     with args.archive.open("rb") as stream:
-        if hashlib.file_digest(stream, "sha256").hexdigest() != ARCHIVE_SHA256:
-            raise SystemExit("Dropbear source archive checksum mismatch")
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    if digest.hexdigest() != ARCHIVE_SHA256:
+        raise SystemExit("Dropbear source archive checksum mismatch")
 
     trunk = args.sdk / "trunk"
     products = {"WR1200JS", "MI-MINI", "MI-4", "RT-AC1200GU"}
