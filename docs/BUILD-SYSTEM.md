@@ -50,6 +50,24 @@ provenance. The local reference snapshots are not a complete build tree.
 The manual board-selection workflow validates repository layout and profile
 inputs before compiling. The image checks run in the shared build recipe.
 
+### Release notes for each board
+
+Write the GitHub Release notes in English. Compare the candidate with the
+previous published firmware release for the same board. Record both tags or
+full source revisions and link to the previous release. When the board has
+multiple profiles, describe shared changes once and identify the affected
+profiles for each profile-specific change.
+
+Review the full commit range, the effective configs and the verified image
+reports. List all firmware and distribution changes, including service and
+dependency version changes, Wi-Fi and driver changes, Classic WebUI,
+defaults, build or packaging changes that affect users, and any installation
+or settings migration steps. Record removals and changed behavior explicitly.
+Link the CI run and distinguish software verification from hardware testing.
+For a first release, identify the donor and source baseline and describe the
+changes from that baseline.
+
+
 ## WR1200JS profiles
 
 - **Standard** — Main and guest Wi-Fi.
