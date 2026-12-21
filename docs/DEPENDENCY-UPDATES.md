@@ -71,6 +71,10 @@ for the diagnostic capture scenarios and image size on all three profiles.
 
 The updated DoH candidate at `f654e55` failed to link on MIPS because
 the target toolchain could not resolve its stack-protector symbols.
+The combined firmware verification uses the previously released DoH source
+while the new candidate is checked separately. Promote the candidate only
+after the target links with stack protection and passes the existing DoH
+image and service checks.
 This affects the dependency update candidate. The published WR1200JS
 Classic release #39 already includes Standard, SQM and IoT.
 [Candidate CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50708963428)
