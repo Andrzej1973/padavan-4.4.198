@@ -1018,6 +1018,9 @@ jobs:
           python3 ../tools/prepare-remove-chinese-text.py . --verify-image
           python3 ../tools/prepare-quiet-kernel-log.py . --check
           python3 ../tools/prepare-firmware-recovery-note.py . --verify-image
+          test -x trunk/romfs/usr/sbin/tcpdump
+          LC_ALL=C readelf -h trunk/romfs/usr/sbin/tcpdump | grep 'Machine:.*MIPS'
+          python3 -c 'from pathlib import Path; data = Path("trunk/romfs/usr/sbin/tcpdump").read_bytes(); raise SystemExit(0 if b"4.99.7\0" in data else "Expected tcpdump 4.99.7 in ROMFS")'
           grep -qx 'CONFIG_CCACHE=y' trunk/.config
           test "$(readlink toolchain/toolchain-mipsel/lib/ccache/mipsel-linux-uclibc-gcc)" = /usr/bin/ccache
           compiler="$(find "$PWD/toolchain/toolchain-mipsel" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
