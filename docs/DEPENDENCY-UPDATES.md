@@ -63,9 +63,11 @@ The [upstream tcpdump archive](https://www.tcpdump.org/release/tcpdump-4.99.7.ta
 matched SHA-256 `8be364e28d3b745ef1459b385cd2f4bc0e1ebad7a5d2ebdf70071d6c9b5b9a54`.
 Its LICENSE is byte-for-byte identical to the distributed 4.99.4 notice.
 Applying the SDK patches on a disposable tree failed in the configure
-probe and in the reduced build's PPP, TCP and UDP decoders. Keep the existing
-tcpdump and libpcap pair until the reduced profile is rebased and verified
-for the diagnostic capture scenarios and image size on all three profiles.
+probe and in the reduced build's PPP, TCP and UDP decoders. The rebased
+patch now applies without fuzz, and a compact host build with libpcap
+1.10.4 read the upstream TCP, DHCP and DNS fixtures. The WR1200JS candidate
+stages tcpdump 4.99.7 with the same libpcap. MIPS image size, executable
+version and diagnostic capture behavior still require verification.
 
 ## Pending DoH validation
 
