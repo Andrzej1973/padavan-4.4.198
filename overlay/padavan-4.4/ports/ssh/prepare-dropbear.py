@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Stage the pinned WR1200JS Dropbear update in an SDK tree."""
+import argparse
+import hashlib
+from pathlib import Path
+import shutil
+
+VERSION = "2026.95"
+ARCHIVE_SHA256 = "931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("sdk", type=Path)
+    parser.add_argument("archive", type=Path)
+    args = parser.parse_args()
+    with args.archive.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != ARCHIVE_SHA256:
+            raise SystemExit("Dropbear source archive checksum mismatch")
+
+    trunk = args.sdk / "trunk"
+    if 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"' not in (trunk / ".config").read_text().splitlines():
+        raise SystemExit("Dropbear update candidate is scoped to WR1200JS")
+
+    package = trunk / "user/dropbear"
+    recipe = package / "Makefile"
+    text = recipe.read_text()
+    old = "SRC_NAME=dropbear-2024.85"
+    patch_file = package / "001-firmware-specific.patch"
+    if text.count(old) != 1 or not patch_file.is_file():
+        raise SystemExit("Unexpected SDK Dropbear recipe")
+    shutil.copyfile(args.archive, package / f"dropbear-{VERSION}.tar.bz2")
+    shutil.copyfile(Path(__file__).with_name(f"dropbear-{VERSION}-firmware.patch"), patch_file)
+    recipe.write_text(text.replace(old, f"SRC_NAME=dropbear-{VERSION}", 1))
+
+
+if __name__ == "__main__":
+    main()
