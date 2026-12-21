@@ -1026,15 +1026,12 @@ jobs:
           else
             SOURCE_DATE_EPOCH="$WR_FIRMWARE_EPOCH" make WR1200JS TOOLCHAIN=mipsel-linux-uclibc CONFIG_CCACHE=y
           fi
-      - name: Verify compiled WR1200JS firmware
-        id: firmware_build
+      - name: Verify the tcpdump executable and SSP runtime in ROMFS
+        env:
+          TOOLCHAIN_VARIANT: ${{ inputs.toolchain_variant }}
         run: |
           cd padavan-4.4
-          python3 ../tools/prepare-autostart-log.py --check trunk/romfs/usr/bin/autostart.sh
-          python3 ../tools/prepare-remove-chinese-text.py . --verify-image
-          python3 ../tools/prepare-quiet-kernel-log.py . --check
-          python3 ../tools/prepare-firmware-recovery-note.py . --verify-image
-          if [ "${{ inputs.toolchain_variant }}" = ssp ]; then
+          if [ "$TOOLCHAIN_VARIANT" = ssp ]; then
             doh_binary=trunk/romfs/usr/sbin/https_dns_proxy
             readelf --wide --dyn-syms "$doh_binary" > doh-ssp-symbols.txt
             readelf --wide --dyn-syms trunk/romfs/lib/libc.so.0 > libc-ssp-symbols.txt
@@ -1046,6 +1043,15 @@ jobs:
           test -x trunk/romfs/usr/sbin/tcpdump
           LC_ALL=C readelf -h trunk/romfs/usr/sbin/tcpdump | grep 'Machine:.*MIPS'
           python3 -c 'from pathlib import Path; data = Path("trunk/romfs/usr/sbin/tcpdump").read_bytes(); raise SystemExit(0 if b"4.99.7\0" in data else "Expected tcpdump 4.99.7 in ROMFS")'
+
+      - name: Verify compiled WR1200JS firmware
+        id: firmware_build
+        run: |
+          cd padavan-4.4
+          python3 ../tools/prepare-autostart-log.py --check trunk/romfs/usr/bin/autostart.sh
+          python3 ../tools/prepare-remove-chinese-text.py . --verify-image
+          python3 ../tools/prepare-quiet-kernel-log.py . --check
+          python3 ../tools/prepare-firmware-recovery-note.py . --verify-image
           grep -qx 'CONFIG_CCACHE=y' trunk/.config
           test "$(readlink toolchain/toolchain-mipsel/lib/ccache/mipsel-linux-uclibc-gcc)" = /usr/bin/ccache
           compiler="$(find "$PWD/toolchain/toolchain-mipsel" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
