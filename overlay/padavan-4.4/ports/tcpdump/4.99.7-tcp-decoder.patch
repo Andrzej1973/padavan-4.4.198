@@ -1,0 +1,104 @@
+--- a/print-tcp.c
++++ b/print-tcp.c
+@@ -632,0 +633 @@
++#ifndef TCPDUMP_MINI
+@@ -656 +657 @@
+-
++#endif
+@@ -743,0 +745 @@
++#ifndef TCPDUMP_MINI
+@@ -758,0 +761 @@
++#endif
+@@ -763 +766,3 @@
+-        } else if (IS_SRC_OR_DST_PORT(SSH_PORT)) {
++        }
++#ifndef TCPDUMP_MINI
++        else if (IS_SRC_OR_DST_PORT(SSH_PORT)) {
+@@ -765 +770,3 @@
+-        } else if (IS_SRC_OR_DST_PORT(TELNET_PORT)) {
++        }
++#endif
++        else if (IS_SRC_OR_DST_PORT(TELNET_PORT)) {
+@@ -767 +774,2 @@
+-        } else if (IS_SRC_OR_DST_PORT(SMTP_PORT)) {
++        }
++        else if (IS_SRC_OR_DST_PORT(SMTP_PORT)) {
+@@ -770 +778,2 @@
+-        } else if (IS_SRC_OR_DST_PORT(WHOIS_PORT)) {
++        }
++        else if (IS_SRC_OR_DST_PORT(WHOIS_PORT)) {
+@@ -773 +782,2 @@
+-        } else if (IS_SRC_OR_DST_PORT(NAMESERVER_PORT)) {
++        }
++        else if (IS_SRC_OR_DST_PORT(NAMESERVER_PORT)) {
+@@ -776 +786,2 @@
+-        } else if (IS_SRC_OR_DST_PORT(HTTP_PORT)) {
++        }
++        else if (IS_SRC_OR_DST_PORT(HTTP_PORT)) {
+@@ -778,0 +790 @@
++        }
+@@ -780 +792 @@
+-        } else if (IS_SRC_OR_DST_PORT(NETBIOS_SSN_PORT)) {
++        else if (IS_SRC_OR_DST_PORT(NETBIOS_SSN_PORT)) {
+@@ -782,2 +794,4 @@
+-#endif
+-        } else if (IS_SRC_OR_DST_PORT(BGP_PORT)) {
++        }
++#endif
++#ifndef TCPDUMP_MINI
++        else if (IS_SRC_OR_DST_PORT(BGP_PORT)) {
+@@ -785 +799,4 @@
+-        } else if (IS_SRC_OR_DST_PORT(RPKI_RTR_PORT)) {
++        }
++#endif
++#ifndef TCPDUMP_MINI
++        else if (IS_SRC_OR_DST_PORT(RPKI_RTR_PORT)) {
+@@ -786,0 +804,2 @@
++        }
++#endif
+@@ -788 +807 @@
+-        } else if (IS_SRC_OR_DST_PORT(SMB_PORT)) {
++        else if (IS_SRC_OR_DST_PORT(SMB_PORT)) {
+@@ -790,2 +809,3 @@
+-#endif
+-        } else if (IS_SRC_OR_DST_PORT(RTSP_PORT)) {
++        }
++#endif
++        else if (IS_SRC_OR_DST_PORT(RTSP_PORT)) {
+@@ -794 +814,3 @@
+-        } else if (IS_SRC_OR_DST_PORT(MSDP_PORT)) {
++        }
++#ifndef TCPDUMP_MINI
++        else if (IS_SRC_OR_DST_PORT(MSDP_PORT)) {
+@@ -796 +818,4 @@
+-        } else if (IS_SRC_OR_DST_PORT(LDP_PORT)) {
++        }
++#endif
++#ifndef TCPDUMP_MINI
++        else if (IS_SRC_OR_DST_PORT(LDP_PORT)) {
+@@ -798 +823,3 @@
+-        } else if (IS_SRC_OR_DST_PORT(PPTP_PORT))
++        }
++#endif
++        else if (IS_SRC_OR_DST_PORT(PPTP_PORT))
+@@ -799,0 +827 @@
++#ifndef TCPDUMP_MINI
+@@ -801,0 +830,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -803,0 +834,2 @@
++#endif
++#ifndef TCPDUMP_MINI
+@@ -806 +838,3 @@
+-        } else if (IS_SRC_OR_DST_PORT(HTTP_PORT_ALT)) {
++        }
++#endif
++        else if (IS_SRC_OR_DST_PORT(HTTP_PORT_ALT)) {
+@@ -809 +843,2 @@
+-        } else if (IS_SRC_OR_DST_PORT(RTSP_PORT_ALT)) {
++        }
++        else if (IS_SRC_OR_DST_PORT(RTSP_PORT_ALT)) {
+@@ -812 +847,2 @@
+-        } else if ((IS_SRC_OR_DST_PORT(NFS_PORT)) &&
++        }
++        else if ((IS_SRC_OR_DST_PORT(NFS_PORT)) &&
