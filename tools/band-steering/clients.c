@@ -5,7 +5,8 @@ int wr_band_clients_init(struct wr_band_clients *book, const struct wr_band_radi
     size_t i;
     if (!book || !cfg) return -1;
     for (i = 0; i < 2; ++i)
-        if ((cfg[i].protocol != WR_MT76X2 && cfg[i].protocol != WR_MT76X3) ||
+        if ((cfg[i].protocol != WR_MT76X2 && cfg[i].protocol != WR_MT76X3 &&
+             cfg[i].protocol != WR_MT7610) ||
             (cfg[i].band != 1 && cfg[i].band != 2) ||
             !memchr(cfg[i].name, 0, sizeof(cfg[i].name))) return -1;
     if (cfg[0].band == cfg[1].band) return -1;

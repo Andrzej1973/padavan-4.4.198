@@ -77,7 +77,8 @@ int wr_band_parse_netlink(const uint8_t *data, size_t length,
     int events;
     if (!data || !routes || !count || count > 2 || length > 65536) return -1;
     for (n = 0; n < count; ++n) {
-        if (!routes[n].ifindex || (routes[n].protocol != WR_MT76X2 && routes[n].protocol != WR_MT76X3)) return -1;
+        if (!routes[n].ifindex || (routes[n].protocol != WR_MT76X2 &&
+            routes[n].protocol != WR_MT76X3 && routes[n].protocol != WR_MT7610)) return -1;
         if (n && routes[n].ifindex == routes[0].ifindex) return -1;
     }
     events = scan(data, length, routes, count, 0, 0);
