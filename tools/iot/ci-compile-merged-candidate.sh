@@ -106,8 +106,12 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
     cd "$results"
     sha256sum premerge-band-steering-rssi.tar.gz > premerge-band-steering-rssi.sha256
   )
+  merge_options=()
+  if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ] && [ "${IOT_PORT_BOARD:-}" = SNR-ME1 ]; then
+    merge_options+=(--snr-without-steering)
+  fi
   python3 tools/iot/assemble-peer-prepared-candidate.py "$pristine" "$driver" \
-    "$candidate/peer/peer-chain.json" "$candidate/full-driver-overlay.json" "$merged"
+    "$candidate/peer/peer-chain.json" "$candidate/full-driver-overlay.json" "$merged" "${merge_options[@]}"
   python3 tools/iot/prepare-terminal-command-lock-lifetime.py \
     "$merged" "$candidate/command-lifecycle"
   merged="$candidate/command-lifecycle"

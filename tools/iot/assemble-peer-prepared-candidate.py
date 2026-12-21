@@ -131,6 +131,7 @@ def main():
     p.add_argument('peer_receipt', type=Path)
     p.add_argument('base_receipt', type=Path, help='Full-overlay receipt with base_sha256')
     p.add_argument('output', type=Path)
+    p.add_argument('--snr-without-steering', action='store_true')
     a = p.parse_args()
     receipt = json.loads(a.peer_receipt.read_text(encoding='utf-8'))
     candidate_root = Path(receipt['candidate']).resolve(strict=True)
@@ -167,7 +168,12 @@ def main():
         overlaps = {n for n in changed if n in prepared and norm(prepared[n]) != norm(base[n])}
         missing = base.keys() - prepared.keys()
         collisions = added & prepared.keys()
-        if overlaps not in (OVERLAPS, OVERLAPS | set(PRODUCTION_PINS)) or missing or collisions:
+        expected_overlaps = OVERLAPS
+        if a.snr_without_steering:
+            # SNR uses the vendor baseline here. The channel-stats steering
+            # layer is intentionally absent, while the RSSI merge still applies.
+            expected_overlaps = OVERLAPS - {'hw_ctrl/cmm_asic_mt.c'}
+        if overlaps not in (expected_overlaps, expected_overlaps | set(PRODUCTION_PINS)) or missing or collisions:
             raise ValueError('Prepared source overlap/inventory changed: overlaps=' +
                              repr(sorted(overlaps)) + '; missing=' + repr(sorted(missing)) +
                              '; collisions=' + repr(sorted(collisions)))
