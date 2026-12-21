@@ -15,6 +15,9 @@ on:
   # file of the WR1200JS image (its paths are in boards.json).
   workflow_call:
     inputs:
+      stack_protection:
+        type: boolean
+        default: false
       publish_release:
         type: boolean
         default: false
