@@ -84,6 +84,10 @@ def stage(sdk, donor):
     config = replace_once(config, section,
                           'if RT_SECOND_IF_MT7610E\n'
                           'source "drivers/net/wireless/mediatek/mt7610_ap/Kconfig"\n'
+                          'config RT_BAND_STEERING\n'
+                          '\tbool "Band Steering support for MT7610E"\n'
+                          '\tdepends on MT7610_AP\n'
+                          '\tdefault n\n'
                           'endif\n\n' + section)
     module = 'obj-$(CONFIG_MT76X2_AP) += mt76x2_ap/\n'
     rules = replace_once(rules, module, 'obj-$(CONFIG_MT7610_AP) += mt7610_ap/\n' + module)
