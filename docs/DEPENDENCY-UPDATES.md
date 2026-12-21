@@ -91,7 +91,10 @@ The [SSP toolchain run](https://github.com/Andrzej1973/padavan-4.4.198/actions/r
 passed MIPS linkage and QEMU execution. The
 [WR1200JS firmware run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50754948918)
 uses its CI artifact to check the new DoH binary against the libc shipped
-in the ROMFS of each profile. The CI artifact expires on 2026-12-28.
+in the ROMFS of each profile. All three profiles and the bundle passed.
+The independently downloaded compiler archive
+`mipsel-linux-uclibc-source-candidate.tar.xz` matched the reported SHA-256
+`96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f`. The CI artifact expires on 2026-12-28.
 Before making SSP the default across boards, record the verified archive
 digest and an enduring source in the existing toolchain manifest.
 
