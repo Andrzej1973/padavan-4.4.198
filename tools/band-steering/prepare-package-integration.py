@@ -11,6 +11,7 @@ from pathlib import Path
 p = argparse.ArgumentParser()
 p.add_argument('source', type=Path)
 p.add_argument('--layout', type=Path, required=True)
+p.add_argument('--mt7610-5g', action='store_true')
 a = p.parse_args()
 user = a.source / 'trunk/user'
 makefile = user / 'Makefile'
@@ -48,8 +49,9 @@ for name in ('action-channel.h', 'steering-action.h'):
 files['action-observer.h'] = observer.encode('utf-8')
 files['protocol-layout.h'] = layout
 files['package.mk'] = recipe.encode('utf-8')
+radio_flags = "CPPFLAGS += -DWR_BAND_5G_PROTOCOL=WR_MT7610\n" if a.mt7610_5g else ""
 files['Makefile'] = ("SOURCE_DIR = .\nLAYOUT_DIR = .\nBUILD_DIR = build\n"
-                     "include package.mk\n").encode('utf-8')
+                     + radio_flags + "include package.mk\n").encode('utf-8')
 registration = 'dir_$(CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING) += wr-band-steering\n\n'
 destination.mkdir()
 for name, data in files.items():
