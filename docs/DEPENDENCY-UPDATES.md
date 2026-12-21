@@ -73,6 +73,12 @@ version and diagnostic capture behavior still require verification.
 
 The updated DoH candidate at `f654e55` failed to link on MIPS because
 the target toolchain could not resolve its stack-protector symbols.
+A standalone MIPS GCC 10.5 link probe compiled with
+`-fstack-protector-strong` reproduced missing `__stack_chk_guard` and
+`__stack_chk_fail`. Explicitly requesting `-lssp` also failed because the
+toolchain contains no such library. The source-built toolchain configuration
+has `CT_LIBC_UCLIBC_HAS_SSP` unset. A candidate with the libc runtime enabled
+must prove target linkage and ROMFS compatibility before replacement.
 The combined firmware verification uses the previously released DoH source
 while the new candidate is checked separately. Promote the candidate only
 after the target links with stack protection and passes the existing DoH
