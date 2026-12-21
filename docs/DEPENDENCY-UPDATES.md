@@ -27,7 +27,12 @@ compiled Standard, SQM and IoT from `0bcf2bcfa71cac4c17a16c2288b8d436d15c21cc`
 with Dropbear 2026.95. The downloaded ZIP passed the archive CRC check, and
 its three TRX files match `SHA256SUMS`. The ZIP SHA-256 is
 `adad29c7c6d19c89348d8704ed637e5ca789df83478f48c84691adc843f6795f`.
-This is image and archive evidence. The release ZIP packer now also checks
+The SquashFS was extracted from each downloaded TRX. Standard, SQM and
+IoT contain byte-identical MIPS `dropbearmulti` binaries identifying
+themselves as 2026.95 (424,448 bytes, SHA-256
+`f4abbc866532ac66acdf0223b86887a2badada270d68cd4ff87fe0152b9f466f`).
+The installed `ssh`, `scp`, `dropbearkey` and `dropbear` links point to
+that binary in all three images. This is image and archive evidence. The release ZIP packer now also checks
 and includes the distribution notices from the exact Standard and SQM build
 artifacts, inherited by the IoT image.
 
