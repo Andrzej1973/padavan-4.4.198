@@ -17,12 +17,37 @@ static int valid_interface(const char *name)
     return n > 0 && n < 16;
 }
 
+/* MT7610E donor at d2c58462 has a 24-byte message on MIPS o32.
+ * Its native ABI has no idle or grant readback. Those need driver support.
+ */
+static int encode_mt7610(const struct wr_band_request *r, uint8_t *out, size_t capacity)
+{
+    uint8_t action;
+
+    if (capacity < 24 || r->enabled > 1) return -1;
+    switch (r->command) {
+    case WR_QUERY: action = 4; break;
+    case WR_ENABLE: action = 9; break;
+    case WR_ADD: action = 2; break;
+    case WR_DELETE: action = 3; break;
+    default: return -1;
+    }
+
+    memset(out, 0, 24);
+    out[0] = action;
+    if (r->command == WR_ENABLE) out[1] = r->enabled;
+    if (r->command == WR_ADD || r->command == WR_DELETE)
+        memcpy(out + 16, r->mac, 6);
+    return 24;
+}
+
 int wr_band_encode(enum wr_band_protocol protocol, const struct wr_band_request *r,
                    uint8_t *out, size_t capacity)
 {
     size_t size;
     uint8_t action;
     if (!r || !out || !valid_interface(r->interface_name)) return -1;
+    if (protocol == WR_MT7610) return encode_mt7610(r, out, capacity);
     if (protocol == WR_MT76X2) size = 32;
     else if (protocol == WR_MT76X3) size = 80;
     else return -1;

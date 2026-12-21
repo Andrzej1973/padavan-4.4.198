@@ -55,6 +55,21 @@ int main(void)
     r.interface_name = "ra0/bad";
     assert(wr_band_encode(WR_MT76X3, &r, out, 80) == -1);
     assert(wr_band_encode(WR_MT76X3, NULL, out, 80) == -1);
+    r.interface_name = "rai0";
+    r.command = WR_QUERY;
+    assert(wr_band_encode(WR_MT7610, &r, out, 24) == 24 && out[0] == 4);
+    assert(wr_band_encode(WR_MT7610, &r, out, 23) == -1);
+    r.command = WR_ENABLE;
+    r.enabled = 1;
+    assert(wr_band_encode(WR_MT7610, &r, out, 24) == 24);
+    assert(out[0] == 9 && out[1] == 1 && out[3] == 0);
+    r.command = WR_ADD;
+    assert(wr_band_encode(WR_MT7610, &r, out, 24) == 24 && out[0] == 2);
+    assert(memcmp(out + 16, r.mac, 6) == 0);
+    r.command = WR_DELETE;
+    assert(wr_band_encode(WR_MT7610, &r, out, 24) == 24 && out[0] == 3);
+    r.command = WR_GRANT_QUERY;
+    assert(wr_band_encode(WR_MT7610, &r, out, 24) == -1);
     puts("PASS: Band Steering byte encoders and rejection cases");
     return 0;
 }
