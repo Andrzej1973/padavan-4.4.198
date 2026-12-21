@@ -77,6 +77,20 @@
       "repository_archive": "sources/archives/pcre2-10.49.tar.bz2"
     },
     {
+      "id": "pcre2-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.50/pcre2-10.50.tar.bz2",
+      "revision": "10.50",
+      "sha256": "7fab184d17d8f24f52deb4eb3782af7484541913cbc75295c5d292b1cf9e1a1d",
+      "repository_archive": "sources/archives/pcre2-10.50.tar.bz2",
+      "size_bytes": 2570952,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "pcre2-10.50/LICENCE.md"
+      ]
+    },
+    {
       "id": "https-dns-proxy-wr1200js-candidate",
       "kind": "archive",
       "origin": "https://codeload.github.com/aarond10/https_dns_proxy/tar.gz/f654e5577bbb0c8d9d60aced60db193d109b7888",

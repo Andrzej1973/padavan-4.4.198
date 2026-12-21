@@ -447,6 +447,12 @@ jobs:
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/privoxy/integrate-port.py padavan-4.4 \
               --config configs.build/wr1200js.config
+            recipe=padavan-4.4/trunk/libs/libpcre2/Makefile
+            grep -Fxq 'SRC_NAME = pcre2-10.49' "$recipe"
+            sed -i -e 's/pcre2-10[.]49/pcre2-10.50/g' \
+              -e 's/^SRC_SHA256 = .*/SRC_SHA256 = 7fab184d17d8f24f52deb4eb3782af7484541913cbc75295c5d292b1cf9e1a1d/' "$recipe"
+            cp sources/archives/pcre2-10.50.tar.bz2 "$(dirname "$recipe")/"
+            make -C "$(dirname "$recipe")" download_test
           fi
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/doh/integrate-port.py padavan-4.4 \
