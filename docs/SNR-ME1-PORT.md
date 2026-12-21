@@ -81,8 +81,16 @@ uses OID 0x0950. Its message declaration differs from the MT76X2 format
 used by the WR1200JS daemon. For example, the donor places OnOff directly
 after Action, whereas the current MT76X2 encoder puts the enable value at
 byte 3. This also prevents using the Mi Mini MT76X2 protocol unchanged.
-Band Steering stays disabled until the target MT7610E message layout,
-action codes, and daemon integration pass target checks.
+Band Steering is a release requirement for all three SNR Classic profiles.
+The current development images keep it disabled until the target MT7610E
+message layout, action codes, and daemon integration pass target checks.
+
+Implement an explicit MT7610E protocol in the daemon and verify message sizes,
+field offsets, request and event action codes, and the 5 GHz driver build.
+Use the WR1200JS implementation for MT7603E and verify the complete dual-radio
+service on this board. For IoT, revalidate the merge against the steering-enabled
+MT7603E sources. For each profile, verify both MIPS modules, the daemon, Classic
+controls, factory OFF, and start/stop integration before release.
 [Donor declaration](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610/include/band_steering_def.h)
 · [Current encoder](../tools/band-steering/protocol.c)
 
