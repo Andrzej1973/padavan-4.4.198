@@ -69,6 +69,10 @@ int main(void)
     r.command = WR_DELETE;
     assert(wr_band_encode(WR_MT7610, &r, out, 24) == 24 && out[0] == 3);
     r.command = WR_GRANT_QUERY;
+    r.cookie = 0x12345678;
+    assert(wr_band_encode(WR_MT7610, &r, out, 24) == 24);
+    assert(out[0] == 0x72 && out[10] == 63 && out[12] == 0x78 && out[15] == 0x12);
+    r.cookie = 0;
     assert(wr_band_encode(WR_MT7610, &r, out, 24) == -1);
     puts("PASS: Band Steering byte encoders and rejection cases");
     return 0;
