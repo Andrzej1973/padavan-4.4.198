@@ -1,0 +1,45 @@
+name: Xiaomi Mi Router 3G v2 device tree check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/mi-r3gv2-linux44]
+    paths:
+      - '.github/workflows/mi-r3gv2-dtb.yml'
+      - 'tools/prepare-mi-r3gv2.py'
+      - 'configs.build/mi-r3gv2.config'
+      - 'overlay/padavan-4.4/trunk/configs/boards/MI-R3Gv2/**'
+      - 'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mi-r3gv2.dts'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-dtb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install device tree compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends device-tree-compiler
+      - name: Stage and verify the Xiaomi U-Boot layout
+        run: |
+          git init sdk
+          git -C sdk remote add origin https://github.com/vipshmily/padavan-4.4.git
+          python3 tools/retry-source-command.py git -C sdk fetch --filter=blob:none --depth=1 origin "$SDK_SHA"
+          git -C sdk checkout --detach FETCH_HEAD
+          python3 tools/prepare-mi-r3gv2.py sdk
+          kernel=sdk/trunk/linux-4.4.x
+          src="$kernel/arch/mips/boot/dts/ralink/mi-r3gv2.dts"
+          cpp -nostdinc -I "$kernel/include" -undef -D__DTS__ -x assembler-with-cpp "$src" mi-r3gv2.pp.dts
+          dtc -I dts -O dtb -o mi-r3gv2.dtb mi-r3gv2.pp.dts
+          python3 tools/prepare-mi-r3gv2.py --verify-dtb mi-r3gv2.dtb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mi-r3gv2-dtb
+          path: mi-r3gv2.dtb
+          if-no-files-found: error
