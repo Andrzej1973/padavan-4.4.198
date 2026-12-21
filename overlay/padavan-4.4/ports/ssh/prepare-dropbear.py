@@ -4,6 +4,7 @@ import argparse
 import hashlib
 from pathlib import Path
 import shutil
+import subprocess
 
 VERSION = "2026.95"
 ARCHIVE_SHA256 = "931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36"
@@ -33,6 +34,9 @@ def main():
     shutil.copyfile(args.archive, package / f"dropbear-{VERSION}.tar.bz2")
     shutil.copyfile(Path(__file__).with_name(f"dropbear-{VERSION}-firmware.patch"), patch_file)
     recipe.write_text(text.replace(old, f"SRC_NAME=dropbear-{VERSION}", 1))
+    subprocess.run(["make", "-C", str(package), "extract_test"], check=True)
+    if not (package / f"dropbear-{VERSION}/configure.ac").is_file():
+        raise SystemExit("Dropbear source was not extracted")
 
 
 if __name__ == "__main__":
