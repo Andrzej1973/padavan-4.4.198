@@ -107,7 +107,8 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
     sha256sum premerge-band-steering-rssi.tar.gz > premerge-band-steering-rssi.sha256
   )
   merge_options=()
-  if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ] && [ "${IOT_PORT_BOARD:-}" = SNR-ME1 ]; then
+  if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ] && [ "${IOT_PORT_BOARD:-}" = SNR-ME1 ] &&
+    ! grep -Fxq CONFIG_MT7603E_BAND_STEERING_7603=y "$kernel/.config"; then
     merge_options+=(--snr-without-steering)
   fi
   python3 tools/iot/assemble-peer-prepared-candidate.py "$pristine" "$driver" \

@@ -117,16 +117,17 @@ jobs:
               kept.append(line)
           Path(sys.argv[1]).write_text("\n".join(kept + overrides) + "\n")
           PY
+          bash "$kernel/scripts/config" --file "$kernel/.config" --enable RT_BAND_STEERING
           if [ "$SNR_STEERING_PROBE" = true ]; then
-            bash "$kernel/scripts/config" --file "$kernel/.config" --enable RT_BAND_STEERING
             python3 tools/band-steering/prepare-mt7610-grant-readback.py "$kernel/drivers/net/wireless/mediatek/mt7610"
+          else
+            bash "$kernel/scripts/config" --file "$kernel/.config" --enable MT7603E_BAND_STEERING_7603
+            python3 tools/band-steering/prepare-source-integration.py sdk \
+              --config configs.build/snr-me1.config --compiler "${cross}gcc"
           fi
           if [ "$SNR_PROFILE" = IoT ]; then
             bash "$kernel/scripts/config" --file "$kernel/.config" --enable MT7603E_DOT11R_FT_SUPPORT
             python3 tools/prepare-mt7603-wnm-category.py sdk
-            python3 tools/band-steering/prepare-nvram-snapshot.py sdk
-            python3 tools/band-steering/prepare-nvram-commit-order.py sdk
-            python3 tools/band-steering/prepare-nvram-flash-readback.py sdk
           fi
           if [ "$SNR_PROFILE" = SQM ]; then
             bash "$kernel/scripts/config" --file "$kernel/.config" --module NET_SCH_CAKE
@@ -251,23 +252,6 @@ jobs:
             sed -i 's/^CONFIG_FIRMWARE_INCLUDE_SQM=n$/CONFIG_FIRMWARE_INCLUDE_SQM=y/' sdk/trunk/.config
           fi
           if [ "$SNR_PROFILE" = IoT ]; then
-            # Reuse the snapshot implementation without enabling radio steering.
-            snapshot=tools/band-steering
-            rc=sdk/trunk/user/rc
-            sed 's/"settings-snapshot.h"/"wr-band-settings-snapshot.h"/' \
-              "$snapshot/settings-snapshot.c" > "$rc/wr-band-settings-snapshot.c"
-            cp "$snapshot/settings-snapshot.h" "$rc/wr-band-settings-snapshot.h"
-            python3 - "$rc/Makefile" <<'PY'
-          import sys
-          from pathlib import Path
-
-          path = Path(sys.argv[1])
-          text = path.read_text()
-          anchor = "all: $(OBJS) Makefile"
-          if text.count(anchor) != 1:
-              raise SystemExit("Unexpected RC link rule for the SNR snapshot")
-          path.write_text(text.replace(anchor, "OBJS += wr-band-settings-snapshot.o\n\n" + anchor))
-          PY
             for source in rc http control; do
               python3 -B "tools/iot/prepare-$source.py" sdk --board SNR-ME1
             done
@@ -321,13 +305,19 @@ jobs:
             test ! -e "$romfs/www/Advanced_SQM.asp"
             test -z "$(find "$romfs/lib/modules" -name sch_cake.ko -print -quit)"
           fi
-          test ! -e "$romfs/usr/sbin/wr-band-steering"
+          grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y' sdk/trunk/.config
+          test -x "$romfs/usr/sbin/wr-band-steering"
+          test -x "$romfs/usr/sbin/wr-band-steering-ctl"
+          grep -aFq '/usr/sbin/wr-band-steering' "$romfs/sbin/rc"
+          grep -aFq '5 GHz driver protocol: WR_MT7610' "$romfs/usr/sbin/wr-band-steering"
+          python3 tools/band-steering/verify-package-closure.py "$romfs" "$romfs" --production-image --output evidence/steering-closure.json
+          python3 tools/band-steering/verify-status-image.py "$romfs" --output evidence/steering-status.json
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model SNR-ME1 \
             --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee evidence/image.json
           cp sdk/trunk/.config evidence/firmware.effective.config
           cp sdk/trunk/linux-4.4.x/.config evidence/kernel.effective.config
           sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > toolchain-sha256.txt
-          cp evidence/{firmware.effective.config,kernel.effective.config,image.json,build.txt} toolchain-sha256.txt "$output/"
+          cp evidence/{firmware.effective.config,kernel.effective.config,image.json,build.txt,steering-status.json} toolchain-sha256.txt "$output/"
           if [ "$SNR_PROFILE" = SQM ]; then cp evidence/cake-image.json "$output/"; fi
           (cd "$output" && sha256sum SNR-ME1_*.trx firmware.effective.config kernel.effective.config > SHA256SUMS)
       - uses: actions/upload-artifact@v7
