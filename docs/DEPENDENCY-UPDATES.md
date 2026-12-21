@@ -31,6 +31,18 @@ This is image and archive evidence. The release ZIP packer now also checks
 and includes the distribution notices from the exact Standard and SQM build
 artifacts, inherited by the IoT image.
 
+## MiniUPnPd 2.3.14 compatibility check
+
+The [upstream release archive](https://github.com/miniupnp/miniupnp/releases/tag/miniupnpd_2_3_14)
+matched SHA-256 `8f17c6a4ac9044dd50c7e37b402d8bcebeba00e6097bfa7912de0148b2f2d7de`.
+A disposable source tree exposed rejected hunks in the SDK patch series
+`001`, `102`, `103` and `104`. Patch `105` applied with context offsets
+and fuzz. The rejects affect the cross-build and netfilter rules,
+interface discovery, SSDP, NAT-PMP, SOAP and double-NAT handling.
+Keep 2.3.6 in the build until those changes are reconciled on the new
+source and the UPnP, NAT-PMP, PCP and port-mapping behavior passes the
+corresponding profile checks.
+
 ## Publication after all boards pass
 
 Validate the complete dependency update batch on WR1200JS Classic Standard, SQM and IoT first. Then apply the verified updates to every board in the build catalog, document any board-specific exclusions, and verify each board's profiles and ZIP in the common bundle on main.
