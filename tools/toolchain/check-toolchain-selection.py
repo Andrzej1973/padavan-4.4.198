@@ -12,7 +12,7 @@ assert "toolchain_variant: ${{ inputs.toolchain_variant || 'source' }}" in paren
 assert 'toolchain_variant: pinned' in comparison and 'toolchain_variant: source' in comparison
 start=workflow.index('          case "$VARIANT:$SUFFIX" in');end=workflow.index('          esac',start)+len('          esac')
 script='\n'.join(line[10:] for line in workflow[start:end].splitlines())
-for variant,suffix,ok in [('source','',True),('pinned','',True),('source','-source',True),('pinned','-control',True),('source','-control',False),('pinned','-source',False),('unknown','',False),('source','../bad',False),('','',False)]:
+for variant,suffix,ok in [('source','',True),('pinned','',True),('source','-source',True),('pinned','-control',True),('source','-control',False),('pinned','-source',False),('ssp','-standard',True),('ssp','-sqm',True),('ssp','-iot',True),('ssp','',False),('ssp','-control',False),('unknown','',False),('source','../bad',False),('','',False)]:
  result=subprocess.run(['bash','-euc',script],env={**os.environ,'VARIANT':variant,'SUFFIX':suffix},capture_output=True,text=True)
  assert (result.returncode==0)==ok,(variant,suffix,result.stderr)
 # Firmware source override must not load missing/new compiler helpers from an
