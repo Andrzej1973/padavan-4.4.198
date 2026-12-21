@@ -18,7 +18,11 @@ def verify(trunk: Path, rc: Path):
         if path.is_symlink() or not path.is_file():
             raise ValueError("Missing or linked native snapshot input: " + str(path))
     selections = config.read_text().splitlines()
-    if selections.count("CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y") != 1 or \
+    if 'CONFIG_FIRMWARE_PRODUCT_ID="SNR-ME1"' in selections:
+        if selections.count("CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n") != 1 or \
+                "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y" in selections:
+            raise ValueError("SNR native snapshot requires Band Steering disabled")
+    elif selections.count("CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y") != 1 or \
             "# CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING is not set" in selections:
         raise ValueError("Native snapshot provider requires selected Band Steering")
     text = kernel.read_text()

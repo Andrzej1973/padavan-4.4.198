@@ -115,12 +115,18 @@ jobs:
           if [ "$SNR_PROFILE" = IoT ]; then
             bash "$kernel/scripts/config" --file "$kernel/.config" --enable MT7603E_DOT11R_FT_SUPPORT
             python3 tools/prepare-mt7603-wnm-category.py sdk
+            python3 tools/band-steering/prepare-nvram-snapshot.py sdk
+            python3 tools/band-steering/prepare-nvram-commit-order.py sdk
+            python3 tools/band-steering/prepare-nvram-flash-readback.py sdk
           fi
           if [ "$SNR_PROFILE" = SQM ]; then
             bash "$kernel/scripts/config" --file "$kernel/.config" --module NET_SCH_CAKE
           fi
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig 2>&1 | tee evidence/kconfig.log
           cp "$kernel/.config" evidence/kernel.effective.config
+          if [ "$SNR_PROFILE" = SQM ]; then
+            grep -Fx CONFIG_NET_SCH_CAKE=m "$kernel/.config"
+          fi
           for line in 'CONFIG_RALINK_BUILTIN_DTB_NAME="snr-me1"' CONFIG_NF_CONNTRACK_EVENTS=y \
             CONFIG_FIRST_IF_MT7603E=y CONFIG_RT_FIRST_CARD=7603 CONFIG_MT76X3_AP=m \
             CONFIG_RT_SECOND_IF_MT7610E=y CONFIG_RT_SECOND_CARD=7610 CONFIG_MT7610_AP=m \
@@ -229,6 +235,23 @@ jobs:
             sed -i 's/^CONFIG_FIRMWARE_INCLUDE_SQM=n$/CONFIG_FIRMWARE_INCLUDE_SQM=y/' sdk/trunk/.config
           fi
           if [ "$SNR_PROFILE" = IoT ]; then
+            # Reuse the snapshot implementation without enabling radio steering.
+            snapshot=tools/band-steering
+            rc=sdk/trunk/user/rc
+            sed 's/"settings-snapshot.h"/"wr-band-settings-snapshot.h"/' \
+              "$snapshot/settings-snapshot.c" > "$rc/wr-band-settings-snapshot.c"
+            cp "$snapshot/settings-snapshot.h" "$rc/wr-band-settings-snapshot.h"
+            python3 - "$rc/Makefile" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          text = path.read_text()
+          anchor = "all: $(OBJS) Makefile"
+          if text.count(anchor) != 1:
+              raise SystemExit("Unexpected RC link rule for the SNR snapshot")
+          path.write_text(text.replace(anchor, "OBJS += wr-band-settings-snapshot.o\n\n" + anchor))
+          PY
             for source in rc http control; do
               python3 -B "tools/iot/prepare-$source.py" sdk --board SNR-ME1
             done
