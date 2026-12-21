@@ -7,6 +7,10 @@ on:
         description: Publish the release ZIP as a GitHub Release (main only)
         type: boolean
         default: false
+      stack_protection:
+        description: Validate all profiles with the verified MIPS stack-protection candidate
+        type: boolean
+        default: false
   # Called by router-firmware-bundle.yml after a push to main that changes a
   # file of the WR1200JS image (its paths are in boards.json).
   workflow_call:
@@ -34,6 +38,7 @@ jobs:
     uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
     with:
       verification_revision: ${{ github.sha }}
+      toolchain_variant: ${{ inputs.stack_protection && 'ssp' || 'source' }}
       bundle_intermediates: true
       firmware_build_number: ${{ inputs.firmware_build_number }}
       artifact_suffix: ${{ format('-{0}', matrix.profile) }}
@@ -88,7 +93,7 @@ jobs:
 
   release:
     needs: bundle
-    if: ${{ inputs.publish_release && github.ref == 'refs/heads/main' }}
+    if: ${{ inputs.publish_release && !inputs.stack_protection && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

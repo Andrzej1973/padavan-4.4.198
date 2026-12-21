@@ -98,7 +98,7 @@ jobs:
           case "$BUILD_HOST" in ubuntu-22.04|ubuntu-24.04) ;; *) exit 1;; esac
           cat /etc/os-release
           case "$VARIANT:$SUFFIX" in
-            pinned:|pinned:-control|source:|source:-source|source:-standard|source:-sqm|source:-iot) ;;
+            pinned:|pinned:-control|source:|source:-source|source:-standard|source:-sqm|source:-iot|ssp:-standard|ssp:-sqm|ssp:-iot) ;;
             *) echo 'Unsupported toolchain comparison lane' >&2; exit 1;;
           esac
       - name: Select firmware build number
@@ -463,8 +463,10 @@ jobs:
             make -C "$(dirname "$recipe")" download_test
           fi
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' configs.build/wr1200js.config; then
+            doh_options=()
+            if [ "${{ inputs.toolchain_variant }}" = ssp ]; then doh_options+=(--upstream-candidate); fi
             python3 overlay/padavan-4.4/ports/doh/integrate-port.py padavan-4.4 \
-              --config configs.build/wr1200js.config
+              --config configs.build/wr1200js.config "${doh_options[@]}"
           fi
           python3 tools/prepare-dns-process-status.py padavan-4.4
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' configs.build/wr1200js.config; then
@@ -685,13 +687,13 @@ jobs:
           python3 tools/vpn-profiles/prepare-package.py padavan-4.4 --config configs.build/wr1200js.config
 
       - name: Restore pinned owned toolchain archive
-        if: inputs.toolchain_variant != 'source'
+        if: inputs.toolchain_variant == 'pinned'
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/.cache/mips-toolchains
           key: mips-toolchain-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256
       - name: Download the Linux 4.4 uClibc toolchain
-        if: inputs.toolchain_variant != 'source'
+        if: inputs.toolchain_variant == 'pinned'
         run: |
           mkdir -p padavan-4.4/toolchain/toolchain-mipsel
           toolchain_cache="$GITHUB_WORKSPACE/.cache/mips-toolchains/de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256.tar.xz"
@@ -744,6 +746,20 @@ jobs:
         run: |
           python3 .toolchain-verification/tools/toolchain/check-extraction.py
           python3 .toolchain-verification/tools/toolchain/install-candidate.py source-toolchain padavan-4.4/toolchain/toolchain-mipsel
+      - name: Download verified MIPS stack-protection candidate
+        if: inputs.toolchain_variant == 'ssp'
+        uses: actions/download-artifact@v8
+        with:
+          name: source-built-mips-toolchain
+          run-id: 50747389422
+          github-token: ${{ github.token }}
+          path: ssp-toolchain
+      - name: Install isolated MIPS stack-protection candidate
+        if: inputs.toolchain_variant == 'ssp'
+        run: |
+          python3 tools/toolchain/install-candidate.py ssp-toolchain padavan-4.4/toolchain/toolchain-mipsel \
+            --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
+          printf '%s\n' b029270fd2c2e0eb00b770d34b4237ab76037cc4 > toolchain-loader-revision.txt
       - name: Prepare requested WR Band Steering integration
         id: steering_prepare
         run: |
@@ -1018,6 +1034,15 @@ jobs:
           python3 ../tools/prepare-remove-chinese-text.py . --verify-image
           python3 ../tools/prepare-quiet-kernel-log.py . --check
           python3 ../tools/prepare-firmware-recovery-note.py . --verify-image
+          if [ "${{ inputs.toolchain_variant }}" = ssp ]; then
+            doh_binary=trunk/romfs/usr/sbin/https_dns_proxy
+            readelf --wide --dyn-syms "$doh_binary" > doh-ssp-symbols.txt
+            readelf --wide --dyn-syms trunk/romfs/lib/libc.so.0 > libc-ssp-symbols.txt
+            for symbol in __stack_chk_guard __stack_chk_fail; do
+              grep -Eq "[[:space:]]UND[[:space:]]+${symbol}(@|$)" doh-ssp-symbols.txt
+              awk -v symbol="$symbol" '$7 != "UND" && ($8 == symbol || index($8, symbol "@") == 1) { found = 1 } END { exit !found }' libc-ssp-symbols.txt
+            done
+          fi
           test -x trunk/romfs/usr/sbin/tcpdump
           LC_ALL=C readelf -h trunk/romfs/usr/sbin/tcpdump | grep 'Machine:.*MIPS'
           python3 -c 'from pathlib import Path; data = Path("trunk/romfs/usr/sbin/tcpdump").read_bytes(); raise SystemExit(0 if b"4.99.7\0" in data else "Expected tcpdump 4.99.7 in ROMFS")'

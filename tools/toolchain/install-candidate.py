@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Install a verified source-build artifact into an empty candidate prefix."""
-import hashlib,json,sys,tarfile
+import argparse,hashlib,json,re,tarfile
 from pathlib import Path
 
 def candidate_filter(member,destination):
@@ -24,8 +24,13 @@ def candidate_filter(member,destination):
  checked=tarfile.data_filter(member.replace(linkname='.'),destination)
  return checked.replace(linkname=member.linkname)
 
-def validate(report,archive):
- if report.get('project_revision')!='5ef6a8577ae24be27d8d81b3fe44a587d8491a16':raise ValueError('Unreviewed generator revision')
+def validate(report,archive,ssp_revision=None):
+ revision=ssp_revision or '5ef6a8577ae24be27d8d81b3fe44a587d8491a16'
+ if not re.fullmatch('[0-9a-f]{40}',revision) or report.get('project_revision')!=revision:raise ValueError('Unreviewed generator revision')
+ if ssp_revision:
+  probe=report.get('stack_protection',{})
+  if probe.get('mips_runtime_linked') is not True or probe.get('qemu_user_verified') is not True:
+   raise ValueError('Missing MIPS stack-protection runtime evidence')
  for key in ['relocation_tested','qemu_user_verified']:
   if report.get(key) is not True:raise ValueError('Missing '+key)
  if report.get('production_promoted') is not False:raise ValueError('Unexpected promotion')
@@ -33,8 +38,8 @@ def validate(report,archive):
  expected=report['archives'][archive.name]
  if hashlib.sha256(archive.read_bytes()).hexdigest()!=expected['sha256'] or archive.stat().st_size!=expected['bytes']:raise ValueError('Candidate archive hash mismatch')
 
-def install(source,dest):
- archive=source/'mipsel-linux-uclibc-source-candidate.tar.xz';r=json.loads((source/'result.json').read_text());validate(r,archive)
+def install(source,dest,ssp_revision=None):
+ archive=source/'mipsel-linux-uclibc-source-candidate.tar.xz';r=json.loads((source/'result.json').read_text());validate(r,archive,ssp_revision)
  if dest.exists() and any(dest.iterdir()):raise ValueError('Destination must be empty')
  dest.mkdir(parents=True,exist_ok=True)
  with tarfile.open(archive) as t:
@@ -43,4 +48,10 @@ def install(source,dest):
  if not (dest/'bin/mipsel-linux-uclibc-gcc').is_file():raise ValueError('Missing compiler')
  Path('toolchain-sha256.txt').write_text(r['archives'][archive.name]['sha256']+'  '+archive.name+'\n')
  print('PASS exact source-built candidate installed; no production promotion')
-if __name__=='__main__':install(Path(sys.argv[1]),Path(sys.argv[2]))
+if __name__=='__main__':
+ parser=argparse.ArgumentParser(description=__doc__)
+ parser.add_argument('source',type=Path)
+ parser.add_argument('destination',type=Path)
+ parser.add_argument('--ssp-revision')
+ args=parser.parse_args()
+ install(args.source,args.destination,args.ssp_revision)
