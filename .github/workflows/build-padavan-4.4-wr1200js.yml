@@ -1036,13 +1036,15 @@ jobs:
             doh_binary=trunk/romfs/usr/sbin/https_dns_proxy
             readelf --wide --dyn-syms "$doh_binary" > doh-ssp-symbols.txt
             readelf --wide --dyn-syms trunk/romfs/lib/libc.so.0 > libc-ssp-symbols.txt
+            readelf --wide --program-headers "$doh_binary" | grep -F 'Requesting program interpreter: /lib/ld-uClibc.so.0]'
+            readelf --wide --dyn-syms trunk/romfs/lib/ld-uClibc.so.0 > loader-ssp-symbols.txt
             for symbol in __stack_chk_guard __stack_chk_fail; do
               if ! awk -v symbol="$symbol" '$7 == "UND" && ($8 == symbol || index($8, symbol "@") == 1) { found = 1 } END { exit !found }' doh-ssp-symbols.txt; then
                 echo "::error::Packaged DoH does not reference $symbol"
                 exit 1
               fi
-              if ! awk -v symbol="$symbol" '$7 != "UND" && ($8 == symbol || index($8, symbol "@") == 1) { found = 1 } END { exit !found }' libc-ssp-symbols.txt; then
-                echo "::error::Packaged libc does not export $symbol"
+              if ! awk -v symbol="$symbol" '$7 != "UND" && ($8 == symbol || index($8, symbol "@") == 1) { found = 1 } END { exit !found }' libc-ssp-symbols.txt loader-ssp-symbols.txt; then
+                echo "::error::Packaged uClibc runtime does not export $symbol"
                 exit 1
               fi
             done
@@ -1059,6 +1061,7 @@ jobs:
           path: |
             padavan-4.4/doh-ssp-symbols.txt
             padavan-4.4/libc-ssp-symbols.txt
+            padavan-4.4/loader-ssp-symbols.txt
           if-no-files-found: warn
 
       - name: Verify compiled WR1200JS firmware
