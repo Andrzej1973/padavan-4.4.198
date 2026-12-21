@@ -1036,8 +1036,14 @@ jobs:
             readelf --wide --dyn-syms "$doh_binary" > doh-ssp-symbols.txt
             readelf --wide --dyn-syms trunk/romfs/lib/libc.so.0 > libc-ssp-symbols.txt
             for symbol in __stack_chk_guard __stack_chk_fail; do
-              grep -Eq "[[:space:]]UND[[:space:]]+${symbol}(@|$)" doh-ssp-symbols.txt
-              awk -v symbol="$symbol" '$7 != "UND" && ($8 == symbol || index($8, symbol "@") == 1) { found = 1 } END { exit !found }' libc-ssp-symbols.txt
+              if ! awk -v symbol="$symbol" '$7 == "UND" && ($8 == symbol || index($8, symbol "@") == 1) { found = 1 } END { exit !found }' doh-ssp-symbols.txt; then
+                echo "::error::Packaged DoH does not reference $symbol"
+                exit 1
+              fi
+              if ! awk -v symbol="$symbol" '$7 != "UND" && ($8 == symbol || index($8, symbol "@") == 1) { found = 1 } END { exit !found }' libc-ssp-symbols.txt; then
+                echo "::error::Packaged libc does not export $symbol"
+                exit 1
+              fi
             done
           fi
           test -x trunk/romfs/usr/sbin/tcpdump
