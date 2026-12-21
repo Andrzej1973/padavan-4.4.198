@@ -245,6 +245,20 @@
       ]
     },
     {
+      "id": "openssl35-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+      "revision": "3.5.10",
+      "sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03",
+      "repository_archive": "sources/archives/openssl-3.5.10.tar.gz",
+      "size_bytes": 53337293,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "openssl-3.5.10/LICENSE.txt"
+      ]
+    },
+    {
       "id": "tcpdump-build-source",
       "kind": "archive",
       "origin": "https://www.tcpdump.org/release/tcpdump-4.99.4.tar.gz",
