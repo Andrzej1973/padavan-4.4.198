@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add correlated, read-only grant queries to the pinned MT7610E donor."""
+"""Add correlated idle checks and grant queries to the pinned MT7610E donor."""
 
 import argparse
 import hashlib
@@ -7,7 +7,28 @@ from pathlib import Path
 
 DONOR_SHA256 = "5bc6f179cf0b8845b04d8f16e314736ce584c4d9372a44e380f8bd4df5c8467a"
 ANCHOR = "\t\tcase CLI_ADD:"
-QUERY = '''        case 0x72: {
+QUERY = '''        case 0x70: {
+            BNDSTRG_MSG response = { 0 };
+
+            if (msg->bAuthCheck >= BND_STRG_MAX_TABLE_SIZE || !msg->Time)
+                break;
+            response.Action = 0x71;
+            response.bAuthCheck = msg->bAuthCheck;
+            response.Time = msg->Time;
+            COPY_MAC_ADDR(response.Addr, msg->Addr);
+            response.RssiCheck = 2;
+            if (MacTableLookup(pAd, msg->Addr)) {
+                response.RssiCheck = 1;
+            } else if (table->Ops && table->Ops->TableLookup && table->Ops->TableEntryDel) {
+                /* Remove only a steering record; never disconnect a station. */
+                if (!table->Ops->TableLookup(table, msg->Addr) ||
+                    table->Ops->TableEntryDel(table, msg->Addr, 0xFF) == BND_STRG_SUCCESS)
+                    response.RssiCheck = 0;
+            }
+            D_BndStrgSendMsg(pAd, &response);
+            break;
+        }
+        case 0x72: {
             BNDSTRG_MSG response = { 0 };
 
             /* This extension uses bAuthCheck for the slot and RssiCheck for status. */

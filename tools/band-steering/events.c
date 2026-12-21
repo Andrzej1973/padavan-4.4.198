@@ -31,8 +31,9 @@ static int decode_mt7610(const uint8_t *p, size_t length, struct wr_band_event *
     if (length != WR_MT7610_MESSAGE_SIZE) return -1;
     result.action = p[0];
     switch (result.action) {
-    case 0x73:
-        result.type = WR_EVENT_GRANT;
+    case 0x71: case 0x73:
+        result.type = result.action == 0x71 ? WR_EVENT_IDLE : WR_EVENT_GRANT;
+        result.idle_state = p[8];
         result.table_index = p[10];
         result.grant_state = p[8];
         result.cookie = read_cookie(p + 12);
