@@ -7,6 +7,10 @@ on:
         description: Publish the release ZIP as a GitHub Release (main only)
         type: boolean
         default: false
+      standard_lane:
+        description: Verify Classic Standard and SQM without assembling a release
+        type: boolean
+        default: false
   # Called by router-firmware-bundle.yml after a push to main that changes a
   # file of the WR1200JS image (its paths are in boards.json).
   workflow_call:
@@ -30,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [standard, sqm, iot]
+        profile: ${{ fromJSON(inputs.standard_lane && '["standard","sqm"]' || '["standard","sqm","iot"]') }}
     uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
     with:
       verification_revision: ${{ github.sha }}
@@ -45,6 +49,7 @@ jobs:
       iot_candidate_variant: ${{ matrix.profile == 'iot' && 'peer82' || 'legacy' }}
 
   bundle:
+    if: ${{ !inputs.standard_lane }}
     needs: build
     runs-on: ubuntu-24.04
     steps:
