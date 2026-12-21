@@ -1,6 +1,6 @@
 # SNR-CPE-ME1 — аудит порту Linux 4.4.198
 
-**Стан** — початковий аудит джерел. **NOT TESTED ON HARDWARE**.
+**Стан** — Standard і SQM пройшли CI, IoT перевіряється. **NOT TESTED ON HARDWARE**.
 Робоча гілка `codex/snr-me1-port` від `c81a09c720`. Порт розпочато
 після публікації трьох профілів ASUS RT-AC1200GU.
 
@@ -55,7 +55,7 @@ Factory. У DTB присутня конфігурація GMAC1 і немає в
 1. Створити окремі board.h, board.mk, DTS, Kconfig і конфіг збірки. Звірити джерела MAC і калібрування, обидва радіодрайвери, режим комутатора та USB.
 2. Зібрати Classic Standard, SQM із заводським OFF та ізольований IoT, якщо це підтверджують можливості драйвера MT7603E. Перевірити паритет служб WR1200JS. Підтвердити Band Steering на обох драйверах, включно з MT7610E, перш ніж додати його до образу.
 3. Підключити незалежний рецепт із `workflow_call` та окремим `ccache` для кожного профілю. Перевірити ідентичність моделі, розмітку, CRC, ROMFS, контрольні суми, спільну ревізію та ZIP у Router firmware bundle. [Правила для портів](PORT-BUILD-REGRESSION-RULES.md)
-4. Після програмної перевірки опублікувати окремий pre-release із SHA-256 та позначкою **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**. Приймання штатним завантажувачем і робота пристрою залишаються неперевіреними.
+4. Після програмної перевірки підготувати окремий pre-release із SHA-256 та позначкою **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**. Опублікувати його разом з іншими платами випуску, коли всі їхні пакети пройдуть перевірку на main. Приймання штатним завантажувачем і робота пристрою залишаються неперевіреними.
 
 ## First verified Standard image
 
@@ -95,3 +95,15 @@ action codes, and daemon integration pass target checks.
 - **IoT:** open **Wireless → IoT (2.4 GHz)**. Set the desired state, SSID or password, choose **Apply**, and wait for the result. Choose **Commit** to persist the profile. Reconnect clients after a credential change. After saving IoT changes, reboot before changing the main or guest network on the shared 2.4 GHz radio.
 
 Verify the package against SHA256SUMS. Stock loader acceptance and installation remain unverified.
+
+## Перевірка матриці Classic
+
+[CI 50700360567](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50700360567)
+на `0db998b6f5` завершив Standard і SQM успішно. IoT зупинився до
+компіляції об’єднаного драйвера, через що пакування трьох образів пропущено.
+Для SNR пошарова підготовка не додає Band Steering, тому
+`hw_ctrl/cmm_asic_mt.c` відсутній у наборі спільних змін драйвера.
+Ревізія `375d61758d` перевіряє очікуваний набір перекриттів для SNR окремо
+і зберігає перевірку конфліктів RSSI та цілісності джерел.
+[CI 50702409844](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50702409844)
+перевіряє всі три профілі з цієї ревізії.
