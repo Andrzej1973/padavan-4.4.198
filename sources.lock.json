@@ -357,6 +357,19 @@
       ]
     },
     {
+      "id": "tcpdump-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://www.tcpdump.org/release/tcpdump-4.99.7.tar.gz",
+      "revision": "4.99.7",
+      "sha256": "8be364e28d3b745ef1459b385cd2f4bc0e1ebad7a5d2ebdf70071d6c9b5b9a54",
+      "repository_archive": "sources/archives/tcpdump-4.99.7.tar.gz",
+      "size_bytes": 2061395,
+      "preservation_status": "repository-archive-verified",
+      "archive_license_files": [
+        "tcpdump-4.99.7/LICENSE"
+      ]
+    },
+    {
       "id": "tcpdump-build-source",
       "kind": "archive",
       "origin": "https://www.tcpdump.org/release/tcpdump-4.99.4.tar.gz",

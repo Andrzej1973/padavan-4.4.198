@@ -850,6 +850,10 @@ jobs:
           python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py \
             padavan-4.4 sources/archives/dropbear-2026.95.tar.bz2 \
             --config configs.build/wr1200js.config
+      - name: Stage compact tcpdump 4.99.7
+        run: |
+          python3 overlay/padavan-4.4/ports/tcpdump/prepare.py \
+            padavan-4.4 sources/archives/tcpdump-4.99.7.tar.gz
       - name: Set stable kernel build metadata
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
@@ -2290,26 +2294,30 @@ jobs:
           dropbear_version=$(sed -n 's/^SRC_NAME[[:blank:]]*=[[:blank:]]*dropbear-//p' padavan-4.4/trunk/user/dropbear/Makefile)
           case "$dropbear_version" in 2024.85|2026.95) ;; *) exit 1 ;; esac
           dropbear_notice="dropbear-$dropbear_version-LICENSE"
-          grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*tcpdump-4\.99\.4[[:blank:]]*$' padavan-4.4/trunk/user/tcpdump/Makefile
+          tcpdump_version=$(sed -n 's/^SRC_NAME[[:blank:]]*=[[:blank:]]*tcpdump-//p' padavan-4.4/trunk/user/tcpdump/Makefile)
+          case "$tcpdump_version" in 4.99.4|4.99.7) ;; *) exit 1 ;; esac
+          tcpdump_notice="tcpdump-$tcpdump_version-LICENSE"
           notice_source=sources/licenses
           grep -Eq '^SRC_NAME[[:blank:]]*=[[:blank:]]*libpcap-1[.]10[.]4[[:blank:]]*$' padavan-4.4/trunk/libs/libpcap/Makefile
           if [ -d .distribution-notices ]; then
             notice_source=.distribution-notices/sources/licenses
           fi
           mkdir -p distribution-notices
-          cp -- "$notice_source/$dropbear_notice" "$notice_source/tcpdump-4.99.4-LICENSE" distribution-notices/
+          cp -- "$notice_source/$dropbear_notice" distribution-notices/
+          cp -- "$notice_source/tcpdump-4.99.4-LICENSE" "distribution-notices/$tcpdump_notice"
           test "$(sha256sum "distribution-notices/$dropbear_notice" | cut -d" " -f1)" = a99ce657d790b761c132ee7e0de18edb437ae6361e536d991c6a12f36e770445
           cp -- "$notice_source/wr1200js-component-notices.txt" distribution-notices/
-          sha256sum --check --strict <<'EOF'
-          8a54594d257e14a5260ac770f1633516cb51e3fc28c40136ce2697014eda7afd  distribution-notices/tcpdump-4.99.4-LICENSE
+          sha256sum --check --strict <<EOF
+          8a54594d257e14a5260ac770f1633516cb51e3fc28c40136ce2697014eda7afd  distribution-notices/$tcpdump_notice
           546c17a865d9a0c309b7f0bc2b09d533e6943cd6f7b1d48ce9dc556e8b3233bf  distribution-notices/wr1200js-component-notices.txt
           EOF
           if [ "$dropbear_version" = 2026.95 ]; then
             sed -i 's/2024\.85/2026.95/g' distribution-notices/wr1200js-component-notices.txt
           fi
+          sed -i "s/4[.]99[.]4/$tcpdump_version/g" distribution-notices/wr1200js-component-notices.txt
           cmp "distribution-notices/$dropbear_notice" "padavan-4.4/trunk/user/dropbear/dropbear-$dropbear_version/LICENSE"
-          cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/user/tcpdump/tcpdump-4.99.4/LICENSE
-          cmp distribution-notices/tcpdump-4.99.4-LICENSE padavan-4.4/trunk/libs/libpcap/libpcap-1.10.4/LICENSE
+          cmp "distribution-notices/$tcpdump_notice" "padavan-4.4/trunk/user/tcpdump/tcpdump-$tcpdump_version/LICENSE"
+          cmp "distribution-notices/$tcpdump_notice" padavan-4.4/trunk/libs/libpcap/libpcap-1.10.4/LICENSE
 
       - name: Verify VPN tool license texts for audit
         if: ${{ inputs.evidence_only }}
@@ -2371,7 +2379,7 @@ jobs:
                       archive.write(path, path.name)
               expected_names = {
                   image.name, "wr1200js.config", "SETUP_WR1200JS.txt",
-                  next(stage.glob("dropbear-*-LICENSE")).name, "tcpdump-4.99.4-LICENSE",
+                  next(stage.glob("dropbear-*-LICENSE")).name, next(stage.glob("tcpdump-*-LICENSE")).name,
                   "wr1200js-component-notices.txt",
               }
               with zipfile.ZipFile(archive_path) as archive:
@@ -2408,7 +2416,7 @@ jobs:
           path: |
             padavan-4.4/trunk/images/*.trx
             distribution-notices/dropbear-*-LICENSE
-            distribution-notices/tcpdump-4.99.4-LICENSE
+            distribution-notices/tcpdump-*-LICENSE
             distribution-notices/wr1200js-component-notices.txt
             toolchain-sha256.txt
             toolchain-loader-revision.txt
