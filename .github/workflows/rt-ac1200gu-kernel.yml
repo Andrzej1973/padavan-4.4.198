@@ -195,6 +195,7 @@ jobs:
           python3 tools/services-nav/prepare-unified-nav.py sdk \
             --config configs.build/rt-ac1200gu.config --exclude-service watchdog_cpu
           python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives
+          python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py sdk sources/archives/dropbear-2026.95.tar.bz2 --config configs.build/rt-ac1200gu.config
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
           output="$PWD/asus-image"
           mkdir "$output"

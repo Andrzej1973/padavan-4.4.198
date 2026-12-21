@@ -402,6 +402,7 @@ jobs:
           python3 tools/check-wg-server-ui.py "$tree"
           node tools/vpn-status/check-qr-export.js
           python3 tools/vpn-profiles/prepare-package.py "$tree" --config configs.build/mi-mini.config
+          python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py "$tree" sources/archives/dropbear-2026.95.tar.bz2 --config configs.build/mi-mini.config
           python3 -B overlay/padavan-4.4/candidates/mi-mini/enable-vpn-stack.py "$tree"
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\n' \
             "$(dirname "$(dirname "$compiler")")" >> "$sdk/.config"

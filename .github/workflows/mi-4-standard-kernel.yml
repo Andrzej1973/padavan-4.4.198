@@ -159,6 +159,7 @@ jobs:
           printf 'package_donor_sha=%s\n' "$DONOR_SHA" >> evidence/build.txt
           bash tools/prepare-mi-4-userspace.sh sdk package-donor 2>&1 | tee evidence/userspace-preparation.log
           python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives --without-usbip
+          python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py sdk sources/archives/dropbear-2026.95.tar.bz2 --config configs.build/mi-4.config
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
           if [ "$R4_PROFILE" = IoT ]; then
             bash tools/prepare-mi-4-iot-source.sh sdk 2>&1 | tee evidence/iot-source.log

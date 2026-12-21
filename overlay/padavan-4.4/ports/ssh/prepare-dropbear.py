@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage the pinned WR1200JS Dropbear update in an SDK tree."""
+"""Stage the pinned Dropbear update in an SDK tree."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -21,8 +21,11 @@ def main():
             raise SystemExit("Dropbear source archive checksum mismatch")
 
     trunk = args.sdk / "trunk"
-    if 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"' not in args.config.read_text().splitlines():
-        raise SystemExit("Dropbear update candidate is scoped to WR1200JS")
+    products = {"WR1200JS", "MI-MINI", "MI-4", "RT-AC1200GU"}
+    selectors = [line for line in args.config.read_text().splitlines()
+                 if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")]
+    if len(selectors) != 1 or selectors[0] not in {f'CONFIG_FIRMWARE_PRODUCT_ID="{name}"' for name in products}:
+        raise SystemExit("Dropbear update requires a supported board profile")
 
     package = trunk / "user/dropbear"
     recipe = package / "Makefile"
