@@ -146,11 +146,16 @@ jobs:
           bash tools/prepare-mi-4-userspace.sh sdk package-donor 2>&1 | tee evidence/userspace-preparation.log
           python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives --without-usbip
           python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py sdk sources/archives/dropbear-2026.95.tar.bz2 --config configs.build/mi-4.config
+          python3 overlay/padavan-4.4/ports/tcpdump/prepare.py sdk sources/archives/tcpdump-4.99.7.tar.gz
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
           if [ "$R4_PROFILE" = IoT ]; then
             bash tools/prepare-mi-4-iot-source.sh sdk 2>&1 | tee evidence/iot-source.log
           fi
           make -C sdk/trunk HOST_NCPU=2 dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/standard-build.log
+          tcpdump_bin=sdk/trunk/romfs/usr/sbin/tcpdump
+          test -x "$tcpdump_bin"
+          readelf -h "$tcpdump_bin" | grep 'Machine:.*MIPS'
+          python3 -c 'from pathlib import Path; import sys; data = Path(sys.argv[1]).read_bytes(); raise SystemExit(0 if b"%s version 4.99.7\n\0" in data else "Expected tcpdump 4.99.7 in ROMFS")' "$tcpdump_bin"
           test "$(readlink "$PWD/toolchain/lib/ccache/mipsel-linux-uclibc-gcc")" = /usr/bin/ccache
       - name: Link the R4 ra2 module
         if: inputs.profile == 'IoT' || (inputs.probe_iot_driver && inputs.profile == 'Standard')
