@@ -87,6 +87,14 @@ This affects the dependency update candidate. The published WR1200JS
 Classic release #39 already includes Standard, SQM and IoT.
 [Candidate CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50708963428)
 
+The [SSP toolchain run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50747389422)
+passed MIPS linkage and QEMU execution. The
+[WR1200JS firmware run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50754948918)
+uses its CI artifact to check the new DoH binary against the libc shipped
+in the ROMFS of each profile. The CI artifact expires on 2026-12-28.
+Before making SSP the default across boards, record the verified archive
+digest and an enduring source in the existing toolchain manifest.
+
 ## Publication after all boards pass
 
 Validate the complete dependency update batch on WR1200JS Classic Standard, SQM and IoT first. Then apply the verified updates to every board in the build catalog, document any board-specific exclusions, and verify each board's profiles and ZIP in the common bundle on main.
