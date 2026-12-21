@@ -1027,6 +1027,7 @@ jobs:
             SOURCE_DATE_EPOCH="$WR_FIRMWARE_EPOCH" make WR1200JS TOOLCHAIN=mipsel-linux-uclibc CONFIG_CCACHE=y
           fi
       - name: Verify the tcpdump executable and SSP runtime in ROMFS
+        id: romfs_runtime
         env:
           TOOLCHAIN_VARIANT: ${{ inputs.toolchain_variant }}
         run: |
@@ -1049,6 +1050,16 @@ jobs:
           test -x trunk/romfs/usr/sbin/tcpdump
           LC_ALL=C readelf -h trunk/romfs/usr/sbin/tcpdump | grep 'Machine:.*MIPS'
           python3 -c 'from pathlib import Path; data = Path("trunk/romfs/usr/sbin/tcpdump").read_bytes(); raise SystemExit(0 if b"%s version 4.99.7\n\0" in data else "Expected tcpdump 4.99.7 in ROMFS")'
+
+      - name: Preserve SSP runtime verification evidence
+        if: ${{ !cancelled() && inputs.toolchain_variant == 'ssp' && steps.romfs_runtime.outcome != 'skipped' && steps.romfs_runtime.outcome != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: wr1200js-ssp-runtime${{ inputs.artifact_suffix }}
+          path: |
+            padavan-4.4/doh-ssp-symbols.txt
+            padavan-4.4/libc-ssp-symbols.txt
+          if-no-files-found: warn
 
       - name: Verify compiled WR1200JS firmware
         id: firmware_build
