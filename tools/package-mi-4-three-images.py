@@ -14,7 +14,7 @@ from zipfile import ZipFile
 PINNED_INPUTS = {
     "sdk_sha": "c25283e915a2a00a763774dd255b14aff997285e",
     "package_donor_sha": "d2c5846299949c57a4e867284069900b561dd2a4",
-    "toolchain_sha256": "5a9254920f52954b2910ad968086135436e320bfb1360928cf96f4f0bf03870a",
+    "toolchain_sha256": "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f",
 }
 PROFILES = ("Standard", "SQM", "IoT")
 BASE = "1dad304e7511953940d905499c555c296843368b"

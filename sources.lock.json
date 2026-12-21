@@ -77,6 +77,48 @@
       "repository_archive": "sources/archives/pcre2-10.49.tar.bz2"
     },
     {
+      "id": "inadyn-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/troglobit/inadyn/releases/download/v2.13.0/inadyn-2.13.0.tar.xz",
+      "revision": "2.13.0",
+      "sha256": "d08ca63a35896f2a809ba9b704da16ec6812b94dd410e7b3ea536a16d93860c2",
+      "repository_archive": "sources/archives/inadyn-2.13.0.tar.xz",
+      "size_bytes": 346752,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "inadyn-2.13.0/COPYING"
+      ]
+    },
+    {
+      "id": "pcre2-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.50/pcre2-10.50.tar.bz2",
+      "revision": "10.50",
+      "sha256": "7fab184d17d8f24f52deb4eb3782af7484541913cbc75295c5d292b1cf9e1a1d",
+      "repository_archive": "sources/archives/pcre2-10.50.tar.bz2",
+      "size_bytes": 2570952,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "pcre2-10.50/LICENCE.md"
+      ]
+    },
+    {
+      "id": "https-dns-proxy-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://codeload.github.com/aarond10/https_dns_proxy/tar.gz/f654e5577bbb0c8d9d60aced60db193d109b7888",
+      "revision": "f654e5577bbb0c8d9d60aced60db193d109b7888",
+      "sha256": "cd9a0e4378a9829e65fac2c48ac6a688b15c2e8d86375b539aa818f6204cae88",
+      "repository_archive": "sources/archives/https_dns_proxy-f654e55.tar.gz",
+      "size_bytes": 73356,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "MIT-preserved-in-archive-and-sources/licenses/https-dns-proxy-LICENSE",
+      "archive_license_files": [
+        "https_dns_proxy-f654e5577bbb0c8d9d60aced60db193d109b7888/LICENSE"
+      ]
+    },
+    {
       "id": "https-dns-proxy-donor-archive",
       "kind": "source-archive",
       "origin": "https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/user/doh_proxy/https_dns_proxy-0ba0525.tar.gz",
@@ -226,6 +268,105 @@
         "dropbear-2024.85/LICENSE",
         "dropbear-2024.85/libtomcrypt/LICENSE",
         "dropbear-2024.85/libtommath/LICENSE"
+      ]
+    },
+    {
+      "id": "dropbear-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://matt.ucc.asn.au/dropbear/releases/dropbear-2026.95.tar.bz2",
+      "revision": "2026.95",
+      "sha256": "931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36",
+      "repository_archive": "sources/archives/dropbear-2026.95.tar.bz2",
+      "size_bytes": 2388379,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "dropbear-2026.95/LICENSE",
+        "dropbear-2026.95/libtomcrypt/LICENSE",
+        "dropbear-2026.95/libtommath/LICENSE"
+      ]
+    },
+    {
+      "id": "openssl35-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+      "revision": "3.5.10",
+      "sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03",
+      "repository_archive": "sources/archives/openssl-3.5.10.tar.gz",
+      "size_bytes": 53337293,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "openssl-3.5.10/LICENSE.txt"
+      ]
+    },
+    {
+      "id": "curl-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/curl/curl/releases/download/curl-8_24_0/curl-8.24.0.tar.xz",
+      "revision": "8.24.0",
+      "sha256": "fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174",
+      "repository_archive": "sources/archives/curl-8.24.0.tar.xz",
+      "size_bytes": 3043492,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "curl-8.24.0/COPYING"
+      ]
+    },
+    {
+      "id": "nghttp2-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.xz",
+      "revision": "1.71.0",
+      "sha256": "c0f55121d88650e4b9227aec28cebaf664d2417ca60fe70be0f8d38829f52116",
+      "repository_archive": "sources/archives/nghttp2-1.71.0.tar.xz",
+      "size_bytes": 1995680,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "nghttp2-1.71.0/COPYING"
+      ]
+    },
+    {
+      "id": "ngtcp2-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/ngtcp2/ngtcp2/releases/download/v1.27.0/ngtcp2-1.27.0.tar.xz",
+      "revision": "1.27.0",
+      "sha256": "47a45831928b84f6829834326820b25ecc5728a4971dd1b0cbd7dd4aed99c4d7",
+      "repository_archive": "sources/archives/ngtcp2-1.27.0.tar.xz",
+      "size_bytes": 744868,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "ngtcp2-1.27.0/COPYING"
+      ]
+    },
+    {
+      "id": "nghttp3-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/ngtcp2/nghttp3/releases/download/v1.20.0/nghttp3-1.20.0.tar.xz",
+      "revision": "1.20.0",
+      "sha256": "f1a1e398cf4351e9f9949165cb8e5051888762e1c69dc0b0d47deb348d1d7864",
+      "repository_archive": "sources/archives/nghttp3-1.20.0.tar.xz",
+      "size_bytes": 438940,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "nghttp3-1.20.0/COPYING"
+      ]
+    },
+    {
+      "id": "tcpdump-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://www.tcpdump.org/release/tcpdump-4.99.7.tar.gz",
+      "revision": "4.99.7",
+      "sha256": "8be364e28d3b745ef1459b385cd2f4bc0e1ebad7a5d2ebdf70071d6c9b5b9a54",
+      "repository_archive": "sources/archives/tcpdump-4.99.7.tar.gz",
+      "size_bytes": 2061395,
+      "preservation_status": "repository-archive-verified",
+      "archive_license_files": [
+        "tcpdump-4.99.7/LICENSE"
       ]
     },
     {

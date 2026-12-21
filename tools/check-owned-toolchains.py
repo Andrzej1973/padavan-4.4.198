@@ -5,7 +5,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 registry=json.loads((root/'sources.lock.json').read_text())['sources']
 entries={x['id']:x for x in registry}
-paths=['build-padavan-4.4-wr1200js.yml','zapret2-candidate.yml','band-steering-abi.yml','mi-mini-radio-probe.yml','build-padavan-4.4-control.yml']
+paths=['build-padavan-4.4-wr1200js.yml','zapret2-candidate.yml','band-steering-abi.yml','build-padavan-4.4-control.yml']
 fixture_hash=hashlib.sha256(b'valid toolchain fixture').hexdigest()
 for name in paths:
  text=(root/'.github/workflows'/name).read_text()
@@ -40,4 +40,37 @@ if mode=='failure':sys.exit(22)
    dest=work/lines[end].strip().split()[-1]
    if success:assert dest.read_bytes()==b'valid toolchain fixture'
    else:assert not dest.exists()
-print('PASS five actual workflow blocks: owned assets, verified cache/miss/corruption, network/hash refusal and partial cleanup (25 cases)')
+print('PASS four legacy toolchain workflow blocks: owned assets, verified cache/miss/corruption, network/hash refusal and partial cleanup (20 cases)')
+
+# Mi Mini now shares the SSP fetcher with the other migrated builds.
+mini=(root/'.github/workflows/mi-mini-radio-probe.yml').read_text()
+assert 'bash tools/toolchain/fetch-ssp-candidate.sh' in mini
+assert '--ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4' in mini
+ssp=(root/'tools/toolchain/fetch-ssp-candidate.sh').read_text()
+ssp=re.sub(r'^[0-9a-f]{64}(?=  )',fixture_hash,ssp,flags=re.M)
+for mode in ['download','cache','corrupt','failure','wrong_hash']:
+ with tempfile.TemporaryDirectory(prefix='wr-ssp-toolchain-') as d:
+  work=Path(d)
+  cache=work/'cache'
+  cache.mkdir()
+  names=('result.json','mipsel-linux-uclibc-source-candidate.tar.xz')
+  if mode in ('cache','corrupt'):
+   for name in names:
+    (cache/name).write_bytes(b'valid toolchain fixture' if mode=='cache' else b'corrupt')
+  fake=work/'curl'
+  fake.write_text("""#!/usr/bin/env python3
+import os,sys
+from pathlib import Path
+assert sys.argv[-1].startswith('https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/')
+Path('../called').touch()
+mode=os.environ['CASE']
+Path(sys.argv[sys.argv.index('--output')+1]).write_bytes(
+ b'partial' if mode in ('failure','wrong_hash') else b'valid toolchain fixture')
+if mode=='failure':sys.exit(22)
+""")
+  fake.chmod(0o755)
+  env=dict(os.environ,PATH=str(work)+os.pathsep+os.environ['PATH'],CASE=mode)
+  result=subprocess.run(['bash','-c',ssp,'fetch-ssp','cache'],cwd=work,env=env,capture_output=True,text=True)
+  assert (result.returncode==0)==(mode not in ('failure','wrong_hash')),(mode,result.stderr)
+  assert (work/'called').exists()==(mode!='cache')
+print('PASS SSP toolchain cache and checksum paths (5 cases)')

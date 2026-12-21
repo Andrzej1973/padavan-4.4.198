@@ -69,7 +69,7 @@ permissions:
   contents: read
 jobs:
   compile-radio:
-    if: ${{ github.ref == 'refs/heads/codex/mimini-radio-audit' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/feat/mimini-') }}
+    if: ${{ github.ref == 'refs/heads/codex/mimini-radio-audit' || github.ref == 'refs/heads/codex/wr1200js-upstream-updates' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/feat/mimini-') }}
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     env:
@@ -172,26 +172,14 @@ jobs:
       - name: Restore pinned owned toolchain archive
         uses: actions/cache@v6
         with:
-          path: ${{ github.workspace }}/.cache/mips-toolchains
-          key: mips-toolchain-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256
-      - name: Fetch toolchain
+          path: .cache/wr1200js-ssp-toolchain
+          key: wr1200js-ssp-toolchain-${{ runner.os }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}
+      - name: Fetch verified SSP toolchain
         run: |
-          mkdir toolchain
-          toolchain_cache="$GITHUB_WORKSPACE/.cache/mips-toolchains/de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256.tar.xz"
-          mkdir -p "$(dirname "$toolchain_cache")"
-          trap 'rm -f -- "$toolchain_cache.part"' EXIT
-          if ! echo 'de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256  '"$toolchain_cache" | sha256sum -c - >/dev/null 2>&1; then
-            curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
-              --header 'Accept: application/octet-stream' \
-              --output "$toolchain_cache.part" \
-              https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723466303
-            echo 'de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256  '"$toolchain_cache.part" | sha256sum -c -
-            mv -- "$toolchain_cache.part" "$toolchain_cache"
-          fi
-          cp -- "$toolchain_cache" toolchain.tar.xz
-          sha256sum toolchain.tar.xz > toolchain.sha256
-          python3 tools/verify-source-archive.py mipsel-linux-uclibc-toolchain toolchain.tar.xz
-          tar -xJf toolchain.tar.xz -C toolchain
+          bash tools/toolchain/fetch-ssp-candidate.sh .cache/wr1200js-ssp-toolchain
+          python3 tools/toolchain/install-candidate.py .cache/wr1200js-ssp-toolchain "$PWD/toolchain" \
+            --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
+          cp toolchain-sha256.txt toolchain.sha256
       - name: Reconstruct checked candidate
         run: |
           port="$PWD/overlay/padavan-4.4/candidates/mi-mini"
@@ -240,9 +228,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ github.workspace }}/.ccache-mimini
-          key: mi-mini-ccache-v1-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256-${{ github.run_id }}-${{ github.run_attempt }}
+          key: mi-mini-ccache-v1-${{ runner.os }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            mi-mini-ccache-v1-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256-
+            mi-mini-ccache-v1-${{ runner.os }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-
       - name: Compile MT7620 radio and link isolated kernel
         id: compile_radio
         run: |
@@ -402,6 +390,7 @@ jobs:
           python3 tools/check-wg-server-ui.py "$tree"
           node tools/vpn-status/check-qr-export.js
           python3 tools/vpn-profiles/prepare-package.py "$tree" --config configs.build/mi-mini.config
+          python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py "$tree" sources/archives/dropbear-2026.95.tar.bz2 --config configs.build/mi-mini.config
           python3 -B overlay/padavan-4.4/candidates/mi-mini/enable-vpn-stack.py "$tree"
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\n' \
             "$(dirname "$(dirname "$compiler")")" >> "$sdk/.config"
@@ -880,7 +869,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ github.workspace }}/.ccache-mimini
-          key: mi-mini-ccache-v1-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256-${{ github.run_id }}-${{ github.run_attempt }}
+          key: mi-mini-ccache-v1-${{ runner.os }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   release:
     needs: compile-radio

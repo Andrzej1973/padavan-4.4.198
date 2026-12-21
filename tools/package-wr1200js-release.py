@@ -14,6 +14,7 @@ IoT TRX artifact in STAGING/iot, as in the three-image workflow.
 import hashlib
 import json
 import re
+import runpy
 import sys
 import time
 import zipfile
@@ -113,12 +114,29 @@ def package(staging, output_dir, revision):
             text = text.rstrip("\n") + IOT_LINKS
         files[f"{profile}/Інструкція.md"] = text.encode("utf-8")
         sums.append(f"{digest}  {profile}/{base}.trx")
+    expected_notices = runpy.run_path(str(Path(__file__).with_name("wr1200js-notices.py")))["expected_notices"]
+    collected_notices = []
+    for profile in ("standard", "sqm"):
+        folder = staging / f"padavan-linux-4.4.198-wr1200js-{profile}"
+        notices = one(folder, "wr1200js-component-notices.txt").parent
+        payload = {}
+        for name, digest in expected_notices(notices).items():
+            data = (notices / name).read_bytes()
+            if sha256(data) != digest:
+                raise ValueError(f"{profile}: distribution notice checksum differs for {name}")
+            payload[name] = data
+        collected_notices.append(payload)
+    if collected_notices[0] != collected_notices[1]:
+        raise ValueError("Standard and SQM distribution notices differ")
+    for name, data in collected_notices[0].items():
+        files[f"Notices/{name}"] = data
+
     files["SHA256SUMS"] = ("\n".join(sums) + "\n").encode()
 
     output_dir.mkdir(parents=True, exist_ok=True)
     archive_path = output_dir / f"WR1200JS-Classic-4.4.198-build{build}.zip"
     order = [name for profile in PROFILES for name in sorted(files) if name.startswith(profile + "/")]
-    write_release_zip(archive_path, files, order + ["SHA256SUMS"], stamp)
+    write_release_zip(archive_path, files, order + sorted(name for name in files if name.startswith("Notices/")) + ["SHA256SUMS"], stamp)
     archive_sha = sha256(archive_path.read_bytes())
 
     notes = f"""## WR1200JS Padavan Classic
