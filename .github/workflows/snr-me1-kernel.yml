@@ -116,6 +116,9 @@ jobs:
             bash "$kernel/scripts/config" --file "$kernel/.config" --enable MT7603E_DOT11R_FT_SUPPORT
             python3 tools/prepare-mt7603-wnm-category.py sdk
           fi
+          if [ "$SNR_PROFILE" = SQM ]; then
+            bash "$kernel/scripts/config" --file "$kernel/.config" --module NET_SCH_CAKE
+          fi
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig 2>&1 | tee evidence/kconfig.log
           cp "$kernel/.config" evidence/kernel.effective.config
           for line in 'CONFIG_RALINK_BUILTIN_DTB_NAME="snr-me1"' CONFIG_NF_CONNTRACK_EVENTS=y \
