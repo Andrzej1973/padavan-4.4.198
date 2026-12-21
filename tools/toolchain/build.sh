@@ -11,6 +11,12 @@ cd "$repo"
 mkdir -p "$work" "$results"
 cp "$repo/toolchains/wr1200js/sources.json" "$results/sources.json"
 cp "$repo/toolchains/wr1200js/crosstool.config" "$results/requested.config"
+if [ "${TOOLCHAIN_STACK_PROTECTION:-false}" = true ]; then
+    grep -Fxq '# CT_LIBC_UCLIBC_HAS_SSP is not set' "$results/requested.config"
+    sed -i 's/^# CT_LIBC_UCLIBC_HAS_SSP is not set$/CT_LIBC_UCLIBC_HAS_SSP=y/;
+            s/^CT_TOOLCHAIN_PKGVERSION=.*/CT_TOOLCHAIN_PKGVERSION="wr1200js-source-ssp-candidate"/' \
+        "$results/requested.config"
+fi
 # Every removed path is the fresh phase directory created above; cache lives outside it.
 cleanup() { du -sh "$work"; rm -rf -- "$work"; }
 trap cleanup EXIT
@@ -34,7 +40,7 @@ git -C "$work/source" checkout --detach FETCH_HEAD
 test "$(git -C "$work/source" rev-parse HEAD)" = "$revision"
 tar -xJf "$work/ctng.tar.xz" -C "$work"
 ctng="$work/crosstool-ng-1.26.0"
-cp "$repo/toolchains/wr1200js/crosstool.config" "$ctng/.config"
+cp "$results/requested.config" "$ctng/.config"
 mkdir -p "$TOOLCHAIN_SOURCE_CACHE"
 ln -s "$TOOLCHAIN_SOURCE_CACHE" "$ctng/dl"
 cd "$ctng"
@@ -43,13 +49,19 @@ make -j2 2>&1 | tee "$results/generator.log"
 ./ct-ng olddefconfig 2>&1 | tee "$results/olddefconfig.log"
 cp .config "$results/effective.config"
 python3 "$repo/tools/toolchain/check-config.py" .config
+if [ "${TOOLCHAIN_STACK_PROTECTION:-false}" = true ]; then
+    grep -Fxq 'CT_LIBC_UCLIBC_HAS_SSP=y' .config
+fi
 ./ct-ng build 2>&1 | tee "$results/build.log"
 # Move the finished tree before smoke testing to exercise relocatability.
 mv out "$work/relocated"
 python3 "$repo/tools/toolchain/verify.py" "$work/relocated" "$results"
+if [ "${TOOLCHAIN_STACK_PROTECTION:-false}" = true ]; then
+    python3 "$repo/tools/toolchain/verify-stack-protection.py" "$work/relocated" "$results"
+fi
 # Keep exact inputs, fetched package archives and Linux sources with the binary.
 # Exclude Git metadata and build intermediates; never archive credentials/cache state.
-cp "$repo/toolchains/wr1200js/crosstool.config" "$work/profile.config"
+cp "$results/requested.config" "$work/profile.config"
 cp "$repo/toolchains/wr1200js/sources.json" "$work/sources.json"
 cp "$results/effective.config" "$work/effective.config"
 cp -a "$repo/tools/toolchain" "$work/recipe"
@@ -71,6 +83,9 @@ out['project_revision']=subprocess.check_output(['git','-C',str(repo),'rev-parse
 out['sources']=json.loads((r/'sources.json').read_text())
 out['profile_sha256']=hashlib.sha256((r/'effective.config').read_bytes()).hexdigest()
 out['archives']={p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in r.glob('*.tar.xz')}
+ssp=r/'stack-protection.json'
+if ssp.exists():
+ out['stack_protection']=json.loads(ssp.read_text())
 out['production_promoted']=False;out['device_runtime_verified']=False
 (r/'result.json').write_text(json.dumps(out,indent=2)+'\n')
 PY
