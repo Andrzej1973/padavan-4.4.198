@@ -24,7 +24,7 @@ static int encode_mt7610(const struct wr_band_request *r, uint8_t *out, size_t c
 {
     uint8_t action;
 
-    if (capacity < 24 || r->enabled > 1) return -1;
+    if (capacity < WR_MT7610_MESSAGE_SIZE || r->enabled > 1) return -1;
     switch (r->command) {
     case WR_QUERY: action = 4; break;
     case WR_ENABLE: action = 9; break;
@@ -33,12 +33,12 @@ static int encode_mt7610(const struct wr_band_request *r, uint8_t *out, size_t c
     default: return -1;
     }
 
-    memset(out, 0, 24);
+    memset(out, 0, WR_MT7610_MESSAGE_SIZE);
     out[0] = action;
     if (r->command == WR_ENABLE) out[1] = r->enabled;
     if (r->command == WR_ADD || r->command == WR_DELETE)
         memcpy(out + 16, r->mac, 6);
-    return 24;
+    return WR_MT7610_MESSAGE_SIZE;
 }
 
 int wr_band_encode(enum wr_band_protocol protocol, const struct wr_band_request *r,

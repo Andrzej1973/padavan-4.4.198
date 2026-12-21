@@ -76,6 +76,26 @@ int main(void)
     assert(wr_band_decode(WR_MT76X3, p, 80, &e) == 0 && memcmp(&e, &before, sizeof(e)) == 0);
     assert(wr_band_decode(99, p, 80, &e) == -1);
     assert(wr_band_decode(WR_MT76X3, NULL, 80, &e) == -1);
+    memset(p, 0, sizeof(p));
+    p[0] = 1;
+    p[2] = 1;
+    p[5] = 186;
+    p[9] = 3;
+    p[16] = 2;
+    assert(wr_band_decode(WR_MT7610, p, 24, &e) == 1);
+    assert(e.type == WR_EVENT_CLIENT && e.band == 1 && e.frame_type == 3);
+    assert(e.rssi_count == 3 && e.rssi[0] == -70 && e.mac[0] == 2);
+    p[0] = 6;
+    p[4] = 1;
+    assert(wr_band_decode(WR_MT7610, p, 24, &e) == 1 && e.ready == 1);
+    p[4] = 2;
+    assert(wr_band_decode(WR_MT7610, p, 24, &e) == -1);
+    p[0] = 9;
+    p[1] = 1;
+    assert(wr_band_decode(WR_MT7610, p, 24, &e) == 1 && e.enabled == 1);
+    assert(wr_band_decode(WR_MT7610, p, 23, &e) == -1);
+    p[0] = 3;
+    assert(wr_band_decode(WR_MT7610, p, 24, &e) == 0);
     puts("PASS: driver payload decoding, lengths, RSSI union selection and malformed input");
     return 0;
 }
