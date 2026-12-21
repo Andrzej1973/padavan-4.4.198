@@ -14,6 +14,8 @@
         "release_tag_prefix": "wr1200js-classic-build",
         "paths": [
           ".github/workflows/build-wr1200js-three-images.yml",
+          "tools/toolchain/fetch-ssp-candidate.sh",
+          "tools/toolchain/install-candidate.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "tools/check-inherited-dict-localization.py",
           "tools/check-settings-backup-behavior.js",
@@ -259,6 +261,8 @@
         "release_tag_prefix": "mi-mini-r1cm-build",
         "paths": [
           ".github/workflows/mi-mini-radio-probe.yml",
+          "tools/toolchain/fetch-ssp-candidate.sh",
+          "tools/toolchain/install-candidate.py",
           "configs.build/mi-mini.config",
           "overlay/padavan-4.4/candidates/mi-mini/**",
           "overlay/padavan-4.4/scripts/**",
@@ -306,6 +310,8 @@
           ".github/workflows/package-mi-4-three-images.yml",
           "configs.build/mi-4.config",
           ".github/workflows/mi-4-standard-kernel.yml",
+          "tools/toolchain/fetch-ssp-candidate.sh",
+          "tools/toolchain/install-candidate.py",
           "configs/owned-source-toolchain.json",
           "configs/owned-build-dependencies.json",
           "configs/wr1200js-nested-source-archives.json",
