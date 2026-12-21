@@ -43,6 +43,16 @@ Keep 2.3.6 in the build until those changes are reconciled on the new
 source and the UPnP, NAT-PMP, PCP and port-mapping behavior passes the
 corresponding profile checks.
 
+## tcpdump 4.99.7 compatibility check
+
+The [upstream tcpdump archive](https://www.tcpdump.org/release/tcpdump-4.99.7.tar.gz)
+matched SHA-256 `8be364e28d3b745ef1459b385cd2f4bc0e1ebad7a5d2ebdf70071d6c9b5b9a54`.
+Its LICENSE is byte-for-byte identical to the distributed 4.99.4 notice.
+Applying the SDK patches on a disposable tree failed in the configure
+probe and in the reduced build's PPP, TCP and UDP decoders. Keep the existing
+tcpdump and libpcap pair until the reduced profile is rebased and verified
+for the diagnostic capture scenarios and image size on all three profiles.
+
 ## Publication after all boards pass
 
 Validate the complete dependency update batch on WR1200JS Classic Standard, SQM and IoT first. Then apply the verified updates to every board in the build catalog, document any board-specific exclusions, and verify each board's profiles and ZIP in the common bundle on main.
