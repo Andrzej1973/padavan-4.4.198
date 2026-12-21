@@ -833,7 +833,8 @@ jobs:
       - name: Stage the WR1200JS Dropbear update
         run: |
           python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py \
-            padavan-4.4 sources/archives/dropbear-2026.95.tar.bz2
+            padavan-4.4 sources/archives/dropbear-2026.95.tar.bz2 \
+            --config configs.build/wr1200js.config
       - name: Set stable kernel build metadata
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}

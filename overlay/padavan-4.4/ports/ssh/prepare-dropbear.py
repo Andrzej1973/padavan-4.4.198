@@ -13,13 +13,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path)
     parser.add_argument("archive", type=Path)
+    parser.add_argument("--config", type=Path, required=True)
     args = parser.parse_args()
     with args.archive.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != ARCHIVE_SHA256:
             raise SystemExit("Dropbear source archive checksum mismatch")
 
     trunk = args.sdk / "trunk"
-    if 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"' not in (trunk / ".config").read_text().splitlines():
+    if 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"' not in args.config.read_text().splitlines():
         raise SystemExit("Dropbear update candidate is scoped to WR1200JS")
 
     package = trunk / "user/dropbear"
