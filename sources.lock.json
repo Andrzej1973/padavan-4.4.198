@@ -77,6 +77,20 @@
       "repository_archive": "sources/archives/pcre2-10.49.tar.bz2"
     },
     {
+      "id": "https-dns-proxy-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://codeload.github.com/aarond10/https_dns_proxy/tar.gz/f654e5577bbb0c8d9d60aced60db193d109b7888",
+      "revision": "f654e5577bbb0c8d9d60aced60db193d109b7888",
+      "sha256": "cd9a0e4378a9829e65fac2c48ac6a688b15c2e8d86375b539aa818f6204cae88",
+      "repository_archive": "sources/archives/https_dns_proxy-f654e55.tar.gz",
+      "size_bytes": 73356,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "MIT-preserved-in-archive-and-sources/licenses/https-dns-proxy-LICENSE",
+      "archive_license_files": [
+        "https_dns_proxy-f654e5577bbb0c8d9d60aced60db193d109b7888/LICENSE"
+      ]
+    },
+    {
       "id": "https-dns-proxy-donor-archive",
       "kind": "source-archive",
       "origin": "https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/user/doh_proxy/https_dns_proxy-0ba0525.tar.gz",

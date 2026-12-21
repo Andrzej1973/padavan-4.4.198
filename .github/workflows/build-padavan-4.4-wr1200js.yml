@@ -450,7 +450,7 @@ jobs:
           fi
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/doh/integrate-port.py padavan-4.4 \
-              --config configs.build/wr1200js.config
+              --config configs.build/wr1200js.config --upstream-candidate
           fi
           python3 tools/prepare-dns-process-status.py padavan-4.4
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' configs.build/wr1200js.config; then
