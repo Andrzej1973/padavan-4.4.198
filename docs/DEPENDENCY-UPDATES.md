@@ -43,6 +43,15 @@ Keep 2.3.6 in the build until those changes are reconciled on the new
 source and the UPnP, NAT-PMP, PCP and port-mapping behavior passes the
 corresponding profile checks.
 
+## PCRE2 10.50 local validation
+
+The WR1200JS Privoxy recipe verified and extracted the official
+[PCRE2 10.50 archive](https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.50).
+A host build using the firmware's 8-bit, Unicode, shared/static and no-JIT
+options passed all three upstream tests (`pcre2posix_test`, `RunTest`,
+`RunGrepTest`). The target MIPS ELF, Privoxy configuration and ROMFS
+remain separate checks.
+
 ## tcpdump 4.99.7 compatibility check
 
 The [upstream tcpdump archive](https://www.tcpdump.org/release/tcpdump-4.99.7.tar.gz)
