@@ -58,6 +58,20 @@ def main():
     text = raw.decode("utf-8")
     if text.count(ANCHOR) != 1:
         raise SystemExit("MT7610E grant insertion anchor changed")
+    handler = "static VOID D_MsgHandle("
+    if text.count(handler) != 1:
+        raise SystemExit("MT7610E handler declaration changed")
+    abi = """typedef char wr_mt7610_message_abi[
+        sizeof(BNDSTRG_MSG) == 24 &&
+        __builtin_offsetof(BNDSTRG_MSG, Action) == 0 &&
+        __builtin_offsetof(BNDSTRG_MSG, OnOff) == 1 &&
+        __builtin_offsetof(BNDSTRG_MSG, RssiCheck) == 8 &&
+        __builtin_offsetof(BNDSTRG_MSG, bAuthCheck) == 10 &&
+        __builtin_offsetof(BNDSTRG_MSG, Time) == 12 &&
+        __builtin_offsetof(BNDSTRG_MSG, Addr) == 16 ? 1 : -1];
+
+"""
+    text = text.replace(handler, abi + handler, 1)
     path.write_text(text.replace(ANCHOR, QUERY + ANCHOR, 1))
 
 

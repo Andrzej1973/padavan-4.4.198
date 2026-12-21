@@ -3,10 +3,14 @@ name: SNR-CPE-ME1 Classic development build
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      steering_probe:
+        description: Compile MT7610E Band Steering and check its target ABI without packaging
+        type: boolean
+        default: false
   push:
     branches: [codex/snr-me1-port]
     paths:
-      - '.github/workflows/snr-me1-kernel.yml'
       - 'tools/prepare-snr-me1-radio.py'
       - 'configs.build/snr-me1.config'
       - 'overlay/padavan-4.4/trunk/configs/boards/SNR-ME1/**'
@@ -20,11 +24,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [Standard, SQM, IoT]
+        profile: ${{ fromJSON(inputs.steering_probe && '["Standard"]' || '["Standard","SQM","IoT"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       SNR_PROFILE: ${{ matrix.profile }}
+      SNR_STEERING_PROBE: ${{ inputs.steering_probe || false }}
       DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
       CCACHE_DIR: ${{ github.workspace }}/.cache/snr-me1-ccache
@@ -112,6 +117,10 @@ jobs:
               kept.append(line)
           Path(sys.argv[1]).write_text("\n".join(kept + overrides) + "\n")
           PY
+          if [ "$SNR_STEERING_PROBE" = true ]; then
+            bash "$kernel/scripts/config" --file "$kernel/.config" --enable RT_BAND_STEERING
+            python3 tools/band-steering/prepare-mt7610-grant-readback.py "$kernel/drivers/net/wireless/mediatek/mt7610"
+          fi
           if [ "$SNR_PROFILE" = IoT ]; then
             bash "$kernel/scripts/config" --file "$kernel/.config" --enable MT7603E_DOT11R_FT_SUPPORT
             python3 tools/prepare-mt7603-wnm-category.py sdk
@@ -133,6 +142,9 @@ jobs:
             CONFIG_RT_SECOND_IF_RF_OFFSET=0x8000 CONFIG_RAETH_ESW_PORT_WAN=4; do
             grep -Fx "$line" "$kernel/.config"
           done
+          if [ "$SNR_STEERING_PROBE" = true ]; then
+            grep -Fx CONFIG_RT_BAND_STEERING=y "$kernel/.config"
+          fi
           ccache --zero-stats
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" CC="ccache ${cross}gcc" -j2 vmlinux dtbs modules \
             2>&1 | tee evidence/kernel.log
@@ -145,7 +157,11 @@ jobs:
             "${cross}nm" "$module" > "evidence/$radio.symbols"
             sha256sum "$module" >> evidence/build.txt
           done
+          if [ "$SNR_STEERING_PROBE" = true ]; then
+            grep -Eq '[[:space:]]D_MsgHandle$' evidence/mt7610_ap.symbols
+          fi
       - name: Build and verify the SNR Classic profile
+        if: ${{ !inputs.steering_probe }}
         run: |
           set -euo pipefail
           kernel="$PWD/sdk/trunk/linux-4.4.x"
@@ -315,6 +331,7 @@ jobs:
           if [ "$SNR_PROFILE" = SQM ]; then cp evidence/cake-image.json "$output/"; fi
           (cd "$output" && sha256sum SNR-ME1_*.trx firmware.effective.config kernel.effective.config > SHA256SUMS)
       - uses: actions/upload-artifact@v7
+        if: ${{ !inputs.steering_probe }}
         with:
           name: snr-me1-${{ matrix.profile }}-development-image
           path: |
@@ -343,6 +360,7 @@ jobs:
           if-no-files-found: warn
 
   package:
+    if: ${{ !inputs.steering_probe }}
     needs: kernel
     runs-on: ubuntu-24.04
     steps:
