@@ -67,6 +67,14 @@ probe and in the reduced build's PPP, TCP and UDP decoders. Keep the existing
 tcpdump and libpcap pair until the reduced profile is rebased and verified
 for the diagnostic capture scenarios and image size on all three profiles.
 
+## Pending DoH validation
+
+The updated DoH candidate at `f654e55` failed to link on MIPS because
+the target toolchain could not resolve its stack-protector symbols.
+This affects the dependency update candidate. The published WR1200JS
+Classic release #39 already includes Standard, SQM and IoT.
+[Candidate CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50708963428)
+
 ## Publication after all boards pass
 
 Validate the complete dependency update batch on WR1200JS Classic Standard, SQM and IoT first. Then apply the verified updates to every board in the build catalog, document any board-specific exclusions, and verify each board's profiles and ZIP in the common bundle on main.
