@@ -259,6 +259,62 @@
       ]
     },
     {
+      "id": "curl-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/curl/curl/releases/download/curl-8_24_0/curl-8.24.0.tar.xz",
+      "revision": "8.24.0",
+      "sha256": "fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174",
+      "repository_archive": "sources/archives/curl-8.24.0.tar.xz",
+      "size_bytes": 3043492,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "curl-8.24.0/COPYING"
+      ]
+    },
+    {
+      "id": "nghttp2-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.xz",
+      "revision": "1.71.0",
+      "sha256": "c0f55121d88650e4b9227aec28cebaf664d2417ca60fe70be0f8d38829f52116",
+      "repository_archive": "sources/archives/nghttp2-1.71.0.tar.xz",
+      "size_bytes": 1995680,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "nghttp2-1.71.0/COPYING"
+      ]
+    },
+    {
+      "id": "ngtcp2-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/ngtcp2/ngtcp2/releases/download/v1.27.0/ngtcp2-1.27.0.tar.xz",
+      "revision": "1.27.0",
+      "sha256": "47a45831928b84f6829834326820b25ecc5728a4971dd1b0cbd7dd4aed99c4d7",
+      "repository_archive": "sources/archives/ngtcp2-1.27.0.tar.xz",
+      "size_bytes": 744868,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "ngtcp2-1.27.0/COPYING"
+      ]
+    },
+    {
+      "id": "nghttp3-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://github.com/ngtcp2/nghttp3/releases/download/v1.20.0/nghttp3-1.20.0.tar.xz",
+      "revision": "1.20.0",
+      "sha256": "f1a1e398cf4351e9f9949165cb8e5051888762e1c69dc0b0d47deb348d1d7864",
+      "repository_archive": "sources/archives/nghttp3-1.20.0.tar.xz",
+      "size_bytes": 438940,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "nghttp3-1.20.0/COPYING"
+      ]
+    },
+    {
       "id": "tcpdump-build-source",
       "kind": "archive",
       "origin": "https://www.tcpdump.org/release/tcpdump-4.99.4.tar.gz",
