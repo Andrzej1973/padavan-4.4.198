@@ -229,6 +229,19 @@
       ]
     },
     {
+      "id": "dropbear-wr1200js-candidate",
+      "kind": "archive",
+      "origin": "https://matt.ucc.asn.au/dropbear/releases/dropbear-2026.95.tar.bz2",
+      "revision": "2026.95",
+      "sha256": "931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36",
+      "repository_archive": "sources/archives/dropbear-2026.95.tar.bz2",
+      "license_paths": [
+        "dropbear-2026.95/LICENSE",
+        "dropbear-2026.95/libtomcrypt/LICENSE",
+        "dropbear-2026.95/libtommath/LICENSE"
+      ]
+    },
+    {
       "id": "tcpdump-build-source",
       "kind": "archive",
       "origin": "https://www.tcpdump.org/release/tcpdump-4.99.4.tar.gz",
