@@ -6,6 +6,18 @@ Start with Zapret2 v1.0.9 and Dropbear 2026.95. Validate the Zapret2 binary and 
 
 The Nilabsent upstream updates workflow checks the master revision and latest builder release hourly and on manual dispatch. It opens one repository issue per new revision and release pair. GitHub schedules can be delayed. The workflow does not import sources, change build pins, or trigger firmware builds. Update [the reviewed baseline](../configs/nilabsent-watch.json) after triage.
 
+## Dropbear 2026.95 candidate
+
+The official source archive SHA-256 is `931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36`.
+The SDK's existing firmware patch no longer applies cleanly. The new
+upstream release already defaults to disabled DH group14 SHA-1.
+Keep the existing host-key paths under `/etc/storage/dropbear` and the
+disabled MOTD when adapting the recipe. Check the multicall binary, the
+existing ROMFS command links, the SSH service and its saved settings in
+WR1200JS before changing shared source pins. Update the distribution notice
+checks to cover the license files from the exact selected archive.
+[Dropbear 2026.95](https://github.com/mkj/dropbear/releases/tag/DROPBEAR_2026.95)
+
 ## Publication after all boards pass
 
 Validate the complete dependency update batch on WR1200JS Classic Standard, SQM and IoT first. Then apply the verified updates to every board in the build catalog, document any board-specific exclusions, and verify each board's profiles and ZIP in the common bundle on main.
