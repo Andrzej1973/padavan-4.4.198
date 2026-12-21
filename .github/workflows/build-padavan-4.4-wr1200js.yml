@@ -748,12 +748,8 @@ jobs:
           python3 .toolchain-verification/tools/toolchain/install-candidate.py source-toolchain padavan-4.4/toolchain/toolchain-mipsel
       - name: Download verified MIPS stack-protection candidate
         if: inputs.toolchain_variant == 'ssp'
-        uses: actions/download-artifact@v8
-        with:
-          name: source-built-mips-toolchain
-          run-id: 50747389422
-          github-token: ${{ github.token }}
-          path: ssp-toolchain
+        run: |
+          bash tools/toolchain/fetch-ssp-candidate.sh ssp-toolchain
       - name: Install isolated MIPS stack-protection candidate
         if: inputs.toolchain_variant == 'ssp'
         run: |
