@@ -69,7 +69,7 @@ permissions:
   contents: read
 jobs:
   compile-radio:
-    if: ${{ github.ref == 'refs/heads/codex/mimini-radio-audit' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/feat/mimini-') }}
+    if: ${{ github.ref == 'refs/heads/codex/mimini-radio-audit' || github.ref == 'refs/heads/codex/wr1200js-upstream-updates' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/feat/mimini-') }}
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     env:
