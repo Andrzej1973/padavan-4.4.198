@@ -356,6 +356,29 @@
           "docs/RT-AC1200GU-PORT.md"
         ]
       }
+    },
+    {
+      "id": "snr-me1",
+      "name": "SNR-CPE-ME1",
+      "config": "configs.build/snr-me1.config",
+      "build_enabled": true,
+      "recipe": "snr-me1",
+      "status": "three-profile-candidate; not-tested-on-hardware",
+      "bundle": {
+        "workflow": ".github/workflows/snr-me1-kernel.yml",
+        "artifact": "snr-me1-classic-three-images",
+        "paths": [
+          ".github/workflows/snr-me1-kernel.yml",
+          "configs.build/snr-me1.config",
+          "configs.build/wr1200js.config",
+          "configs/owned-*.json",
+          "configs/wr1200js-nested-source-archives.json",
+          "sources/archives/**",
+          "overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/SNR-ME1-PORT.md"
+        ]
+      }
     }
   ]
 }

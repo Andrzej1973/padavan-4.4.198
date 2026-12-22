@@ -49,6 +49,13 @@ def load(root):
     raise ValueError('RT-AC1200GU must retain USB and USB/IP')
    if config.get('CONFIG_FIRMWARE_INCLUDE_SQM')!='n':
     raise ValueError('Standard RT-AC1200GU profile must exclude CAKE/SQM')
+  elif b['build_enabled'] and b['recipe']=='snr-me1':
+   if b['id']!='snr-me1':
+    raise ValueError('SNR-ME1 recipe is restricted to the snr-me1 board')
+   if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':
+    raise ValueError('SNR-ME1 SoC/kernel drift')
+   if config.get('CONFIG_FIRMWARE_INCLUDE_SQM')!='n':
+    raise ValueError('Standard SNR-ME1 profile must exclude CAKE/SQM')
   elif b['build_enabled']:
    if b['recipe']!='wr1200js' or b['id']!='wr1200js':raise ValueError('No verified reusable recipe for admitted board')
    if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError('WR1200JS SoC/kernel drift')
