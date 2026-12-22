@@ -20,14 +20,14 @@ def prepare(tree):
 		if (wr_wan_socket_supported && document.form.wan_src_phy.value != original_wan_src_phy
 			&& !confirm('<#WAN_Socket_Confirm#>')) return;''')
     replace('function change_stb_port_and_vlan(){', '''var wr_wan_product = '<% nvram_get_x("", "productid"); %>';
-var wr_wan_socket_supported = wr_wan_product == 'WR1200JS' || wr_wan_product == 'SNR-ME1' || wr_wan_product == 'RT-AC1200GU';
+var wr_wan_socket_supported = wr_wan_product == 'WR1200JS' || wr_wan_product == 'SNR-ME1' || wr_wan_product == 'RT-AC1200GU' || wr_wan_product == 'MI-R3Gv2';
 function change_stb_port_and_vlan(){
 	// Keep an unsaved selection when IPTV options are edited.
 	var wr_selected = document.form.wan_src_phy.value || original_wan_src_phy;''')
     replace('\tshowhide_div("vlan_inet", vlan_filter);', '''	if (wr_wan_socket_supported){
 		free_options(o_wsp);
 		add_option(o_wsp, "WAN", "0", wr_selected == "0");
-		for (var wr_port = 1; wr_port <= Math.min(4, support_num_ephy() - 1); wr_port++)
+		for (var wr_port = 1; wr_port <= (wr_wan_product == 'MI-R3Gv2' ? 2 : Math.min(4, support_num_ephy() - 1)); wr_port++)
 			add_option(o_wsp, "LAN" + wr_port, "" + wr_port, wr_selected == wr_port);
 		showhide_div("wan_src_phy", 1);
 	}
@@ -62,13 +62,13 @@ function change_stb_port_and_vlan(){
     old = '\t\t\tint eth_link = fill_eth_port_status(nvram_get_int("wan_src_phy"), etherlink);'
     if text.count(old) != 1:
         raise RuntimeError('Unexpected WAN link status registration')
-    text = text.replace(old, '#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1) || defined(BOARD_AC1200GU)\n'
+    text = text.replace(old, '#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1) || defined(BOARD_AC1200GU) || defined(BOARD_MIR3Gv2)\n'
                         '\t\t\t/* Logical WAN (0) follows the effective driver role. */\n'
                         '\t\t\tint eth_link = fill_eth_port_status(0, etherlink);\n'
                         '#else\n' + old + '\n#endif', 1)
     anchor = 'struct ej_handler ej_handlers[] =\n'
     hook = '''/* Read-only physical WAN role, WR1200JS map: WAN=0, LAN1..4=1..4. */
-#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1) || defined(BOARD_AC1200GU)
+#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1) || defined(BOARD_AC1200GU) || defined(BOARD_MIR3Gv2)
 #include <mtk_esw/ioctl.h>
 extern int mtk_esw_ioctl(unsigned int, unsigned int, unsigned int *);
 #endif
@@ -76,10 +76,12 @@ static int ej_wr_wan_effective_port(int eid, webs_t wp, int argc, char **argv)
 {
 	int port = -1;
 	(void)eid; (void)argc; (void)argv;
-#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1) || defined(BOARD_AC1200GU)
+#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1) || defined(BOARD_AC1200GU) || defined(BOARD_MIR3Gv2)
 	unsigned int physical = ~0u;
 	if (mtk_esw_ioctl(MTK_ESW_IOCTL_WAN_PORT_X_GET, 0, &physical) == 0 && physical <= 4) {
-#if defined(BOARD_SNRME1)
+#if defined(BOARD_MIR3Gv2)
+		if (physical >= 2) port = 4 - (int)physical;
+#elif defined(BOARD_SNRME1)
 		port = 4 - (int)physical;
 #else
 		port = (int)physical;

@@ -63,7 +63,7 @@ def main() -> int:
             "the override is applied after the bridge rebuild")
 
     # On WR1200JS the driver resolves the effective role, including fallback.
-    require('#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1) || defined(BOARD_AC1200GU)\n\t\twan_src_phy = SWAPI_PORT_WAN;' in wan,
+    require('#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1) || defined(BOARD_AC1200GU) || defined(BOARD_MIR3Gv2)\n\t\twan_src_phy = SWAPI_PORT_WAN;' in wan,
             "WR1200JS link monitoring does not follow the effective WAN role")
     require('#else\n\t\twan_src_phy = nvram_get_int("wan_src_phy");\n#endif' in wan,
             "legacy model link monitoring changed")

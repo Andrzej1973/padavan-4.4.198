@@ -115,6 +115,8 @@ jobs:
             --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
           kernel="$PWD/sdk/trunk/linux-4.4.x"
           cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
+          patch --batch --forward -p1 -d sdk < overlay/padavan-4.4/patches/wan-port-runtime.diff
+          python3 tools/wan-port/verify-runtime-patch.py sdk
           python3 tools/band-steering/prepare-source-integration.py sdk \
             --config configs.build/mi-r3gv2.config --compiler "${cross}gcc"
           if [ "$CLASSIC_PROFILE" = SQM ]; then
@@ -199,6 +201,9 @@ jobs:
           # WPAD inserts a file handler before Privoxy rewrites the same branch.
           python3 "$scripts/integrate-wpad.py" sdk
           bash tools/prepare-classic-userspace.sh sdk package-donor MI-R3Gv2 2>&1 | tee evidence/userspace-preparation.log
+          python3 overlay/padavan-4.4/scripts/integrate-wan-port.py sdk
+          python3 tools/wan-port/verify-service-integration.py sdk
+          python3 tools/wan-port/prepare-web.py sdk
           python3 tools/vpn-profiles/prepare-web.py sdk
           python3 tools/vpn-profiles/check-web.py sdk
           python3 tools/prepare-vpn-interface-status.py sdk
@@ -261,6 +266,7 @@ jobs:
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" sdk/trunk/romfs --model MI-R3Gv2 \
             --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee "$output/image.json"
           python3 tools/band-steering/verify-status-image.py sdk/trunk/romfs --output "$output/steering-status.json"
+          python3 tools/wan-port/verify-web-image.py sdk/trunk/romfs/www --output "$output/wan-web-image.json"
           if [ "$CLASSIC_PROFILE" = SQM ]; then
             python3 tools/verify-cake-image.py sdk --model MI-R3Gv2 --report "$output/cake-image.json"
           fi
