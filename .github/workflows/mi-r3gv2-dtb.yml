@@ -70,11 +70,13 @@ jobs:
             --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
           kernel="$PWD/sdk/trunk/linux-4.4.x"
           cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
+          python3 tools/band-steering/prepare-source-integration.py sdk \
+            --config configs.build/mi-r3gv2.config --compiler "${cross}gcc"
           cp sdk/trunk/configs/boards/MI-R3Gv2/kernel-4.4.x.config "$kernel/.config"
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
           mkdir kernel-evidence
           cp "$kernel/.config" kernel-evidence/kernel.effective.config
-          for option in CONFIG_SOC_MT7621=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m 'CONFIG_RALINK_BUILTIN_DTB_NAME="mi-r3gv2"'; do
+          for option in CONFIG_SOC_MT7621=y CONFIG_MT7603E_BAND_STEERING_7603=y CONFIG_RT_BAND_STEERING=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m 'CONFIG_RALINK_BUILTIN_DTB_NAME="mi-r3gv2"'; do
             grep -Fxq "$option" "$kernel/.config"
           done
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" CC="ccache ${cross}gcc" \
@@ -85,6 +87,13 @@ jobs:
             readelf -h "$image" | grep 'Machine:.*MIPS'
             sha256sum "$image" >> kernel-evidence/SHA256SUMS
           done
+          for module in "$kernel/drivers/net/wireless/mediatek/"{mt76x2_ap/mt76x2_ap,mt76x3_ap/mt76x3_ap}.ko; do
+            symbols="kernel-evidence/${module##*/}.symbols"
+            "${cross}nm" "$module" > "$symbols"
+            grep -Eq '[[:space:]]BndStrg_MsgHandle$' "$symbols"
+            grep -Eq '[[:space:]]BndStrg_CheckConnectionReq$' "$symbols"
+          done
+          cp sdk/band-steering-source-integration.json kernel-evidence/
           ccache --show-stats > kernel-evidence/ccache.txt
       - uses: actions/upload-artifact@v7
         if: ${{ always() && inputs.build_kernel }}
