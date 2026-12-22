@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the software-built ASUS RT-AC1200GU Padavan image."""
+"""Verify Padavan MT7621 SPI-NOR firmware images against board limits."""
 
 import argparse
 import json
@@ -8,14 +8,19 @@ import struct
 from pathlib import Path
 
 
-FIRMWARE_BYTES = 0xF70000
+FIRMWARE_BYTES_BY_MODEL = {
+    "RT-AC1200GU": 0xF70000,
+    "SNR-ME1": 0xF70000,
+    "MI-R3Gv2": 0xE80000,
+}
 
 
 def verify(image, romfs, unsquashfs, model="RT-AC1200GU"):
+    partition_limit = FIRMWARE_BYTES_BY_MODEL[model]
     with image.open("rb") as stream:
         header = stream.read(64)
         size = stream.seek(0, 2)
-    if len(header) != 64 or not 64 < size <= FIRMWARE_BYTES:
+    if len(header) != 64 or not 64 < size <= partition_limit:
         raise ValueError("Image is outside the Padavan firmware partition")
     if header[36:48].split(b"\0", 1)[0] != model.encode("ascii"):
         raise ValueError("Incorrect Padavan product ID")
@@ -35,7 +40,7 @@ def verify(image, romfs, unsquashfs, model="RT-AC1200GU"):
     return {
         **evidence,
         "model": model,
-        "partition_limit": FIRMWARE_BYTES,
+        "partition_limit": partition_limit,
         "stock_loader_acceptance_verified": False,
     }
 
@@ -45,6 +50,6 @@ if __name__ == "__main__":
     parser.add_argument("image", type=Path)
     parser.add_argument("romfs", type=Path)
     parser.add_argument("--unsquashfs", default="unsquashfs")
-    parser.add_argument("--model", choices=("RT-AC1200GU", "SNR-ME1"), default="RT-AC1200GU")
+    parser.add_argument("--model", choices=FIRMWARE_BYTES_BY_MODEL, default="RT-AC1200GU")
     args = parser.parse_args()
     print(json.dumps(verify(args.image, args.romfs, args.unsquashfs, args.model), indent=2))
