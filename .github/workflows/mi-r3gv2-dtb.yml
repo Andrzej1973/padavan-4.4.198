@@ -107,7 +107,14 @@ jobs:
             python3 tools/prepare-mt7603-wnm-category.py sdk
           fi
           cp sdk/trunk/configs/boards/MI-R3Gv2/kernel-4.4.x.config "$kernel/.config"
+          bash "$kernel/scripts/config" --file "$kernel/.config" --disable USB --disable BLK_DEV_SD
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
+          grep -Fxq '# CONFIG_USB is not set' "$kernel/.config"
+          if grep -Eq '^CONFIG_BLK_DEV_SD=[ym]$' "$kernel/.config"; then
+            echo "Unexpected SCSI disk support for a board without USB" >&2
+            exit 1
+          fi
+          cp "$kernel/.config" sdk/trunk/configs/boards/MI-R3Gv2/kernel-4.4.x.config
           mkdir kernel-evidence
           cp "$kernel/.config" kernel-evidence/kernel.effective.config
           for option in CONFIG_SOC_MT7621=y CONFIG_MT7603E_BAND_STEERING_7603=y CONFIG_RT_BAND_STEERING=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m 'CONFIG_RALINK_BUILTIN_DTB_NAME="mi-r3gv2"'; do
@@ -211,7 +218,9 @@ jobs:
             install -m "$(stat -c %a "$target")" "$radio_evidence/mt76x3_ap-ra2-no-host.ko" "$target"
             bash tools/stage-mi-4-iot-romfs.sh sdk "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$output/iot-classic.json" "$radio_evidence" MI-R3Gv2
           fi
-          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" romfs.post image 2>&1 | tee evidence/package.log
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" romfs.post 2>&1 | tee evidence/romfs.log
+          python3 tools/prepare-usbless-romfs.py sdk/trunk | tee evidence/usbless-romfs.log
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" image 2>&1 | tee evidence/package.log
           shopt -s nullglob
           images=("$output"/MI-R3Gv2_*.trx)
           test "${#images[@]}" -eq 1

@@ -106,7 +106,14 @@ jobs:
             python3 tools/prepare-mt7603-wnm-category.py "$PWD/sdk"
           fi
           cp "$board_config" "$kernel/.config"
+          bash "$kernel/scripts/config" --file "$kernel/.config" --disable USB --disable BLK_DEV_SD
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig 2>&1 | tee evidence/kconfig.log
+          grep -Fxq '# CONFIG_USB is not set' "$kernel/.config"
+          if grep -Eq '^CONFIG_BLK_DEV_SD=[ym]$' "$kernel/.config"; then
+            echo "Unexpected SCSI disk support for a board without USB" >&2
+            exit 1
+          fi
+          cp "$kernel/.config" "$board_config"
           if [ "$R4_PROFILE" = IoT ] || [ "$PROBE_IOT_DRIVER" = true ]; then
             grep -Fxq 'CONFIG_MT7603E_DOT11R_FT_SUPPORT=y' "$kernel/.config"
           fi

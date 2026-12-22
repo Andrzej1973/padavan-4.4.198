@@ -319,6 +319,7 @@
           "tools/*mi-4*",
           "tools/prepare-classic-userspace.sh",
           "tools/*r4-image*",
+          "tools/prepare-usbless-romfs.py",
           "tools/mt7612e-wnm.sh",
           "tools/prepare-mt7603-wnm-category.py",
           "tools/prepare-wifi-kvr-config.py",
