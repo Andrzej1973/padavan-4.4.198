@@ -46,6 +46,42 @@ def download(repo, run_id, name, target):
         destination.write_bytes(archive.read(member))
 
 
+def verify_public_zip(path, groups):
+    with zipfile.ZipFile(path) as archive:
+        names = [entry.filename for entry in archive.infolist() if not entry.is_dir()]
+        if len(set(names)) != len(names) or "SHA256SUMS" not in names:
+            raise ValueError(f"{path.name}: duplicate paths or missing SHA256SUMS")
+        expected_sums = []
+        allowed = {"SHA256SUMS"}
+        for group in groups:
+            images = [name for name in names if PurePosixPath(name).parent.as_posix() == group
+                      and name.endswith(".trx")]
+            if len(images) != 1:
+                raise ValueError(f"{path.name}: expected one TRX in {group}")
+            image, = images
+            files = {image, image.removesuffix(".trx") + ".config", f"{group}/Інструкція.md"}
+            if not files.issubset(names) or any(archive.getinfo(name).file_size == 0 for name in files):
+                raise ValueError(f"{path.name}: incomplete profile folder {group}")
+            allowed.update(files)
+            expected_sums.append(f"{hashlib.sha256(archive.read(image)).hexdigest()}  {image}")
+            if group == "IoT":
+                for language in ("EN", "UK"):
+                    guides = [name for name in names if PurePosixPath(name).parent.as_posix() == group
+                              and PurePosixPath(name).name.endswith(f"RA2-{language}.md")]
+                    guides += [name for name in names if PurePosixPath(name).parent.as_posix() == group
+                               and PurePosixPath(name).name.endswith(f"RA2-USER-GUIDE-{language}.md")]
+                    if len(guides) != 1:
+                        raise ValueError(f"{path.name}: expected one {language} IoT guide")
+                    allowed.update(guides)
+        unexpected = [name for name in names if name not in allowed
+                      and not (PurePosixPath(name).parent.as_posix() == "Notices"
+                               and PurePosixPath(name).name not in {".", ".."})]
+        if unexpected:
+            raise ValueError(f"{path.name}: unexpected public archive members: {unexpected}")
+        if sorted(archive.read("SHA256SUMS").decode().splitlines()) != sorted(expected_sums):
+            raise ValueError(f"{path.name}: TRX checksum manifest mismatch")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--selection', type=Path, required=True)
@@ -77,6 +113,13 @@ def main():
             sums.append(f'{digest}  {relative}')
         if not any(f['name'].endswith('.zip') for f in files):
             raise SystemExit(f'No release ZIP in the {board_id} artifact')
+        if rebuilt:
+            archives = [target / Path(f['name']).relative_to(board_id)
+                        for f in files if f['name'].endswith('.zip')]
+            if len(archives) != 1:
+                raise SystemExit(f'Expected one public ZIP for {board_id}')
+            groups = ('MiMini',) if board_id == 'mi-mini' else ('Standard', 'SQM', 'IoT')
+            verify_public_zip(archives[0], groups)
         release = target / 'release.json'
         build = json.loads(release.read_text(encoding='utf-8')).get('build') if release.is_file() else None
         expected = selection.get('numbers', {}).get(board_id) if rebuilt else source.get('build')

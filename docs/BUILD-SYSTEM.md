@@ -60,6 +60,14 @@ folder and applicable distribution notices in `Notices/`. Keep
 verification reports in GitHub Actions artifacts. A single-profile board
 uses one folder with the same three files.
 
+For every new recipient, call `classic_profile_zip` from
+`tools/package-wr1200js-release.py` in the board's packaging workflow after
+its image checks pass. The shared firmware bundle verifies rebuilt archives
+for matching TRX/config names, profile instructions, both IoT guides and the
+root checksum manifest. It keeps existing artifacts eligible for reuse until
+their board is rebuilt.
+
+
 ### Release notes for each board
 
 Write the GitHub Release notes in English. Compare the candidate with the
