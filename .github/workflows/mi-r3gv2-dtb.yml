@@ -11,6 +11,10 @@ on:
         description: Build and verify the Classic Standard image
         type: boolean
         default: false
+      build_sqm:
+        description: Build and verify Classic SQM with CAKE factory OFF
+        type: boolean
+        default: false
   push:
     branches: [codex/mi-r3gv2-linux44]
     paths:
@@ -32,6 +36,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 1G
+      CLASSIC_PROFILE: ${{ inputs.build_sqm && 'SQM' || 'Standard' }}
       DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
     steps:
@@ -59,14 +64,14 @@ jobs:
           if-no-files-found: error
 
       - name: Restore Xiaomi kernel compiler cache
-        if: inputs.build_kernel || inputs.build_standard
+        if: inputs.build_kernel || inputs.build_standard || inputs.build_sqm
         uses: actions/cache@v6
         with:
           path: .cache/mi-r3gv2-ccache
           key: mi-r3gv2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ github.sha }}
           restore-keys: mi-r3gv2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-
       - name: Compile the Xiaomi kernel and radio modules
-        if: inputs.build_kernel || inputs.build_standard
+        if: inputs.build_kernel || inputs.build_standard || inputs.build_sqm
         run: |
           set -euo pipefail
           sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache libelf-dev
@@ -77,6 +82,17 @@ jobs:
           cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
           python3 tools/band-steering/prepare-source-integration.py sdk \
             --config configs.build/mi-r3gv2.config --compiler "${cross}gcc"
+          if [ "$CLASSIC_PROFILE" = SQM ]; then
+            port=overlay/padavan-4.4/ports/sqm
+            install -m 0644 configs.build/mi-r3gv2.config sdk/trunk/configs/templates/MI-R3Gv2.config
+            python3 "$port/prepare-lifecycle.py" sdk
+            python3 "$port/prepare-web.py" sdk
+            python3 "$port/prepare-packaging.py" sdk --board MI-R3Gv2
+            python3 overlay/padavan-4.4/ports/qos/prepare-packaging.py sdk
+            python3 tools/check-cake-default.py sdk
+            grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_SQM=n' sdk/trunk/.config
+            sed -i 's/^CONFIG_FIRMWARE_INCLUDE_SQM=n$/CONFIG_FIRMWARE_INCLUDE_SQM=y/' sdk/trunk/.config
+          fi
           cp sdk/trunk/configs/boards/MI-R3Gv2/kernel-4.4.x.config "$kernel/.config"
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
           mkdir kernel-evidence
@@ -101,18 +117,18 @@ jobs:
           cp sdk/band-steering-source-integration.json kernel-evidence/
           ccache --show-stats > kernel-evidence/ccache.txt
       - uses: actions/upload-artifact@v7
-        if: ${{ always() && (inputs.build_kernel || inputs.build_standard) }}
+        if: ${{ always() && (inputs.build_kernel || inputs.build_standard || inputs.build_sqm) }}
         with:
           name: mi-r3gv2-kernel-evidence
           path: kernel-evidence/
           if-no-files-found: warn
 
-      - name: Build and verify Classic Standard
-        if: inputs.build_standard
+      - name: Build and verify the Classic image
+        if: inputs.build_standard || inputs.build_sqm
         run: |
           set -euo pipefail
           mkdir evidence
-          printf 'revision=%s\nboard=MI-R3Gv2\nprofile=Standard\n' "$GITHUB_SHA" > evidence/build.txt
+          printf 'revision=%s\nboard=MI-R3Gv2\nprofile=%s\n' "$GITHUB_SHA" "$CLASSIC_PROFILE" > evidence/build.txt
           bash tools/install-wr1200js-build-deps.sh
           git init package-donor
           git -C package-donor remote add origin https://github.com/nilabsent/padavan-ng.git
@@ -153,19 +169,22 @@ jobs:
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" sdk/trunk/romfs --model MI-R3Gv2 \
             --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee "$output/image.json"
           python3 tools/band-steering/verify-status-image.py sdk/trunk/romfs --output "$output/steering-status.json"
+          if [ "$CLASSIC_PROFILE" = SQM ]; then
+            python3 tools/verify-cake-image.py sdk --model MI-R3Gv2 --report "$output/cake-image.json"
+          fi
           cp sdk/trunk/.config "$output/firmware.effective.config"
           cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"
           cp evidence/build.txt "$output/"
           (cd "$output" && sha256sum -- *.trx *.config > SHA256SUMS)
       - uses: actions/upload-artifact@v7
-        if: inputs.build_standard
+        if: inputs.build_standard || inputs.build_sqm
         with:
-          name: mi-r3gv2-standard-candidate
+          name: mi-r3gv2-${{ env.CLASSIC_PROFILE }}-candidate
           path: xiaomi-image/
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
-        if: ${{ always() && inputs.build_standard }}
+        if: ${{ always() && (inputs.build_standard || inputs.build_sqm) }}
         with:
-          name: mi-r3gv2-standard-evidence
+          name: mi-r3gv2-${{ env.CLASSIC_PROFILE }}-evidence
           path: evidence/
           if-no-files-found: warn
