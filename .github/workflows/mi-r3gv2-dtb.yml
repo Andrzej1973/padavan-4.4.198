@@ -1,7 +1,12 @@
-name: Xiaomi Mi Router 3G v2 device tree check
+name: Xiaomi Mi Router 3G v2 kernel validation
 
 on:
   workflow_dispatch:
+    inputs:
+      build_kernel:
+        description: Compile the MIPS kernel and both radio modules
+        type: boolean
+        default: false
   push:
     branches: [codex/mi-r3gv2-linux44]
     paths:
@@ -17,8 +22,12 @@ permissions:
 jobs:
   verify-dtb:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 90
     env:
+      CCACHE_DIR: ${{ github.workspace }}/.cache/mi-r3gv2-ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 1G
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
     steps:
       - uses: actions/checkout@v6
@@ -43,3 +52,43 @@ jobs:
           name: mi-r3gv2-dtb
           path: mi-r3gv2.dtb
           if-no-files-found: error
+
+      - name: Restore Xiaomi kernel compiler cache
+        if: inputs.build_kernel
+        uses: actions/cache@v6
+        with:
+          path: .cache/mi-r3gv2-ccache
+          key: mi-r3gv2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ github.sha }}
+          restore-keys: mi-r3gv2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-
+      - name: Compile the Xiaomi kernel and radio modules
+        if: inputs.build_kernel
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache libelf-dev
+          bash tools/toolchain/fetch-ssp-candidate.sh .cache/wr1200js-ssp-toolchain
+          python3 tools/toolchain/install-candidate.py .cache/wr1200js-ssp-toolchain "$PWD/toolchain" \
+            --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
+          kernel="$PWD/sdk/trunk/linux-4.4.x"
+          cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
+          cp sdk/trunk/configs/boards/MI-R3Gv2/kernel-4.4.x.config "$kernel/.config"
+          make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
+          mkdir kernel-evidence
+          cp "$kernel/.config" kernel-evidence/kernel.effective.config
+          for option in CONFIG_SOC_MT7621=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m 'CONFIG_RALINK_BUILTIN_DTB_NAME="mi-r3gv2"'; do
+            grep -Fxq "$option" "$kernel/.config"
+          done
+          make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" CC="ccache ${cross}gcc" \
+            -j2 vmlinux dtbs modules 2>&1 | tee kernel-evidence/build.log
+          dtb="$kernel/arch/mips/boot/dts/ralink/mi-r3gv2.dtb"
+          python3 tools/prepare-mi-r3gv2.py --verify-dtb "$dtb"
+          for image in "$kernel/vmlinux" "$kernel/drivers/net/wireless/mediatek/"{mt76x2_ap/mt76x2_ap,mt76x3_ap/mt76x3_ap}.ko; do
+            readelf -h "$image" | grep 'Machine:.*MIPS'
+            sha256sum "$image" >> kernel-evidence/SHA256SUMS
+          done
+          ccache --show-stats > kernel-evidence/ccache.txt
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() && inputs.build_kernel }}
+        with:
+          name: mi-r3gv2-kernel-evidence
+          path: kernel-evidence/
+          if-no-files-found: warn
