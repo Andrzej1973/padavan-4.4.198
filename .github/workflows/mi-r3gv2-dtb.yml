@@ -241,8 +241,8 @@ jobs:
             install -m "$(stat -c %a "$target")" "$radio_evidence/mt76x3_ap-ra2-no-host.ko" "$target"
             bash tools/stage-mi-4-iot-romfs.sh sdk "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$output/iot-classic.json" "$radio_evidence" MI-R3Gv2
           fi
-          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" romfs.post 2>&1 | tee evidence/romfs.log
           python3 tools/prepare-usbless-romfs.py sdk/trunk | tee evidence/usbless-romfs.log
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" romfs.post 2>&1 | tee evidence/romfs.log
           make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" image 2>&1 | tee evidence/package.log
           shopt -s nullglob
           images=("$output"/MI-R3Gv2_*.trx)
