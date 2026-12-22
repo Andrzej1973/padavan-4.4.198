@@ -131,9 +131,10 @@ jobs:
           cp sdk/trunk/configs/boards/MI-R3Gv2/kernel-4.4.x.config "$kernel/.config"
           bash "$kernel/scripts/config" --file "$kernel/.config" --disable USB --disable BLK_DEV_SD
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
-          grep -Fxq '# CONFIG_USB is not set' "$kernel/.config"
-          if grep -Eq '^CONFIG_BLK_DEV_SD=[ym]$' "$kernel/.config"; then
-            echo "Unexpected SCSI disk support for a board without USB" >&2
+          mkdir -p kernel-config-evidence
+          cp "$kernel/.config" kernel-config-evidence/kernel.effective.config
+          if grep -En '^CONFIG_(USB|BLK_DEV_SD)=[ym]$' "$kernel/.config"; then
+            echo "Unexpected USB host or SCSI disk support" >&2
             exit 1
           fi
           cp "$kernel/.config" sdk/trunk/configs/boards/MI-R3Gv2/kernel-4.4.x.config
@@ -269,3 +270,11 @@ jobs:
           name: mi-r3gv2-${{ env.CLASSIC_PROFILE }}-evidence
           path: evidence/
           if-no-files-found: warn
+
+      - name: Preserve USB-less kernel configuration
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mi-r3gv2-usbless-config-${{ env.CLASSIC_PROFILE }}
+          path: kernel-config-evidence/
+          if-no-files-found: ignore
