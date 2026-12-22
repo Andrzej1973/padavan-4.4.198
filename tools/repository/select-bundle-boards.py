@@ -12,10 +12,11 @@ bundle. A board is rebuilt when:
 - its recorded release artifact has expired or is gone (checked with gh).
 Otherwise its ZIP is reused from the run recorded in the manifest.
 
-A rebuilt board with a release_tag_prefix gets build number N+1, where N is the
-larger of its newest GitHub release <prefix><N> and the build recorded for it in
-the previous bundle; a reused board keeps its recorded build. Without --repo no
-releases are read (local tests). Comparing
+A firmware input change advances only its board's build number. The previous
+bundle and released tags establish the numbering baseline. Reuse, a forced
+rebuild with identical inputs, or replacement of an expired artifact keeps the
+same number. Documentation changes can regenerate the package at that number.
+Without --repo no releases are read (local tests). Comparing
 against the revision of the ZIP in use, not the previous push, means a push
 whose run was skipped, cancelled or failed is still covered by the next run.
 Path patterns follow GitHub Actions filters: * within one path segment,
@@ -77,27 +78,53 @@ def release_numbers(repo):
     return result.stdout.split()
 
 
-def next_build(prefix, tags, entry):
+def next_build(prefix, tags, entry, floor=0):
     pattern = re.compile(re.escape(prefix) + r'([1-9][0-9]*)\Z')
     found = [int(m.group(1)) for m in map(pattern.match, tags) if m]
     recorded = (entry or {}).get('build')
     if isinstance(recorded, str) and recorded.isdigit():
         found.append(int(recorded))
-    return str(max(found, default=0) + 1)
+    return str(max([floor, *found]) + 1)
 
 
 def select(boards, head, previous, rebuild_all, repo, tags=()):
     entries = (previous or {}).get('boards', {})
     selection = {'head': head, 'rebuild': [], 'reuse': {}, 'reasons': {}, 'numbers': {}}
+    board_files = {
+        board['config']: board['id'] for board in boards
+    }
+    board_directories = {
+        board_id: f'overlay/padavan-4.4/trunk/configs/boards/{model}/'
+        for board_id, model in {
+            'wr1200js': 'WR1200JS', 'mi-mini': 'MI-MINI', 'mi-4': 'MI-4',
+            'rt-ac1200gu': 'RT-AC1200GU', 'snr-me1': 'SNR-ME1',
+        }.items()
+    }
+    board_files.update({
+        f'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/{model}.dts': owner
+        for owner, model in {
+            'wr1200js': 'wr1200js', 'mi-4': 'mi-4',
+            'rt-ac1200gu': 'rt-ac1200gu', 'snr-me1': 'snr-me1',
+            'mi-r3gv2': 'mi-r3gv2',
+        }.items()
+    })
+    board_files.update({
+        'tools/prepare-rt-ac1200gu.py': 'rt-ac1200gu',
+        'tools/prepare-snr-me1-radio.py': 'snr-me1',
+        'tools/prepare-mi-r3gv2.py': 'mi-r3gv2',
+    })
+    board_directories['mi-r3gv2'] = 'overlay/padavan-4.4/trunk/configs/boards/MI-R3Gv2/'
     for board in boards:
         if not board['build_enabled'] or 'bundle' not in board:
             continue
         board_id, bundle = board['id'], board['bundle']
         entry = entries.get(board_id)
         reason = None
-        if rebuild_all:
-            reason = 'rebuild requested'
-        elif not entry or entry.get('artifact') != bundle['artifact']:
+        changed = []
+        previous_number = (entry or {}).get('build')
+        numbered = 'release_tag_prefix' in bundle
+        same_artifact = entry and entry.get('artifact') == bundle['artifact']
+        if not same_artifact:
             reason = 'not in the previous bundle'
         elif git('merge-base', '--is-ancestor', entry['revision'], head).returncode:
             reason = f"revision {entry['revision'][:8]} is not an ancestor of {head[:8]}"
@@ -105,16 +132,39 @@ def select(boards, head, previous, rebuild_all, repo, tags=()):
             diff = git('diff', '--name-only', entry['revision'], head)
             if diff.returncode:
                 raise SystemExit(diff.stderr.strip())
-            changed = matches(bundle['paths'], diff.stdout.split())
+            relevant = [
+                name for name in matches(bundle['paths'], diff.stdout.split())
+                if board_files.get(name, board_id) == board_id
+                and not any(
+                    name.startswith(directory) and owner != board_id
+                    for owner, directory in board_directories.items()
+                )
+                and not name.startswith('tools/repository/')
+            ]
+            changed = [name for name in relevant if not name.startswith('docs/')]
             if changed:
-                reason = f"{len(changed)} changed files since {entry['revision'][:8]}, e.g. {changed[0]}"
+                reason = f"{len(changed)} changed firmware inputs since {entry['revision'][:8]}, e.g. {changed[0]}"
+            elif numbered and previous_number is None:
+                reason = 'adopting the shared build-number format'
+            elif any(name.startswith('docs/') for name in relevant):
+                reason = 'package documentation changed'
+            elif rebuild_all:
+                reason = 'rebuild requested'
             elif not artifact_available(repo, entry['run_id'], bundle['artifact']):
                 reason = f"artifact {bundle['artifact']} of run {entry['run_id']} is no longer available"
         if reason:
             selection['rebuild'].append(board_id)
             selection['reasons'][board_id] = reason
-            if 'release_tag_prefix' in bundle:
-                selection['numbers'][board_id] = next_build(bundle['release_tag_prefix'], tags, entry)
+            if numbered:
+                floor = 100 if board_id in ('mi-4', 'rt-ac1200gu', 'snr-me1') else 0
+                reuse_number = same_artifact and not changed and reason in (
+                    'rebuild requested', 'adopting the shared build-number format', 'package documentation changed',
+                    f"artifact {entry['artifact']} of run {entry['run_id']} is no longer available",
+                )
+                selection['numbers'][board_id] = (
+                    str(previous_number or floor) if reuse_number and (previous_number or floor)
+                    else next_build(bundle['release_tag_prefix'], tags, entry, floor)
+                )
                 reason += f", build {selection['numbers'][board_id]}"
                 selection['reasons'][board_id] = reason
         else:

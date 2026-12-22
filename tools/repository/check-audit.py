@@ -121,3 +121,32 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  (out/'a.md').write_text('[valid](boards.json) [missing](absent.md) [external](https://example.com)')
  assert links(out,['a.md'])==['a.md -> absent.md']
 print('PASS board catalogue compatibility, Mi Mini recipe admission/drift/missing workflow and #include files, per-workflow recipe filter, pending/unknown denial, bundle build-number drift, duplicate/path/SoC/schema/missing-source failures and moved-link detection')
+
+
+# Board-private edits increment only the affected board. Repackaging or
+# replacing an expired artifact retains the previous firmware number.
+import runpy
+from types import SimpleNamespace
+selector = runpy.run_path(str(root / 'tools/repository/select-bundle-boards.py'))
+select_bundle = selector['select']
+context = select_bundle.__globals__
+previous = {'boards': {
+    board['id']: {'revision': 'previous', 'run_id': 1,
+                  'artifact': board['bundle']['artifact'], 'build': '105'}
+    for board in (wr, mini, r4, asus, snr)
+}}
+for changed, available, force, expected in (
+    ('configs.build/snr-me1.config', True, False, {'snr-me1': '106'}),
+    ('docs/SNR-ME1-PORT.md', True, False, {'snr-me1': '105'}),
+    ('', False, False, {board: '105' for board in previous['boards']}),
+    ('', True, True, {board: '105' for board in previous['boards']}),
+    ('', True, False, {}),
+):
+    context['git'] = lambda *args: SimpleNamespace(
+        returncode=0, stdout=changed if args[0] == 'diff' else '',
+    )
+    context['artifact_available'] = lambda *_: available
+    result = select_bundle(original['boards'], 'next', previous, force, 'example/repo')
+    assert result['numbers'] == expected, result
+    assert all(entry['build'] == '105' for entry in result['reuse'].values())
+print('PASS independent board numbering and stable numbers for unchanged firmware')

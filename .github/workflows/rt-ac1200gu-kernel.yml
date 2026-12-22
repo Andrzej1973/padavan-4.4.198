@@ -2,6 +2,10 @@ name: ASUS RT-AC1200GU firmware
 
 on:
   workflow_call:
+    inputs:
+      firmware_build_number:
+        type: string
+        default: '100'
   workflow_dispatch:
   push:
     branches: [codex/rt-ac1200gu-port]
@@ -30,6 +34,7 @@ jobs:
       ASUS_PROFILE: ${{ matrix.profile }}
       DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
+      FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
       CCACHE_DIR: ${{ github.workspace }}/.cache/rt-ac1200gu-ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
@@ -81,6 +86,7 @@ jobs:
             <(grep '^CONFIG_FIRMWARE_.*=y$' configs.build/rt-ac1200gu.config | LC_ALL=C sort) \
             | tee evidence/requested-service-parity.txt
           python3 tools/prepare-rt-ac1200gu.py sdk
+          python3 tools/prepare-build-identity.py sdk --number "$FIRMWARE_BUILD_NUMBER" --commit "$GITHUB_SHA"
           patch --batch --forward -p1 -d sdk < overlay/padavan-4.4/patches/wan-port-runtime.diff
           python3 tools/wan-port/verify-runtime-patch.py sdk
           if [ "$ASUS_PROFILE" = SQM ]; then
@@ -359,8 +365,15 @@ jobs:
           archive="ASUS-RT-AC1200GU-Classic-${GITHUB_SHA::8}-untested.zip"
           python3 tools/package-rt-ac1200gu-three-images.py staging "$archive" "$GITHUB_SHA"
           sha256sum -- "$archive" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Record firmware build number
+        env:
+          FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
+        run: |
+          python3 -c 'import json, os; print(json.dumps({"build": os.environ["FIRMWARE_BUILD_NUMBER"], "revision": os.environ["GITHUB_SHA"]}))' > release.json
       - uses: actions/upload-artifact@v7
         with:
           name: rt-ac1200gu-classic-three-images
-          path: ASUS-RT-AC1200GU-Classic-*-untested.zip
+          path: |
+            ASUS-RT-AC1200GU-Classic-*-untested.zip
+            release.json
           if-no-files-found: error
