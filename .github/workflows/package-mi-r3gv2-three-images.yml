@@ -4,6 +4,7 @@ on:
     branches: [codex/mi-r3gv2-firmware]
     paths:
       - '.github/workflows/package-mi-r3gv2-three-images.yml'
+      - '.github/workflows/mi-r3gv2-dtb.yml'
   workflow_call:
     inputs:
       firmware_build_number:
