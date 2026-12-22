@@ -30,7 +30,7 @@ def load(root):
   if b['build_enabled']:validate_bundle(root,b)
   elif 'bundle' in b:raise ValueError('Pending board must not join the firmware bundle: '+b['id'])
   config=read_config(local_file(root,b['config']))
-  expected=b['id'].upper()
+  expected='MI-R3Gv2' if b['id']=='mi-r3gv2' else b['id'].upper()
   if config.get('CONFIG_FIRMWARE_PRODUCT_ID','').strip('"')!=expected:raise ValueError('Board product ID/config mismatch: '+b['id'])
   if b['build_enabled'] and b['recipe']=='mi-mini':
    if b['id']!='mi-mini':raise ValueError('Mi Mini recipe is restricted to the mi-mini board')
@@ -56,6 +56,11 @@ def load(root):
     raise ValueError('SNR-ME1 SoC/kernel drift')
    if config.get('CONFIG_FIRMWARE_INCLUDE_SQM')!='n':
     raise ValueError('Standard SNR-ME1 profile must exclude CAKE/SQM')
+  elif b['build_enabled'] and b['recipe']=='mi-r3gv2':
+   if b['id']!='mi-r3gv2' or config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':
+    raise ValueError('MI-R3Gv2 board/SoC/kernel drift')
+   for k in ('ENABLE_USB','INCLUDE_USBIP','INCLUDE_SQM'):
+    if config.get('CONFIG_FIRMWARE_'+k)!='n':raise ValueError('Invalid MI-R3Gv2 Standard selector '+k)
   elif b['build_enabled']:
    if b['recipe']!='wr1200js' or b['id']!='wr1200js':raise ValueError('No verified reusable recipe for admitted board')
    if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError('WR1200JS SoC/kernel drift')

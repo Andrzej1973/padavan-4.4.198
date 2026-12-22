@@ -383,6 +383,30 @@
           "docs/SNR-ME1-PORT.md"
         ]
       }
+    },
+    {
+      "id": "mi-r3gv2",
+      "name": "Xiaomi Mi Router 3G v2",
+      "config": "configs.build/mi-r3gv2.config",
+      "build_enabled": true,
+      "recipe": "mi-r3gv2",
+      "status": "three-profile-candidate; not-tested-on-hardware",
+      "bundle": {
+        "workflow": ".github/workflows/package-mi-r3gv2-three-images.yml",
+        "artifact": "mi-r3gv2-classic-three-images",
+        "release_tag_prefix": "xiaomi-mi-r3gv2-classic-build",
+        "paths": [
+          ".github/workflows/package-mi-r3gv2-three-images.yml",
+          ".github/workflows/mi-r3gv2-dtb.yml",
+          "configs.build/mi-r3gv2.config",
+          "configs/owned-*.json",
+          "configs/wr1200js-nested-source-archives.json",
+          "sources/archives/**",
+          "overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/MI-R3GV2-PORT.md"
+        ]
+      }
     }
   ]
 }
