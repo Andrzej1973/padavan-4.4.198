@@ -11,13 +11,13 @@ from pathlib import Path
 FIRMWARE_BYTES = 0xF70000
 
 
-def verify(image, romfs, unsquashfs):
+def verify(image, romfs, unsquashfs, model="RT-AC1200GU"):
     with image.open("rb") as stream:
         header = stream.read(64)
         size = stream.seek(0, 2)
     if len(header) != 64 or not 64 < size <= FIRMWARE_BYTES:
-        raise ValueError("Image is outside the ASUS Padavan firmware partition")
-    if header[36:48].split(b"\0", 1)[0] != b"RT-AC1200GU":
+        raise ValueError("Image is outside the Padavan firmware partition")
+    if header[36:48].split(b"\0", 1)[0] != model.encode("ascii"):
         raise ValueError("Incorrect Padavan product ID")
     if header[28:32] != bytes([5, 5, 2, 3]):
         raise ValueError("Expected Linux/MIPS/LZMA kernel image")
@@ -34,7 +34,7 @@ def verify(image, romfs, unsquashfs):
         raise ValueError("Rootfs offset does not match the extracted SquashFS")
     return {
         **evidence,
-        "model": "RT-AC1200GU",
+        "model": model,
         "partition_limit": FIRMWARE_BYTES,
         "stock_loader_acceptance_verified": False,
     }
@@ -45,5 +45,6 @@ if __name__ == "__main__":
     parser.add_argument("image", type=Path)
     parser.add_argument("romfs", type=Path)
     parser.add_argument("--unsquashfs", default="unsquashfs")
+    parser.add_argument("--model", choices=("RT-AC1200GU", "SNR-ME1"), default="RT-AC1200GU")
     args = parser.parse_args()
-    print(json.dumps(verify(args.image, args.romfs, args.unsquashfs), indent=2))
+    print(json.dumps(verify(args.image, args.romfs, args.unsquashfs, args.model), indent=2))

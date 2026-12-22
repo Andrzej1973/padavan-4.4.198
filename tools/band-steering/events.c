@@ -24,11 +24,52 @@ static void copy_rssi(struct wr_band_event *e, const uint8_t *p, unsigned n)
     e->rssi_count = (uint8_t)n;
     for (i = 0; i < n; ++i) e->rssi[i] = (int8_t)(p[i] < 128 ? p[i] : (int)p[i] - 256);
 }
+static int decode_mt7610(const uint8_t *p, size_t length, struct wr_band_event *e)
+{
+    struct wr_band_event result = {0};
+
+    if (length != WR_MT7610_MESSAGE_SIZE) return -1;
+    result.action = p[0];
+    switch (result.action) {
+    case 0x71: case 0x73:
+        result.type = result.action == 0x71 ? WR_EVENT_IDLE : WR_EVENT_GRANT;
+        result.idle_state = p[8];
+        result.table_index = p[10];
+        result.grant_state = p[8];
+        result.cookie = read_cookie(p + 12);
+        memcpy(result.mac, p + 16, sizeof(result.mac));
+        if (!result.cookie || result.table_index >= 64 || result.grant_state > 2) return -1;
+        break;
+    case 1:
+        result.type = WR_EVENT_CLIENT;
+        result.band = p[2];
+        result.frame_type = p[9];
+        memcpy(result.mac, p + 16, sizeof(result.mac));
+        copy_rssi(&result, p + 5, 3);
+        break;
+    case 5: case 6:
+        result.type = WR_EVENT_READY;
+        result.ready = p[result.action == 5 ? 3 : 4];
+        if (result.ready > 1) return -1;
+        break;
+    case 9:
+        result.type = WR_EVENT_ENABLED;
+        result.enabled = p[1];
+        if (result.enabled > 1) return -1;
+        break;
+    default:
+        return 0;
+    }
+    *e = result;
+    return 1;
+}
+
 int wr_band_decode(enum wr_band_protocol protocol, const uint8_t *p,
                    size_t length, struct wr_band_event *e)
 {
     struct wr_band_event result;
     if (!p || !e) return -1;
+    if (protocol == WR_MT7610) return decode_mt7610(p, length, e);
     if ((protocol == WR_MT76X2 && length != WR_MT76X2_MESSAGE_SIZE) ||
         (protocol == WR_MT76X3 && length != WR_MT76X3_MESSAGE_SIZE) ||
         (protocol != WR_MT76X2 && protocol != WR_MT76X3)) return -1;

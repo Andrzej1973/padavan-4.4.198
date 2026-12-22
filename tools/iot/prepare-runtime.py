@@ -8,8 +8,9 @@ import argparse,json,runpy
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('source',type=Path)
 p.add_argument('--native-trunk',type=Path)
-p.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU'),default='WR1200JS')
+p.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1'),default='WR1200JS')
 a=p.parse_args()
+board_macro={'WR1200JS':'BOARD_WR1200JS','MI-4':'BOARD_MI_4','RT-AC1200GU':'BOARD_AC1200GU','SNR-ME1':'BOARD_SNRME1'}[a.board]
 local=Path(__file__).parent;rc=a.source/'trunk/user/rc';http=a.source/'trunk/user/httpd'
 if (a.source/'iot-runtime-source.json').exists():raise SystemExit('Runtime candidate already prepared')
 control=json.loads((a.source/'iot-control-source.json').read_text())
@@ -31,7 +32,7 @@ pending[rc/'wr-iot/native-flash-prepared.h']=runpy.run_path(str(local/'native-fl
 pending[rc/"wr-iot/restart-iapp-policy.h"]=b"#define WR_IOT_IAPP_POLICY_PREPARED 0\n"
 def once(text,anchor,replacement):
  if text.count(anchor)!=1:raise SystemExit('Runtime source anchor changed: '+anchor[:60])
- if a.board!='WR1200JS':replacement=replacement.replace('BOARD_WR1200JS',('BOARD_MI_4' if a.board == 'MI-4' else 'BOARD_AC1200GU'))
+ if a.board!='WR1200JS':replacement=replacement.replace('BOARD_WR1200JS',board_macro)
  return text.replace(anchor,replacement,1)
 init=(rc/'init.c').read_text()
 init=once(init,'#include "wr-iot/rc-shutdown-admission.h"','#include "wr-iot/rc-shutdown-admission.h"\n#include "wr-iot/rc-runtime.h"')

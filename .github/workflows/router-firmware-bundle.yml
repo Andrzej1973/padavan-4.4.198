@@ -101,8 +101,13 @@ jobs:
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'rt-ac1200gu') }}
     uses: ./.github/workflows/rt-ac1200gu-kernel.yml
 
+  snr-me1:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'snr-me1') }}
+    uses: ./.github/workflows/snr-me1-kernel.yml
+
   bundle:
-    needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu]
+    needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1]
     if: ${{ always() && needs.select.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-24.04
     steps:

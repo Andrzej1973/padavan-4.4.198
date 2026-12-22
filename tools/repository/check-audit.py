@@ -20,8 +20,9 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  def write(data):(out/'boards.json').write_text(json.dumps(data))
  write(original);boards=load(out)
  wr,mini,r4=original['boards'][:3]
+ snr=next(b for b in original['boards'] if b['id']=='snr-me1')
  asus=next(b for b in original['boards'] if b['id']=='rt-ac1200gu')
- assert select(boards,'all-supported')==[wr,mini,r4,asus]
+ assert select(boards,'all-supported')==[wr,mini,r4,asus,snr]
  assert select(boards,'mi-4','mi-4')==[r4]
  assert select(boards,'all-supported','wr1200js')==[wr]
  assert select(boards,'wr1200js,wr1200js','wr1200js')==[wr]
@@ -102,8 +103,8 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  recipe=out/'.github/workflows/router-firmware-bundle.yml';rbefore=recipe.read_text()
  for name,old,new in (
   ('missing job','  mi-mini:\n','  mini-renamed:\n'),
-  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu]','needs: [select, wr1200js, mi-mini, rt-ac1200gu]'),
-  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu]','needs: [select, wr1200js, mi-4, rt-ac1200gu]'),
+  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1]','needs: [select, wr1200js, mi-mini, rt-ac1200gu, snr-me1]'),
+  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1]','needs: [select, wr1200js, mi-4, rt-ac1200gu, snr-me1]'),
   ('build number not passed',"      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}\n",'')):
   assert rbefore.count(old)==1;recipe.write_text(rbefore.replace(old,new))
   try:load(out)
@@ -111,7 +112,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   else:raise AssertionError('Bundle workflow drift accepted: '+name)
  recipe.write_text(rbefore)
  assert select(load(out),'rt-ac1200gu','rt-ac1200gu')==[asus]
- recipe.write_text(rbefore.replace(', rt-ac1200gu]', ']'))
+ recipe.write_text(rbefore.replace(', rt-ac1200gu, snr-me1]', ', snr-me1]'))
  try:load(out)
  except ValueError as error:assert 'does not wait for rt-ac1200gu' in str(error)
  else:raise AssertionError('ASUS admitted without a bundle dependency')

@@ -10,7 +10,7 @@ repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 romfs="$sdk/trunk/romfs"
 test ! -e "$report"
 board=${5:-MI-4}
-case "$board" in MI-4|RT-AC1200GU) ;; *) exit 2 ;; esac
+case "$board" in MI-4|RT-AC1200GU|SNR-ME1) ;; *) exit 2 ;; esac
 grep -Fxq "CONFIG_FIRMWARE_PRODUCT_ID=\"$board\"" "$sdk/trunk/.config"
 test -x "$romfs/sbin/rc"
 test -x "$romfs/usr/sbin/httpd"

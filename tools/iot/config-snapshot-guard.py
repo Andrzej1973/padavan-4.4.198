@@ -18,8 +18,12 @@ def verify(trunk: Path, rc: Path):
         if path.is_symlink() or not path.is_file():
             raise ValueError("Missing or linked native snapshot input: " + str(path))
     selections = config.read_text().splitlines()
-    if selections.count("CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y") != 1 or \
-            "# CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING is not set" in selections:
+    if selections.count("CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y") != 1 or any(
+        item in selections for item in (
+            "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n",
+            "# CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING is not set",
+        )
+    ):
         raise ValueError("Native snapshot provider requires selected Band Steering")
     text = kernel.read_text()
     start = text.index("int\n_nvram_getall(")

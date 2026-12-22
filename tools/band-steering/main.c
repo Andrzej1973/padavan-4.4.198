@@ -122,9 +122,13 @@ static int owner_lock(void)
 }
 /* The 2.4 GHz driver protocol is a board property: WR1200JS has the MT7603E
  * (mt76x3 messages); Mi Mini builds with WR_BAND_2G_PROTOCOL=WR_MT76X2, because
- * its MT7620A driver carries the MT7612E steering code. 5 GHz is MT7612E on both. */
+ * its MT7620A driver carries the MT7612E steering code. The second radio is
+ * also selected at build time for boards that use a different 5 GHz driver. */
 #ifndef WR_BAND_2G_PROTOCOL
 #define WR_BAND_2G_PROTOCOL WR_MT76X3
+#endif
+#ifndef WR_BAND_5G_PROTOCOL
+#define WR_BAND_5G_PROTOCOL WR_MT76X2
 #endif
 #define WR_BAND_TEXT_(x) #x
 #define WR_BAND_TEXT(x) WR_BAND_TEXT_(x)
@@ -132,7 +136,7 @@ int main(int argc, char **argv)
 {
     static struct runtime runtime;
     static struct wr_band_coordinator coordinator;
-    struct wr_band_radio_config radios[2] = {{WR_BAND_2G_PROTOCOL, "", 2}, {WR_MT76X2, "", 1}};
+    struct wr_band_radio_config radios[2] = {{WR_BAND_2G_PROTOCOL, "", 2}, {WR_BAND_5G_PROTOCOL, "", 1}};
     const struct wr_band_policy_config policy = {-70, 1500, 3000, 10000, 30000};
     const struct wr_band_loop_io io = {clock_ms, receive_events, wait_events, requested_stop};
     struct sigaction action; struct wr_band_request check = {0};
@@ -143,8 +147,9 @@ int main(int argc, char **argv)
     wr_band_action_init(&runtime.observations);
     runtime.control.fd = -1; runtime.coordinator = &coordinator;
     if (argc == 2 && !strcmp(argv[1], "--help")) {
-        puts("Usage: wr-band-steering --foreground|--quiesce <2g-interface> <mt76x2-5g-interface>\n"
+        puts("Usage: wr-band-steering --foreground|--quiesce <2g-interface> <5g-interface>\n"
              "2.4 GHz driver protocol: " WR_BAND_TEXT(WR_BAND_2G_PROTOCOL) "\n"
+             "5 GHz driver protocol: " WR_BAND_TEXT(WR_BAND_5G_PROTOCOL) "\n"
              "Candidate: requires prepared drivers and exclusive initialized profiles; no profile setup is performed.");
         return 0;
     }

@@ -1,0 +1,386 @@
+name: SNR-CPE-ME1 Classic development build
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      steering_probe:
+        description: Compile MT7610E Band Steering and check its target ABI without packaging
+        type: boolean
+        default: false
+  push:
+    branches: [codex/snr-me1-port]
+    paths:
+      - 'tools/prepare-snr-me1-radio.py'
+      - 'configs.build/snr-me1.config'
+      - 'overlay/padavan-4.4/trunk/configs/boards/SNR-ME1/**'
+      - 'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/snr-me1.dts'
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(inputs.steering_probe && '["Standard"]' || '["Standard","SQM","IoT"]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SNR_PROFILE: ${{ matrix.profile }}
+      SNR_STEERING_PROBE: ${{ inputs.steering_probe || false }}
+      DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
+      SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
+      CCACHE_DIR: ${{ github.workspace }}/.cache/snr-me1-ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 1G
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install kernel build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bc bison flex ccache libelf-dev device-tree-compiler
+      - name: Fetch exact Padavan SDK
+        run: |
+          git init sdk
+          git -C sdk remote add origin https://github.com/vipshmily/padavan-4.4.git
+          python3 tools/retry-source-command.py git -C sdk fetch --filter=blob:none --depth=1 origin "$SDK_SHA"
+          git -C sdk checkout --detach FETCH_HEAD
+          test "$(git -C sdk rev-parse HEAD)" = "$SDK_SHA"
+      - name: Restore the SSP toolchain archive cache
+        uses: actions/cache@v6
+        with:
+          path: .cache/wr1200js-ssp-toolchain
+          key: wr1200js-ssp-toolchain-${{ runner.os }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}
+      - name: Install verified SSP toolchain
+        run: |
+          bash tools/toolchain/fetch-ssp-candidate.sh .cache/wr1200js-ssp-toolchain
+          python3 tools/toolchain/install-candidate.py .cache/wr1200js-ssp-toolchain "$PWD/toolchain" \
+            --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
+      - name: Restore the SNR compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-snr-me1-${{ env.SDK_SHA }}-${{ env.DONOR_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-snr-me1-${{ env.SDK_SHA }}-${{ env.DONOR_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ matrix.profile }}-
+            ${{ runner.os }}-${{ runner.arch }}-snr-me1-${{ env.SDK_SHA }}-${{ env.DONOR_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-
+      - name: Stage and build the SNR-ME1 kernel, DTB and radios
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          printf 'revision=%s\nsdk=%s\ndonor=%s\n' "$GITHUB_SHA" "$SDK_SHA" "$DONOR_SHA" > evidence/build.txt
+          printf 'board=SNR-ME1\nprofile=%s\n' "$SNR_PROFILE" >> evidence/build.txt
+          git init donor
+          git -C donor remote add origin https://github.com/nilabsent/padavan-ng.git
+          python3 tools/retry-source-command.py git -C donor fetch --filter=blob:none --depth=1 origin "$DONOR_SHA"
+          test "$(git -C donor rev-parse FETCH_HEAD)" = "$DONOR_SHA"
+          overlay=overlay/padavan-4.4/trunk
+          kernel="$PWD/sdk/trunk/linux-4.4.x"
+          patch --batch --forward -p1 -d sdk < overlay/padavan-4.4/patches/wan-port-runtime.diff
+          python3 tools/wan-port/verify-runtime-patch.py sdk
+          cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
+          board="$overlay/configs/boards/SNR-ME1"
+          mkdir -p sdk/trunk/configs/boards/SNR-ME1
+          cp "$board"/board.{h,mk} sdk/trunk/configs/boards/SNR-ME1/
+          cp configs.build/snr-me1.config sdk/trunk/.config
+          python3 tools/prepare-snr-me1-radio.py sdk donor
+          cp "$overlay/linux-4.4.x/arch/mips/boot/dts/ralink/snr-me1.dts" "$kernel/arch/mips/boot/dts/ralink/"
+          python3 - "$kernel/.config" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          boards = Path("overlay/padavan-4.4/trunk/configs/boards")
+          base = (boards / "RT-AC1200GU/kernel-4.4.x.config").read_text().splitlines()
+          overrides = (boards / "SNR-ME1/kernel-4.4.x.fragment").read_text().splitlines()
+          keys = {line.split("=")[0] for line in overrides}
+          kept = []
+          for line in base:
+              match = re.match(r"(?:# )?(CONFIG_[A-Za-z0-9_]+)", line)
+              if match and (match[1] in keys or match[1].startswith("CONFIG_MT76X2_AP")):
+                  continue
+              kept.append(line)
+          Path(sys.argv[1]).write_text("\n".join(kept + overrides) + "\n")
+          PY
+          bash "$kernel/scripts/config" --file "$kernel/.config" --enable RT_BAND_STEERING
+          if [ "$SNR_STEERING_PROBE" = true ]; then
+            python3 tools/band-steering/prepare-mt7610-grant-readback.py "$kernel/drivers/net/wireless/mediatek/mt7610"
+          else
+            bash "$kernel/scripts/config" --file "$kernel/.config" --enable MT7603E_BAND_STEERING_7603
+            python3 tools/band-steering/prepare-source-integration.py sdk \
+              --config configs.build/snr-me1.config --compiler "${cross}gcc"
+          fi
+          if [ "$SNR_PROFILE" = IoT ]; then
+            bash "$kernel/scripts/config" --file "$kernel/.config" --enable MT7603E_DOT11R_FT_SUPPORT
+            python3 tools/prepare-mt7603-wnm-category.py sdk
+          fi
+          if [ "$SNR_PROFILE" = SQM ]; then
+            bash "$kernel/scripts/config" --file "$kernel/.config" --module NET_SCH_CAKE
+          fi
+          make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig 2>&1 | tee evidence/kconfig.log
+          cp "$kernel/.config" evidence/kernel.effective.config
+          if [ "$SNR_PROFILE" = SQM ]; then
+            grep -Fx CONFIG_NET_SCH_CAKE=m "$kernel/.config"
+          fi
+          for line in 'CONFIG_RALINK_BUILTIN_DTB_NAME="snr-me1"' CONFIG_NF_CONNTRACK_EVENTS=y \
+            CONFIG_FIRST_IF_MT7603E=y CONFIG_RT_FIRST_CARD=7603 CONFIG_MT76X3_AP=m \
+            CONFIG_RT_SECOND_IF_MT7610E=y CONFIG_RT_SECOND_CARD=7610 CONFIG_MT7610_AP=m \
+            CONFIG_RT_SECOND_IF_RF_OFFSET=0x8000 CONFIG_RAETH_ESW_PORT_WAN=4; do
+            grep -Fx "$line" "$kernel/.config"
+          done
+          if [ "$SNR_STEERING_PROBE" = true ]; then
+            grep -Fx CONFIG_RT_BAND_STEERING=y "$kernel/.config"
+          fi
+          ccache --zero-stats
+          make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" CC="ccache ${cross}gcc" -j2 vmlinux dtbs modules \
+            2>&1 | tee evidence/kernel.log
+          dtb="$kernel/arch/mips/boot/dts/ralink/snr-me1.dtb"
+          test "$(fdtget "$dtb" / model)" = SNR-CPE-ME1
+          dtc -I dtb -O dts "$dtb" > evidence/snr-me1.decoded.dts
+          for radio in mt76x3_ap mt7610_ap; do
+            module="$kernel/drivers/net/wireless/mediatek/$radio/$radio.ko"
+            "${cross}readelf" -h "$module" | grep 'Machine:.*MIPS'
+            "${cross}nm" "$module" > "evidence/$radio.symbols"
+            sha256sum "$module" >> evidence/build.txt
+          done
+          if [ "$SNR_STEERING_PROBE" = true ]; then
+            grep -Eq '[[:space:]]D_MsgHandle$' evidence/mt7610_ap.symbols
+          fi
+      - name: Build and verify the SNR Classic profile
+        if: ${{ !inputs.steering_probe }}
+        run: |
+          set -euo pipefail
+          kernel="$PWD/sdk/trunk/linux-4.4.x"
+          board=sdk/trunk/configs/boards/SNR-ME1
+          cp "$kernel/.config" "$board/kernel-4.4.x.config"
+          cp sdk/trunk/configs/boards/WR1200JS/l1profile.dat "$board/"
+          test "$(grep -c '^INDEX1=' "$board/l1profile.dat")" = 0
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("sdk/trunk/user/rc/ralink.c")
+          source = path.read_text()
+          anchor = 'get_wired_mac_e2p_offset(int is_wan)\n{\n#if defined (BOARD_N14U) || defined (BOARD_N11P)'
+          if source.count(anchor) != 1:
+              raise SystemExit("Unexpected SNR RC MAC-offset source")
+          path.write_text(source.replace(anchor, anchor.replace(
+              '#if ', '#if defined (BOARD_SNRME1)\n\treturn is_wan ? 0xe006 : 0xe000;\n#elif ', 1)))
+          PY
+          bash tools/install-wr1200js-build-deps.sh
+          git init package-donor
+          git -C package-donor remote add origin https://github.com/nilabsent/padavan-ng.git
+          git -C package-donor sparse-checkout init --cone
+          git -C package-donor sparse-checkout set trunk/linux-3.4.x/net/amneziawg trunk/libs/libssl/3.5 trunk/libs/libcurl trunk/libs/libnghttp2 trunk/libs/libngtcp2 trunk/libs/libnghttp3 trunk/user/dnsmasq
+          python3 tools/retry-source-command.py git -C package-donor fetch --filter=blob:none --depth=1 origin "$DONOR_SHA"
+          git -C package-donor checkout --detach FETCH_HEAD
+          test "$(git -C package-donor rev-parse HEAD)" = "$DONOR_SHA"
+          printf 'package_donor_sha=%s\n' "$DONOR_SHA" >> evidence/build.txt
+          scripts=overlay/padavan-4.4/scripts
+          python3 "$scripts/integrate-vpn-profiles.py" sdk
+          python3 tools/vpn-profiles/prepare-storage-permissions.py sdk
+          python3 "$scripts/allow-vpn-management.py" sdk
+          # WPAD inserts a file handler before Privoxy rewrites the same branch.
+          python3 "$scripts/integrate-wpad.py" sdk
+          bash tools/prepare-classic-userspace.sh sdk package-donor SNR-ME1 2>&1 | tee evidence/userspace-preparation.log
+          python3 overlay/padavan-4.4/scripts/integrate-wan-port.py sdk
+          python3 tools/wan-port/verify-service-integration.py sdk
+          python3 tools/wan-port/prepare-web.py sdk
+          python3 tools/vpn-profiles/prepare-web.py sdk
+          python3 tools/vpn-profiles/check-web.py sdk
+          python3 tools/prepare-vpn-interface-status.py sdk
+          python3 tools/prepare-target-busybox.py sdk
+          python3 tools/prepare-wg-tool-separation.py sdk
+          python3 tools/prepare-wr-vpn-pruning.py sdk
+          python3 tools/prepare-wg-protocol-web.py sdk
+          python3 tools/prepare-vpn-qr.py sdk
+          python3 tools/check-wg-server-ui.py sdk
+          python3 tools/vpn-profiles/prepare-package.py sdk --config configs.build/snr-me1.config
+          python3 tools/ipset/prepare.py sdk --config configs.build/snr-me1.config
+          python3 tools/prepare-wg2-board.py sdk SNR-ME1 BOARD_SNRME1
+          mkdir -p sdk/trunk/libs/libudev sdk/trunk/user/usbip
+          cp overlay/padavan-4.4/trunk/libs/libudev/Makefile \
+            sdk/trunk/libs/libudev/Makefile
+          cp overlay/padavan-4.4/trunk/user/usbip/Makefile \
+            sdk/trunk/user/usbip/Makefile
+          cp overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/src/usbip_network.{c,h} \
+            sdk/trunk/linux-4.4.x/tools/usb/usbip/src/
+          python3 overlay/padavan-4.4/scripts/add-usbip.py sdk --no-template
+          python3 tools/prepare-usbip-status.py sdk --config configs.build/snr-me1.config
+          python3 tools/usbip/prepare-firewall.py sdk --config configs.build/snr-me1.config
+          python3 tools/usbip/prepare-lifecycle.py sdk --config configs.build/snr-me1.config
+          python3 tools/usbip/prepare-web.py sdk --config configs.build/snr-me1.config
+          python3 tools/usbip/prepare-inventory.py sdk --config configs.build/snr-me1.config
+          python3 tools/usbip/prepare-http-actions.py sdk --config configs.build/snr-me1.config
+          python3 tools/usbip/prepare-action-view.py sdk --config configs.build/snr-me1.config
+          python3 tools/usbip/prepare-export-settings.py sdk --config configs.build/snr-me1.config
+          python3 tools/usbip/prepare-settings-view.py sdk --config configs.build/snr-me1.config
+          cp tools/usbip/service.sh tools/usbip/firewall-policy.sh sdk/trunk/user/usbip/
+          cp tools/usbip/device-policy.sh tools/usbip/device-action.sh sdk/trunk/user/usbip/
+          cp tools/usbip/restore.sh sdk/trunk/user/usbip/
+          cp tools/usbip/export-table.c tools/usbip/export-store.h tools/usbip/export-codec.h tools/usbip/export-rules.h sdk/trunk/user/usbip/
+          cp overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c \
+            sdk/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c
+          python3 tools/prepare-shadowsocks-status.py sdk
+          python3 tools/prepare-shadowsocks-localization.py sdk
+          python3 tools/services-nav/prepare-unified-nav.py sdk \
+            --config configs.build/snr-me1.config --exclude-service watchdog_cpu
+          python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives
+          python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py sdk sources/archives/dropbear-2026.95.tar.bz2 --config configs.build/snr-me1.config
+          python3 overlay/padavan-4.4/ports/tcpdump/prepare.py sdk sources/archives/tcpdump-4.99.7.tar.gz
+          printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
+          output="$PWD/snr-image"
+          mkdir "$output"
+          if [ "$SNR_PROFILE" = SQM ]; then
+            port=overlay/padavan-4.4/ports/sqm
+            cp configs.build/snr-me1.config sdk/trunk/configs/templates/SNR-ME1.config
+            python3 "$port/prepare-lifecycle.py" sdk
+            python3 "$port/prepare-web.py" sdk
+            python3 "$port/prepare-packaging.py" sdk --board SNR-ME1
+            python3 overlay/padavan-4.4/ports/qos/prepare-packaging.py sdk
+            python3 tools/check-cake-default.py sdk
+            grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_SQM=n' sdk/trunk/.config
+            sed -i 's/^CONFIG_FIRMWARE_INCLUDE_SQM=n$/CONFIG_FIRMWARE_INCLUDE_SQM=y/' sdk/trunk/.config
+          fi
+          if [ "$SNR_PROFILE" = IoT ]; then
+            for source in rc http control; do
+              python3 -B "tools/iot/prepare-$source.py" sdk --board SNR-ME1
+            done
+            python3 -B tools/iot/prepare-runtime.py sdk --board SNR-ME1 --native-trunk sdk/trunk
+            python3 -B tools/iot/prepare-iappd-policy-source.py sdk --board SNR-ME1
+            python3 - "$PWD/sdk/trunk/user/rc/Makefile" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          for old, new in (("\t$(STRIP) $(EXEC)\n", ""), ("\t$(ROMFSINST) /sbin/$(EXEC)\n", "\t$(ROMFSINST) -S /sbin/$(EXEC)\n")):
+              if source.count(old) != 1:
+                  raise SystemExit("Unexpected RC install recipe")
+              source = source.replace(old, new, 1)
+          path.write_text(source)
+          PY
+          fi
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/firmware.log
+          tcpdump_bin=sdk/trunk/romfs/usr/sbin/tcpdump
+          test -x "$tcpdump_bin"
+          readelf -h "$tcpdump_bin" | grep 'Machine:.*MIPS'
+          python3 -c 'from pathlib import Path; import sys; data = Path(sys.argv[1]).read_bytes(); raise SystemExit(0 if b"%s version 4.99.7\n\0" in data else "Expected tcpdump 4.99.7 in ROMFS")' "$tcpdump_bin"
+          if [ "$SNR_PROFILE" = IoT ]; then
+            IOT_R4_DRIVER_ONLY=true IOT_PORT_BOARD=SNR-ME1 IOT_R4_SDK="$PWD/sdk" IOT_R4_TOOLCHAIN="$PWD/toolchain" \
+              IOT_CANDIDATE_VARIANT=peer82 CANDIDATE_SCOPE=iot CANDIDATE_SHA="$GITHUB_SHA" IOT_PACKAGE_ONLY=true \
+              IOT_CHECKED_FW_RELOAD=true bash tools/iot/ci-compile-merged-candidate.sh 2>&1 | tee evidence/iot-driver.log
+            radio_evidence="$PWD/iot-merged-driver-results/ra2-no-host-module"
+            target=$(find sdk/trunk/romfs/lib/modules -type f -name mt76x3_ap.ko -print)
+            test -s "$target"
+            install -m "$(stat -c %a "$target")" "$radio_evidence/mt76x3_ap-ra2-no-host.ko" "$target"
+            bash tools/stage-mi-4-iot-romfs.sh sdk "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$output/iot-classic.json" "$radio_evidence" SNR-ME1
+          fi
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" romfs.post image 2>&1 | tee evidence/package.log
+          shopt -s nullglob
+          images=("$output"/SNR-ME1_*.trx)
+          test "${#images[@]}" -eq 1
+          romfs=sdk/trunk/romfs
+          for radio in mt76x3_ap mt7610_ap; do
+            module=$(find "$romfs/lib/modules" -name "$radio.ko")
+            test -s "$module"
+            readelf -h "$module" | grep 'Machine:.*MIPS'
+            grep -aFq "$radio" "$romfs/sbin/rc"
+          done
+          if [ "$SNR_PROFILE" = IoT ]; then
+            test -s "$romfs/www/Advanced_IoT_Content.asp"
+            test -s "$output/iot-classic.json"
+          else
+            test ! -e "$romfs/www/Advanced_IoT_Content.asp"
+          fi
+          if [ "$SNR_PROFILE" = SQM ]; then
+            python3 tools/verify-cake-image.py sdk --model SNR-ME1 --report evidence/cake-image.json
+            readelf -h "$romfs/bin/tc" | grep 'Machine:.*MIPS'
+          else
+            test ! -e "$romfs/www/Advanced_SQM.asp"
+            test -z "$(find "$romfs/lib/modules" -name sch_cake.ko -print -quit)"
+          fi
+          grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y' sdk/trunk/.config
+          test -x "$romfs/usr/sbin/wr-band-steering"
+          test -x "$romfs/usr/sbin/wr-band-steering-ctl"
+          grep -aFq '/usr/sbin/wr-band-steering' "$romfs/sbin/rc"
+          grep -aFq '5 GHz driver protocol: WR_MT7610' "$romfs/usr/sbin/wr-band-steering"
+          python3 tools/band-steering/verify-package-closure.py "$romfs" "$romfs" --production-image --output evidence/steering-closure.json
+          python3 tools/services-nav/prepare-unified-nav.py "$romfs" --verify-image \
+            --config configs.build/snr-me1.config --exclude-service watchdog_cpu
+          for symbol in USBIP_CORE USBIP_HOST USBIP_VHCI_HCD; do
+            grep -Fxq "CONFIG_$symbol=m" sdk/trunk/linux-4.4.x/.config
+          done
+          for module in usbip-core usbip-host vhci-hcd; do
+            test -n "$(find "$romfs/lib/modules" -name "$module.ko" -print -quit)"
+          done
+          for tool in usbip usbipd; do
+            test -x "$romfs/sbin/$tool"
+            readelf -h "$romfs/sbin/$tool" | grep 'Machine:.*MIPS'
+          done
+          test -x "$romfs/usr/sbin/wr-usbip"
+          python3 overlay/padavan-4.4/scripts/verify-usbip-elf.py "$romfs" evidence/usbip-elf.json
+          python3 tools/usbip/verify-settings-image.py sdk --output evidence/usbip-settings.json
+          python3 tools/wan-port/verify-web-image.py "$romfs/www" --output evidence/wan-web-image.json
+          python3 tools/band-steering/verify-status-image.py "$romfs" --output evidence/steering-status.json
+          python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model SNR-ME1 \
+            --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee evidence/image.json
+          cp sdk/trunk/.config evidence/firmware.effective.config
+          cp sdk/trunk/linux-4.4.x/.config evidence/kernel.effective.config
+          sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > toolchain-sha256.txt
+          cp evidence/{firmware.effective.config,kernel.effective.config,image.json,build.txt,steering-status.json,wan-web-image.json,usbip-settings.json,usbip-elf.json} toolchain-sha256.txt "$output/"
+          if [ "$SNR_PROFILE" = SQM ]; then cp evidence/cake-image.json "$output/"; fi
+          (cd "$output" && sha256sum SNR-ME1_*.trx firmware.effective.config kernel.effective.config > SHA256SUMS)
+      - uses: actions/upload-artifact@v7
+        if: ${{ !inputs.steering_probe }}
+        with:
+          name: snr-me1-${{ matrix.profile }}-development-image
+          path: |
+            snr-image/SNR-ME1_*.trx
+            snr-image/*.config
+            snr-image/*.json
+            snr-image/*.txt
+            snr-image/SHA256SUMS
+          if-no-files-found: error
+      - name: Record compiler cache statistics
+        if: ${{ !cancelled() && hashFiles('evidence/build.txt') != '' }}
+        run: |
+          ccache --show-stats > evidence/ccache-total.txt
+          ccache --print-stats > evidence/ccache-total.tsv
+      - name: Save compiler output for the next build
+        if: ${{ !cancelled() && hashFiles('evidence/ccache-total.tsv') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-snr-me1-${{ env.SDK_SHA }}-${{ env.DONOR_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: snr-me1-${{ matrix.profile }}-evidence
+          path: evidence/
+          if-no-files-found: warn
+
+  package:
+    if: ${{ !inputs.steering_probe }}
+    needs: kernel
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: snr-me1-*-development-image
+          path: staging
+      - name: Package the three verified profiles
+        run: |
+          set -euo pipefail
+          for profile in Standard SQM IoT; do
+            mv "staging/snr-me1-$profile-development-image" "staging/$profile"
+          done
+          python3 tools/package-rt-ac1200gu-three-images.py staging             "SNR-CPE-ME1-Classic-${GITHUB_SHA:0:8}-untested.zip" "$GITHUB_SHA" --model SNR-ME1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: snr-me1-classic-three-images
+          path: SNR-CPE-ME1-Classic-*-untested.zip
+          if-no-files-found: error

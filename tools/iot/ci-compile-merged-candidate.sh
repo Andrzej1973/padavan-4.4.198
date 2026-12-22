@@ -16,9 +16,10 @@ if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ]; then
   test "$IOT_CANDIDATE_VARIANT" = peer82
   case "${IOT_PORT_BOARD:-MI-4}" in
     MI-4) python3 tools/check-mi-4-board.py "$sdk" --iot-kernel-config "$sdk/trunk/linux-4.4.x/.config" ;;
-    RT-AC1200GU)
-      grep -Fxq 'CONFIG_FIRMWARE_PRODUCT_ID="RT-AC1200GU"' "$sdk/trunk/.config"
-      for setting in 'CONFIG_RALINK_BUILTIN_DTB_NAME="rt-ac1200gu"' CONFIG_MT7603E_MBSS_SUPPORT=y CONFIG_MT7603E_DOT11R_FT_SUPPORT=y CONFIG_BRIDGE=y; do
+    RT-AC1200GU|SNR-ME1)
+      dtb=${IOT_PORT_BOARD,,}
+      grep -Fxq "CONFIG_FIRMWARE_PRODUCT_ID=\"${IOT_PORT_BOARD}\"" "$sdk/trunk/.config"
+      for setting in "CONFIG_RALINK_BUILTIN_DTB_NAME=\"$dtb\"" CONFIG_MT7603E_MBSS_SUPPORT=y CONFIG_MT7603E_DOT11R_FT_SUPPORT=y CONFIG_BRIDGE=y; do
         grep -Fxq "$setting" "$sdk/trunk/linux-4.4.x/.config"
       done
       ;;
@@ -105,8 +106,13 @@ if [ "$IOT_CANDIDATE_VARIANT" = peer82 ]; then
     cd "$results"
     sha256sum premerge-band-steering-rssi.tar.gz > premerge-band-steering-rssi.sha256
   )
+  merge_options=()
+  if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ] && [ "${IOT_PORT_BOARD:-}" = SNR-ME1 ] &&
+    ! grep -Fxq CONFIG_MT7603E_BAND_STEERING_7603=y "$kernel/.config"; then
+    merge_options+=(--snr-without-steering)
+  fi
   python3 tools/iot/assemble-peer-prepared-candidate.py "$pristine" "$driver" \
-    "$candidate/peer/peer-chain.json" "$candidate/full-driver-overlay.json" "$merged"
+    "$candidate/peer/peer-chain.json" "$candidate/full-driver-overlay.json" "$merged" "${merge_options[@]}"
   python3 tools/iot/prepare-terminal-command-lock-lifetime.py \
     "$merged" "$candidate/command-lifecycle"
   merged="$candidate/command-lifecycle"

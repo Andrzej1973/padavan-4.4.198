@@ -4,10 +4,11 @@ import argparse,json
 from pathlib import Path
 p=argparse.ArgumentParser()
 p.add_argument('source',type=Path)
-p.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU'),default='WR1200JS')
+p.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1'),default='WR1200JS')
 a=p.parse_args()
+board_macro={'WR1200JS':'BOARD_WR1200JS','MI-4':'BOARD_MI_4','RT-AC1200GU':'BOARD_AC1200GU','SNR-ME1':'BOARD_SNRME1'}[a.board]
 # ASUS stages its WG2 board guards before applying the isolated IoT overlay.
-wg2_board_macro='BOARD_AC1200GU' if a.board=='RT-AC1200GU' else 'BOARD_WR1200JS'
+wg2_board_macro=board_macro if a.board in ('RT-AC1200GU','SNR-ME1') else 'BOARD_WR1200JS'
 wg2_guard=f'#if defined(APP_AMNEZIAWG) && defined({wg2_board_macro})'
 rc=a.source/'trunk/user/rc';local=Path(__file__).parent
 board=a.source/'trunk/configs/boards'/a.board/'l1profile.dat'
@@ -1117,14 +1118,14 @@ if a.board!='WR1200JS':
   if guard not in content:
    raise SystemExit('Missing staged IoT guard: '+name)
   if name=='Makefile':
-   content=content.replace(guard,guard.replace('BOARD_WR1200JS',('BOARD_MI_4' if a.board == 'MI-4' else 'BOARD_AC1200GU')))
+   content=content.replace(guard,guard.replace('BOARD_WR1200JS',board_macro))
   else:
-   content=''.join(guard.replace('BOARD_WR1200JS',('BOARD_MI_4' if a.board == 'MI-4' else 'BOARD_AC1200GU'))+'\n'
+   content=''.join(guard.replace('BOARD_WR1200JS',board_macro)+'\n'
                    if line.rstrip('\n')==guard else line
                    for line in content.splitlines(keepends=True))
   target.write_text(content,encoding='utf-8')
  report['board']=a.board
- report['rc_guard']=('BOARD_MI_4' if a.board == 'MI-4' else 'BOARD_AC1200GU')
+ report['rc_guard']=board_macro
 
 (a.source/'iot-rc-source.json').write_text(json.dumps(report,indent=2)+'\n')
 print('PASS board-scoped IoT bridge and controller stop contract staged; controller/activation backend remains unbound')

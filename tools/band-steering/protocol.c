@@ -17,12 +17,48 @@ static int valid_interface(const char *name)
     return n > 0 && n < 16;
 }
 
+/* MT7610E donor at d2c58462 has a 24-byte message on MIPS o32.
+ * Grant readback is provided by the pinned driver extension.
+ */
+static int encode_mt7610(const struct wr_band_request *r, uint8_t *out, size_t capacity)
+{
+    uint8_t action;
+
+    if (capacity < WR_MT7610_MESSAGE_SIZE || r->enabled > 1) return -1;
+    switch (r->command) {
+    case WR_QUERY: action = 4; break;
+    case WR_ENABLE: action = 9; break;
+    case WR_ADD: action = 2; break;
+    case WR_DELETE: action = 3; break;
+    case WR_IDLE_QUERY:
+    case WR_GRANT_QUERY:
+        if (!r->cookie || r->table_index >= 64) return -1;
+        action = r->command == WR_IDLE_QUERY ? 0x70 : 0x72;
+        break;
+    default: return -1;
+    }
+
+    memset(out, 0, WR_MT7610_MESSAGE_SIZE);
+    out[0] = action;
+    if (r->command == WR_ENABLE) out[1] = r->enabled;
+    if (r->command == WR_ADD || r->command == WR_DELETE ||
+        r->command == WR_IDLE_QUERY || r->command == WR_GRANT_QUERY)
+        memcpy(out + 16, r->mac, 6);
+    if (r->command == WR_IDLE_QUERY || r->command == WR_GRANT_QUERY) {
+        unsigned i;
+        out[10] = r->table_index;
+        for (i = 0; i < 4; ++i) out[12 + i] = (uint8_t)(r->cookie >> (8 * i));
+    }
+    return WR_MT7610_MESSAGE_SIZE;
+}
+
 int wr_band_encode(enum wr_band_protocol protocol, const struct wr_band_request *r,
                    uint8_t *out, size_t capacity)
 {
     size_t size;
     uint8_t action;
     if (!r || !out || !valid_interface(r->interface_name)) return -1;
+    if (protocol == WR_MT7610) return encode_mt7610(r, out, capacity);
     if (protocol == WR_MT76X2) size = 32;
     else if (protocol == WR_MT76X3) size = 80;
     else return -1;

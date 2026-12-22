@@ -47,6 +47,10 @@ def main() -> int:
            "}\n",
            "\nint phy_wan_port_x_set(unsigned int port_x)\n"
            "{\n"
+           "#if defined(BOARD_SNRME1)\n"
+           "\t/* SNR labels WAN/LAN1..4 map to PHY 4..0. */\n"
+           "\tport_x = 4 - port_x;\n"
+           "#endif\n"
            "\tunsigned int value = port_x;\n"
            "\treturn mtk_esw_ioctl(MTK_ESW_IOCTL_WAN_PORT_X_SET, port_x, &value);\n"
            "}\n",
@@ -151,7 +155,7 @@ def main() -> int:
     # directly is wrong when a VLAN conflict caused fallback to the board port.
     change("net_wan.c",
            '\t\twan_src_phy = nvram_get_int("wan_src_phy");\n',
-           '#if defined(BOARD_WR1200JS)\n'
+           '#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1)\n'
            '\t\twan_src_phy = SWAPI_PORT_WAN; /* driver resolves effective WAN */\n'
            '#else\n', after=False)
     change("net_wan.c",

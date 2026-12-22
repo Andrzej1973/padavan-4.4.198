@@ -19,14 +19,11 @@ a = p.parse_args()
 lines = a.config.read_text(encoding='utf-8').splitlines()
 if lines.count('CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y') != 1:
     raise SystemExit('Explicit steering build selector required; no preparation performed')
-# The boards pair a 2.4 GHz radio with the MT7612E on the same pinned SDK.
-# Mi Mini's MT7620A driver carries the MT7612E steering code (transplanted
-# from the prepared mt76x2 tree after this sequence), so the rc, web, NVRAM
-# and package steps are shared; only the board kernel selection differs.
-PRODUCTS = ('WR1200JS', 'MI-MINI', 'RT-AC1200GU')
+# Use the common service and UI with board-specific driver protocols.
+PRODUCTS = ('WR1200JS', 'MI-MINI', 'RT-AC1200GU', 'SNR-ME1')
 products = [name for name in PRODUCTS if lines.count(f'CONFIG_FIRMWARE_PRODUCT_ID="{name}"') == 1]
 if len(products) != 1:
-    raise SystemExit('Complete steering integration requires WR1200JS, MI-MINI or RT-AC1200GU')
+    raise SystemExit('Complete steering integration requires a supported board profile')
 product = products[0]
 root = a.source.resolve()
 compiler = a.compiler.resolve()
@@ -81,7 +78,12 @@ for radio in ('mt76x2', 'mt76x3'):
                     '-msoft-float', '-O2', '-c', str(abi / (radio+'-abi.c')),
                     '-o', str(abi / (radio+'-abi.o'))], check=True)
 run('read-abi-probe.py', abi)
-run('prepare-package-integration.py', root, '--layout', abi / 'protocol-layout.h')
+package_options = []
+if product == 'SNR-ME1':
+    run('prepare-mt7610-grant-readback.py',
+        root / 'trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt7610')
+    package_options = ['--mt7610-5g']
+run('prepare-package-integration.py', root, '--layout', abi / 'protocol-layout.h', *package_options)
 report['preparation_complete'] = True
 save()
 print('Complete source preparation succeeded; image compilation and runtime remain unverified')

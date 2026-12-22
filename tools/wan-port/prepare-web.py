@@ -19,7 +19,8 @@ def prepare(tree):
 	if(validForm()){
 		if (wr_wan_socket_supported && document.form.wan_src_phy.value != original_wan_src_phy
 			&& !confirm('<#WAN_Socket_Confirm#>')) return;''')
-    replace('function change_stb_port_and_vlan(){', '''var wr_wan_socket_supported = '<% nvram_get_x("", "productid"); %>' == 'WR1200JS';
+    replace('function change_stb_port_and_vlan(){', '''var wr_wan_product = '<% nvram_get_x("", "productid"); %>';
+var wr_wan_socket_supported = wr_wan_product == 'WR1200JS' || wr_wan_product == 'SNR-ME1';
 function change_stb_port_and_vlan(){
 	// Keep an unsaved selection when IPTV options are edited.
 	var wr_selected = document.form.wan_src_phy.value || original_wan_src_phy;''')
@@ -61,13 +62,13 @@ function change_stb_port_and_vlan(){
     old = '\t\t\tint eth_link = fill_eth_port_status(nvram_get_int("wan_src_phy"), etherlink);'
     if text.count(old) != 1:
         raise RuntimeError('Unexpected WAN link status registration')
-    text = text.replace(old, '#if defined(BOARD_WR1200JS)\n'
+    text = text.replace(old, '#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1)\n'
                         '\t\t\t/* Logical WAN (0) follows the effective driver role. */\n'
                         '\t\t\tint eth_link = fill_eth_port_status(0, etherlink);\n'
                         '#else\n' + old + '\n#endif', 1)
     anchor = 'struct ej_handler ej_handlers[] =\n'
     hook = '''/* Read-only physical WAN role, WR1200JS map: WAN=0, LAN1..4=1..4. */
-#if defined(BOARD_WR1200JS)
+#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1)
 #include <mtk_esw/ioctl.h>
 extern int mtk_esw_ioctl(unsigned int, unsigned int, unsigned int *);
 #endif
@@ -75,10 +76,15 @@ static int ej_wr_wan_effective_port(int eid, webs_t wp, int argc, char **argv)
 {
 	int port = -1;
 	(void)eid; (void)argc; (void)argv;
-#if defined(BOARD_WR1200JS)
+#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1)
 	unsigned int physical = ~0u;
-	if (mtk_esw_ioctl(MTK_ESW_IOCTL_WAN_PORT_X_GET, 0, &physical) == 0 && physical <= 4)
+	if (mtk_esw_ioctl(MTK_ESW_IOCTL_WAN_PORT_X_GET, 0, &physical) == 0 && physical <= 4) {
+#if defined(BOARD_SNRME1)
+		port = 4 - (int)physical;
+#else
 		port = (int)physical;
+#endif
+	}
 #endif
 	return websWrite(wp, "%d", port);
 }

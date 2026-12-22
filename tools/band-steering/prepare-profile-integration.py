@@ -27,7 +27,11 @@ helper = r'''
 #include "wr-band-profile-io.h"
 /* Mi Mini builds its MT7620A radio outside the FIRST_IF choice (no USE_WID_*);
  * its driver carries the MT7612E steering code and reads BandSteering. */
-#if !defined(BOARD_MIMINI) && (!defined(USE_WID_2G) || USE_WID_2G != 7603 || !defined(USE_WID_5G) || USE_WID_5G != 7612)
+#if defined(BOARD_SNRME1)
+#if !defined(USE_WID_2G) || USE_WID_2G != 7603 || !defined(USE_WID_5G) || USE_WID_5G != 7610
+#error "SNR Band Steering requires MT7603E and MT7610E"
+#endif
+#elif !defined(BOARD_MIMINI) && (!defined(USE_WID_2G) || USE_WID_2G != 7603 || !defined(USE_WID_5G) || USE_WID_5G != 7612)
 #error "WR Band Steering profile candidate requires MT7603E plus MT7612E, or Mi Mini"
 #endif
 /* rc must serialize NVRAM updates and this paired generation. */
