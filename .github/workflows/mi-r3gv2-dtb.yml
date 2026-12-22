@@ -94,18 +94,22 @@ jobs:
           path: mi-r3gv2.dtb
           if-no-files-found: error
 
-      - name: Restore Xiaomi kernel compiler cache
+      - name: Restore Xiaomi compiler cache
         if: inputs.build_kernel || inputs.build_standard || inputs.build_sqm || inputs.build_iot
-        uses: actions/cache@v6
+        id: compiler-cache
+        uses: actions/cache/restore@v6
         with:
-          path: .cache/mi-r3gv2-ccache
-          key: mi-r3gv2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ github.sha }}
-          restore-keys: mi-r3gv2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-
+          path: ${{ env.CCACHE_DIR }}
+          key: mi-r3gv2-ccache-v2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ env.CLASSIC_PROFILE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            mi-r3gv2-ccache-v2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ env.CLASSIC_PROFILE }}-
+            mi-r3gv2-ccache-v2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-
       - name: Compile the Xiaomi kernel and radio modules
         if: inputs.build_kernel || inputs.build_standard || inputs.build_sqm || inputs.build_iot
         run: |
           set -euo pipefail
           sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache libelf-dev
+          ccache --zero-stats
           bash tools/toolchain/fetch-ssp-candidate.sh .cache/wr1200js-ssp-toolchain
           python3 tools/toolchain/install-candidate.py .cache/wr1200js-ssp-toolchain "$PWD/toolchain" \
             --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
@@ -227,6 +231,7 @@ jobs:
           PY
           fi
           make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/firmware.log
+          test "$(readlink "$PWD/toolchain/lib/ccache/mipsel-linux-uclibc-gcc")" = /usr/bin/ccache
           tcpdump_bin=sdk/trunk/romfs/usr/sbin/tcpdump
           test -x "$tcpdump_bin"
           readelf -h "$tcpdump_bin" | grep 'Machine:.*MIPS'
@@ -278,3 +283,25 @@ jobs:
           name: mi-r3gv2-usbless-config-${{ env.CLASSIC_PROFILE }}
           path: kernel-config-evidence/
           if-no-files-found: ignore
+
+      - name: Record compiler cache statistics
+        if: ${{ !cancelled() && steps.compiler-cache.outcome == 'success' }}
+        run: |
+          if command -v ccache >/dev/null; then
+            ccache --show-stats --verbose | tee ccache-statistics.txt
+            ccache --print-stats > ccache-counters.tsv
+          fi
+      - name: Save Xiaomi compiler cache
+        if: ${{ !cancelled() && hashFiles('ccache-counters.tsv') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && hashFiles('ccache-counters.tsv') != '' }}
+        with:
+          name: mi-r3gv2-ccache-${{ env.CLASSIC_PROFILE }}
+          path: |
+            ccache-statistics.txt
+            ccache-counters.tsv
+          if-no-files-found: error
