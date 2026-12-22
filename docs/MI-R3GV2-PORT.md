@@ -54,3 +54,21 @@ MIPS і модулі MT7603E та MT7612E. Зібраний разом із яд
 
 Наступний етап — інтеграція Band Steering для обох радіо та перевірка
 готових образів Standard, SQM та IoT. Фізичне обладнання не тестували.
+
+
+## Using the Classic profiles
+
+**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
+
+These images target Xiaomi Mi Router 3G v2 with the Xiaomi U-Boot SPI layout
+and firmware partition at `0x180000`. Confirm the board and layout and ensure
+you have a working recovery path before installing any image.
+
+- Standard provides the main and guest Wi-Fi networks.
+- SQM adds CAKE, which starts disabled by default.
+- IoT adds the isolated 2.4 GHz network. Apply changes and save the profile to
+  storage. Reboot after IoT profile changes before changing the main or guest
+  settings on the same radio.
+
+[IoT instructions in English](WR1200JS-RA2-USER-GUIDE-EN.md) ·
+[IoT instructions in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md).
