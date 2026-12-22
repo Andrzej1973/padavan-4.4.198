@@ -18,6 +18,7 @@ import io
 import json
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -44,6 +45,96 @@ def download(repo, run_id, name, target):
         destination = target.joinpath(*path.parts)
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(archive.read(member))
+
+
+SERVICE_EXECUTABLES = {
+    "INCLUDE_WR_BAND_STEERING": ("wr-band-steering", "wr-band-steering-ctl"),
+    "INCLUDE_DROPBEAR": ("dropbear",),
+    "INCLUDE_WIREGUARD": ("wg",),
+    "INCLUDE_AMNEZIAWG": ("awg",),
+    "INCLUDE_ZEROTIER": ("zerotier-one",),
+    "INCLUDE_ZAPRET2": ("nfqws2",),
+    "INCLUDE_STUBBY": ("stubby",),
+    "INCLUDE_PRIVOXY": ("privoxy",),
+    "INCLUDE_DOH": ("https-dns-proxy|https_dns_proxy|doh-proxy",),
+    "INCLUDE_SSLOCAL": ("ss-local",),
+    "INCLUDE_SSREDIR": ("ss-redir",),
+    "INCLUDE_IPSET": ("ipset",),
+    "INCLUDE_VLMCSD": ("vlmcsd",),
+    "INCLUDE_USBIP": ("usbip", "usbipd"),
+    "INCLUDE_U2EC": ("u2ec",),
+    "INCLUDE_LPRD": ("lpd",),
+    "INCLUDE_NTFS_3G": ("ntfs-3g",),
+    "INCLUDE_TCPDUMP": ("tcpdump",),
+    "INCLUDE_IPERF3": ("iperf3",),
+    "INCLUDE_SOCAT": ("socat",),
+    "INCLUDE_CURL": ("curl",),
+    "INCLUDE_OPENSSL_EXE": ("openssl",),
+    "INCLUDE_QRENCODE": ("qrencode",),
+    "INCLUDE_SQM": ("tc",),
+}
+
+
+def enabled_services(config):
+    lines = set(config.splitlines())
+    selected = {option for option in SERVICE_EXECUTABLES
+                if f"CONFIG_FIRMWARE_{option}=y" in lines}
+    if "CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS=y" in lines:
+        selected.update(("INCLUDE_SSLOCAL", "INCLUDE_SSREDIR"))
+    return selected
+
+
+def verify_service_archive(path, board_config):
+    required_options = enabled_services(board_config) | {"INCLUDE_WR_BAND_STEERING"}
+    with zipfile.ZipFile(path) as archive, tempfile.TemporaryDirectory() as temporary:
+        image = Path(temporary) / "firmware.trx"
+        for name in archive.namelist():
+            if not name.endswith(".trx"):
+                continue
+            data = archive.read(name)
+            image.write_bytes(data)
+            offset = data.find(b"hsqs", 64)
+            while offset != -1:
+                result = subprocess.run(
+                    ["unsquashfs", "-s", "-offset", str(offset), str(image)],
+                    capture_output=True,
+                )
+                if result.returncode == 0:
+                    break
+                offset = data.find(b"hsqs", offset + 4)
+            if offset == -1:
+                raise ValueError(f"{path.name}: no readable SquashFS in {name}")
+            listing = subprocess.check_output(
+                ["unsquashfs", "-ll", "-offset", str(offset), str(image)], text=True,
+            ).splitlines()
+            config_names = (name.removesuffix(".trx") + ".config",
+                            str(PurePosixPath(name).parent / "firmware.effective.config"),
+                            str(PurePosixPath(name).parent / "firmware.config"))
+            config = next((archive.read(config).decode() for config in config_names
+                           if config in archive.namelist()), None)
+            if config is None:
+                raise ValueError(f"{path.name}: {name} has no effective config")
+            actual_options = enabled_services(config)
+            required = required_options | actual_options
+            executable_names = set()
+            for line in listing:
+                prefix, marker, member = line.partition(" squashfs-root/")
+                if not marker or not prefix.startswith(("-", "l")):
+                    continue
+                binary = PurePosixPath(member.split(" -> ", 1)[0])
+                if binary.parent.as_posix() in ("bin", "sbin", "usr/bin", "usr/sbin"):
+                    if prefix.startswith("l") or "x" in prefix[:10]:
+                        executable_names.add(binary.name)
+            missing = [f'missing base service {name}' for name in ('dnsmasq', 'httpd')
+                       if name not in executable_names]
+            for option in sorted(required):
+                if option not in actual_options:
+                    missing.append(f"{option} disabled in effective config")
+                for alternatives in SERVICE_EXECUTABLES[option]:
+                    if executable_names.isdisjoint(alternatives.split("|")):
+                        missing.append(f"{option} missing executable {alternatives}")
+            if missing:
+                raise ValueError(f"{path.name}: {name}: " + "; ".join(missing))
 
 
 def verify_public_zip(path, groups):
@@ -91,7 +182,8 @@ def main():
     args = parser.parse_args()
     sys.path.insert(0, str(ROOT / 'tools/repository'))
     from board_catalog import load
-    bundles = {b['id']: b['bundle'] for b in load(ROOT) if b['build_enabled'] and 'bundle' in b}
+    boards = {b['id']: b for b in load(ROOT) if b['build_enabled'] and 'bundle' in b}
+    bundles = {key: board['bundle'] for key, board in boards.items()}
     selection = json.loads(args.selection.read_text(encoding='utf-8'))
     if set(selection['rebuild']) | set(selection['reuse']) != set(bundles):
         raise SystemExit('Selection does not cover exactly the buildable boards')
@@ -113,11 +205,12 @@ def main():
             sums.append(f'{digest}  {relative}')
         if not any(f['name'].endswith('.zip') for f in files):
             raise SystemExit(f'No release ZIP in the {board_id} artifact')
+        archives = [target / Path(f['name']).relative_to(board_id)
+                    for f in files if f['name'].endswith('.zip')]
+        if len(archives) != 1:
+            raise SystemExit(f'Expected one public ZIP for {board_id}')
+        verify_service_archive(archives[0], (ROOT / boards[board_id]['config']).read_text())
         if rebuilt:
-            archives = [target / Path(f['name']).relative_to(board_id)
-                        for f in files if f['name'].endswith('.zip')]
-            if len(archives) != 1:
-                raise SystemExit(f'Expected one public ZIP for {board_id}')
             groups = ('MiMini',) if board_id == 'mi-mini' else ('Standard', 'SQM', 'IoT')
             verify_public_zip(archives[0], groups)
         release = target / 'release.json'

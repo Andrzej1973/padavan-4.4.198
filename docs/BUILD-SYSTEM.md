@@ -67,6 +67,15 @@ for matching TRX/config names, profile instructions, both IoT guides and the
 root checksum manifest. It keeps existing artifacts eligible for reuse until
 their board is rebuilt.
 
+Before accepting a bundle, inspect the SquashFS inside every release TRX,
+including reused images. Compare service selections from the board config and
+the effective profile config with the installed executables. Band Steering
+requires both binaries on all boards. Add a ROMFS check for every newly
+admitted service, including its binaries and any required driver, backend,
+Classic assets or defaults. Keep the board-specific ABI, driver, runtime
+contract and profile checks. An enabled selector and a successful package job
+alone do not prove that the service was included.
+
 
 ### Release notes for each board
 
