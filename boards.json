@@ -306,6 +306,7 @@
       "bundle": {
         "workflow": ".github/workflows/package-mi-4-three-images.yml",
         "artifact": "Xiaomi-R4-three-images",
+        "release_tag_prefix": "xiaomi-r4-classic-build",
         "paths": [
           ".github/workflows/package-mi-4-three-images.yml",
           "configs.build/mi-4.config",
@@ -345,6 +346,7 @@
       "bundle": {
         "workflow": ".github/workflows/rt-ac1200gu-kernel.yml",
         "artifact": "rt-ac1200gu-classic-three-images",
+        "release_tag_prefix": "rt-ac1200gu-classic-build",
         "paths": [
           ".github/workflows/rt-ac1200gu-kernel.yml",
           "configs.build/rt-ac1200gu.config",
@@ -368,6 +370,7 @@
       "bundle": {
         "workflow": ".github/workflows/snr-me1-kernel.yml",
         "artifact": "snr-me1-classic-three-images",
+        "release_tag_prefix": "snr-me1-classic-build",
         "paths": [
           ".github/workflows/snr-me1-kernel.yml",
           "configs.build/snr-me1.config",

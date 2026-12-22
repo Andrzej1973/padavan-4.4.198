@@ -2,6 +2,10 @@ name: SNR-CPE-ME1 Classic development build
 
 on:
   workflow_call:
+    inputs:
+      firmware_build_number:
+        type: string
+        default: '100'
   workflow_dispatch:
     inputs:
       steering_probe:
@@ -32,6 +36,7 @@ jobs:
       SNR_STEERING_PROBE: ${{ inputs.steering_probe || false }}
       DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
+      FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
       CCACHE_DIR: ${{ github.workspace }}/.cache/snr-me1-ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
@@ -81,6 +86,7 @@ jobs:
           kernel="$PWD/sdk/trunk/linux-4.4.x"
           patch --batch --forward -p1 -d sdk < overlay/padavan-4.4/patches/wan-port-runtime.diff
           python3 tools/wan-port/verify-runtime-patch.py sdk
+          python3 tools/prepare-build-identity.py sdk --number "$FIRMWARE_BUILD_NUMBER" --commit "$GITHUB_SHA"
           cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
           board="$overlay/configs/boards/SNR-ME1"
           mkdir -p sdk/trunk/configs/boards/SNR-ME1
@@ -379,8 +385,15 @@ jobs:
             mv "staging/snr-me1-$profile-development-image" "staging/$profile"
           done
           python3 tools/package-rt-ac1200gu-three-images.py staging             "SNR-CPE-ME1-Classic-${GITHUB_SHA:0:8}-untested.zip" "$GITHUB_SHA" --model SNR-ME1
+      - name: Record firmware build number
+        env:
+          FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
+        run: |
+          python3 -c 'import json, os; print(json.dumps({"build": os.environ["FIRMWARE_BUILD_NUMBER"], "revision": os.environ["GITHUB_SHA"]}))' > release.json
       - uses: actions/upload-artifact@v7
         with:
           name: snr-me1-classic-three-images
-          path: SNR-CPE-ME1-Classic-*-untested.zip
+          path: |
+            SNR-CPE-ME1-Classic-*-untested.zip
+            release.json
           if-no-files-found: error
