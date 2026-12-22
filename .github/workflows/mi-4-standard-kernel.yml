@@ -2,6 +2,9 @@ name: Xiaomi R4 Standard kernel
 on:
   workflow_call:
     inputs:
+      firmware_build_number:
+        type: string
+        default: '100'
       profile:
         type: string
         required: true
@@ -35,6 +38,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
+      FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
       CCACHE_DIR: ${{ github.workspace }}/.cache/mi-4-ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
@@ -143,6 +147,7 @@ jobs:
           git -C package-donor checkout --detach FETCH_HEAD
           test "$(git -C package-donor rev-parse HEAD)" = "$DONOR_SHA"
           printf 'package_donor_sha=%s\n' "$DONOR_SHA" >> evidence/build.txt
+          python3 tools/prepare-build-identity.py sdk --number "$FIRMWARE_BUILD_NUMBER" --commit "$GITHUB_SHA"
           bash tools/prepare-mi-4-userspace.sh sdk package-donor 2>&1 | tee evidence/userspace-preparation.log
           python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives --without-usbip
           python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py sdk sources/archives/dropbear-2026.95.tar.bz2 --config configs.build/mi-4.config

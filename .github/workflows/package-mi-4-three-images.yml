@@ -2,6 +2,10 @@ name: Package Xiaomi R4 verified profiles
 
 on:
   workflow_call:
+    inputs:
+      firmware_build_number:
+        type: string
+        default: '100'
   workflow_dispatch:
 
 permissions:
@@ -18,6 +22,7 @@ jobs:
     with:
       profile: ${{ matrix.profile }}
       build_firmware: true
+      firmware_build_number: ${{ inputs.firmware_build_number || '100' }}
   package:
     needs: build
     runs-on: ubuntu-24.04
@@ -40,10 +45,17 @@ jobs:
         run: |
           python3 tools/package-mi-4-three-images.py staging Xiaomi-R4-4.4.198-untested.zip "$GITHUB_SHA" --release-directory release-metadata
           sha256sum Xiaomi-R4-4.4.198-untested.zip | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Record firmware build number
+        env:
+          FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
+        run: |
+          python3 -c 'import json, os; print(json.dumps({"build": os.environ["FIRMWARE_BUILD_NUMBER"], "revision": os.environ["GITHUB_SHA"]}))' > release.json
       - uses: actions/upload-artifact@v7
         with:
           name: Xiaomi-R4-three-images
-          path: Xiaomi-R4-4.4.198-untested.zip
+          path: |
+            Xiaomi-R4-4.4.198-untested.zip
+            release.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:

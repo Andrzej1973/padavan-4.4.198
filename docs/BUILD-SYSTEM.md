@@ -194,3 +194,13 @@ The [architecture](REPOSITORY-ARCHITECTURE.md) and
 [board admission contract](BOARD-PROFILE-ARCHITECTURE.md) identify source,
 profile, image and runtime boundaries. Legacy 3.4 workflows under
 [the archive](archive/legacy-3.4/) are historical, not active recipes.
+
+### Firmware build numbers
+
+The bundle tracks a separate build number for each board. Standard, SQM and
+IoT from the same board and bundle use the same number. Only a change to that
+board's firmware inputs advances its number. Shared inputs can affect multiple
+boards. Unchanged boards reuse the previous artifact and number. A forced
+rebuild, replacement of an expired artifact, or documentation-only repackaging
+keeps the number when firmware inputs match. The manifest records the build
+number and the source revision of each board separately.
