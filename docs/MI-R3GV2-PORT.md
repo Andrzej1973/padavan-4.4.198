@@ -1,0 +1,74 @@
+# Xiaomi Mi Router 3G v2 — вимоги до релізу
+
+База функцій і служб — чинний WR1200JS Classic. Реліз має містити три образи однієї ревізії за його схемою: Standard, SQM із CAKE (заводський OFF) та IoT з ізольованою ra2. Для IoT перевірити міст, DHCP, ізоляцію, застосування і збереження налаштувань у доступних програмних тестах.
+
+Склад служб звірити з [конфігурацією WR1200JS](../configs.build/wr1200js.config) та ефективними конфігами й ROMFS релізу. Перенести всі служби, які підтримує плата. Зокрема перевірити WireGuard/WG2, AmneziaWG, ZeroTier, Shadowsocks, Stubby, DoH, Privoxy, Zapret2, SSH і HTTPS. Донорська конфігурація Xiaomi вказує нуль USB-портів, тому USB/IP, USB-друк та інші функції фізичного USB позначити як апаратно недоступні. Будь-яку іншу розбіжність перевірити й задокументувати до випуску.
+
+Band Steering переносити спочатку за зразком WR1200JS. Якщо підхід не сумісний із драйверами плати, перевірити реалізацію Mi Mini. В образ допускати лише після перевірок обох драйверів, ABI, служби та Classic WebUI.
+
+До публікації звірити модель, розмітку флешу, збереження Factory, формат, розмір, CRC, склад ROMFS і SHA-256 кожного TRX. Якщо будь-який із трьох профілів або обов’язкова служба не пройшли перевірки, реліз залишається відкритим. Позначка для випуску: **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**.
+
+## Донорські розмітки SPI NOR
+
+У збереженого донора Nilabsent обидва профілі MI-R3Gv2 мають однаковий
+`board.h` і 16 МіБ флешу, але посилаються на різні таблиці розділів.
+Для порту потрібно явно зафіксувати підтримуваний завантажувач і його
+розмітку перед створенням DTS та пакуванням TRX.
+
+- `XIAOMI/MI-R3Gv2` використовує `pt_ralink_16m.config`: Factory
+  `0x40000` (64 КіБ), Firmware `0x50000` (розмір `0xf70000`).
+- `XIAOMI-U-Boot/MI-R3Gv2` використовує `pt_xiaomi_16m_spi_orig.config`:
+  Bdata `0x40000`, Factory `0x50000` (64 КіБ), Firmware
+  `0x180000` (розмір `0xe80000`).
+
+Зсув `0x50000` відповідає початку Firmware в першій розмітці та
+початку Factory у другій. Для кожної підтримуваної розмітки перевірити
+межі TRX, окремо звірити фактичні розділи та джерела калібрування і MAC.
+Це зіставлення файлів донора. Доказ сумісності завантажувача ще потрібен.
+
+Для першого рецепта Linux 4.4.198 вибрано розмітку Xiaomi U-Boot.
+Незалежний опис плати в OpenWrt збігається з донором за адресою Factory,
+початком і розміром Firmware та нумерацією трьох Ethernet-портів
+(LAN2 = 2, LAN1 = 3, WAN = 4). Для перевірки рецепта використовувати
+MT7612E на PCIe0 та MT7603E на PCIe1 з EEPROM на відносних адресах
+Factory `0x8000` та `0x0000`. MAC LAN і WAN читаються за `0xe000`
+та `0xe006` від початку Factory. Перевірка розмітки за джерелами
+не підтверджує приймання TRX завантажувачем.
+[Зафіксований DTS OpenWrt](https://git.openwrt.org/openwrt/staging/hauke/tree/target/linux/ramips/dts/mt7621_xiaomi_mir3g-v2.dts?h=84cb0f7ace73fad15e29e1d74c469b37f90b334d)
+
+Для локальних `board.h` і `board.mk` звірено SHA-256 п'яти
+донорських файлів із реєстром. Профіль Padavan 3.4 задає 128 МіБ RAM,
+нуль USB-портів, GMAC2 через внутрішній порт P5, WAN на PHY4 та LAN
+на PHY3/PHY2. Його абсолютні зміщення RF `0x40000` і `0x48000`
+не можна переносити до конфігурації 4.4.198, де профіль WR1200JS
+задає зміщення відносно Factory. Для Xiaomi ці відносні значення
+підтверджені описом OpenWrt. Ефективний конфіг і драйвери ще треба
+перевірити під час інтеграції в SDK.
+
+## Перевірка ядра та радіомодулів
+
+На ревізії `19d9c9d1c2b0f19762a0f876d267980bea31632e` CI зібрав ядро
+MIPS і модулі MT7603E та MT7612E. Зібраний разом із ядром DTB пройшов
+звірку моделі, розмітки Xiaomi U-Boot та захисту розділів від запису.
+[Запуск CI та контрольні суми](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51076271758)
+
+Наступний етап — інтеграція Band Steering для обох радіо та перевірка
+готових образів Standard, SQM та IoT. Фізичне обладнання не тестували.
+
+
+## Using the Classic profiles
+
+**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
+
+These images target Xiaomi Mi Router 3G v2 with the Xiaomi U-Boot SPI layout
+and firmware partition at `0x180000`. Confirm the board and layout and ensure
+you have a working recovery path before installing any image.
+
+- Standard provides the main and guest Wi-Fi networks.
+- SQM adds CAKE, which starts disabled by default.
+- IoT adds the isolated 2.4 GHz network. Apply changes and save the profile to
+  storage. Reboot after IoT profile changes before changing the main or guest
+  settings on the same radio.
+
+[IoT instructions in English](WR1200JS-RA2-USER-GUIDE-EN.md) ·
+[IoT instructions in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md).

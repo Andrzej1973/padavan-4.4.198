@@ -1,0 +1,319 @@
+name: Xiaomi Mi Router 3G v2 kernel validation
+
+on:
+  workflow_call:
+    inputs:
+      firmware_build_number:
+        description: Firmware build number for this board
+        type: string
+        default: '100'
+      build_kernel:
+        description: Compile the MIPS kernel and both radio modules
+        type: boolean
+        default: false
+      build_standard:
+        description: Build and verify the Classic Standard image
+        type: boolean
+        default: false
+      build_sqm:
+        description: Build and verify Classic SQM with CAKE factory OFF
+        type: boolean
+        default: false
+      build_iot:
+        description: Build and verify Classic with isolated 2.4 GHz IoT
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      firmware_build_number:
+        description: Firmware build number for this board
+        type: string
+        default: '100'
+      build_kernel:
+        description: Compile the MIPS kernel and both radio modules
+        type: boolean
+        default: false
+      build_standard:
+        description: Build and verify the Classic Standard image
+        type: boolean
+        default: false
+      build_sqm:
+        description: Build and verify Classic SQM with CAKE factory OFF
+        type: boolean
+        default: false
+      build_iot:
+        description: Build and verify Classic with isolated 2.4 GHz IoT
+        type: boolean
+        default: false
+  push:
+    branches: [codex/mi-r3gv2-linux44]
+    paths:
+      - '.github/workflows/mi-r3gv2-dtb.yml'
+      - 'tools/prepare-mi-r3gv2.py'
+      - 'configs.build/mi-r3gv2.config'
+      - 'overlay/padavan-4.4/trunk/configs/boards/MI-R3Gv2/**'
+      - 'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mi-r3gv2.dts'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-dtb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.cache/mi-r3gv2-ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 1G
+      FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
+      CLASSIC_PROFILE: ${{ inputs.build_iot && 'IoT' || inputs.build_sqm && 'SQM' || 'Standard' }}
+      DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
+      SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install device tree compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends device-tree-compiler
+      - name: Stage and verify the Xiaomi U-Boot layout
+        run: |
+          git init sdk
+          git -C sdk remote add origin https://github.com/vipshmily/padavan-4.4.git
+          python3 tools/retry-source-command.py git -C sdk fetch --filter=blob:none --depth=1 origin "$SDK_SHA"
+          git -C sdk checkout --detach FETCH_HEAD
+          python3 tools/prepare-mi-r3gv2.py sdk
+          kernel=sdk/trunk/linux-4.4.x
+          src="$kernel/arch/mips/boot/dts/ralink/mi-r3gv2.dts"
+          cpp -nostdinc -I "$kernel/include" -undef -D__DTS__ -x assembler-with-cpp "$src" mi-r3gv2.pp.dts
+          dtc -I dts -O dtb -o mi-r3gv2.dtb mi-r3gv2.pp.dts
+          python3 tools/prepare-mi-r3gv2.py --verify-dtb mi-r3gv2.dtb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mi-r3gv2-dtb-${{ env.CLASSIC_PROFILE }}
+          path: mi-r3gv2.dtb
+          if-no-files-found: error
+
+      - name: Restore Xiaomi compiler cache
+        if: inputs.build_kernel || inputs.build_standard || inputs.build_sqm || inputs.build_iot
+        id: compiler-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: mi-r3gv2-ccache-v2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ env.CLASSIC_PROFILE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            mi-r3gv2-ccache-v2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ env.CLASSIC_PROFILE }}-
+            mi-r3gv2-ccache-v2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-
+      - name: Compile the Xiaomi kernel and radio modules
+        if: inputs.build_kernel || inputs.build_standard || inputs.build_sqm || inputs.build_iot
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache libelf-dev
+          ccache --zero-stats
+          bash tools/toolchain/fetch-ssp-candidate.sh .cache/wr1200js-ssp-toolchain
+          python3 tools/toolchain/install-candidate.py .cache/wr1200js-ssp-toolchain "$PWD/toolchain" \
+            --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
+          kernel="$PWD/sdk/trunk/linux-4.4.x"
+          cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
+          patch --batch --forward -p1 -d sdk < overlay/padavan-4.4/patches/wan-port-runtime.diff
+          python3 tools/wan-port/verify-runtime-patch.py sdk
+          python3 tools/band-steering/prepare-source-integration.py sdk \
+            --config configs.build/mi-r3gv2.config --compiler "${cross}gcc"
+          if [ "$CLASSIC_PROFILE" = SQM ]; then
+            port=overlay/padavan-4.4/ports/sqm
+            install -m 0644 configs.build/mi-r3gv2.config sdk/trunk/configs/templates/MI-R3Gv2.config
+            python3 "$port/prepare-lifecycle.py" sdk
+            python3 "$port/prepare-web.py" sdk
+            python3 "$port/prepare-packaging.py" sdk --board MI-R3Gv2
+            python3 overlay/padavan-4.4/ports/qos/prepare-packaging.py sdk
+            python3 tools/check-cake-default.py sdk
+            grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_SQM=n' sdk/trunk/.config
+            sed -i 's/^CONFIG_FIRMWARE_INCLUDE_SQM=n$/CONFIG_FIRMWARE_INCLUDE_SQM=y/' sdk/trunk/.config
+          fi
+          if [ "$CLASSIC_PROFILE" = IoT ]; then
+            bash "$kernel/scripts/config" --file sdk/trunk/configs/boards/MI-R3Gv2/kernel-4.4.x.config --enable MT7603E_DOT11R_FT_SUPPORT
+            python3 tools/prepare-mt7603-wnm-category.py sdk
+          fi
+          cp sdk/trunk/configs/boards/MI-R3Gv2/kernel-4.4.x.config "$kernel/.config"
+          bash "$kernel/scripts/config" --file "$kernel/.config" --disable USB --disable BLK_DEV_SD
+          if [ "$CLASSIC_PROFILE" = SQM ]; then
+            bash "$kernel/scripts/config" --file "$kernel/.config" --module NET_SCH_CAKE
+          fi
+          make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
+          mkdir -p kernel-config-evidence
+          cp "$kernel/.config" kernel-config-evidence/kernel.effective.config
+          if [ "$CLASSIC_PROFILE" = SQM ]; then
+            grep -Fx 'CONFIG_NET_SCH_CAKE=m' "$kernel/.config"
+          fi
+          if grep -En '^CONFIG_(USB|BLK_DEV_SD)=[ym]$' "$kernel/.config"; then
+            echo "Unexpected USB host or SCSI disk support" >&2
+            exit 1
+          fi
+          cp "$kernel/.config" sdk/trunk/configs/boards/MI-R3Gv2/kernel-4.4.x.config
+          mkdir kernel-evidence
+          cp "$kernel/.config" kernel-evidence/kernel.effective.config
+          for option in CONFIG_SOC_MT7621=y CONFIG_MT7603E_BAND_STEERING_7603=y CONFIG_RT_BAND_STEERING=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m 'CONFIG_RALINK_BUILTIN_DTB_NAME="mi-r3gv2"'; do
+            grep -Fxq "$option" "$kernel/.config"
+          done
+          make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" CC="ccache ${cross}gcc" \
+            -j2 vmlinux dtbs modules 2>&1 | tee kernel-evidence/build.log
+          dtb="$kernel/arch/mips/boot/dts/ralink/mi-r3gv2.dtb"
+          python3 tools/prepare-mi-r3gv2.py --verify-dtb "$dtb"
+          for image in "$kernel/vmlinux" "$kernel/drivers/net/wireless/mediatek/"{mt76x2_ap/mt76x2_ap,mt76x3_ap/mt76x3_ap}.ko; do
+            readelf -h "$image" | grep 'Machine:.*MIPS'
+            sha256sum "$image" >> kernel-evidence/SHA256SUMS
+          done
+          for module in "$kernel/drivers/net/wireless/mediatek/"{mt76x2_ap/mt76x2_ap,mt76x3_ap/mt76x3_ap}.ko; do
+            symbols="kernel-evidence/${module##*/}.symbols"
+            "${cross}nm" "$module" > "$symbols"
+            grep -Eq '[[:space:]]BndStrg_MsgHandle$' "$symbols"
+            grep -Eq '[[:space:]]BndStrg_CheckConnectionReq$' "$symbols"
+          done
+          cp sdk/band-steering-source-integration.json kernel-evidence/
+          ccache --show-stats > kernel-evidence/ccache.txt
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() && (inputs.build_kernel || inputs.build_standard || inputs.build_sqm || inputs.build_iot) }}
+        with:
+          name: mi-r3gv2-kernel-evidence-${{ env.CLASSIC_PROFILE }}
+          path: kernel-evidence/
+          if-no-files-found: warn
+
+      - name: Build and verify the Classic image
+        if: inputs.build_standard || inputs.build_sqm || inputs.build_iot
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          python3 tools/prepare-build-identity.py sdk --number "$FIRMWARE_BUILD_NUMBER" --commit "$GITHUB_SHA"
+          printf 'revision=%s\nboard=MI-R3Gv2\nprofile=%s\n' "$GITHUB_SHA" "$CLASSIC_PROFILE" > evidence/build.txt
+          bash tools/install-wr1200js-build-deps.sh
+          git init package-donor
+          git -C package-donor remote add origin https://github.com/nilabsent/padavan-ng.git
+          git -C package-donor sparse-checkout init --cone
+          git -C package-donor sparse-checkout set trunk/linux-3.4.x/net/amneziawg trunk/libs/libssl/3.5 trunk/libs/libcurl trunk/libs/libnghttp2 trunk/libs/libngtcp2 trunk/libs/libnghttp3 trunk/user/dnsmasq
+          python3 tools/retry-source-command.py git -C package-donor fetch --filter=blob:none --depth=1 origin "$DONOR_SHA"
+          git -C package-donor checkout --detach FETCH_HEAD
+          test "$(git -C package-donor rev-parse HEAD)" = "$DONOR_SHA"
+          printf 'package_donor_sha=%s\n' "$DONOR_SHA" >> evidence/build.txt
+          scripts=overlay/padavan-4.4/scripts
+          python3 "$scripts/integrate-vpn-profiles.py" sdk
+          python3 tools/vpn-profiles/prepare-storage-permissions.py sdk
+          python3 "$scripts/allow-vpn-management.py" sdk
+          # WPAD inserts a file handler before Privoxy rewrites the same branch.
+          python3 "$scripts/integrate-wpad.py" sdk
+          bash tools/prepare-classic-userspace.sh sdk package-donor MI-R3Gv2 2>&1 | tee evidence/userspace-preparation.log
+          python3 overlay/padavan-4.4/scripts/integrate-wan-port.py sdk
+          python3 tools/wan-port/verify-service-integration.py sdk
+          python3 tools/wan-port/prepare-web.py sdk
+          python3 tools/vpn-profiles/prepare-web.py sdk
+          python3 tools/vpn-profiles/check-web.py sdk
+          python3 tools/prepare-vpn-interface-status.py sdk
+          python3 tools/prepare-target-busybox.py sdk
+          python3 tools/prepare-wg-tool-separation.py sdk
+          python3 tools/prepare-wr-vpn-pruning.py sdk
+          python3 tools/prepare-wg-protocol-web.py sdk
+          python3 tools/prepare-vpn-qr.py sdk
+          python3 tools/check-wg-server-ui.py sdk
+          python3 tools/vpn-profiles/prepare-package.py sdk --config configs.build/mi-r3gv2.config
+          python3 tools/ipset/prepare.py sdk --config configs.build/mi-r3gv2.config
+          python3 tools/prepare-wg2-board.py sdk MI-R3Gv2 BOARD_MIR3Gv2
+          python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives --without-usbip
+          python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py sdk sources/archives/dropbear-2026.95.tar.bz2 --config configs.build/mi-r3gv2.config
+          python3 overlay/padavan-4.4/ports/tcpdump/prepare.py sdk sources/archives/tcpdump-4.99.7.tar.gz
+          printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
+          output="$PWD/xiaomi-image"
+          mkdir "$output"
+          if [ "$CLASSIC_PROFILE" = IoT ]; then
+            for source in rc http control; do
+              python3 -B "tools/iot/prepare-$source.py" sdk --board MI-R3Gv2
+            done
+            python3 -B tools/iot/prepare-runtime.py sdk --board MI-R3Gv2 --native-trunk sdk/trunk
+            python3 -B tools/iot/prepare-iappd-policy-source.py sdk --board MI-R3Gv2
+            python3 - "$PWD/sdk/trunk/user/rc/Makefile" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          for old, new in (("\t$(STRIP) $(EXEC)\n", ""), ("\t$(ROMFSINST) /sbin/$(EXEC)\n", "\t$(ROMFSINST) -S /sbin/$(EXEC)\n")):
+              if source.count(old) != 1:
+                  raise SystemExit("Unexpected RC install recipe")
+              source = source.replace(old, new, 1)
+          path.write_text(source)
+          PY
+          fi
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/firmware.log
+          test "$(readlink "$PWD/toolchain/lib/ccache/mipsel-linux-uclibc-gcc")" = /usr/bin/ccache
+          tcpdump_bin=sdk/trunk/romfs/usr/sbin/tcpdump
+          test -x "$tcpdump_bin"
+          readelf -h "$tcpdump_bin" | grep 'Machine:.*MIPS'
+          python3 -c 'from pathlib import Path; import sys; data = Path(sys.argv[1]).read_bytes(); raise SystemExit(0 if b"%s version 4.99.7\n\0" in data else "Expected tcpdump 4.99.7 in ROMFS")' "$tcpdump_bin"
+          if [ "$CLASSIC_PROFILE" = IoT ]; then
+            IOT_R4_DRIVER_ONLY=true IOT_PORT_BOARD=MI-R3Gv2 IOT_R4_SDK="$PWD/sdk" IOT_R4_TOOLCHAIN="$PWD/toolchain" \
+              IOT_CANDIDATE_VARIANT=peer82 CANDIDATE_SCOPE=iot CANDIDATE_SHA="$GITHUB_SHA" IOT_PACKAGE_ONLY=true \
+              IOT_CHECKED_FW_RELOAD=true bash tools/iot/ci-compile-merged-candidate.sh 2>&1 | tee evidence/iot-driver.log
+            radio_evidence="$PWD/iot-merged-driver-results/ra2-no-host-module"
+            target=$(find sdk/trunk/romfs/lib/modules -type f -name mt76x3_ap.ko -print)
+            test -s "$target"
+            install -m "$(stat -c %a "$target")" "$radio_evidence/mt76x3_ap-ra2-no-host.ko" "$target"
+            bash tools/stage-mi-4-iot-romfs.sh sdk "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$output/iot-classic.json" "$radio_evidence" MI-R3Gv2
+          fi
+          python3 tools/prepare-usbless-romfs.py sdk/trunk | tee evidence/usbless-romfs.log
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" romfs.post 2>&1 | tee evidence/romfs.log
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" image 2>&1 | tee evidence/package.log
+          shopt -s nullglob
+          images=("$output"/MI-R3Gv2_*.trx)
+          test "${#images[@]}" -eq 1
+          python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" sdk/trunk/romfs --model MI-R3Gv2 \
+            --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee "$output/image.json"
+          python3 tools/band-steering/verify-status-image.py sdk/trunk/romfs --output "$output/steering-status.json"
+          python3 tools/wan-port/verify-web-image.py sdk/trunk/romfs/www --output "$output/wan-web-image.json"
+          if [ "$CLASSIC_PROFILE" = SQM ]; then
+            python3 tools/verify-cake-image.py sdk --model MI-R3Gv2 --report "$output/cake-image.json"
+          fi
+          cp sdk/trunk/.config "$output/firmware.effective.config"
+          cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"
+          cp evidence/build.txt "$output/"
+          sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > "$output/toolchain-sha256.txt"
+          (cd "$output" && sha256sum -- *.trx *.config > SHA256SUMS)
+      - uses: actions/upload-artifact@v7
+        if: inputs.build_standard || inputs.build_sqm || inputs.build_iot
+        with:
+          name: mi-r3gv2-${{ env.CLASSIC_PROFILE }}-candidate
+          path: xiaomi-image/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() && (inputs.build_standard || inputs.build_sqm || inputs.build_iot) }}
+        with:
+          name: mi-r3gv2-${{ env.CLASSIC_PROFILE }}-evidence
+          path: evidence/
+          if-no-files-found: warn
+
+      - name: Preserve USB-less kernel configuration
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mi-r3gv2-usbless-config-${{ env.CLASSIC_PROFILE }}
+          path: kernel-config-evidence/
+          if-no-files-found: ignore
+
+      - name: Record compiler cache statistics
+        if: ${{ !cancelled() && steps.compiler-cache.outcome == 'success' }}
+        run: |
+          if command -v ccache >/dev/null; then
+            ccache --show-stats --verbose | tee ccache-statistics.txt
+            ccache --print-stats > ccache-counters.tsv
+          fi
+      - name: Save Xiaomi compiler cache
+        if: ${{ !cancelled() && hashFiles('ccache-counters.tsv') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && hashFiles('ccache-counters.tsv') != '' }}
+        with:
+          name: mi-r3gv2-ccache-${{ env.CLASSIC_PROFILE }}
+          path: |
+            ccache-statistics.txt
+            ccache-counters.tsv
+          if-no-files-found: error

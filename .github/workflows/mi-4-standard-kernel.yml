@@ -110,7 +110,15 @@ jobs:
             python3 tools/prepare-mt7603-wnm-category.py "$PWD/sdk"
           fi
           cp "$board_config" "$kernel/.config"
+          bash "$kernel/scripts/config" --file "$kernel/.config" --disable USB --disable BLK_DEV_SD
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig 2>&1 | tee evidence/kconfig.log
+          mkdir -p kernel-config-evidence
+          cp "$kernel/.config" kernel-config-evidence/kernel.effective.config
+          if grep -En '^CONFIG_(USB|BLK_DEV_SD)=[ym]$' "$kernel/.config"; then
+            echo "Unexpected USB host or SCSI disk support" >&2
+            exit 1
+          fi
+          cp "$kernel/.config" "$board_config"
           if [ "$R4_PROFILE" = IoT ] || [ "$PROBE_IOT_DRIVER" = true ]; then
             grep -Fxq 'CONFIG_MT7603E_DOT11R_FT_SUPPORT=y' "$kernel/.config"
           fi
@@ -224,3 +232,11 @@ jobs:
             !evidence/firmware-image/ramdisk
             !evidence/firmware-image/zImage*
           if-no-files-found: warn
+
+      - name: Preserve USB-less kernel configuration
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mi-4-usbless-config-${{ env.R4_PROFILE }}
+          path: kernel-config-evidence/
+          if-no-files-found: ignore

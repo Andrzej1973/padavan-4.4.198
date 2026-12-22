@@ -24,7 +24,7 @@ def main():
         raise SystemExit("Dropbear source archive checksum mismatch")
 
     trunk = args.sdk / "trunk"
-    products = {"WR1200JS", "MI-MINI", "MI-4", "RT-AC1200GU", "SNR-ME1"}
+    products = {"WR1200JS", "MI-MINI", "MI-4", "RT-AC1200GU", "SNR-ME1", "MI-R3Gv2"}
     selectors = [line for line in args.config.read_text().splitlines()
                  if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")]
     if len(selectors) != 1 or selectors[0] not in {f'CONFIG_FIRMWARE_PRODUCT_ID="{name}"' for name in products}:

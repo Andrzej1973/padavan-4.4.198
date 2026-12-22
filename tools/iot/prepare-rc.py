@@ -4,11 +4,11 @@ import argparse,json
 from pathlib import Path
 p=argparse.ArgumentParser()
 p.add_argument('source',type=Path)
-p.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1'),default='WR1200JS')
+p.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1','MI-R3Gv2'),default='WR1200JS')
 a=p.parse_args()
-board_macro={'WR1200JS':'BOARD_WR1200JS','MI-4':'BOARD_MI_4','RT-AC1200GU':'BOARD_AC1200GU','SNR-ME1':'BOARD_SNRME1'}[a.board]
+board_macro={'WR1200JS':'BOARD_WR1200JS','MI-4':'BOARD_MI_4','RT-AC1200GU':'BOARD_AC1200GU','SNR-ME1':'BOARD_SNRME1','MI-R3Gv2':'BOARD_MIR3Gv2'}[a.board]
 # ASUS stages its WG2 board guards before applying the isolated IoT overlay.
-wg2_board_macro=board_macro if a.board in ('RT-AC1200GU','SNR-ME1') else 'BOARD_WR1200JS'
+wg2_board_macro=board_macro if a.board in ('RT-AC1200GU','SNR-ME1','MI-R3Gv2') else 'BOARD_WR1200JS'
 wg2_guard=f'#if defined(APP_AMNEZIAWG) && defined({wg2_board_macro})'
 rc=a.source/'trunk/user/rc';local=Path(__file__).parent
 board=a.source/'trunk/configs/boards'/a.board/'l1profile.dat'

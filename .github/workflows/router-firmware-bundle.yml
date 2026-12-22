@@ -112,8 +112,15 @@ jobs:
     with:
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['snr-me1'] }}
 
+  mi-r3gv2:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-r3gv2') }}
+    uses: ./.github/workflows/package-mi-r3gv2-three-images.yml
+    with:
+      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-r3gv2'] }}
+
   bundle:
-    needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1]
+    needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2]
     if: ${{ always() && needs.select.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-24.04
     steps:

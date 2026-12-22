@@ -12,6 +12,7 @@ import time
 PROFILES = ("Standard", "SQM", "IoT")
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 MODELS = {
+    "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", ("steering-status.json", "wan-web-image.json")),
     "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md",
                    ("usbip-settings.json", "steering-status.json", "wan-web-image.json")),
     "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json")),
@@ -48,7 +49,7 @@ def verified_files(folder, profile, revision, model):
     if profile != "Standard":
         report = "cake-image.json" if profile == "SQM" else "iot-classic.json"
         files[report] = (folder / report).read_bytes()
-        if model == "SNR-ME1":
+        if model in ("SNR-ME1", "MI-R3Gv2"):
             report_data = json.loads(files[report])
             if report_data.get("board") != model:
                 raise ValueError(f"{profile}: profile report belongs to another board")

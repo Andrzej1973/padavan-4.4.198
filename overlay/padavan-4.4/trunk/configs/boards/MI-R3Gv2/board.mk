@@ -1,0 +1,4 @@
+# Xiaomi Mi Router 3G v2 with Xiaomi U-Boot SPI layout
+CFLAGS += -DBOARD_MIR3Gv2
+BOARD_NUM_USB_PORTS=0
+CONFIG_BOARD_RAM_SIZE=128

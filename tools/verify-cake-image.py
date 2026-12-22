@@ -24,6 +24,9 @@ def check(tree, model='WR1200JS'):
     elif model == 'RT-AC1200GU':
         checks['asus_product_selected'] = config.get('CONFIG_FIRMWARE_PRODUCT_ID') == '"RT-AC1200GU"'
         checks['asus_dtb_selected'] = kernel.get('CONFIG_RALINK_BUILTIN_DTB_NAME') == '"rt-ac1200gu"'
+    elif model == 'MI-R3Gv2':
+        checks['xiaomi_product_selected'] = config.get('CONFIG_FIRMWARE_PRODUCT_ID') == '"MI-R3Gv2"'
+        checks['xiaomi_dtb_selected'] = kernel.get('CONFIG_RALINK_BUILTIN_DTB_NAME') == '"mi-r3gv2"'
     elif model == 'SNR-ME1':
         checks['snr_product_selected'] = config.get('CONFIG_FIRMWARE_PRODUCT_ID') == '"SNR-ME1"'
         checks['snr_dtb_selected'] = kernel.get('CONFIG_RALINK_BUILTIN_DTB_NAME') == '"snr-me1"'
@@ -47,7 +50,7 @@ def check(tree, model='WR1200JS'):
             'status':manifest['status'],'checks':checks,'manifest_sha256':hashlib.sha256((HERE/'board-capabilities/wr1200js-cake.json').read_bytes()).hexdigest(),'runtime_verified':False}
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('tree',type=Path);parser.add_argument('--report',type=Path,required=True);parser.add_argument('--model',choices=('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1'),default='WR1200JS');args=parser.parse_args()
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('tree',type=Path);parser.add_argument('--report',type=Path,required=True);parser.add_argument('--model',choices=('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1','MI-R3Gv2'),default='WR1200JS');args=parser.parse_args()
     report=check(args.tree, args.model);args.report.write_text(json.dumps(report,indent=2)+'\n')
     failed=[k for k,v in report['checks'].items() if not v]
     if failed:raise SystemExit('CAKE inclusion/default gate failed: '+', '.join(failed))

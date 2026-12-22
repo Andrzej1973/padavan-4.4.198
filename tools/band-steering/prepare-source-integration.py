@@ -20,7 +20,7 @@ lines = a.config.read_text(encoding='utf-8').splitlines()
 if lines.count('CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y') != 1:
     raise SystemExit('Explicit steering build selector required; no preparation performed')
 # Use the common service and UI with board-specific driver protocols.
-PRODUCTS = ('WR1200JS', 'MI-MINI', 'RT-AC1200GU', 'SNR-ME1')
+PRODUCTS = ('WR1200JS', 'MI-MINI', 'RT-AC1200GU', 'SNR-ME1', 'MI-R3Gv2')
 products = [name for name in PRODUCTS if lines.count(f'CONFIG_FIRMWARE_PRODUCT_ID="{name}"') == 1]
 if len(products) != 1:
     raise SystemExit('Complete steering integration requires a supported board profile')
