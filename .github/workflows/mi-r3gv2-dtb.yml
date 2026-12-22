@@ -1,6 +1,28 @@
 name: Xiaomi Mi Router 3G v2 kernel validation
 
 on:
+  workflow_call:
+    inputs:
+      firmware_build_number:
+        description: Firmware build number for this board
+        type: string
+        default: '100'
+      build_kernel:
+        description: Compile the MIPS kernel and both radio modules
+        type: boolean
+        default: false
+      build_standard:
+        description: Build and verify the Classic Standard image
+        type: boolean
+        default: false
+      build_sqm:
+        description: Build and verify Classic SQM with CAKE factory OFF
+        type: boolean
+        default: false
+      build_iot:
+        description: Build and verify Classic with isolated 2.4 GHz IoT
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       firmware_build_number:
@@ -68,7 +90,7 @@ jobs:
           python3 tools/prepare-mi-r3gv2.py --verify-dtb mi-r3gv2.dtb
       - uses: actions/upload-artifact@v7
         with:
-          name: mi-r3gv2-dtb
+          name: mi-r3gv2-dtb-${{ env.CLASSIC_PROFILE }}
           path: mi-r3gv2.dtb
           if-no-files-found: error
 
@@ -139,7 +161,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ always() && (inputs.build_kernel || inputs.build_standard || inputs.build_sqm || inputs.build_iot) }}
         with:
-          name: mi-r3gv2-kernel-evidence
+          name: mi-r3gv2-kernel-evidence-${{ env.CLASSIC_PROFILE }}
           path: kernel-evidence/
           if-no-files-found: warn
 
