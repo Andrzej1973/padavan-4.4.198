@@ -79,6 +79,8 @@ jobs:
           test "$(git -C donor rev-parse FETCH_HEAD)" = "$DONOR_SHA"
           overlay=overlay/padavan-4.4/trunk
           kernel="$PWD/sdk/trunk/linux-4.4.x"
+          patch --batch --forward -p1 -d sdk < overlay/padavan-4.4/patches/wan-port-runtime.diff
+          python3 tools/wan-port/verify-runtime-patch.py sdk
           cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
           board="$overlay/configs/boards/SNR-ME1"
           mkdir -p sdk/trunk/configs/boards/SNR-ME1
@@ -183,6 +185,9 @@ jobs:
           # WPAD inserts a file handler before Privoxy rewrites the same branch.
           python3 "$scripts/integrate-wpad.py" sdk
           bash tools/prepare-classic-userspace.sh sdk package-donor SNR-ME1 2>&1 | tee evidence/userspace-preparation.log
+          python3 overlay/padavan-4.4/scripts/integrate-wan-port.py sdk
+          python3 tools/wan-port/verify-service-integration.py sdk
+          python3 tools/wan-port/prepare-web.py sdk
           python3 tools/vpn-profiles/prepare-web.py sdk
           python3 tools/vpn-profiles/check-web.py sdk
           python3 tools/prepare-vpn-interface-status.py sdk
@@ -303,6 +308,7 @@ jobs:
           grep -aFq '/usr/sbin/wr-band-steering' "$romfs/sbin/rc"
           grep -aFq '5 GHz driver protocol: WR_MT7610' "$romfs/usr/sbin/wr-band-steering"
           python3 tools/band-steering/verify-package-closure.py "$romfs" "$romfs" --production-image --output evidence/steering-closure.json
+          python3 tools/wan-port/verify-web-image.py "$romfs/www" --output evidence/wan-web-image.json
           python3 tools/band-steering/verify-status-image.py "$romfs" --output evidence/steering-status.json
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model SNR-ME1 \
             --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee evidence/image.json
