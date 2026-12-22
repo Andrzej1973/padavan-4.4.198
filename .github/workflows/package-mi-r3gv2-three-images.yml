@@ -1,5 +1,9 @@
 name: Xiaomi Mi Router 3G v2 firmware bundle
 on:
+  push:
+    branches: [codex/mi-r3gv2-firmware]
+    paths:
+      - '.github/workflows/package-mi-r3gv2-three-images.yml'
   workflow_call:
     inputs:
       firmware_build_number:
@@ -22,7 +26,7 @@ jobs:
         profile: [Standard, SQM, IoT]
     uses: ./.github/workflows/mi-r3gv2-dtb.yml
     with:
-      firmware_build_number: ${{ inputs.firmware_build_number }}
+      firmware_build_number: ${{ inputs.firmware_build_number || '100' }}
       build_standard: ${{ matrix.profile == 'Standard' }}
       build_sqm: ${{ matrix.profile == 'SQM' }}
       build_iot: ${{ matrix.profile == 'IoT' }}
@@ -37,7 +41,7 @@ jobs:
           path: staging
       - name: Verify and package the three Xiaomi profiles
         env:
-          FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number }}
+          FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
         run: |
           set -euo pipefail
           for profile in Standard SQM IoT; do
