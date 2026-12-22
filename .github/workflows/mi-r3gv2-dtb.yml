@@ -7,6 +7,10 @@ on:
         description: Compile the MIPS kernel and both radio modules
         type: boolean
         default: false
+      build_standard:
+        description: Build and verify the Classic Standard image
+        type: boolean
+        default: false
   push:
     branches: [codex/mi-r3gv2-linux44]
     paths:
@@ -28,6 +32,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 1G
+      DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
     steps:
       - uses: actions/checkout@v6
@@ -54,14 +59,14 @@ jobs:
           if-no-files-found: error
 
       - name: Restore Xiaomi kernel compiler cache
-        if: inputs.build_kernel
+        if: inputs.build_kernel || inputs.build_standard
         uses: actions/cache@v6
         with:
           path: .cache/mi-r3gv2-ccache
           key: mi-r3gv2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ github.sha }}
           restore-keys: mi-r3gv2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-
       - name: Compile the Xiaomi kernel and radio modules
-        if: inputs.build_kernel
+        if: inputs.build_kernel || inputs.build_standard
         run: |
           set -euo pipefail
           sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache libelf-dev
@@ -96,8 +101,71 @@ jobs:
           cp sdk/band-steering-source-integration.json kernel-evidence/
           ccache --show-stats > kernel-evidence/ccache.txt
       - uses: actions/upload-artifact@v7
-        if: ${{ always() && inputs.build_kernel }}
+        if: ${{ always() && (inputs.build_kernel || inputs.build_standard) }}
         with:
           name: mi-r3gv2-kernel-evidence
           path: kernel-evidence/
+          if-no-files-found: warn
+
+      - name: Build and verify Classic Standard
+        if: inputs.build_standard
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          printf 'revision=%s\nboard=MI-R3Gv2\nprofile=Standard\n' "$GITHUB_SHA" > evidence/build.txt
+          bash tools/install-wr1200js-build-deps.sh
+          git init package-donor
+          git -C package-donor remote add origin https://github.com/nilabsent/padavan-ng.git
+          git -C package-donor sparse-checkout init --cone
+          git -C package-donor sparse-checkout set trunk/linux-3.4.x/net/amneziawg trunk/libs/libssl/3.5 trunk/libs/libcurl trunk/libs/libnghttp2 trunk/libs/libngtcp2 trunk/libs/libnghttp3 trunk/user/dnsmasq
+          python3 tools/retry-source-command.py git -C package-donor fetch --filter=blob:none --depth=1 origin "$DONOR_SHA"
+          git -C package-donor checkout --detach FETCH_HEAD
+          test "$(git -C package-donor rev-parse HEAD)" = "$DONOR_SHA"
+          printf 'package_donor_sha=%s\n' "$DONOR_SHA" >> evidence/build.txt
+          scripts=overlay/padavan-4.4/scripts
+          python3 "$scripts/integrate-vpn-profiles.py" sdk
+          python3 tools/vpn-profiles/prepare-storage-permissions.py sdk
+          python3 "$scripts/allow-vpn-management.py" sdk
+          # WPAD inserts a file handler before Privoxy rewrites the same branch.
+          python3 "$scripts/integrate-wpad.py" sdk
+          bash tools/prepare-classic-userspace.sh sdk package-donor MI-R3Gv2 2>&1 | tee evidence/userspace-preparation.log
+          python3 tools/vpn-profiles/prepare-web.py sdk
+          python3 tools/vpn-profiles/check-web.py sdk
+          python3 tools/prepare-vpn-interface-status.py sdk
+          python3 tools/prepare-target-busybox.py sdk
+          python3 tools/prepare-wg-tool-separation.py sdk
+          python3 tools/prepare-wr-vpn-pruning.py sdk
+          python3 tools/prepare-wg-protocol-web.py sdk
+          python3 tools/prepare-vpn-qr.py sdk
+          python3 tools/check-wg-server-ui.py sdk
+          python3 tools/vpn-profiles/prepare-package.py sdk --config configs.build/mi-r3gv2.config
+          python3 tools/ipset/prepare.py sdk --config configs.build/mi-r3gv2.config
+          python3 tools/prepare-wg2-board.py sdk MI-R3Gv2 BOARD_MIR3Gv2
+          python3 tools/prepare-owned-build-dependencies.py sdk .cache/owned-build-dependencies --wr1200js-nested-bundle sources/archives
+          python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py sdk sources/archives/dropbear-2026.95.tar.bz2 --config configs.build/mi-r3gv2.config
+          python3 overlay/padavan-4.4/ports/tcpdump/prepare.py sdk sources/archives/tcpdump-4.99.7.tar.gz
+          printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
+          output="$PWD/xiaomi-image"
+          mkdir "$output"
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install romfs.post image 2>&1 | tee evidence/firmware.log
+          images=("$output"/MI-R3Gv2_*.trx)
+          test "${#images[@]}" -eq 1
+          python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" sdk/trunk/romfs --model MI-R3Gv2 \
+            --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee "$output/image.json"
+          python3 tools/band-steering/verify-status-image.py sdk/trunk/romfs --output "$output/steering-status.json"
+          cp sdk/trunk/.config "$output/firmware.effective.config"
+          cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"
+          cp evidence/build.txt "$output/"
+          (cd "$output" && sha256sum -- *.trx *.config > SHA256SUMS)
+      - uses: actions/upload-artifact@v7
+        if: inputs.build_standard
+        with:
+          name: mi-r3gv2-standard-candidate
+          path: xiaomi-image/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() && inputs.build_standard }}
+        with:
+          name: mi-r3gv2-standard-evidence
+          path: evidence/
           if-no-files-found: warn
