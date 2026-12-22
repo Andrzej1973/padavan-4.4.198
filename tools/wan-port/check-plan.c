@@ -13,7 +13,10 @@ int main(void)
         assert(plan.lan_external == (0x1eU & ~(1U << choice)));
         assert(plan.isolated_external == (choice ? 1U : 0U));
         assert(wr_wan_port_plan(&reversed, choice, &plan));
-        assert(plan.wan_phy == 4-choice);
+        assert(plan.wan_phy == 4 - choice);
+        assert(plan.wan_external == (1U << (4 - choice)));
+        assert(plan.lan_external == (0x0fU & ~plan.wan_external));
+        assert(plan.isolated_external == (choice ? 0x10U : 0U));
         assert((plan.wan_external | plan.lan_external | plan.isolated_external) == 0x1fU);
     }
     assert(!wr_wan_port_plan(&board, 5, &plan) && !plan.wan_external);
