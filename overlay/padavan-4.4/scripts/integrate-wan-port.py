@@ -155,7 +155,7 @@ def main() -> int:
     # directly is wrong when a VLAN conflict caused fallback to the board port.
     change("net_wan.c",
            '\t\twan_src_phy = nvram_get_int("wan_src_phy");\n',
-           '#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1)\n'
+           '#if defined(BOARD_WR1200JS) || defined(BOARD_SNRME1) || defined(BOARD_AC1200GU)\n'
            '\t\twan_src_phy = SWAPI_PORT_WAN; /* driver resolves effective WAN */\n'
            '#else\n', after=False)
     change("net_wan.c",
