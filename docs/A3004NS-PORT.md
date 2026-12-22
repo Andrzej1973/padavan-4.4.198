@@ -37,3 +37,12 @@ artifacts from main. Physical hardware remains untested.
 Use the 16 MiB Breed layout as the candidate for the first software build.
 Verify the exact loader variant and Factory placement before treating it as
 installable. Keep the earlier partition scheme outside this candidate.
+
+
+## Linux 4.4 candidate device tree
+
+The candidate DTS uses the Padavan MT7621 GMAC2 topology and the selected Breed
+partition map. The donor identifies Reset as GPIO 18 and WPS as GPIO 15.
+Both inputs use the active-low convention in this candidate. Confirm their
+polarity and USB LED behavior before claiming hardware validation. No LED
+polarity is assumed in the DTS.
