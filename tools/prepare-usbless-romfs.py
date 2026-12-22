@@ -23,13 +23,50 @@ www = romfs / "www"
 if not (www / "index.asp").is_file():
     raise SystemExit("Classic ROMFS was not staged")
 
-for name in (
+peripheral_pages = (
     "Advanced_Modem_others.asp", "Advanced_Printer_others.asp",
     "Advanced_WebCam_others.asp", "Advanced_WebCam_Content.asp",
-    "Advanced_AiDisk_others.asp", "device-map/modem.asp",
-    "device-map/printer.asp", "device-map/disk.asp",
-):
+    "device-map/modem.asp", "device-map/printer.asp", "device-map/disk.asp",
+)
+for name in peripheral_pages:
     (www / name).unlink(missing_ok=True)
+
+# Keep the storage settings landing page: the native menu uses it as the
+# parent for Samba and FTP. Remove the peripheral tabs as matching pairs
+# without shifting the native Classic group or tab indices.
+state = www / "state.js"
+navigation = state.read_text()
+for array, entries in (
+    ("tabtitle", ("<#menu5_4_4#>", "<#menu5_4_5#>")),
+    ("tablink", ("Advanced_Modem_others.asp", "Advanced_Printer_others.asp")),
+):
+    pattern = rf"^([ \t]*{array}\[5\]\s*=.*)$"
+    def hide_tabs(match):
+        line = match.group(1)
+        for entry in entries:
+            line = line.replace(f'"{entry}"', '""')
+        return line
+    navigation, count = re.subn(pattern, hide_tabs, navigation, flags=re.M)
+    if count != 1:
+        raise SystemExit(f"Unexpected Classic storage navigation: {array}")
+state.write_text(navigation)
+
+# The device map has a native fallback for this board. Keep it as the
+# destination if a stale peripheral icon event ever reaches the page.
+index = www / "index.asp"
+device_map = index.read_text()
+fallback = "device-map/router.asp"
+if not (www / fallback).is_file():
+    raise SystemExit("Missing Classic router status frame fallback")
+for page in peripheral_pages:
+    if page.startswith("device-map/"):
+        device_map = device_map.replace(page, fallback)
+index.write_text(device_map)
+
+for file in (state, index):
+    rendered = file.read_text()
+    if any(page in rendered for page in peripheral_pages):
+        raise SystemExit(f"Classic navigation still refers to a removed page: {file.name}")
 
 utilities = {
     "usbip", "usbipd", "wr-usbip", "p910nd", "lpd", "u2ec",
