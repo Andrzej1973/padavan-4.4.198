@@ -68,33 +68,32 @@ def package(root, output, revision, model='RT-AC1200GU'):
     title, document, _ = MODELS[model]
     if not re.fullmatch(r"[a-f0-9]{40}", revision):
         raise ValueError("Expected the complete build source Git SHA")
-    files = {}
+    profiles = {}
     seen = set()
+    docs = Path(__file__).resolve().parents[1] / "docs"
+    instructions = (docs / document).read_text(encoding="utf-8").split("## Using the Classic profiles", 1)[1]
+    if NOTICE not in instructions:
+        raise ValueError("Instructions must carry the hardware testing label")
     for profile in PROFILES:
         verified, digest = verified_files(root / profile, profile, revision, model)
         if digest in seen:
             raise ValueError(f"{profile}: duplicate image")
         seen.add(digest)
-        files.update((f"{profile}/{name}", value) for name, value in verified.items())
-    files["README.md"] = (
-        f"# {title} Classic\n\n**{NOTICE}**\n\nBuild revision: `{revision}`.\n\n"
-        "Standard: main and guest Wi-Fi. SQM: CAKE, factory OFF. IoT: isolated 2.4 GHz ra2.\n\n"
-        "Only software validation was performed. Stock loader acceptance and hardware operation remain unverified.\n"
-    ).encode()
-    guide = Path(__file__).resolve().parents[1] / "docs" / document
-    instructions = guide.read_text(encoding="utf-8").split("## Using the Classic profiles", 1)[1]
-    if NOTICE not in instructions:
-        raise ValueError("Instructions must carry the hardware testing label")
-    guide_title = "ASUS" if model == "RT-AC1200GU" else title
-    files["Instructions.md"] = (f"# Using the {guide_title} Classic profiles" + instructions).encode()
-    files["SHA256SUMS"] = "".join(
-        f"{hashlib.sha256(value).hexdigest()}  {name}\n" for name, value in sorted(files.items())
-    ).encode()
+        filename, = (name for name in verified if name.endswith(".trx"))
+        guides = {}
+        if profile == "IoT":
+            for language in ("EN", "UK"):
+                guide = docs / f"WR1200JS-RA2-USER-GUIDE-{language}.md"
+                guides[f"RA2-{language}.md"] = guide.read_bytes()
+        links = "\n\n[English IoT guide](RA2-EN.md) · [Українська інструкція IoT](RA2-UK.md).\n" if guides else ""
+        text = f"# {title} — {profile}\n\nSource revision: {revision}.\n" + instructions + links
+        profiles[profile] = (filename.removesuffix(".trx"), verified[filename],
+                             verified["firmware.effective.config"], text.encode(), guides)
     packer = Path(__file__).with_name("package-wr1200js-release.py")
     epoch = int(subprocess.check_output(
         ["git", "-C", str(packer.parent.parent), "show", "-s", "--format=%ct", revision], text=True
     ))
-    runpy.run_path(str(packer))["write_release_zip"](output, files, sorted(files), time.gmtime(epoch)[:6])
+    runpy.run_path(str(packer))["classic_profile_zip"](output, profiles, time.gmtime(epoch)[:6])
 
 
 if __name__ == "__main__":

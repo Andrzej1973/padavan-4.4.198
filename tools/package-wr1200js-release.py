@@ -93,6 +93,25 @@ def write_release_zip(archive_path, files, order, stamp):
             archive.writestr(entry, files[name])
 
 
+def classic_profile_zip(output, profiles, stamp, notices=None):
+    """Write verified profiles in the public WR1200JS release layout."""
+    files, order, sums = {}, [], []
+    for profile, (name, image, config, instructions, guides) in profiles.items():
+        base = f"{profile}/{name}"
+        members = {base + ".config": config, base + ".trx": image}
+        members.update((f"{profile}/{filename}", value) for filename, value in guides.items())
+        members[f"{profile}/Інструкція.md"] = instructions
+        files.update(members)
+        order.extend(members)
+        sums.append(f"{sha256(image)}  {base}.trx")
+    for name, value in sorted((notices or {}).items()):
+        path = f"Notices/{name}"
+        files[path] = value
+        order.append(path)
+    files["SHA256SUMS"] = ("\n".join(sums) + "\n").encode()
+    write_release_zip(output, files, order + ["SHA256SUMS"], stamp)
+
+
 def package(staging, output_dir, revision):
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("Expected the full source revision")

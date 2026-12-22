@@ -50,6 +50,16 @@ provenance. The local reference snapshots are not a complete build tree.
 The manual board-selection workflow validates repository layout and profile
 inputs before compiling. The image checks run in the shared build recipe.
 
+### Public firmware ZIP layout
+
+Use the WR1200JS release layout for every Classic bundle. Each supported
+profile has one folder with an identically named TRX and firmware config and
+an `Інструкція.md` file. Put the English and Ukrainian ra2 guides in the IoT
+folder and applicable distribution notices in `Notices/`. Keep
+`SHA256SUMS` at the archive root. Keep CI logs, internal kernel configs and
+verification reports in GitHub Actions artifacts. A single-profile board
+uses one folder with the same three files.
+
 ### Release notes for each board
 
 Write the GitHub Release notes in English. Compare the candidate with the
