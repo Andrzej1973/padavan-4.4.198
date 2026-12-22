@@ -1,0 +1,39 @@
+# TOTOLINK A3004NS port audit
+
+The pinned [Padavan 3.4 donor](../reference/boards/nilabsent-padavan-ng/SOURCE.json)
+selects MT7621, MT7603E for 2.4 GHz, MT7612E for 5 GHz, one USB port,
+GMAC2 on internal switch port P5, WAN PHY 0 and LAN PHYs 1 through 4.
+The donor points to the 16 MiB Ralink partition template. Its radio offsets
+are absolute flash addresses and must be reconciled with the Factory-relative
+offsets expected by the pinned Linux 4.4 SDK.
+
+The [product datasheet](https://www.simet.com.tr/documents/product/D2D0A0A4-EFCD-99C4-6FFFB2AFFCD6A5CD.pdf)
+describes the external ports. A [published device report](https://woodenrobot.me/2019/09/17/A3004NS/)
+records a different bootloader partition size from the donor assumptions.
+Resolve that discrepancy for the intended hardware and loader before assigning
+partition offsets or generating a release TRX. The similarly named ipTIME
+A3004NS-dual has its own board definition and is not the selected donor.
+
+Use the WR1200JS radio pair and Classic services as the starting point.
+Verify both Band Steering handlers and the effective switch topology, then
+build Standard, SQM factory OFF and isolated IoT with ccache. Include USB
+services and image checks for the confirmed port. Build and verify the release
+artifacts from main. Physical hardware remains untested.
+
+
+## Flash layouts observed in the sources
+
+- The [donor template](../reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config)
+  assigns Bootloader `0x30000` bytes, Config at `0x30000`, Factory at
+  `0x40000`, Firmware at `0x50000` with a `0xf70000`-byte limit,
+  and Storage at `0xfc0000`.
+- The [device report](https://woodenrobot.me/2019/09/17/A3004NS/) describes
+  two stages on the same device. The initial Padavan build lists a
+  `0x20000`-byte Bootloader and a `0xec0000`-byte Firmware_Stub.
+  Later, the author selects the Breed layout with firmware at `0x50000`.
+  The report therefore provides evidence for the selected Breed firmware
+  offset; it does not independently establish the full donor partition table.
+
+Use the 16 MiB Breed layout as the candidate for the first software build.
+Verify the exact loader variant and Factory placement before treating it as
+installable. Keep the earlier partition scheme outside this candidate.
