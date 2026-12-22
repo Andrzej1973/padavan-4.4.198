@@ -308,6 +308,21 @@ jobs:
           grep -aFq '/usr/sbin/wr-band-steering' "$romfs/sbin/rc"
           grep -aFq '5 GHz driver protocol: WR_MT7610' "$romfs/usr/sbin/wr-band-steering"
           python3 tools/band-steering/verify-package-closure.py "$romfs" "$romfs" --production-image --output evidence/steering-closure.json
+          python3 tools/services-nav/prepare-unified-nav.py "$romfs" --verify-image \
+            --config configs.build/snr-me1.config --exclude-service watchdog_cpu
+          for symbol in USBIP_CORE USBIP_HOST USBIP_VHCI_HCD; do
+            grep -Fxq "CONFIG_$symbol=m" sdk/trunk/linux-4.4.x/.config
+          done
+          for module in usbip-core usbip-host vhci-hcd; do
+            test -n "$(find "$romfs/lib/modules" -name "$module.ko" -print -quit)"
+          done
+          for tool in usbip usbipd; do
+            test -x "$romfs/sbin/$tool"
+            readelf -h "$romfs/sbin/$tool" | grep 'Machine:.*MIPS'
+          done
+          test -x "$romfs/usr/sbin/wr-usbip"
+          python3 overlay/padavan-4.4/scripts/verify-usbip-elf.py "$romfs" evidence/usbip-elf.json
+          python3 tools/usbip/verify-settings-image.py sdk --output evidence/usbip-settings.json
           python3 tools/wan-port/verify-web-image.py "$romfs/www" --output evidence/wan-web-image.json
           python3 tools/band-steering/verify-status-image.py "$romfs" --output evidence/steering-status.json
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model SNR-ME1 \
@@ -315,7 +330,7 @@ jobs:
           cp sdk/trunk/.config evidence/firmware.effective.config
           cp sdk/trunk/linux-4.4.x/.config evidence/kernel.effective.config
           sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > toolchain-sha256.txt
-          cp evidence/{firmware.effective.config,kernel.effective.config,image.json,build.txt,steering-status.json,wan-web-image.json} toolchain-sha256.txt "$output/"
+          cp evidence/{firmware.effective.config,kernel.effective.config,image.json,build.txt,steering-status.json,wan-web-image.json,usbip-settings.json,usbip-elf.json} toolchain-sha256.txt "$output/"
           if [ "$SNR_PROFILE" = SQM ]; then cp evidence/cake-image.json "$output/"; fi
           (cd "$output" && sha256sum SNR-ME1_*.trx firmware.effective.config kernel.effective.config > SHA256SUMS)
       - uses: actions/upload-artifact@v7
