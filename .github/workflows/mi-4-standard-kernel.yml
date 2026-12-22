@@ -111,9 +111,15 @@ jobs:
           fi
           cp "$board_config" "$kernel/.config"
           bash "$kernel/scripts/config" --file "$kernel/.config" --disable USB --disable BLK_DEV_SD
+          if [ "$R4_PROFILE" = SQM ]; then
+            bash "$kernel/scripts/config" --file "$kernel/.config" --module NET_SCH_CAKE
+          fi
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig 2>&1 | tee evidence/kconfig.log
           mkdir -p kernel-config-evidence
           cp "$kernel/.config" kernel-config-evidence/kernel.effective.config
+          if [ "$R4_PROFILE" = SQM ]; then
+            grep -Fx 'CONFIG_NET_SCH_CAKE=m' "$kernel/.config"
+          fi
           if grep -En '^CONFIG_(USB|BLK_DEV_SD)=[ym]$' "$kernel/.config"; then
             echo "Unexpected USB host or SCSI disk support" >&2
             exit 1

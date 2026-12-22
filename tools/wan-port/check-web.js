@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-let wr_wan_socket_supported=true, original_wan_src_phy='2', shown={};
+let wr_wan_product='WR1200JS', wr_wan_socket_supported=true, original_wan_src_phy='2', shown={};
 let select={value:'',options:[]};
 let document={form:{wan_src_phy:select,wan_stb_x:{value:'0'},vlan_filter:[{checked:false}]}};
 function free_options(s){s.options=[];s.value='';}

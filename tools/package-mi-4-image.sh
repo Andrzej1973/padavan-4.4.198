@@ -45,11 +45,11 @@ test -x "$romfs/usr/sbin/httpd"
 test -s "$romfs/www/index.asp"
 test ! -e "$romfs/www/Advanced_IoT_Content.asp"
 mkdir -- "$output"
+python3 "$repo/tools/prepare-usbless-romfs.py" "$trunk" | tee "$output/usbless-romfs.log"
 if [ "$profile" = IoT ]; then
     bash "$repo/tools/stage-mi-4-iot-romfs.sh" "$sdk" "$nm" "$output/iot-classic.json" \
         "${7:?IoT requires target radio build evidence}"
 fi
-python3 "$repo/tools/prepare-usbless-romfs.py" "$trunk" | tee "$output/usbless-romfs.log"
 make -C "$trunk" IMAGEDIR="$output" romfs.post 2>&1 | tee "$output/romfs.log"
 make -C "$trunk" IMAGEDIR="$output" image 2>&1 | tee "$output/image.log"
 
