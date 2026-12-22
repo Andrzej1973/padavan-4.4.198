@@ -3,6 +3,10 @@ name: Xiaomi Mi Router 3G v2 kernel validation
 on:
   workflow_dispatch:
     inputs:
+      firmware_build_number:
+        description: Firmware build number for this board
+        type: string
+        default: '100'
       build_kernel:
         description: Compile the MIPS kernel and both radio modules
         type: boolean
@@ -40,6 +44,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 1G
+      FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
       CLASSIC_PROFILE: ${{ inputs.build_iot && 'IoT' || inputs.build_sqm && 'SQM' || 'Standard' }}
       DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
@@ -136,6 +141,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir evidence
+          python3 tools/prepare-build-identity.py sdk --number "$FIRMWARE_BUILD_NUMBER" --commit "$GITHUB_SHA"
           printf 'revision=%s\nboard=MI-R3Gv2\nprofile=%s\n' "$GITHUB_SHA" "$CLASSIC_PROFILE" > evidence/build.txt
           bash tools/install-wr1200js-build-deps.sh
           git init package-donor

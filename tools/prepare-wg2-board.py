@@ -10,8 +10,8 @@ parser.add_argument("sdk", type=Path)
 parser.add_argument("product")
 parser.add_argument("board_macro")
 args = parser.parse_args()
-if (not re.fullmatch(r"[A-Z0-9][A-Z0-9-]*", args.product)
-        or not re.fullmatch(r"BOARD_[A-Z0-9_]+", args.board_macro)
+if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*", args.product)
+        or not re.fullmatch(r"BOARD_[A-Za-z0-9_]+", args.board_macro)
         or args.product == "WR1200JS" or args.board_macro == "BOARD_WR1200JS"):
     parser.error("supply the target product ID and target C board macro")
 board = args.sdk / "trunk/configs/boards" / args.product
