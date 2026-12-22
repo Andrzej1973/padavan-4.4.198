@@ -50,6 +50,33 @@ provenance. The local reference snapshots are not a complete build tree.
 The manual board-selection workflow validates repository layout and profile
 inputs before compiling. The image checks run in the shared build recipe.
 
+### Public firmware ZIP layout
+
+Use the WR1200JS release layout for every Classic bundle. Each supported
+profile has one folder with an identically named TRX and firmware config and
+an `Інструкція.md` file. Put the English and Ukrainian ra2 guides in the IoT
+folder and applicable distribution notices in `Notices/`. Keep
+`SHA256SUMS` at the archive root. Keep CI logs, internal kernel configs and
+verification reports in GitHub Actions artifacts. A single-profile board
+uses one folder with the same three files.
+
+For every new recipient, call `classic_profile_zip` from
+`tools/package-wr1200js-release.py` in the board's packaging workflow after
+its image checks pass. The shared firmware bundle verifies rebuilt archives
+for matching TRX/config names, profile instructions, both IoT guides and the
+root checksum manifest. It keeps existing artifacts eligible for reuse until
+their board is rebuilt.
+
+Before accepting a bundle, inspect the SquashFS inside every release TRX,
+including reused images. Compare service selections from the board config and
+the effective profile config with the installed executables. Band Steering
+requires both binaries on all boards. Add a ROMFS check for every newly
+admitted service, including its binaries and any required driver, backend,
+Classic assets or defaults. Keep the board-specific ABI, driver, runtime
+contract and profile checks. An enabled selector and a successful package job
+alone do not prove that the service was included.
+
+
 ### Release notes for each board
 
 Write the GitHub Release notes in English. Compare the candidate with the

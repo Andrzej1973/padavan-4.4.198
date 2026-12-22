@@ -11,7 +11,7 @@ import hashlib
 import json
 import re
 import sys
-import zipfile
+import runpy
 from pathlib import Path
 
 REPO_URL = "https://github.com/Andrzej1973/padavan-4.4.198"
@@ -68,15 +68,13 @@ SHA-256 файлу `{base}.trx`: `{digest}`.
 
 Файл `.config` містить параметри збірки прошивки.
 """
-    files = {f"MiMini/{base}.trx": trx, f"MiMini/{base}.config": config_path.read_bytes(),
-             "MiMini/Інструкція.md": guide.encode("utf-8"), "SHA256SUMS": f"{digest}  MiMini/{base}.trx\n".encode()}
     output_dir.mkdir(parents=True, exist_ok=True)
     archive_path = output_dir / f"{base}-untested.zip"
-    with zipfile.ZipFile(archive_path, "x", compression=zipfile.ZIP_DEFLATED) as archive:
-        for name, data in files.items():
-            entry = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
-            entry.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(entry, data)
+    layout = runpy.run_path(str(Path(__file__).with_name("package-wr1200js-release.py")))
+    layout["classic_profile_zip"](
+        archive_path, {"MiMini": (base, trx, config_path.read_bytes(), guide.encode("utf-8"), {})},
+        (2026, 1, 1, 0, 0, 0),
+    )
     archive_sha = hashlib.sha256(archive_path.read_bytes()).hexdigest()
     notes = f"""## Xiaomi Mi WiFi Mini (R1CM) — Padavan 4.4.198, збірка №{build}
 

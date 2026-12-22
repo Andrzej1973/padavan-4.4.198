@@ -97,24 +97,22 @@ def package(root, output, revision):
         raise ValueError("Each R4 profile must have a distinct verified image")
     with tempfile.TemporaryDirectory(prefix=".r4-bundle-", dir=output.parent) as temp:
         staging = Path(temp) / "bundle.zip"
-        files = {}
-        checksums = []
-        for profile, (members, digest) in audited.items():
-            for name, path in members.items():
-                target = f"{profile}/{name}"
-                files[target] = path.read_bytes()
-                if name.endswith(".trx"):
-                    checksums.append(f"{digest}  {target}")
-        files["SHA256SUMS"] = ("\n".join(checksums) + "\n").encode()
-        files["README.md"] = (
-            f"# Xiaomi Mi Router 4 (R4)\n\n**{NOTICE} / Not tested on hardware**\n\nBuild revision `{revision}`.\n"
-        ).encode()
+        profiles = {}
+        for profile, (members, _) in audited.items():
+            filename, = (name for name in members if name.endswith(".trx"))
+            guides = {name: path.read_bytes() for name, path in members.items()
+                      if name.startswith("RA2-")}
+            profiles[profile] = (
+                filename.removesuffix(".trx"), members[filename].read_bytes(),
+                members["firmware.config"].read_bytes(), members["Інструкція.md"].read_bytes(),
+                guides,
+            )
         release_packer = Path(__file__).with_name("package-wr1200js-release.py")
         epoch = int(subprocess.check_output(
             ["git", "-C", str(release_packer.parent.parent), "show", "-s", "--format=%ct", revision],
             text=True,
         ))
-        runpy.run_path(str(release_packer))["write_release_zip"](staging, files, files, time.gmtime(epoch)[:6])
+        runpy.run_path(str(release_packer))["classic_profile_zip"](staging, profiles, time.gmtime(epoch)[:6])
         with ZipFile(staging) as archive:
             if archive.testzip() is not None:
                 raise ValueError("ZIP CRC validation failed")
