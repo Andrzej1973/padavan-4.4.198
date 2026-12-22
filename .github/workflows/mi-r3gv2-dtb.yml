@@ -15,6 +15,10 @@ on:
         description: Build and verify Classic SQM with CAKE factory OFF
         type: boolean
         default: false
+      build_iot:
+        description: Build and verify Classic with isolated 2.4 GHz IoT
+        type: boolean
+        default: false
   push:
     branches: [codex/mi-r3gv2-linux44]
     paths:
@@ -36,7 +40,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 1G
-      CLASSIC_PROFILE: ${{ inputs.build_sqm && 'SQM' || 'Standard' }}
+      CLASSIC_PROFILE: ${{ inputs.build_iot && 'IoT' || inputs.build_sqm && 'SQM' || 'Standard' }}
       DONOR_SHA: d2c5846299949c57a4e867284069900b561dd2a4
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
     steps:
@@ -64,14 +68,14 @@ jobs:
           if-no-files-found: error
 
       - name: Restore Xiaomi kernel compiler cache
-        if: inputs.build_kernel || inputs.build_standard || inputs.build_sqm
+        if: inputs.build_kernel || inputs.build_standard || inputs.build_sqm || inputs.build_iot
         uses: actions/cache@v6
         with:
           path: .cache/mi-r3gv2-ccache
           key: mi-r3gv2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ github.sha }}
           restore-keys: mi-r3gv2-${{ runner.arch }}-${{ env.SDK_SHA }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-
       - name: Compile the Xiaomi kernel and radio modules
-        if: inputs.build_kernel || inputs.build_standard || inputs.build_sqm
+        if: inputs.build_kernel || inputs.build_standard || inputs.build_sqm || inputs.build_iot
         run: |
           set -euo pipefail
           sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache libelf-dev
@@ -92,6 +96,10 @@ jobs:
             python3 tools/check-cake-default.py sdk
             grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_SQM=n' sdk/trunk/.config
             sed -i 's/^CONFIG_FIRMWARE_INCLUDE_SQM=n$/CONFIG_FIRMWARE_INCLUDE_SQM=y/' sdk/trunk/.config
+          fi
+          if [ "$CLASSIC_PROFILE" = IoT ]; then
+            bash "$kernel/scripts/config" --file sdk/trunk/configs/boards/MI-R3Gv2/kernel-4.4.x.config --enable MT7603E_DOT11R_FT_SUPPORT
+            python3 tools/prepare-mt7603-wnm-category.py sdk
           fi
           cp sdk/trunk/configs/boards/MI-R3Gv2/kernel-4.4.x.config "$kernel/.config"
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
@@ -117,14 +125,14 @@ jobs:
           cp sdk/band-steering-source-integration.json kernel-evidence/
           ccache --show-stats > kernel-evidence/ccache.txt
       - uses: actions/upload-artifact@v7
-        if: ${{ always() && (inputs.build_kernel || inputs.build_standard || inputs.build_sqm) }}
+        if: ${{ always() && (inputs.build_kernel || inputs.build_standard || inputs.build_sqm || inputs.build_iot) }}
         with:
           name: mi-r3gv2-kernel-evidence
           path: kernel-evidence/
           if-no-files-found: warn
 
       - name: Build and verify the Classic image
-        if: inputs.build_standard || inputs.build_sqm
+        if: inputs.build_standard || inputs.build_sqm || inputs.build_iot
         run: |
           set -euo pipefail
           mkdir evidence
@@ -163,7 +171,42 @@ jobs:
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
           output="$PWD/xiaomi-image"
           mkdir "$output"
-          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install romfs.post image 2>&1 | tee evidence/firmware.log
+          if [ "$CLASSIC_PROFILE" = IoT ]; then
+            for source in rc http control; do
+              python3 -B "tools/iot/prepare-$source.py" sdk --board MI-R3Gv2
+            done
+            python3 -B tools/iot/prepare-runtime.py sdk --board MI-R3Gv2 --native-trunk sdk/trunk
+            python3 -B tools/iot/prepare-iappd-policy-source.py sdk --board MI-R3Gv2
+            python3 - "$PWD/sdk/trunk/user/rc/Makefile" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          for old, new in (("\t$(STRIP) $(EXEC)\n", ""), ("\t$(ROMFSINST) /sbin/$(EXEC)\n", "\t$(ROMFSINST) -S /sbin/$(EXEC)\n")):
+              if source.count(old) != 1:
+                  raise SystemExit("Unexpected RC install recipe")
+              source = source.replace(old, new, 1)
+          path.write_text(source)
+          PY
+          fi
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/firmware.log
+          tcpdump_bin=sdk/trunk/romfs/usr/sbin/tcpdump
+          test -x "$tcpdump_bin"
+          readelf -h "$tcpdump_bin" | grep 'Machine:.*MIPS'
+          python3 -c 'from pathlib import Path; import sys; data = Path(sys.argv[1]).read_bytes(); raise SystemExit(0 if b"%s version 4.99.7\n\0" in data else "Expected tcpdump 4.99.7 in ROMFS")' "$tcpdump_bin"
+          if [ "$CLASSIC_PROFILE" = IoT ]; then
+            IOT_R4_DRIVER_ONLY=true IOT_PORT_BOARD=MI-R3Gv2 IOT_R4_SDK="$PWD/sdk" IOT_R4_TOOLCHAIN="$PWD/toolchain" \
+              IOT_CANDIDATE_VARIANT=peer82 CANDIDATE_SCOPE=iot CANDIDATE_SHA="$GITHUB_SHA" IOT_PACKAGE_ONLY=true \
+              IOT_CHECKED_FW_RELOAD=true bash tools/iot/ci-compile-merged-candidate.sh 2>&1 | tee evidence/iot-driver.log
+            radio_evidence="$PWD/iot-merged-driver-results/ra2-no-host-module"
+            target=$(find sdk/trunk/romfs/lib/modules -type f -name mt76x3_ap.ko -print)
+            test -s "$target"
+            install -m "$(stat -c %a "$target")" "$radio_evidence/mt76x3_ap-ra2-no-host.ko" "$target"
+            bash tools/stage-mi-4-iot-romfs.sh sdk "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$output/iot-classic.json" "$radio_evidence" MI-R3Gv2
+          fi
+          make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" romfs.post image 2>&1 | tee evidence/package.log
+          shopt -s nullglob
           images=("$output"/MI-R3Gv2_*.trx)
           test "${#images[@]}" -eq 1
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" sdk/trunk/romfs --model MI-R3Gv2 \
@@ -177,13 +220,13 @@ jobs:
           cp evidence/build.txt "$output/"
           (cd "$output" && sha256sum -- *.trx *.config > SHA256SUMS)
       - uses: actions/upload-artifact@v7
-        if: inputs.build_standard || inputs.build_sqm
+        if: inputs.build_standard || inputs.build_sqm || inputs.build_iot
         with:
           name: mi-r3gv2-${{ env.CLASSIC_PROFILE }}-candidate
           path: xiaomi-image/
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
-        if: ${{ always() && (inputs.build_standard || inputs.build_sqm) }}
+        if: ${{ always() && (inputs.build_standard || inputs.build_sqm || inputs.build_iot) }}
         with:
           name: mi-r3gv2-${{ env.CLASSIC_PROFILE }}-evidence
           path: evidence/
