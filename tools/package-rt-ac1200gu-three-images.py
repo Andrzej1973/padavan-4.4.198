@@ -13,7 +13,7 @@ PROFILES = ("Standard", "SQM", "IoT")
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 MODELS = {
     "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md",
-                   ("usbip-settings.json", "steering-status.json")),
+                   ("usbip-settings.json", "steering-status.json", "wan-web-image.json")),
     "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json")),
 }
 
@@ -42,10 +42,9 @@ def verified_files(folder, profile, revision, model):
         raise ValueError(f"{profile}: image audit does not match the TRX")
     for report in ("image.json", "build.txt", "toolchain-sha256.txt", *MODELS[model][2]):
         files[report] = (folder / report).read_bytes()
-    if model == "SNR-ME1":
-        wan_audit = json.loads(files["wan-web-image.json"])
-        if wan_audit.get("schema") != 1 or wan_audit.get("success") is not True:
-            raise ValueError(f"{profile}: WAN WebUI image verification failed")
+    wan_audit = json.loads(files["wan-web-image.json"])
+    if wan_audit.get("schema") != 1 or wan_audit.get("success") is not True:
+        raise ValueError(f"{profile}: WAN WebUI image verification failed")
     if profile != "Standard":
         report = "cake-image.json" if profile == "SQM" else "iot-classic.json"
         files[report] = (folder / report).read_bytes()
