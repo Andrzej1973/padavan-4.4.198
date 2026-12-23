@@ -59,7 +59,7 @@ jobs:
             -j2 vmlinux dtbs modules 2>&1 | tee evidence/kernel.log
           dtb="$kernel/arch/mips/boot/dts/ralink/a3004ns.dtb"
           test "$(fdtget "$dtb" / model)" = "TOTOLINK A3004NS"
-          test "$(fdtget -tx "$dtb" /spi@1e000b00/flash@0/partition@50000 reg)" = "50000 f70000"
+          test "$(fdtget -tx "$dtb" /spi0/flash@0/partition@50000 reg)" = "50000 f70000"
           for image in "$kernel/vmlinux" "$kernel/drivers/net/wireless/mediatek/"{mt76x2_ap/mt76x2_ap,mt76x3_ap/mt76x3_ap}.ko; do
             readelf -h "$image" | grep 'Machine:.*MIPS'
             sha256sum "$image" >> evidence/SHA256SUMS
