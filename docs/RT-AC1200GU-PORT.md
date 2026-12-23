@@ -3,6 +3,10 @@
 **Status:** The Standard-only pre-release was withdrawn. The verified baseline was built from `6694a67abf`. The TRX is 11,466,769 bytes, has SHA-256 `aa7da2a9c3b815efb9009e3122810505a405e44e14c8e7010a891063bce0e8bc`, and passed the full 1,548-entry ROMFS comparison plus the Band Steering gates. Stock loader acceptance remains open.
 **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
 
+## Current shared-update status — 2026-12-23
+
+Main bundle run [#51329192536](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51329192536) completed all three ASUS profiles and packaging with the SSP toolchain, but its images still had Inadyn 2.12.0. The current local recipe stages Inadyn 2.13.0 and requires final-ROMFS service-version and 5 GHz WNM reports; Standard selectors are checked against WR1200JS. These branch updates have no fresh image build yet, so the existing run does not verify them. Earlier service-difference observations below are historical.
+
 ## Provenance and hardware inputs
 
 - Exact Padavan SDK: `c25283e915a2a00a763774dd255b14aff997285e`. Its board catalog has no RT-AC1200GU entry. The existing WR1200JS Linux 4.4 kernel configuration supplies common MT7621 and radio selectors. The new model has its own firmware config, DTS and kernel config.
