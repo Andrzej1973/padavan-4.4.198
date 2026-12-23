@@ -160,11 +160,9 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             "- IoT includes the isolated 2.4 GHz ra2 network and English and Ukrainian ra2 guides.",
             "- Band Steering is included in both radio drivers, the service and Classic WebUI.",
             "- The 5 GHz 802.11v BSS Transition Management implementation and factory-off Classic control are verified by the per-profile image report.",
-            "",
-            f"ZIP SHA-256 {archive_sha}.",
-            "",
         ]
         notes.extend(f"- Board-specific: {item}" for item in BOARD_RELEASE_NOTES[model])
+        notes.extend(["", f"ZIP SHA-256 {archive_sha}.", ""])
         checksums = {}
         with zipfile.ZipFile(output) as package:
             for profile in PROFILES:
