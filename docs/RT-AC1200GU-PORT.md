@@ -73,11 +73,13 @@ All listed hashes matched. Comparing executable and Advanced WebUI paths
 against WR1200JS build 39 found only `bin/tc` missing in Standard and IoT.
 The SQM variant includes it and passed the factory-OFF gate. The IoT variant
 passed the Classic activation/navigation and isolated-driver build gates.
-The [common bundle](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50685273616)
-passed on `main` at `aeac05c130f54a3343d46f8a2676eec7dc8feced`.
-The [three-profile pre-release](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/rt-ac1200gu-classic-aeac05c1) uses
-that build. Its ZIP matches the bundle manifest and the uploaded asset digest:
-`381a06a2837e698b536cd0e86cbac6e796cb4375890c3ef50fa097b6acceb268`.
+The [historical common bundle](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50685273616)
+passed on `main` at `aeac05c130f54a3343d46f8a2676eec7dc8feced`, before the current SSP
+toolchain release. Its unpublished ZIP is not a current release artifact.
+
+No public ASUS GitHub Release exists. The latest [three-profile main build](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51297136563)
+passed using the SSP toolchain. A main-only prerelease path is being added so
+the next validated ZIP can be published with its toolchain receipt.
 
 ## Compiler cache
 

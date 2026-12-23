@@ -75,7 +75,6 @@ jobs:
       actions: read
     uses: ./.github/workflows/build-wr1200js-three-images.yml
     with:
-      stack_protection: true
       publish_release: false
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['wr1200js'] }}
 

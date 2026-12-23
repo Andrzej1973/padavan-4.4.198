@@ -6,7 +6,19 @@ on:
       firmware_build_number:
         type: string
         default: '100'
+      publish_release:
+        type: boolean
+        default: false
   workflow_dispatch:
+    inputs:
+      firmware_build_number:
+        description: Build number recorded in the release ZIP
+        type: string
+        default: '103'
+      publish_release:
+        description: Publish a NOT TESTED ON HARDWARE prerelease from main
+        type: boolean
+        default: false
   push:
     branches: [codex/rt-ac1200gu-port]
     paths:
@@ -369,11 +381,74 @@ jobs:
         env:
           FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
         run: |
-          python3 -c 'import json, os; print(json.dumps({"build": os.environ["FIRMWARE_BUILD_NUMBER"], "revision": os.environ["GITHUB_SHA"]}))' > release.json
+          set -euo pipefail
+          mapfile -t images < <(find . -maxdepth 1 -type f -name 'ASUS-RT-AC1200GU-Classic-*-untested.zip' -print)
+          test "${#images[@]}" -eq 1
+          archive="${images[0]#./}"
+          archive_sha=$(sha256sum "$archive" | cut -d ' ' -f 1)
+          export ARCHIVE_NAME="$archive" ARCHIVE_SHA="$archive_sha"
+          python3 - <<'PY'
+          import hashlib, json, os, zipfile
+          from pathlib import Path
+          archive=Path(os.environ['ARCHIVE_NAME'])
+          sha=os.environ['ARCHIVE_SHA']
+          with zipfile.ZipFile(archive) as package:
+              profiles={}
+              for profile in ('Standard','SQM','IoT'):
+                  names=[name for name in package.namelist() if name.startswith(profile+'/') and name.endswith('.trx')]
+                  if len(names)!=1: raise SystemExit('Expected one '+profile+' TRX in the release ZIP')
+                  profiles[profile]=hashlib.sha256(package.read(names[0])).hexdigest()
+          lines=['# ASUS RT-AC1200GU Padavan Classic','',
+                 '**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**','',
+                 'First public ASUS RT-AC1200GU Classic release. The ZIP contains Standard, SQM and isolated IoT profiles from one main revision.','',
+                 '- Standard provides main and guest Wi-Fi.','- SQM includes CAKE with factory state OFF.','- IoT provides the isolated 2.4 GHz ra2 network.','- Band Steering is included for both radio bands.','- The board-specific USB/IP and WAN port reassignment integrations are included.','',
+                 'All three images were built with toolchain-source-ssp-v1. The archive SHA-256 is '+sha+'.','',
+                 '| Profile | TRX SHA-256 |','|---|---|']
+          lines.extend('| '+profile+' | '+digest+' |' for profile,digest in profiles.items())
+          Path('release-notes.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
+          metadata={'build':os.environ['FIRMWARE_BUILD_NUMBER'],'revision':os.environ['GITHUB_SHA'],
+                    'archive':archive.name,'archive_sha256':sha,'trx_sha256':profiles,
+                    'toolchain_release':'toolchain-source-ssp-v1',
+                    'toolchain_archive_sha256':'96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f',
+                    'hardware_tested':False,'prerelease':True,
+                    'tag':'rt-ac1200gu-classic-build'+os.environ['FIRMWARE_BUILD_NUMBER'],
+                    'title':'ASUS RT-AC1200GU Padavan Classic build '+os.environ['FIRMWARE_BUILD_NUMBER']+' (NOT TESTED ON HARDWARE)'}
+          Path('release.json').write_text(json.dumps(metadata,indent=2)+'\n',encoding='utf-8')
+          PY
       - uses: actions/upload-artifact@v7
         with:
           name: rt-ac1200gu-classic-three-images
           path: |
             ASUS-RT-AC1200GU-Classic-*-untested.zip
             release.json
+            release-notes.md
           if-no-files-found: error
+
+  release:
+    needs: package
+    if: ${{ inputs.publish_release && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rt-ac1200gu-classic-three-images
+          path: release
+      - name: Publish the verified ASUS prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=$(jq -r .tag release/release.json)
+          archive="release/$(jq -r .archive release/release.json)"
+          test "$(sha256sum "$archive" | cut -d ' ' -f 1)" = "$(jq -r .archive_sha256 release/release.json)"
+          test "$(jq -r .revision release/release.json)" = "$GITHUB_SHA"
+          test "$(jq -r .toolchain_archive_sha256 release/release.json)" = 96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to replace it" >&2
+            exit 1
+          fi
+          gh release create "$tag" "$archive" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "$(jq -r .title release/release.json)" --notes-file release/release-notes.md

@@ -4,13 +4,17 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 
 ## Routers
 
-- **YOUHUA WR1200JS** — [Stable release, build #39](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39) · [Download ZIP](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/wr1200js-classic-build39/WR1200JS-Classic-4.4.198-build39.zip) · [Pre-release, build #49](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build49) · [Profiles and installation](docs/BUILD-SYSTEM.md#wr1200js-profiles) · [Setup guide](docs/setup/WR1200JS.md).
-- **Xiaomi Mi WiFi Mini (R1CM)** — [Pre-release, build #99](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build99) · [Download ZIP](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/mi-mini-r1cm-build99/Xiaomi-MiMini-R1CM-Padavan-4.4.198-build99-untested.zip) · Not tested on hardware.
-- **Xiaomi Mi Router 4 (R4)** — [Pre-release](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/xiaomi-r4-classic-82a0455b) · [Download ZIP](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/xiaomi-r4-classic-82a0455b/Xiaomi-R4-4.4.198-untested.zip) · Standard, SQM and IoT · Not tested on hardware.
-- **ASUS RT-AC1200GU** — [Pre-release](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/rt-ac1200gu-classic-build102) · [Download ZIP](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/rt-ac1200gu-classic-build102/ASUS-RT-AC1200GU-Classic-03c0f203-untested.zip) · Standard, SQM and IoT · Not tested on hardware.
+All firmware workflows now use the pinned
+[MIPS SSP toolchain](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
+Previously published firmware packages that predate this toolchain are listed
+as earlier builds until their replacements pass the main bundle.
 
-- **SNR-CPE-ME1** — [Pre-release](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/snr-me1-classic-build102) · [Download ZIP](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/snr-me1-classic-build102/SNR-CPE-ME1-Classic-03c0f203-untested.zip) · Standard, SQM and IoT · Not tested on hardware.
-- **Xiaomi Mi Router 3G v2** — [Pre-release](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/xiaomi-mi-r3gv2-classic-build1) · [Download ZIP](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/xiaomi-mi-r3gv2-classic-build1/Xiaomi-Mi-Router-3G-v2-Classic-build1-untested.zip) · Standard, SQM and IoT · Not tested on hardware.
+- **YOUHUA WR1200JS** — [Earlier release, build #39](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39), built before the current toolchain. Replacement build pending. · [Profiles and installation](docs/BUILD-SYSTEM.md#wr1200js-profiles) · [Setup guide](docs/setup/WR1200JS.md).
+- **Xiaomi Mi WiFi Mini (R1CM)** — [Earlier prerelease, build #92](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build92), built before the current toolchain. Replacement build pending. Not tested on hardware.
+- **Xiaomi Mi Router 4 (R4)** — Three-profile release package pending. Band Steering image checks are in place. Not tested on hardware.
+- **ASUS RT-AC1200GU** — No public release yet. The [three-profile main build](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51297136563) passed on the current toolchain. [Port status](docs/RT-AC1200GU-PORT.md). Not tested on hardware.
+- **SNR-CPE-ME1** — No public release yet. [Port status](docs/SNR-ME1-PORT.md). Not tested on hardware.
+- **Xiaomi Mi Router 3G v2** — No public release yet. [Port requirements](docs/MI-R3GV2-PORT.md). Not tested on hardware.
 
 ## Documentation
 

@@ -151,3 +151,27 @@ for changed, available, force, expected in (
     assert result['numbers'] == expected, result
     assert all(entry['build'] == '105' for entry in result['reuse'].values())
 print('PASS independent board numbering and stable numbers for unchanged firmware')
+
+# Deleted GitHub Release pages must not make previously used Git tags available
+# for reuse. The owner deliberately retains those tags as historical records.
+release_numbers = selector['release_numbers']
+selector_subprocess = release_numbers.__globals__['subprocess']
+original_run = selector_subprocess.run
+calls = []
+
+def fake_gh_run(args, capture_output, text):
+    calls.append(args[3])
+    if '/releases?' in args[3]:
+        return SimpleNamespace(returncode=0, stdout='rt-ac1200gu-classic-build101\n', stderr='')
+    if '/git/matching-refs/tags/' in args[3]:
+        return SimpleNamespace(returncode=0, stdout='refs/tags/rt-ac1200gu-classic-build102\n', stderr='')
+    raise AssertionError('Unexpected GitHub API request: ' + args[3])
+
+try:
+    selector_subprocess.run = fake_gh_run
+    all_tags = release_numbers('example/repo')
+finally:
+    selector_subprocess.run = original_run
+assert all_tags == ['rt-ac1200gu-classic-build101', 'rt-ac1200gu-classic-build102']
+assert selector['next_build']('rt-ac1200gu-classic-build', all_tags, None, 100) == '103'
+print('PASS deleted Releases retain monotonically increasing firmware build numbers through Git tags')
