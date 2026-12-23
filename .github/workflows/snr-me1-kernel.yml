@@ -335,8 +335,8 @@ jobs:
             --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee evidence/image.json
           cp sdk/trunk/.config evidence/firmware.effective.config
           cp sdk/trunk/linux-4.4.x/.config evidence/kernel.effective.config
-          sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > toolchain-sha256.txt
-          cp evidence/{firmware.effective.config,kernel.effective.config,image.json,build.txt,steering-status.json,wan-web-image.json,usbip-settings.json,usbip-elf.json} toolchain-sha256.txt "$output/"
+          sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > compiler-sha256.txt
+          cp evidence/{firmware.effective.config,kernel.effective.config,image.json,build.txt,steering-status.json,wan-web-image.json,usbip-settings.json,usbip-elf.json} compiler-sha256.txt toolchain-sha256.txt "$output/"
           if [ "$SNR_PROFILE" = SQM ]; then cp evidence/cake-image.json "$output/"; fi
           (cd "$output" && sha256sum SNR-ME1_*.trx firmware.effective.config kernel.effective.config > SHA256SUMS)
       - uses: actions/upload-artifact@v7

@@ -13,10 +13,10 @@ on:
         type: string
         default: ''
       toolchain_variant:
-        description: WR1200JS development compiler (pinned selects original control)
+        description: Current source-built SSP toolchain required for firmware output
         type: choice
-        options: [source, pinned]
-        default: source
+        options: [ssp]
+        default: ssp
       boards:
         description: Router profiles to build
         type: choice
@@ -119,7 +119,7 @@ jobs:
     with:
       build_host: ${{ inputs.build_host || 'ubuntu-24.04' }}
       verification_revision: ${{ needs.select.outputs.revision }}
-      toolchain_variant: ${{ inputs.toolchain_variant || 'source' }}
+      toolchain_variant: ${{ inputs.toolchain_variant || 'ssp' }}
       run_candidate_checks: ${{ inputs.run_candidate_checks || false }}
       disable_compiler_cache: ${{ inputs.disable_compiler_cache || false }}
       cold_compiler_cache: ${{ inputs.cold_compiler_cache || false }}
@@ -156,7 +156,7 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
           SOURCE_SHA: ${{ needs.select.outputs.revision }}
           SQM_PROFILE: ${{ inputs.sqm_profile || 'excluded' }}
-          TOOLCHAIN_VARIANT: ${{ inputs.toolchain_variant || 'source' }}
+          TOOLCHAIN_VARIANT: ${{ inputs.toolchain_variant || 'ssp' }}
           BUILD_HOST: ${{ inputs.build_host || 'ubuntu-24.04' }}
         run: python3 tools/collect-board-downloads.py
       - uses: actions/upload-artifact@v7

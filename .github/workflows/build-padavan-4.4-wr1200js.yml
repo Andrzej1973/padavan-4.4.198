@@ -9,9 +9,9 @@ on:
         type: string
         default: ubuntu-24.04
       toolchain_variant:
-        description: WR1200JS development compiler; pinned retains the original control
+        description: The required source-built stack-protection toolchain
         type: string
-        default: source
+        default: ssp
       artifact_suffix:
         description: Artifact namespace for isolated comparison lanes
         type: string
@@ -98,8 +98,8 @@ jobs:
           case "$BUILD_HOST" in ubuntu-22.04|ubuntu-24.04) ;; *) exit 1;; esac
           cat /etc/os-release
           case "$VARIANT:$SUFFIX" in
-            pinned:|pinned:-control|source:|source:-source|source:-standard|source:-sqm|source:-iot|ssp:-standard|ssp:-sqm|ssp:-iot) ;;
-            *) echo 'Unsupported toolchain comparison lane' >&2; exit 1;;
+            ssp:|ssp:-standard|ssp:-sqm|ssp:-iot|ssp:-ssp-a|ssp:-ssp-b) ;;
+            *) echo 'Firmware builds require the pinned SSP toolchain' >&2; exit 1;;
           esac
       - name: Select firmware build number
         env:
@@ -463,10 +463,8 @@ jobs:
             make -C "$(dirname "$recipe")" download_test
           fi
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' configs.build/wr1200js.config; then
-            doh_options=()
-            if [ "${{ inputs.toolchain_variant }}" = ssp ]; then doh_options+=(--upstream-candidate); fi
             python3 overlay/padavan-4.4/ports/doh/integrate-port.py padavan-4.4 \
-              --config configs.build/wr1200js.config "${doh_options[@]}"
+              --config configs.build/wr1200js.config --upstream-candidate
           fi
           python3 tools/prepare-dns-process-status.py padavan-4.4
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' configs.build/wr1200js.config; then
@@ -686,72 +684,10 @@ jobs:
           node tools/vpn-status/check-qr-export.js
           python3 tools/vpn-profiles/prepare-package.py padavan-4.4 --config configs.build/wr1200js.config
 
-      - name: Restore pinned owned toolchain archive
-        if: inputs.toolchain_variant == 'pinned'
-        uses: actions/cache@v6
-        with:
-          path: ${{ github.workspace }}/.cache/mips-toolchains
-          key: mips-toolchain-${{ runner.os }}-de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256
-      - name: Download the Linux 4.4 uClibc toolchain
-        if: inputs.toolchain_variant == 'pinned'
-        run: |
-          mkdir -p padavan-4.4/toolchain/toolchain-mipsel
-          toolchain_cache="$GITHUB_WORKSPACE/.cache/mips-toolchains/de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256.tar.xz"
-          mkdir -p "$(dirname "$toolchain_cache")"
-          trap 'rm -f -- "$toolchain_cache.part"' EXIT
-          if ! echo 'de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256  '"$toolchain_cache" | sha256sum -c - >/dev/null 2>&1; then
-            curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
-              --header 'Accept: application/octet-stream' \
-              --output "$toolchain_cache.part" \
-              https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723466303
-            echo 'de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256  '"$toolchain_cache.part" | sha256sum -c -
-            mv -- "$toolchain_cache.part" "$toolchain_cache"
-          fi
-          cp -- "$toolchain_cache" padavan-4.4/toolchain-mipsel.tar.xz
-          sha256sum padavan-4.4/toolchain-mipsel.tar.xz | tee toolchain-sha256.txt
-          python3 tools/verify-source-archive.py mipsel-linux-uclibc-toolchain padavan-4.4/toolchain-mipsel.tar.xz
-          tar -xJf padavan-4.4/toolchain-mipsel.tar.xz \
-            -C padavan-4.4/toolchain/toolchain-mipsel
-
-      - name: Load compiler verification tools from dispatch revision
-        if: inputs.toolchain_variant == 'source'
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }}
-          path: .toolchain-verification
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /tools/toolchain/
-            /tools/prepare-owned-build-dependencies.py
-            /configs/owned-source-toolchain.json
-            /.github/workflows/build-padavan-4.4-wr1200js.yml
-            /.github/workflows/build-multiple-boards.yml
-            /.github/workflows/compare-toolchain-firmware.yml
-      - name: Restore owned source compiler cache
-        if: inputs.toolchain_variant == 'source'
-        uses: actions/cache@v6
-        with:
-          path: ${{ github.workspace }}/.cache/wr1200js-source-toolchain
-          key: wr1200js-source-toolchain-${{ runner.os }}-${{ hashFiles('.toolchain-verification/configs/owned-source-toolchain.json') }}
-      - name: Download verified source compiler from owned Release
-        if: inputs.toolchain_variant == 'source'
-        run: |
-          python3 .toolchain-verification/tools/toolchain/check-toolchain-selection.py
-          python3 .toolchain-verification/tools/toolchain/check-owned-candidate.py
-          python3 .toolchain-verification/tools/toolchain/fetch-owned-candidate.py source-toolchain "$GITHUB_WORKSPACE/.cache/wr1200js-source-toolchain"
-          git -C .toolchain-verification rev-parse HEAD > toolchain-loader-revision.txt
-      - name: Verify and install isolated compiler candidate
-        if: inputs.toolchain_variant == 'source'
-        run: |
-          python3 .toolchain-verification/tools/toolchain/check-extraction.py
-          python3 .toolchain-verification/tools/toolchain/install-candidate.py source-toolchain padavan-4.4/toolchain/toolchain-mipsel
-      - name: Download verified MIPS stack-protection candidate
-        if: inputs.toolchain_variant == 'ssp'
+      - name: Download verified MIPS stack-protection toolchain
         run: |
           bash tools/toolchain/fetch-ssp-candidate.sh ssp-toolchain
-      - name: Install isolated MIPS stack-protection candidate
-        if: inputs.toolchain_variant == 'ssp'
+      - name: Install required MIPS stack-protection toolchain
         run: |
           python3 tools/toolchain/install-candidate.py ssp-toolchain padavan-4.4/toolchain/toolchain-mipsel \
             --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
@@ -2256,6 +2192,13 @@ jobs:
           from runpy import run_path
 
           compiler, readelf = run_path('tools/toolchain/tool-paths.py')['select'](toolchain)
+          toolchain_receipt = Path('toolchain-sha256.txt').read_text().split()
+          toolchain_revision = Path('toolchain-loader-revision.txt').read_text().strip()
+          expected_toolchain = '96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f'
+          expected_revision = 'b029270fd2c2e0eb00b770d34b4237ab76037cc4'
+          if (len(toolchain_receipt) != 2 or toolchain_receipt[0] != expected_toolchain
+                  or toolchain_revision != expected_revision):
+              raise SystemExit('Firmware build did not use the current pinned SSP toolchain')
           paths = ('sources.lock.json', 'configs/owned-build-dependencies.json',
                    'firmware-requested.config', 'firmware-effective.config',
                    'kernel-effective.config')
@@ -2274,6 +2217,8 @@ jobs:
               'ci_run': {key: os.environ['GITHUB_' + key.upper()]
                          for key in ('repository', 'run_id', 'run_attempt')},
               'toolchain_variant': os.environ['TOOLCHAIN_VARIANT'],
+              'toolchain_archive_sha256': toolchain_receipt[0],
+              'toolchain_generator_revision': toolchain_revision,
               'sqm_profile': os.environ['SQM_PROFILE'],
               'compiler_version': subprocess.check_output([compiler, '--version'], text=True).strip(),
               'compiler_sha256': hashlib.sha256(compiler.read_bytes()).hexdigest(),
@@ -2320,6 +2265,8 @@ jobs:
           if-no-files-found: error
           path: |
             wr1200js-build-inputs.json
+            toolchain-sha256.txt
+            toolchain-loader-revision.txt
             firmware-image-checks.json
             final-content-check.json
             firmware-config-checks.json

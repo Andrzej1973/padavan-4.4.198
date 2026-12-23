@@ -9,6 +9,7 @@ p = argparse.ArgumentParser()
 p.add_argument('source', type=Path)
 p.add_argument('board_config', type=Path)
 p.add_argument('output', type=Path)
+p.add_argument('--board', choices=('WR1200JS', 'RT-AC1200GU', 'MI-R3Gv2', 'MI-4'), default='WR1200JS')
 p.add_argument('--preprocessor', help='Host C preprocessor for actual MT7612/MT7603 conditionals')
 a = p.parse_args()
 board = a.board_config.read_bytes()
@@ -16,12 +17,14 @@ defaults = (a.source / 'trunk/user/shared/defaults.c').read_bytes()
 script = Path(__file__).with_name('prepare-board-defaults.py').resolve()
 cases = [('valid', board, defaults, True)]
 for name, old, new in (
-    ('dtb', b'CONFIG_RALINK_BUILTIN_DTB_NAME="wr1200js"', b'CONFIG_RALINK_BUILTIN_DTB_NAME="other"'),
+    ('dtb', f'CONFIG_RALINK_BUILTIN_DTB_NAME="{a.board.lower()}"'.encode(),
+     b'CONFIG_RALINK_BUILTIN_DTB_NAME="other"'),
     ('chip2', b'CONFIG_FIRST_IF_MT7603E=y', b'CONFIG_FIRST_IF_MT7615=y'),
     ('chip5', b'CONFIG_RT_SECOND_IF_MT7612E=y', b'CONFIG_RT_SECOND_IF_MT7915=y'),
     ('module2', b'CONFIG_MT76X3_AP=m', b'CONFIG_MT76X3_AP=y'),
     ('module5', b'CONFIG_MT76X2_AP=m', b'CONFIG_MT76X2_AP=y'),
-    ('selector', b'# CONFIG_RT_BAND_STEERING is not set', b'CONFIG_RT_BAND_STEERING=y'),
+    ('selector-2g', b'# CONFIG_MT7603E_BAND_STEERING_7603 is not set', b'CONFIG_MT7603E_BAND_STEERING_7603=y'),
+    ('selector-5g', b'# CONFIG_RT_BAND_STEERING is not set', b'CONFIG_RT_BAND_STEERING=y'),
 ):
     if board.count(old) != 1:
         raise ValueError('Fixture board anchor changed: '+name)
@@ -34,11 +37,11 @@ for key in ('wl_band_steering', 'rt_band_steering'):
 a.output.mkdir(parents=True, exist_ok=False)
 for name, b, d, success in cases:
     root = a.output / name
-    bp = root / 'trunk/configs/boards/WR1200JS/kernel-4.4.x.config'
+    bp = root / 'trunk/configs/boards' / a.board / 'kernel-4.4.x.config'
     dp = root / 'trunk/user/shared/defaults.c'
     bp.parent.mkdir(parents=True); dp.parent.mkdir(parents=True)
     bp.write_bytes(b); dp.write_bytes(d)
-    result = subprocess.run([sys.executable, str(script), str(root)], capture_output=True, text=True)
+    result = subprocess.run([sys.executable, str(script), str(root), '--board', a.board], capture_output=True, text=True)
     if success:
         if result.returncode:
             raise AssertionError(result.stderr)

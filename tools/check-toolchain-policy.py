@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Fail if firmware workflows or current documentation select a retired MIPS toolchain."""
+import json
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+ssp_revision = "b029270fd2c2e0eb00b770d34b4237ab76037cc4"
+ssp_release = "toolchain-source-ssp-v1"
+legacy_markers = (
+    "toolchain-source-candidate-v1",
+    "build-toolchains-v1",
+    "723466301",
+    "723466303",
+    "723985597",
+    "723985599",
+    "de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256",
+    "928db92fb2dd2d9f7cc540a40cbadaa2224b582e7b186f46c743d458ad768dc6",
+)
+
+
+def read(path):
+    return (root / path).read_text(encoding="utf-8")
+
+
+wr = read(".github/workflows/build-padavan-4.4-wr1200js.yml")
+three = read(".github/workflows/build-wr1200js-three-images.yml")
+multi = read(".github/workflows/build-multiple-boards.yml")
+
+assert "default: ssp" in wr, "WR1200JS must default to the current SSP toolchain"
+assert "bash tools/toolchain/fetch-ssp-candidate.sh ssp-toolchain" in wr
+assert f"--ssp-revision {ssp_revision}" in wr
+assert "default: source" not in wr
+assert "toolchain_variant == 'source'" not in wr
+assert "toolchain_variant == 'pinned'" not in wr
+
+assert "toolchain_variant: ssp" in three, "Three-profile WR bundle must always use SSP"
+assert "inputs.stack_protection" not in three
+assert "options: [ssp]" in multi and "default: ssp" in multi
+assert "inputs.toolchain_variant || 'source'" not in multi
+
+r4 = read(".github/workflows/mi-4-standard-kernel.yml")
+firmware_step = r4.split("- name: Build R4 integration firmware and stage ROMFS", 1)[1].split(
+    "- name: Link the R4 ra2 module", 1,
+)[0]
+assert 'kernel="$PWD/sdk/trunk/linux-4.4.x"' in firmware_step, "R4 firmware step must reinitialize kernel path"
+assert 'compiler=$(find "$PWD/toolchain" -path' in firmware_step
+assert 'cross=${compiler%gcc}' in firmware_step, "R4 firmware step must reinitialize target compiler prefix"
+
+direct_firmware_workflows = (
+    ".github/workflows/rt-ac1200gu-kernel.yml",
+    ".github/workflows/mi-4-standard-kernel.yml",
+    ".github/workflows/snr-me1-kernel.yml",
+    ".github/workflows/mi-r3gv2-dtb.yml",
+    ".github/workflows/mi-mini-radio-probe.yml",
+    ".github/workflows/zapret2-candidate.yml",
+    ".github/workflows/band-steering-abi.yml",
+    ".github/workflows/build-padavan-4.4-control.yml",
+)
+for path in direct_firmware_workflows:
+    text = read(path)
+    assert "bash tools/toolchain/fetch-ssp-candidate.sh" in text, f"{path}: missing SSP fetch"
+    assert f"--ssp-revision {ssp_revision}" in text, f"{path}: missing pinned SSP revision"
+
+owned = json.loads(read("configs/owned-ssp-toolchain.json"))
+assert owned["release"].endswith("/releases/tag/" + ssp_release)
+assert {f["filename"] for f in owned["files"]} == {
+    "result.json", "mipsel-linux-uclibc-source-candidate.tar.xz"
+}
+fetcher = read("tools/toolchain/fetch-ssp-candidate.sh")
+assert "owned-ssp-toolchain.json" in fetcher
+assert "SSP_TOOLCHAIN_MANIFEST" in fetcher
+assert "manifest_rows" in fetcher
+assert "916707571" not in fetcher and "916707573" not in fetcher
+for path in (
+    "tools/package-wr1200js-three-images.py",
+    "tools/package-wr1200js-release.py",
+    "tools/package-rt-ac1200gu-three-images.py",
+    "tools/package-mi-mini-release.py",
+):
+    packager = read(path)
+    assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" in packager, path
+assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" in read(
+    "tools/package-mi-4-three-images.py"
+), "R4 packager must enforce the current SSP archive hash"
+registry = json.loads(read("sources.lock.json"))
+records = {item.get("id"): item for item in registry["sources"]}
+current = records["mipsel-linux-uclibc-ssp-toolchain"]
+assert current["owned_asset_api"].endswith("/916707571")
+assert current["sha256"] == "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
+for old_id in ("mipsel-linux-uclibc-toolchain", "mipsel-linux-uclibc-control-toolchain", "wr1200js-source-candidate-toolchain"):
+    old = records[old_id]
+    assert old["preservation_status"] == "retired-superseded-by-mipsel-linux-uclibc-ssp-toolchain"
+    assert old["superseded_by_release"].endswith("/" + ssp_release)
+    assert "owned_copy" not in old and "owned_asset_api" not in old
+assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" not in fetcher
+
+for path in (
+    ".github/workflows/build-padavan-4.4-wr1200js.yml",
+    ".github/workflows/build-wr1200js-three-images.yml",
+    ".github/workflows/build-multiple-boards.yml",
+    ".github/workflows/compare-toolchain-firmware.yml",
+    ".github/workflows/build-padavan-4.4-control.yml",
+    ".github/workflows/zapret2-candidate.yml",
+    ".github/workflows/band-steering-abi.yml",
+    ".github/workflows/build-owned-toolchain.yml",
+    "configs/owned-ssp-toolchain.json",
+    "docs/BUILD-SYSTEM.md",
+    "docs/BUILD-TOOLCHAIN-FROM-SOURCE.md",
+    "docs/BUILD-TOOLCHAIN-PRESERVATION.md",
+    "docs/WR1200JS-TOOLCHAIN-DEVELOPMENT-SELECTION-2026-11-08.md",
+    "docs/WR1200JS-RELEASE-BASELINE.md",
+    "docs/PROJECT-STATUS.md",
+    "README.md",
+    "tools/package-wr1200js-three-images.py",
+    "tools/package-wr1200js-release.py",
+    "tools/package-rt-ac1200gu-three-images.py",
+    "tools/package-mi-mini-release.py",
+    "tools/package-mi-4-three-images.py",
+):
+    text = read(path)
+    for marker in legacy_markers:
+        assert marker not in text, f"{path}: retired toolchain reference {marker}"
+
+print("PASS: firmware lanes, compiler manifest and current guidance require the pinned SSP toolchain")

@@ -16,6 +16,8 @@ from pathlib import Path
 
 REPO_URL = "https://github.com/Andrzej1973/padavan-4.4.198"
 FIRMWARE_LIMIT = 0xF70000  # Padavan Firmware partition of the R1CM SPI16M layout
+TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
+TOOLCHAIN_ARCHIVE = "mipsel-linux-uclibc-source-candidate.tar.xz"
 WARNING = ("> **Не перевірено на фізичному роутері.** Образ пройшов лише збірку й автоматичні "
            "перевірки CI. Прошивайте лише тоді, коли маєте спосіб відновити роутер без робочої "
            "прошивки, наприклад SPI-програматор або UART.")
@@ -31,13 +33,16 @@ FEATURES = """- **Classic WebUI**, мови українська, англійс
 """
 
 
-def package(trx_path, sha_path, config_path, build, revision, output_dir):
+def package(trx_path, sha_path, config_path, build, revision, toolchain_path, output_dir):
     if not re.fullmatch(r"[0-9a-f]{40}", revision) or not re.fullmatch(r"[0-9]+", build):
         raise ValueError("Expected the full source revision and a numeric build")
     trx = trx_path.read_bytes()
     digest = hashlib.sha256(trx).hexdigest()
     if sha_path.read_text().split()[0] != digest:
         raise ValueError("TRX differs from the CI checksum")
+    toolchain_fields = toolchain_path.read_text(encoding="ascii").split()
+    if toolchain_fields != [TOOLCHAIN_SHA256, TOOLCHAIN_ARCHIVE]:
+        raise ValueError("Mi Mini firmware was not built with the pinned SSP toolchain")
     if not 64 <= len(trx) <= FIRMWARE_LIMIT or trx[36:44] != b"MI-MINI\0":
         raise ValueError("TRX is not a Mi Mini image within the Padavan Firmware partition")
     base = f"Xiaomi-MiMini-R1CM-Padavan-4.4.198-build{build}"
@@ -69,6 +74,7 @@ SHA-256 файлу `{base}.trx`: `{digest}`.
 Файл `.config` містить параметри збірки прошивки.
 """
     files = {f"MiMini/{base}.trx": trx, f"MiMini/{base}.config": config_path.read_bytes(),
+             "MiMini/toolchain-sha256.txt": toolchain_path.read_bytes(),
              "MiMini/Інструкція.md": guide.encode("utf-8"), "SHA256SUMS": f"{digest}  MiMini/{base}.trx\n".encode()}
     output_dir.mkdir(parents=True, exist_ok=True)
     archive_path = output_dir / f"{base}-untested.zip"
@@ -87,6 +93,7 @@ SHA-256 файлу `{base}.trx`: `{digest}`.
 - SHA-256 TRX: `{digest}`, розмір {len(trx)} байтів.
 - SHA-256 зовнішнього ZIP: `{archive_sha}`.
 - Ревізія: `{revision}`.
+- Архів toolchain-source-ssp-v1 має SHA-256 {TOOLCHAIN_SHA256}.
 
 ### Склад
 
@@ -95,6 +102,7 @@ SHA-256 файлу `{base}.trx`: `{digest}`.
     (output_dir / "release.json").write_text(json.dumps({
         "build": build, "revision": revision, "archive": archive_path.name, "archive_sha256": archive_sha,
         "trx_sha256": digest, "tag": f"mi-mini-r1cm-build{build}",
+        "toolchain_release": "toolchain-source-ssp-v1", "toolchain_archive_sha256": TOOLCHAIN_SHA256,
         "title": f"Xiaomi Mi WiFi Mini (R1CM) Padavan 4.4.198 — збірка №{build} (не перевірено на роутері)",
         "prerelease": True,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -103,7 +111,7 @@ SHA-256 файлу `{base}.trx`: `{digest}`.
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 7:
+    if len(sys.argv) != 8:
         raise SystemExit(__doc__)
-    trx, sha, config, build, revision, output = sys.argv[1:]
-    package(Path(trx), Path(sha), Path(config), build, revision, Path(output))
+    trx, sha, config, build, revision, toolchain, output = sys.argv[1:]
+    package(Path(trx), Path(sha), Path(config), build, revision, Path(toolchain), Path(output))

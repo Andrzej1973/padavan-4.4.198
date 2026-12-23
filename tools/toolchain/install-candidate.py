@@ -25,12 +25,12 @@ def candidate_filter(member,destination):
  return checked.replace(linkname=member.linkname)
 
 def validate(report,archive,ssp_revision=None):
- revision=ssp_revision or '5ef6a8577ae24be27d8d81b3fe44a587d8491a16'
+ if ssp_revision!='b029270fd2c2e0eb00b770d34b4237ab76037cc4':raise ValueError('Explicit pinned SSP toolchain revision required')
+ revision=ssp_revision
  if not re.fullmatch('[0-9a-f]{40}',revision) or report.get('project_revision')!=revision:raise ValueError('Unreviewed generator revision')
- if ssp_revision:
-  probe=report.get('stack_protection',{})
-  if probe.get('mips_runtime_linked') is not True or probe.get('qemu_user_verified') is not True:
-   raise ValueError('Missing MIPS stack-protection runtime evidence')
+ probe=report.get('stack_protection',{})
+ if probe.get('mips_runtime_linked') is not True or probe.get('qemu_user_verified') is not True:
+  raise ValueError('Missing MIPS stack-protection runtime evidence')
  for key in ['relocation_tested','qemu_user_verified']:
   if report.get(key) is not True:raise ValueError('Missing '+key)
  if report.get('production_promoted') is not False:raise ValueError('Unexpected promotion')
@@ -52,6 +52,6 @@ if __name__=='__main__':
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument('source',type=Path)
  parser.add_argument('destination',type=Path)
- parser.add_argument('--ssp-revision')
+ parser.add_argument('--ssp-revision',required=True)
  args=parser.parse_args()
  install(args.source,args.destination,args.ssp_revision)

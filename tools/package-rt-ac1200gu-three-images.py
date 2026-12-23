@@ -11,6 +11,7 @@ import time
 
 PROFILES = ("Standard", "SQM", "IoT")
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
+TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
 MODELS = {
     "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", ("steering-status.json", "wan-web-image.json")),
     "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md",
@@ -33,6 +34,9 @@ def verified_files(folder, profile, revision, model):
     build = (folder / "build.txt").read_text().splitlines()
     if not {f"revision={revision}", f"profile={profile}", f"board={model}"}.issubset(build):
         raise ValueError(f"{profile}: mismatched CI provenance")
+    receipt = (folder / "toolchain-sha256.txt").read_text(encoding="ascii").split()
+    if len(receipt) != 2 or receipt[0] != TOOLCHAIN_SHA256 or receipt[1] != "mipsel-linux-uclibc-source-candidate.tar.xz":
+        raise ValueError(f"{profile}: firmware was not built with the pinned SSP toolchain")
     audit = json.loads((folder / "image.json").read_text())
     digest = hashlib.sha256(files[image.name]).hexdigest()
     if (audit.get("model"), audit.get("image_sha256"), audit.get("image_bytes")) != (

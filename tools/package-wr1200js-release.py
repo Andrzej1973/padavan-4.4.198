@@ -22,6 +22,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 REPO_URL = "https://github.com/Andrzej1973/padavan-4.4.198"
+TOOLCHAIN_RELEASE = "toolchain-source-ssp-v1"
+TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
+TOOLCHAIN_REVISION = "b029270fd2c2e0eb00b770d34b4237ab76037cc4"
 PROFILES = ("Standard", "SQM", "IoT")
 HEADER = """# WR1200JS Classic {profile}
 
@@ -54,6 +57,20 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def verify_toolchain(folder, inputs, profile):
+    receipt = one(folder, "toolchain-sha256.txt").read_bytes()
+    fields = receipt.decode("ascii").split()
+    loader = one(folder, "toolchain-loader-revision.txt").read_text(encoding="ascii").strip()
+    if (len(fields) != 2 or fields[0] != TOOLCHAIN_SHA256
+            or fields[1] != "mipsel-linux-uclibc-source-candidate.tar.xz"
+            or loader != TOOLCHAIN_REVISION
+            or inputs.get("toolchain_variant") != "ssp"
+            or inputs.get("toolchain_archive_sha256") != TOOLCHAIN_SHA256
+            or inputs.get("toolchain_generator_revision") != TOOLCHAIN_REVISION):
+        raise ValueError(f"{profile}: firmware was not built with the pinned SSP toolchain")
+    return receipt
+
+
 def collect(staging, revision):
     """Return per-profile TRX bytes, .config bytes and setup text, all verified."""
     builds, epochs, result = set(), set(), {}
@@ -67,18 +84,30 @@ def collect(staging, revision):
             raise ValueError(f"{profile}: TRX differs from the CI verification report")
         if (inputs["source_sha"], inputs["image_sha256"], inputs["sqm_profile"]) != (revision, sha256(data), sqm):
             raise ValueError(f"{profile}: build inputs differ from the revision, TRX or SQM profile")
+        toolchain_receipt = verify_toolchain(folder, inputs, profile)
         builds.add(str(inputs["firmware_build_number"]))
         epochs.add(int(inputs["squashfs_created_epoch"]))
         result[profile] = {"trx": data, "config": one(folder, "firmware-effective.config").read_bytes(),
-                           "setup": one(folder, "SETUP_WR1200JS.md").read_text(encoding="utf-8")}
+                           "setup": one(folder, "SETUP_WR1200JS.md").read_text(encoding="utf-8"),
+                           "build_inputs": inputs_path.read_bytes(), "toolchain_receipt": toolchain_receipt}
     iot = staging / "iot"
     image = one(iot, "*.trx")
     data = image.read_bytes()
     report = json.loads(one(iot, "isolated-image-verification.json").read_text(encoding="utf-8"))
     if (sha256(data), len(data), report["source_revision"]) != (report["sha256"], report["bytes"], revision):
         raise ValueError("IoT: TRX differs from the CI verification report or revision")
+    iot_inputs_path = one(iot, "wr1200js-build-inputs.json")
+    iot_inputs = json.loads(iot_inputs_path.read_text(encoding="utf-8"))
+    if (iot_inputs.get("source_sha"), iot_inputs.get("image_sha256"), iot_inputs.get("sqm_profile")) != (
+        revision, sha256(data), "excluded"
+    ):
+        raise ValueError("IoT: toolchain build inputs differ from the revision or TRX")
+    if str(iot_inputs.get("firmware_build_number")) != next(iter(builds)):
+        raise ValueError("IoT build number differs from Standard and SQM")
+    iot_receipt = verify_toolchain(iot, iot_inputs, "IoT")
     # The IoT image is the Standard base plus the isolated ra2 stage.
-    result["IoT"] = {"trx": data, "config": result["Standard"]["config"], "setup": result["Standard"]["setup"]}
+    result["IoT"] = {"trx": data, "config": result["Standard"]["config"], "setup": result["Standard"]["setup"],
+                     "build_inputs": iot_inputs_path.read_bytes(), "toolchain_receipt": iot_receipt}
     if len(builds) != 1 or not re.fullmatch(r"[0-9]+", next(iter(builds))):
         raise ValueError(f"Standard and SQM must share one build number; found {sorted(builds)}")
     # One reproducible timestamp for every archive entry.
@@ -105,6 +134,8 @@ def package(staging, output_dir, revision):
         digest = sha256(image["trx"])
         files[f"{profile}/{base}.config"] = image["config"]
         files[f"{profile}/{base}.trx"] = image["trx"]
+        files[f"{profile}/wr1200js-build-inputs.json"] = image["build_inputs"]
+        files[f"{profile}/toolchain-sha256.txt"] = image["toolchain_receipt"]
         text = HEADER.format(profile=profile, build=build, revision=revision, trx=f"{base}.trx",
                              sha256=digest, repo=REPO_URL) + image["setup"]
         if profile == "IoT":
@@ -141,7 +172,9 @@ def package(staging, output_dir, revision):
 
     notes = f"""## WR1200JS Padavan Classic
 
-Пакет зібрано з ревізії `{revision}` на базі №1704. Він містить три образи для YOUHUA WR1200JS.
+Пакет зібрано з ревізії `{revision}` на базі №1704 із toolchain `{TOOLCHAIN_RELEASE}`.
+SHA-256 архіву toolchain — `{TOOLCHAIN_SHA256}`.
+Він містить три образи для YOUHUA WR1200JS.
 
 - **Standard** — основна й гостьова Wi-Fi без ізольованої IoT та CAKE/SQM.
 - **SQM** — CAKE/SQM із заводським станом OFF, без ізольованої IoT.
@@ -158,6 +191,9 @@ def package(staging, output_dir, revision):
         "tag": f"wr1200js-classic-build{build}",
         "title": f"WR1200JS Padavan Classic — Standard, SQM та IoT (збірка №{build})",
         "trx_sha256": {profile: line.split()[0] for profile, line in zip(PROFILES, sums)},
+        "toolchain_release": TOOLCHAIN_RELEASE,
+        "toolchain_archive_sha256": TOOLCHAIN_SHA256,
+        "toolchain_generator_revision": TOOLCHAIN_REVISION,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{archive_path.name} {archive_sha}")
     return archive_path

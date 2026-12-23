@@ -1,32 +1,49 @@
 #!/usr/bin/env python3
-"""Compare exact-source control/candidate image evidence; never promote automatically."""
-import json,sys
+"""Compare exact-source firmware builds using the same pinned SSP toolchain."""
+import json
+import sys
 from pathlib import Path
 
-def compare(a,b,review=None):
- if a['source_sha']!=b['source_sha']:raise ValueError('Different firmware source revisions')
- if (a['variant'],b['variant'])!=('pinned','source'):raise ValueError('Wrong lanes')
- if a['target']!=b['target'] or a['target']!='mipsel-linux-uclibc':raise ValueError('Different target ABI')
- config_equal={n:v['sha256'] for n,v in a['configs'].items()}=={n:v['sha256'] for n,v in b['configs'].items()}
- missing=sorted(set(a['elf_files'])-set(b['elf_files']));added=sorted(set(b['elf_files'])-set(a['elf_files']))
- reviewed=[]
- if review is not None:
-  expected={f'lib/{name}-1.0.43.so':f'lib/{name}-1.0.48.so' for name in ['ld-uClibc','libthread_db','libuClibc']}
-  if review.get('schema')!=1 or review.get('passed') is not True or review.get('source_sha')!=a['source_sha'] or review.get('control_images')!=a['images'] or review.get('source_images')!=b['images']:raise ValueError('Unmatched libc review evidence')
-  pairs=review.get('pairs',[])
-  if len(pairs)!=3 or {v['control']:v['source'] for v in pairs}!=expected:raise ValueError('Unreviewed libc rename set')
-  for lane,r in [('control',a),('source',b)]:
-   closure=review.get('closure',{}).get(lane,{})
-   if closure.get('errors')!=[] or closure.get('elf_count')!=len(r['elf_files']):raise ValueError('Missing complete image closure')
-  for pair in pairs:
-   old,new=pair['control'],pair['source']
-   if pair.get('abi_equal') is not True or pair.get('removed_exports')!=[] or a['elf_files'][old]['abi']!=b['elf_files'][new]['abi']:raise ValueError('Renamed libc ABI/export drift')
-   reviewed.append(pair)
-  missing=[n for n in missing if n not in expected]
-  added=[n for n in added if n not in expected.values()]
- abi_changed=sorted(n for n in a['elf_files'].keys()&b['elf_files'].keys() if a['elf_files'][n].get('abi')!=b['elf_files'][n].get('abi'))
- return {'reviewed_libc_renames':reviewed,'abi_changed':abi_changed,'source_sha':a['source_sha'],'config_equal':config_equal,'missing_elf':missing,'added_elf':added,'changed_elf':[n for n in a['elf_files'].keys()&b['elf_files'].keys() if a['elf_files'][n]['sha256']!=b['elf_files'][n]['sha256']],'control_images':a['images'],'source_images':b['images'],'control_compiler':a['compiler'],'source_compiler':b['compiler'],'software_comparison_passed':config_equal and not missing and not added and not abi_changed,'runtime_verified':False,'production_promoted':False,'remaining':['Review software evidence before development compiler selection; retain pinned control','Physical runtime acceptance deferred until IoT and new WebUI are ready']}
-if __name__=='__main__':
- r=compare(json.loads(Path(sys.argv[1]).read_text()),json.loads(Path(sys.argv[2]).read_text()),json.loads(Path(sys.argv[4]).read_text()) if len(sys.argv)>4 else None);Path(sys.argv[3]).write_text(json.dumps(r,indent=2)+'\n')
- if not r['software_comparison_passed']:raise SystemExit('Configuration or ELF inclusion drift: review comparison report')
- print('PASS same-source/config and ELF inclusion comparison; development promotion requires software review; physical runtime remains unverified')
+
+def compare(a, b):
+    if a.get("source_sha") != b.get("source_sha"):
+        raise ValueError("Different firmware source revisions")
+    if (a.get("variant"), b.get("variant")) != ("ssp", "ssp"):
+        raise ValueError("Both builds must use the pinned SSP toolchain")
+    if a.get("target") != b.get("target") or a.get("target") != "mipsel-linux-uclibc":
+        raise ValueError("Different target ABI")
+    configs_a = {name: value.get("sha256") for name, value in a.get("configs", {}).items()}
+    configs_b = {name: value.get("sha256") for name, value in b.get("configs", {}).items()}
+    config_equal = configs_a == configs_b
+    elf_a, elf_b = a.get("elf_files", {}), b.get("elf_files", {})
+    missing = sorted(set(elf_a) - set(elf_b))
+    added = sorted(set(elf_b) - set(elf_a))
+    abi_changed = sorted(name for name in set(elf_a) & set(elf_b)
+                         if elf_a[name].get("abi") != elf_b[name].get("abi"))
+    changed_elf = sorted(name for name in set(elf_a) & set(elf_b)
+                         if elf_a[name].get("sha256") != elf_b[name].get("sha256"))
+    images_equal = a.get("images") == b.get("images")
+    return {
+        "source_sha": a["source_sha"],
+        "toolchain": "toolchain-source-ssp-v1",
+        "config_equal": config_equal,
+        "images_equal": images_equal,
+        "missing_elf": missing,
+        "added_elf": added,
+        "abi_changed": abi_changed,
+        "changed_elf": changed_elf,
+        "software_comparison_passed": config_equal and not missing and not added and not abi_changed,
+        "bit_reproducible": config_equal and images_equal and not missing and not added and not abi_changed and not changed_elf,
+        "runtime_verified": False,
+        "production_promoted": False,
+    }
+
+
+if __name__ == "__main__":
+    a = json.loads(Path(sys.argv[1]).read_text())
+    b = json.loads(Path(sys.argv[2]).read_text())
+    result = compare(a, b)
+    Path(sys.argv[3]).write_text(json.dumps(result, indent=2) + "\n")
+    if not result["software_comparison_passed"]:
+        raise SystemExit("Firmware config/ELF ABI drift across identical SSP inputs")
+    print("PASS identical SSP compiler, config and ELF ABI comparison; runtime remains unverified")
