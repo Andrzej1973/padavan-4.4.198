@@ -20,6 +20,23 @@ all three final images before SNR can claim complete WR1200JS feature parity.
 The common packager now requires a successful SNR 5 GHz WNM image report, so it
 will reject a package without that evidence.
 
+## Повторна перевірка Nilabsent та джерела WNM — 2026-12-23
+
+Запуск [Nilabsent upstream updates №51361469736](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51361469736)
+завершився успішно на SHA `d828f9ba23ef205d46ad9ad17b540b6a041b3d7e`;
+відкритих сповіщень Nilabsent не знайдено. Поточний upstream `master` має
+ревізію `a1004d9be44d1b663ba3116f5ca52120b2f40300`. У ній `mt7610_ap/Makefile`
+і дерево `mt7610` досі не містять WNM-модуля чи прапорців 802.11v. Це
+підтверджує, що відсутність реалізації збереглася після pinned ревізії
+`d2c5846`. Джерела: поточний [MT7610E AP Makefile](https://github.com/nilabsent/padavan-ng/blob/a1004d9be44d1b663ba3116f5ca52120b2f40300/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610_ap/Makefile) і [дерево MT7610](https://github.com/nilabsent/padavan-ng/tree/a1004d9be44d1b663ba3116f5ca52120b2f40300/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610).
+
+У MT76x2 є реалізація [WNM](https://github.com/nilabsent/padavan-ng/blob/a1004d9be44d1b663ba3116f5ca52120b2f40300/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt76x2/common/wnm.c), але її [файли](https://github.com/nilabsent/padavan-ng/blob/a1004d9be44d1b663ba3116f5ca52120b2f40300/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt76x2/include/wnm_cmm.h) містять повідомлення Ralink про
+конфіденційний код і заборону змін без попередньої письмової згоди. Тому
+MT7612E WNM-код не переносився в MT7610E. Для продовження потрібне
+підтвердження права змінювати ці файли або інша ліцензована реалізація,
+яку можна інтегрувати з MT7610E без копіювання обмеженого коду. Band Steering
+MT7610E — окрема функція і не підтверджує наявність 802.11v.
+
 Pinned source: [MT7610E AP Makefile](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610_ap/Makefile) · [MT7610E AP Kconfig](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610_ap/Kconfig).
 
 ## Плата та джерела
