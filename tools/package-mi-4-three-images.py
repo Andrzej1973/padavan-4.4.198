@@ -20,6 +20,7 @@ PROFILES = ("Standard", "SQM", "IoT")
 BASE = "1dad304e7511953940d905499c555c296843368b"
 VERIFY_IMAGE = runpy.run_path(str(Path(__file__).with_name("verify-r4-image.py")))["verify"]
 NOTICE = "Не тестувалося на залізі"
+NOT_TESTED = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 
 
 def read_config(path, expected):
@@ -120,7 +121,7 @@ def package(root, output, revision):
                     checksums.append(f"{digest}  {target}")
         files["SHA256SUMS"] = ("\n".join(checksums) + "\n").encode()
         files["README.md"] = (
-            f"# Xiaomi Mi Router 4 (R4)\n\n**{NOTICE} / Not tested on hardware**\n\nBuild revision `{revision}`.\n"
+            f"# Xiaomi Mi Router 4 (R4)\n\n**{NOT_TESTED}**\n\nBuild revision `{revision}`.\n"
         ).encode()
         release_packer = Path(__file__).with_name("package-wr1200js-release.py")
         epoch = int(subprocess.check_output(
@@ -135,29 +136,39 @@ def package(root, output, revision):
     return {profile: digest for profile, (_, digest) in audited.items()}
 
 
-def release_metadata(output, revision, checksums):
+def release_metadata(output, revision, checksums, build_number):
+    if not re.fullmatch(r"[1-9][0-9]{0,5}", str(build_number)):
+        raise ValueError("Expected a numeric firmware build number")
     with output.open("rb") as stream:
         archive_sha = hashlib.file_digest(stream, "sha256").hexdigest()
     notes = [
-        "# Xiaomi Mi Router 4 (R4) — Padavan Classic",
+        f"# Xiaomi Mi Router 4 (R4) Padavan Classic build {build_number}",
         "",
-        f"**{NOTICE} / Not tested on hardware.**",
+        f"**{NOT_TESTED}**",
         "",
-        f"Ревізія збірки: `{revision}`. База: WR1200JS Classic №39.",
+        f"Build revision {revision}. Base profile WR1200JS Classic build 39.",
+        "Toolchain release toolchain-source-ssp-v1.",
+        f"Toolchain archive SHA-256 {PINNED_INPUTS['toolchain_sha256']}.",
+        "Changes compared with the withdrawn R4 build #102. This build uses toolchain-source-ssp-v1 and restores both Band Steering executables to all three profile images.",
+        "The CI packager checks both driver selectors, service binaries and their dependency closure inside each final image.",
         "",
-        "- **Standard** — основна й гостьова Wi-Fi.",
-        "- **SQM** — CAKE із заводським станом OFF.",
-        "- **IoT** — ізольована мережа 2,4 ГГц (ra2), інструкції українською й англійською.",
+        "- **Standard** provides main and guest Wi-Fi.",
+        "- **SQM** includes CAKE with the factory state OFF.",
+        "- **IoT** provides the isolated 2.4 GHz ra2 network, with Ukrainian and English guides.",
+        "- Band Steering is included in both radio drivers, the service and Classic WebUI.",
         "",
-        f"SHA-256 ZIP: `{archive_sha}`.",
+        f"ZIP SHA-256 {archive_sha}.",
         "",
-        *(f"- {profile}: `{digest}`" for profile, digest in checksums.items()),
+        *(f"- {profile} TRX SHA-256 {digest}." for profile, digest in checksums.items()),
     ]
     metadata = {
         "revision": revision, "archive": output.name, "archive_sha256": archive_sha,
         "trx_sha256": checksums, "prerelease": True, "hardware_tested": False,
-        "tag": f"xiaomi-r4-classic-{revision[:8]}",
-        "title": f"Xiaomi Mi Router 4 (R4) — Padavan Classic ({NOTICE})",
+        "build": str(build_number),
+        "tag": f"xiaomi-r4-classic-build{build_number}",
+        "toolchain_release": "toolchain-source-ssp-v1",
+        "toolchain_archive_sha256": PINNED_INPUTS["toolchain_sha256"],
+        "title": f"Xiaomi Mi Router 4 (R4) Padavan Classic build {build_number} ({NOT_TESTED})",
     }
     return "\n".join(notes) + "\n", metadata
 
@@ -168,11 +179,12 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("revision")
     parser.add_argument("--release-directory", type=Path)
+    parser.add_argument("--build-number", default="103")
     args = parser.parse_args()
     try:
         checksums = package(args.staging, args.output, args.revision)
         if args.release_directory:
-            notes, metadata = release_metadata(args.output, args.revision, checksums)
+            notes, metadata = release_metadata(args.output, args.revision, checksums, args.build_number)
             args.release_directory.mkdir(exist_ok=False)
             (args.release_directory / "release-notes.md").write_text(notes, encoding="utf-8")
             (args.release_directory / "release.json").write_text(

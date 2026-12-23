@@ -6,7 +6,19 @@ on:
       firmware_build_number:
         type: string
         default: '100'
+      publish_release:
+        type: boolean
+        default: false
   workflow_dispatch:
+    inputs:
+      firmware_build_number:
+        description: Build number recorded in the R4 release
+        type: string
+        default: '103'
+      publish_release:
+        description: Publish a NOT TESTED ON HARDWARE prerelease from main
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,23 +54,64 @@ jobs:
             mv -- "staging/mi-4-$profile-verified-image" "staging/$profile"
           done
       - name: Audit and package three images
-        run: |
-          python3 tools/package-mi-4-three-images.py staging Xiaomi-R4-4.4.198-untested.zip "$GITHUB_SHA" --release-directory release-metadata
-          sha256sum Xiaomi-R4-4.4.198-untested.zip | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Record firmware build number
         env:
-          FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
+          FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '103' }}
         run: |
-          python3 -c 'import json, os; print(json.dumps({"build": os.environ["FIRMWARE_BUILD_NUMBER"], "revision": os.environ["GITHUB_SHA"]}))' > release.json
+          archive="Xiaomi-R4-4.4.198-build${FIRMWARE_BUILD_NUMBER}-untested.zip"
+          python3 tools/package-mi-4-three-images.py staging Xiaomi-R4-4.4.198-untested.zip "$GITHUB_SHA" \
+            --release-directory release-metadata --build-number "$FIRMWARE_BUILD_NUMBER"
+          mv Xiaomi-R4-4.4.198-untested.zip "$archive"
+          python3 - "$archive" release-metadata/release.json <<'PY'
+          import json, sys
+          from pathlib import Path
+          path=Path(sys.argv[2]); data=json.loads(path.read_text())
+          data['archive']=sys.argv[1]
+          path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\\n')
+          PY
+          sha256sum -- "$archive" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Copy release metadata
+        run: |
+          cp release-metadata/release.json release.json
+          cp release-metadata/release-notes.md release-notes.md
       - uses: actions/upload-artifact@v7
         with:
           name: Xiaomi-R4-three-images
           path: |
-            Xiaomi-R4-4.4.198-untested.zip
+            Xiaomi-R4-4.4.198-build*-untested.zip
             release.json
+            release-notes.md
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: Xiaomi-R4-release-metadata
           path: release-metadata/
           if-no-files-found: error
+
+  release:
+    needs: package
+    if: ${{ inputs.publish_release && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Xiaomi-R4-three-images
+          path: release
+      - name: Publish the verified R4 prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=$(jq -r .tag release/release.json)
+          archive="release/$(jq -r .archive release/release.json)"
+          test "$(sha256sum "$archive" | cut -d ' ' -f 1)" = "$(jq -r .archive_sha256 release/release.json)"
+          test "$(jq -r .revision release/release.json)" = "$GITHUB_SHA"
+          test "$(jq -r .toolchain_archive_sha256 release/release.json)" = 96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to replace it" >&2
+            exit 1
+          fi
+          gh release create "$tag" "$archive" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "$(jq -r .title release/release.json)" --notes-file release/release-notes.md

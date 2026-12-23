@@ -38,10 +38,28 @@ assert "toolchain_variant == 'pinned'" not in wr
 assert "toolchain_variant: ssp" in three, "Three-profile WR bundle must always use SSP"
 assert "inputs.stack_protection" not in three
 assert "stack_protection:" not in router_bundle
+assert "publish_releases:" in router_bundle
+bundle_boards = ("wr1200js", "mi-mini", "mi-4", "rt-ac1200gu", "snr-me1", "mi-r3gv2")
+for index, board in enumerate(bundle_boards):
+    job = router_bundle.split(f"  {board}:\n", 1)[1]
+    if index + 1 < len(bundle_boards):
+        job = job.split(f"\n  {bundle_boards[index + 1]}:\n", 1)[0]
+    else:
+        job = job.split("\n  bundle:\n", 1)[0]
+    assert "publish_release: ${{ inputs.publish_releases || false }}" in job, f"{board}: release request is not wired from the main bundle"
+    assert "contents: write" in job, f"{board}: release job lacks write permission"
 asus_bundle_job = router_bundle.split("  rt-ac1200gu:", 1)[1].split("\n  snr-me1:", 1)[0]
 assert "contents: write" in asus_bundle_job and "actions: read" in asus_bundle_job
 assert "publish_release:" in asus_workflow
 assert "inputs.publish_release && github.ref == 'refs/heads/main'" in asus_workflow
+for path in (
+    ".github/workflows/package-mi-4-three-images.yml",
+    ".github/workflows/snr-me1-kernel.yml",
+    ".github/workflows/package-mi-r3gv2-three-images.yml",
+):
+    workflow = read(path)
+    assert "publish_release:" in workflow, f"{path}: missing manual release selection"
+    assert "inputs.publish_release" in workflow and "github.ref == 'refs/heads/main'" in workflow, f"{path}: release is not main-only"
 assert "options: [ssp]" in multi and "default: ssp" in multi
 assert "inputs.toolchain_variant || 'source'" not in multi
 
@@ -52,6 +70,7 @@ firmware_step = r4.split("- name: Build R4 integration firmware and stage ROMFS"
 assert 'kernel="$PWD/sdk/trunk/linux-4.4.x"' in firmware_step, "R4 firmware step must reinitialize kernel path"
 assert 'compiler=$(find "$PWD/toolchain" -path' in firmware_step
 assert 'cross=${compiler%gcc}' in firmware_step, "R4 firmware step must reinitialize target compiler prefix"
+assert "python3 tools/check-mi-4-iot-source-order.py" in r4
 
 direct_firmware_workflows = (
     ".github/workflows/rt-ac1200gu-kernel.yml",

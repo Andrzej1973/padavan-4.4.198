@@ -7,7 +7,8 @@ name: Router firmware bundle
 # manifest records each board's revision, run and build number. A rebuilt board
 # with a release_tag_prefix gets the number after both its newest GitHub release
 # and its previous bundle, so bundle builds continue the release numbering.
-# Publishing a release stays a manual dispatch of the board's own workflow.
+# Publication is enabled only by a manual dispatch on main. Push-triggered
+# bundle runs rebuild and verify images without publishing release pages.
 on:
   push:
     branches: [main]
@@ -15,6 +16,10 @@ on:
     inputs:
       rebuild_all:
         description: Rebuild every board instead of only the changed ones
+        type: boolean
+        default: false
+      publish_releases:
+        description: Publish verified pre-releases for every rebuilt board from main
         type: boolean
         default: false
 
@@ -75,7 +80,7 @@ jobs:
       actions: read
     uses: ./.github/workflows/build-wr1200js-three-images.yml
     with:
-      publish_release: false
+      publish_release: ${{ inputs.publish_releases || false }}
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['wr1200js'] }}
 
   mi-mini:
@@ -87,14 +92,18 @@ jobs:
     uses: ./.github/workflows/mi-mini-radio-probe.yml
     with:
       probe_romfs: true
-      publish_release: false
+      publish_release: ${{ inputs.publish_releases || false }}
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}
 
   mi-4:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-4') }}
+    permissions:
+      contents: write
+      actions: read
     uses: ./.github/workflows/package-mi-4-three-images.yml
     with:
+      publish_release: ${{ inputs.publish_releases || false }}
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-4'] }}
 
   rt-ac1200gu:
@@ -105,20 +114,29 @@ jobs:
       actions: read
     uses: ./.github/workflows/rt-ac1200gu-kernel.yml
     with:
+      publish_release: ${{ inputs.publish_releases || false }}
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['rt-ac1200gu'] }}
 
   snr-me1:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'snr-me1') }}
+    permissions:
+      contents: write
+      actions: read
     uses: ./.github/workflows/snr-me1-kernel.yml
     with:
+      publish_release: ${{ inputs.publish_releases || false }}
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['snr-me1'] }}
 
   mi-r3gv2:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-r3gv2') }}
+    permissions:
+      contents: write
+      actions: read
     uses: ./.github/workflows/package-mi-r3gv2-three-images.yml
     with:
+      publish_release: ${{ inputs.publish_releases || false }}
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-r3gv2'] }}
 
   bundle:

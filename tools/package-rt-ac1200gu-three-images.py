@@ -13,10 +13,10 @@ PROFILES = ("Standard", "SQM", "IoT")
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
 MODELS = {
-    "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", ("steering-status.json", "wan-web-image.json")),
+    "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", ("steering-status.json", "wan-web-image.json"), "xiaomi-mi-r3gv2-classic-build", "build #1"),
     "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md",
-                   ("usbip-settings.json", "steering-status.json", "wan-web-image.json")),
-    "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json")),
+                   ("usbip-settings.json", "steering-status.json", "wan-web-image.json"), "rt-ac1200gu-classic-build", "build #102"),
+    "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json"), "snr-me1-classic-build", "build #102"),
 }
 
 
@@ -68,8 +68,8 @@ def verified_files(folder, profile, revision, model):
     return files, digest
 
 
-def package(root, output, revision, model='RT-AC1200GU'):
-    title, document, _ = MODELS[model]
+def package(root, output, revision, model='RT-AC1200GU', release_directory=None, build_number=None):
+    title, document, _, release_tag_prefix, previous_build = MODELS[model]
     if not re.fullmatch(r"[a-f0-9]{40}", revision):
         raise ValueError("Expected the complete build source Git SHA")
     files = {}
@@ -99,6 +99,52 @@ def package(root, output, revision, model='RT-AC1200GU'):
         ["git", "-C", str(packer.parent.parent), "show", "-s", "--format=%ct", revision], text=True
     ))
     runpy.run_path(str(packer))["write_release_zip"](output, files, sorted(files), time.gmtime(epoch)[:6])
+    if release_directory is not None:
+        if not isinstance(build_number, str) or not re.fullmatch(r"[1-9][0-9]{0,5}", build_number):
+            raise ValueError("Release metadata requires a valid firmware build number")
+        release_directory.mkdir(parents=True, exist_ok=False)
+        archive_sha = hashlib.sha256(output.read_bytes()).hexdigest()
+        notes = [
+            f"# {title} Padavan Classic build {build_number}",
+            "",
+            f"**{NOTICE}**",
+            "",
+            f"Build revision {revision}.",
+            "Toolchain release toolchain-source-ssp-v1.",
+            f"Toolchain archive SHA-256 {TOOLCHAIN_SHA256}.",
+            "",
+            f"Changes compared with {previous_build}.",
+            "All three profiles were rebuilt from this main revision with toolchain-source-ssp-v1.",
+            "The ZIP records the toolchain receipt for each profile and includes SHA-256 for each TRX.",
+            "Standard, SQM and IoT profile functions remain included with the board-specific services verified by their image checks.",
+            "",
+            "- Standard includes main and guest Wi-Fi.",
+            "- SQM includes CAKE with the factory state OFF.",
+            "- IoT includes the isolated 2.4 GHz ra2 network.",
+            "- Band Steering is included in both radio drivers, the service and Classic WebUI.",
+            "",
+            f"ZIP SHA-256 {archive_sha}.",
+            "",
+        ]
+        checksums = {}
+        with zipfile.ZipFile(output) as package:
+            for profile in PROFILES:
+                names = [name for name in package.namelist()
+                         if name.startswith(profile + "/") and name.endswith(".trx")]
+                if len(names) != 1:
+                    raise ValueError(f"{profile}: expected one TRX in the verified release ZIP")
+                checksums[profile] = hashlib.sha256(package.read(names[0])).hexdigest()
+                notes.append(f"- {profile} TRX SHA-256 {checksums[profile]}.")
+        metadata = {
+            "build": build_number, "revision": revision, "archive": output.name,
+            "archive_sha256": archive_sha, "trx_sha256": checksums,
+            "toolchain_release": "toolchain-source-ssp-v1", "toolchain_archive_sha256": TOOLCHAIN_SHA256,
+            "hardware_tested": False, "prerelease": True,
+            "tag": release_tag_prefix + build_number,
+            "title": f"{title} Padavan Classic build {build_number} (NOT TESTED ON HARDWARE)",
+        }
+        (release_directory / "release-notes.md").write_text("\n".join(notes), encoding="utf-8")
+        (release_directory / "release.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
@@ -107,5 +153,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("revision")
     parser.add_argument("--model", choices=MODELS, default="RT-AC1200GU")
+    parser.add_argument("--release-directory", type=Path)
+    parser.add_argument("--build-number")
     args = parser.parse_args()
-    package(args.staging, args.output, args.revision, args.model)
+    package(args.staging, args.output, args.revision, args.model, args.release_directory, args.build_number)
