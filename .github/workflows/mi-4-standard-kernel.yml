@@ -104,6 +104,11 @@ jobs:
           cross=${compiler%gcc}
           "$compiler" --version >> evidence/build.txt
           kernel="$PWD/sdk/trunk/linux-4.4.x"
+          cross=$(find "$PWD/toolchain" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)
+          test -x "$cross"
+          cross=${cross%gcc}
+          python3 tools/band-steering/prepare-source-integration.py sdk \
+            --config configs.build/mi-4.config --compiler "${cross}gcc"
           board_config=sdk/trunk/configs/boards/MI-4/kernel-4.4.x.config
           if [ "$R4_PROFILE" = IoT ] || [ "$PROBE_IOT_DRIVER" = true ]; then
             bash "$kernel/scripts/config" --file "$board_config" --enable MT7603E_DOT11R_FT_SUPPORT
@@ -171,11 +176,24 @@ jobs:
             bash tools/prepare-mi-4-iot-source.sh sdk 2>&1 | tee evidence/iot-source.log
           fi
           make -C sdk/trunk HOST_NCPU=2 dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/standard-build.log
+          for path in mt76x3_ap/mt76x3_ap.ko mt76x2_ap/mt76x2_ap.ko; do
+            module="$kernel/drivers/net/wireless/mediatek/$path"
+            "${cross}nm" "$module" > "evidence/${module##*/}.symbols"
+            grep -Eq '[[:space:]]BndStrg_MsgHandle$' "evidence/${module##*/}.symbols"
+            grep -Eq '[[:space:]]BndStrg_CheckConnectionReq$' "evidence/${module##*/}.symbols"
+          done
           tcpdump_bin=sdk/trunk/romfs/usr/sbin/tcpdump
           test -x "$tcpdump_bin"
           readelf -h "$tcpdump_bin" | grep 'Machine:.*MIPS'
           python3 -c 'from pathlib import Path; import sys; data = Path(sys.argv[1]).read_bytes(); raise SystemExit(0 if b"%s version 4.99.7\n\0" in data else "Expected tcpdump 4.99.7 in ROMFS")' "$tcpdump_bin"
           test "$(readlink "$PWD/toolchain/lib/ccache/mipsel-linux-uclibc-gcc")" = /usr/bin/ccache
+          romfs=sdk/trunk/romfs
+          for binary in wr-band-steering wr-band-steering-ctl; do
+            test -x "$romfs/usr/sbin/$binary"
+          done
+          python3 tools/band-steering/verify-status-image.py "$romfs" --output evidence/steering-status.json
+          python3 tools/band-steering/verify-package-closure.py "$romfs" "$romfs" --production-image --output evidence/steering-closure.json
+          python3 tools/band-steering/verify-package-closure.py "$romfs" "$romfs" --production-image --binary sbin/rc --output evidence/rc-steering-closure.json
       - name: Link the R4 ra2 module
         if: inputs.profile == 'IoT' || (inputs.probe_iot_driver && inputs.profile == 'Standard')
         env:
@@ -227,6 +245,8 @@ jobs:
             evidence/firmware-image/*.json
             evidence/firmware-image/*.config
             evidence/firmware-image/*.md
+            evidence/steering-status.json
+            evidence/steering-closure.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()
