@@ -100,6 +100,9 @@ jobs:
   rt-ac1200gu:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'rt-ac1200gu') }}
+    permissions:
+      contents: write
+      actions: read
     uses: ./.github/workflows/rt-ac1200gu-kernel.yml
     with:
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['rt-ac1200gu'] }}
