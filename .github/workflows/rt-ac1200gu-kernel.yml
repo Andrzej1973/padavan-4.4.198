@@ -18,6 +18,14 @@ on:
       - '.github/workflows/rt-ac1200gu-kernel.yml'
       - 'tools/prepare-rt-ac1200gu.py'
       - 'tools/prepare-classic-userspace.sh'
+      - 'tools/check-recipient-config-parity.py'
+      - 'tools/mt7612e-wnm.sh'
+      - 'tools/verify-wifi-5g-wnm-image.py'
+      - 'tools/verify-shared-service-versions.py'
+      - 'tools/check-shared-service-versions.py'
+      - 'tools/prepare-inadyn.py'
+      - 'tools/check-inadyn-prep.py'
+      - 'tools/services-nav/**'
       - 'tools/prepare-wg2-board.py'
       - 'tools/verify-rt-ac1200gu-image.py'
       - 'configs.build/rt-ac1200gu.config'
@@ -46,6 +54,8 @@ jobs:
       CCACHE_MAXSIZE: 1G
     steps:
       - uses: actions/checkout@v6
+      - name: Check Standard service parity with WR1200JS
+        run: python3 tools/check-recipient-config-parity.py --board RT-AC1200GU
       - name: Install kernel build prerequisites
         run: |
           sudo apt-get update
@@ -109,6 +119,7 @@ jobs:
           cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
           python3 tools/band-steering/prepare-source-integration.py sdk \
             --config configs.build/rt-ac1200gu.config --compiler "${cross}gcc"
+          bash tools/mt7612e-wnm.sh prepare "$kernel"
           if [ "$ASUS_PROFILE" = IoT ]; then
             bash "$kernel/scripts/config" --file sdk/trunk/configs/boards/RT-AC1200GU/kernel-4.4.x.config --enable MT7603E_DOT11R_FT_SUPPORT
             python3 tools/prepare-mt7603-wnm-category.py sdk
@@ -133,6 +144,8 @@ jobs:
             grep -Eq '[[:space:]]BndStrg_CheckConnectionReq$' "evidence/${module##*/}.symbols"
             sha256sum "$module" >> evidence/build.txt
           done
+          bash tools/mt7612e-wnm.sh verify "${cross}nm" \
+            "$kernel/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko"
           sha256sum "$dtb" >> evidence/build.txt
           ccache --show-stats > evidence/ccache-kernel.txt
       - name: Build and verify the ASUS Classic firmware
@@ -237,6 +250,9 @@ jobs:
             bash tools/stage-mi-4-iot-romfs.sh sdk "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$output/iot-classic.json" "$radio_evidence" RT-AC1200GU
           fi
           make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" romfs.post image 2>&1 | tee evidence/package.log
+          python3 tools/verify-shared-service-versions.py sdk/trunk/romfs \
+            --config configs.build/rt-ac1200gu.config --board RT-AC1200GU \
+            --output evidence/shared-service-versions.json
           shopt -s nullglob
           images=("$output"/RT-AC1200GU_*.trx)
           test "${#images[@]}" -eq 1
@@ -303,6 +319,8 @@ jobs:
           python3 tools/band-steering/verify-status-image.py "$romfs" --output evidence/steering-status.json
           python3 tools/wan-port/verify-web-image.py "$romfs/www" --output evidence/wan-web-image.json
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" sdk/trunk/romfs --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee evidence/image.json
+          python3 tools/verify-wifi-5g-wnm-image.py sdk --model RT-AC1200GU \
+            --nm "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" --output evidence/wifi-5g-wnm-image.json
           if [ "$ASUS_PROFILE" = SQM ]; then
             python3 tools/verify-cake-image.py sdk --model RT-AC1200GU --report "$output/cake-image.json"
             module=$(find "$romfs/lib/modules" -type f -name sch_cake.ko)
@@ -317,7 +335,9 @@ jobs:
           trap - ERR
           cp sdk/trunk/.config "$output/firmware.effective.config"
           cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"
-          cp evidence/image.json evidence/usbip-settings.json evidence/steering-status.json evidence/wan-web-image.json "$output/"
+          cp evidence/image.json evidence/usbip-settings.json evidence/steering-status.json \
+            evidence/wan-web-image.json evidence/shared-service-versions.json \
+            evidence/wifi-5g-wnm-image.json "$output/"
           cp evidence/build.txt toolchain-sha256.txt "$output/"
           (
             cd "$output"

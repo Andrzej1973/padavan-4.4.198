@@ -13,8 +13,12 @@ ROOT = Path(__file__).resolve().parents[2]
 publisher = runpy.run_path(str(ROOT / "tools/repository/publish-bundle-releases.py"))
 validate_bundle = publisher["validate_bundle"]
 notice = publisher["HARDWARE_NOTICE"]
-boards = [b for b in runpy.run_path(str(ROOT / "tools/repository/board_catalog.py"))["load"](ROOT)
-          if b["build_enabled"] and "bundle" in b]
+# This regression runs inside every WR1200JS profile build after the workflow
+# selects SQM by editing configs.build/wr1200js.config in the job checkout.
+# Read board metadata directly so the test does not treat the temporary SQM
+# selection as a broken Standard catalogue profile.
+catalog = json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))
+boards = [b for b in catalog["boards"] if b["build_enabled"] and "bundle" in b]
 revision = "1" * 40
 run_id = 123456789
 

@@ -79,7 +79,12 @@ def collect(staging, revision):
         image = one(folder, "*.trx")
         data = image.read_bytes()
         report = json.loads(one(folder, "firmware-image-checks.json").read_text(encoding="utf-8"))
-        inputs = json.loads(one(folder, "wr1200js-build-inputs.json").read_text(encoding="utf-8"))
+        inputs_path = one(folder, "wr1200js-build-inputs.json")
+        inputs = json.loads(inputs_path.read_text(encoding="utf-8"))
+        services_path = one(folder, "shared-service-versions.json")
+        services = json.loads(services_path.read_text(encoding="utf-8"))
+        if services.get("board") != "WR1200JS" or services.get("success") is not True:
+            raise ValueError(f"{profile}: shared service version gate did not pass for WR1200JS")
         if (sha256(data), len(data)) != (report["sha256"], report["bytes"]):
             raise ValueError(f"{profile}: TRX differs from the CI verification report")
         if (inputs["source_sha"], inputs["image_sha256"], inputs["sqm_profile"]) != (revision, sha256(data), sqm):
@@ -89,7 +94,8 @@ def collect(staging, revision):
         epochs.add(int(inputs["squashfs_created_epoch"]))
         result[profile] = {"trx": data, "config": one(folder, "firmware-effective.config").read_bytes(),
                            "setup": one(folder, "SETUP_WR1200JS.md").read_text(encoding="utf-8"),
-                           "build_inputs": inputs_path.read_bytes(), "toolchain_receipt": toolchain_receipt}
+                           "build_inputs": inputs_path.read_bytes(), "toolchain_receipt": toolchain_receipt,
+                           "service_versions": services_path.read_bytes()}
     iot = staging / "iot"
     image = one(iot, "*.trx")
     data = image.read_bytes()
@@ -98,6 +104,10 @@ def collect(staging, revision):
         raise ValueError("IoT: TRX differs from the CI verification report or revision")
     iot_inputs_path = one(iot, "wr1200js-build-inputs.json")
     iot_inputs = json.loads(iot_inputs_path.read_text(encoding="utf-8"))
+    iot_services_path = one(iot, "shared-service-versions.json")
+    iot_services = json.loads(iot_services_path.read_text(encoding="utf-8"))
+    if iot_services.get("board") != "WR1200JS" or iot_services.get("success") is not True:
+        raise ValueError("IoT: shared service version gate did not pass for WR1200JS")
     if (iot_inputs.get("source_sha"), iot_inputs.get("image_sha256"), iot_inputs.get("sqm_profile")) != (
         revision, sha256(data), "excluded"
     ):
@@ -107,7 +117,8 @@ def collect(staging, revision):
     iot_receipt = verify_toolchain(iot, iot_inputs, "IoT")
     # The IoT image is the Standard base plus the isolated ra2 stage.
     result["IoT"] = {"trx": data, "config": result["Standard"]["config"], "setup": result["Standard"]["setup"],
-                     "build_inputs": iot_inputs_path.read_bytes(), "toolchain_receipt": iot_receipt}
+                     "build_inputs": iot_inputs_path.read_bytes(), "toolchain_receipt": iot_receipt,
+                     "service_versions": iot_services_path.read_bytes()}
     if len(builds) != 1 or not re.fullmatch(r"[0-9]+", next(iter(builds))):
         raise ValueError(f"Standard and SQM must share one build number; found {sorted(builds)}")
     # One reproducible timestamp for every archive entry.
@@ -136,6 +147,7 @@ def package(staging, output_dir, revision):
         files[f"{profile}/{base}.trx"] = image["trx"]
         files[f"{profile}/wr1200js-build-inputs.json"] = image["build_inputs"]
         files[f"{profile}/toolchain-sha256.txt"] = image["toolchain_receipt"]
+        files[f"{profile}/shared-service-versions.json"] = image["service_versions"]
         text = HEADER.format(profile=profile, build=build, revision=revision, trx=f"{base}.trx",
                              sha256=digest, repo=REPO_URL) + image["setup"]
         if profile == "IoT":
@@ -187,6 +199,7 @@ Compare source history with [WR1200JS build #39](https://github.com/Andrzej1973/
 - Updated Dropbear to 2026.95 and tcpdump to 4.99.7.
 - Kept DoH linked to the uClibc stack-protection runtime supplied by the new toolchain.
 - Added each profile's build-input report and toolchain receipt to the release ZIP.
+- Added each profile's final-ROMFS shared-service version report to the release ZIP.
 - Preserved the existing 5 GHz 802.11v support, main and guest Wi-Fi, CAKE factory OFF and isolated ra2 profile.
 
 The ZIP contains **Standard**, **SQM** and **IoT** folders. Each folder includes the profile-named `.trx` image, its build `.config`, build-input report, toolchain receipt and instructions. The IoT folder includes Ukrainian and English ra2 guides. `SHA256SUMS` lists all three TRX hashes. Outer ZIP SHA-256: `{archive_sha}`.

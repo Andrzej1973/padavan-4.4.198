@@ -118,6 +118,60 @@ assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" in rea
 ), "R4 packager must enforce the current SSP archive hash"
 assert "hardware_tested\": False" in read("tools/package-mi-mini-release.py")
 assert "publish-bundle-releases.py" in read(".github/workflows/router-firmware-bundle.yml")
+service_gate_workflows = (
+    ".github/workflows/build-padavan-4.4-wr1200js.yml",
+    ".github/workflows/mi-mini-radio-probe.yml",
+    ".github/workflows/mi-4-standard-kernel.yml",
+    ".github/workflows/rt-ac1200gu-kernel.yml",
+    ".github/workflows/snr-me1-kernel.yml",
+    ".github/workflows/mi-r3gv2-dtb.yml",
+)
+for path in service_gate_workflows:
+    assert "verify-shared-service-versions.py" in read(path), f"{path}: missing final-ROMFS service version gate"
+
+for path, board in (
+    (".github/workflows/mi-4-standard-kernel.yml", "MI-4"),
+    (".github/workflows/rt-ac1200gu-kernel.yml", "RT-AC1200GU"),
+    (".github/workflows/snr-me1-kernel.yml", "SNR-ME1"),
+    (".github/workflows/mi-r3gv2-dtb.yml", "MI-R3Gv2"),
+):
+    workflow = read(path)
+    assert "check-recipient-config-parity.py --board " + board in workflow, f"{path}: service config parity gate is missing"
+
+for path in (
+    ".github/workflows/build-padavan-4.4-wr1200js.yml",
+    ".github/workflows/mi-mini-radio-probe.yml",
+    ".github/workflows/mi-4-standard-kernel.yml",
+    ".github/workflows/rt-ac1200gu-kernel.yml",
+    ".github/workflows/mi-r3gv2-dtb.yml",
+):
+    assert "mt7612e-wnm.sh" in read(path), f"{path}: MT7612E 802.11v integration is missing"
+for path in (
+    ".github/workflows/build-padavan-4.4-wr1200js.yml",
+    ".github/workflows/rt-ac1200gu-kernel.yml",
+    ".github/workflows/mi-r3gv2-dtb.yml",
+):
+    assert "verify-wifi-5g-wnm-image.py" in read(path), f"{path}: shipped MT7612E 802.11v is not image-gated"
+assert "verify-wifi-5g-wnm-image.py" in read("tools/package-mi-4-image.sh")
+recipient_packer = read("tools/package-rt-ac1200gu-three-images.py")
+assert '"SNR-ME1"' in recipient_packer and '"wifi-5g-wnm-image.json"' in recipient_packer
+assert "board 5 GHz 802.11v image gate did not pass" in recipient_packer
+assert 'folder / "firmware-image"' in read("tools/package-mi-4-three-images.py")
+assert 'evidence/firmware-image/*.trx' in read(".github/workflows/mi-4-standard-kernel.yml")
+for path in (
+    ".github/workflows/build-padavan-4.4-wr1200js.yml",
+    "tools/prepare-classic-userspace.sh",
+    ".github/workflows/mi-mini-radio-probe.yml",
+):
+    assert "prepare-inadyn.py" in read(path), f"{path}: pinned Inadyn 2.13.0 preparation is missing"
+for path in (
+    ".github/workflows/mi-4-standard-kernel.yml",
+    ".github/workflows/rt-ac1200gu-kernel.yml",
+    ".github/workflows/snr-me1-kernel.yml",
+    ".github/workflows/mi-r3gv2-dtb.yml",
+    ".github/workflows/mi-mini-radio-probe.yml",
+):
+    assert "prepare-unified-nav.py" in read(path), f"{path}: shared Classic service navigation is missing"
 registry = json.loads(read("sources.lock.json"))
 records = {item.get("id"): item for item in registry["sources"]}
 current = records["mipsel-linux-uclibc-ssp-toolchain"]

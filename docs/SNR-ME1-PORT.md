@@ -4,6 +4,24 @@
 Робоча гілка `codex/snr-me1-port` від `c81a09c720`. Порт розпочато
 після публікації трьох профілів ASUS RT-AC1200GU.
 
+## Shared update parity audit — 2026-12-23
+
+The current profile and build recipe stage the SSP toolchain, OpenSSL 3.5.10,
+curl 8.24.0 with QUIC, HTTP/3 libraries, PCRE2 10.50, Inadyn 2.13.0,
+Dropbear 2026.95, tcpdump 4.99.7 and the reviewed Zapret2 snapshot. A final-ROMFS
+service-version report now verifies package versions in each profile.
+
+802.11v remains open. SNR uses MT7610E on 5 GHz. The pinned donor's MT7610E AP
+Makefile does not include WNM objects or WNM compile flags, and its driver tree
+does not contain a WNM implementation. The WR1200JS 802.11v port targets
+MT7612E and cannot be inserted into MT7610E by changing its profile selector.
+The feature must be adapted to MT7610E, linked into the module and verified in
+all three final images before SNR can claim complete WR1200JS feature parity.
+The common packager now requires a successful SNR 5 GHz WNM image report, so it
+will reject a package without that evidence.
+
+Pinned source: [MT7610E AP Makefile](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610_ap/Makefile) · [MT7610E AP Kconfig](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610_ap/Kconfig).
+
 ## Плата та джерела
 
 - Nilabsent Padavan 3.4 має профіль `SNR/SNR-ME1` з MT7621, MT7603E на 2,4 ГГц і MT7610E на 5 ГГц. Донор вимагає single MAC mode, один USB і прапорець `BOARD_SNRME1`. Профіль містить власні board.h, board.mk, kernel config і таблицю розділів. [Маніфест донора](../reference/boards/nilabsent-padavan-ng/SOURCE.json)

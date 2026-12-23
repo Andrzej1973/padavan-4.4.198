@@ -14,10 +14,10 @@ PROFILES = ("Standard", "SQM", "IoT")
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
 MODELS = {
-    "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", ("steering-status.json", "wan-web-image.json"), "xiaomi-mi-r3gv2-classic-build", "build #1"),
+    "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", ("steering-status.json", "wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "xiaomi-mi-r3gv2-classic-build", "build #1"),
     "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md",
-                   ("usbip-settings.json", "steering-status.json", "wan-web-image.json"), "rt-ac1200gu-classic-build", "build #102"),
-    "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json"), "snr-me1-classic-build", "build #102"),
+                   ("usbip-settings.json", "steering-status.json", "wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "rt-ac1200gu-classic-build", "build #102"),
+    "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "snr-me1-classic-build", "build #102"),
 }
 
 
@@ -47,7 +47,17 @@ def verified_files(folder, profile, revision, model):
     )):
         raise ValueError(f"{profile}: image audit does not match the TRX")
     for report in ("image.json", "build.txt", "toolchain-sha256.txt", *MODELS[model][2]):
-        files[report] = (folder / report).read_bytes()
+        report_path = folder / report
+        if not report_path.is_file():
+            raise ValueError(f"{profile}: required image report is missing: {report}")
+        files[report] = report_path.read_bytes()
+    versions = json.loads(files["shared-service-versions.json"])
+    if versions.get("board") != model or versions.get("success") is not True:
+        raise ValueError(f"{profile}: shared service version report failed for {model}")
+    if model in ("RT-AC1200GU", "SNR-ME1", "MI-R3Gv2"):
+        wnm_report = json.loads(files["wifi-5g-wnm-image.json"])
+        if wnm_report.get("model") != model or wnm_report.get("success") is not True:
+            raise ValueError(f"{profile}: board 5 GHz 802.11v image gate did not pass for {model}")
     wan_audit = json.loads(files["wan-web-image.json"])
     if wan_audit.get("schema") != 1 or wan_audit.get("success") is not True:
         raise ValueError(f"{profile}: WAN WebUI image verification failed")
@@ -126,14 +136,17 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             "All three profiles were rebuilt from this main revision with toolchain-source-ssp-v1.",
             "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95 and tcpdump 4.99.7.",
             "The DoH package is linked with the stack-protection runtime from the SSP toolchain.",
+            "Every profile ZIP contains its service-version report generated from the final ROMFS.",
             "The RT-AC1200GU, SNR-CPE-ME1 or Xiaomi Mi Router 3G v2 port changes are retained alongside the board-specific driver, WAN, USB/IP, VPN and WebUI integrations recorded in each image report.",
             "The ZIP records the toolchain receipt for each profile and includes SHA-256 for each TRX.",
+            "Every profile folder contains the shared-service version report generated from its final ROMFS.",
             "Standard, SQM and IoT profile functions remain included with the board-specific services verified by their image checks.",
             "",
             "- Standard includes main and guest Wi-Fi.",
             "- SQM includes CAKE with the factory state OFF.",
             "- IoT includes the isolated 2.4 GHz ra2 network and English and Ukrainian ra2 guides.",
             "- Band Steering is included in both radio drivers, the service and Classic WebUI.",
+            "- The 5 GHz 802.11v BSS Transition Management implementation and factory-off Classic control are verified by the per-profile image report.",
             "",
             f"ZIP SHA-256 {archive_sha}.",
             "",

@@ -84,6 +84,12 @@ in Git history.
 The WR1200JS recipe links DoH with the SSP runtime and verifies the executable
 against the uClibc shipped in each profile. The shared main bundle and all
 board release packagers check the toolchain receipt before packaging.
+Recipient workflows now call the pinned Inadyn 2.13.0 preparer. A shared
+final-ROMFS gate checks OpenSSL 3.5.10, curl 8.24.0, Inadyn 2.13.0,
+Dropbear 2026.95 and tcpdump 4.99.7 according to each effective profile
+configuration. It checks the HTTP/3 marker when QUIC is enabled and PCRE2
+10.50 when DNSMasq regex is enabled. Release ZIPs include the report from each
+profile image.
 
 ## Shared software updates included in the replacement builds
 
@@ -92,6 +98,9 @@ nghttp2 to 1.71.0, nghttp3 to 1.20.0, ngtcp2 to 1.27.0, PCRE2 to 10.50,
 Inadyn to 2.13.0, Dropbear to 2026.95 and tcpdump to 4.99.7. The reviewed
 Zapret2 source snapshot is included. Each profile's image report and release
 notes record its source revision, compiler receipt and TRX hashes.
+Mi Mini retains its own feature profile with QUIC and tcpdump disabled. Its
+current workflow stages the common OpenSSL, curl, Inadyn and Dropbear versions
+and verifies the final image.
 
 MiniUPnPd remains at 2.3.6. In the 2.3.14 compatibility check, the SDK patch
 series had rejects affecting the cross-build and netfilter rules, interface

@@ -36,9 +36,11 @@ def audit(tree, nm, model="WR1200JS"):
               "BTM frames and client behavior unverified", "runtime_verified": False, "checks": checks,
               "required_symbols": list(SYMBOLS), "errors": []}
     try:
-        if model == "MI-4":
+        if model != "WR1200JS":
             config = (trunk / ".config").read_text().splitlines()
-            checks["mi4_product_selected"] = config.count('CONFIG_FIRMWARE_PRODUCT_ID="MI-4"') == 1
+            config_product = next((line for line in config if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")), None)
+            expected_product = f'CONFIG_FIRMWARE_PRODUCT_ID="{model}"'
+            checks["board_product_selected"] = config_product == expected_product
         makefile = (trunk / DRIVER / "mt76x2_ap/Makefile").read_text()
         checks["wnm_object_selected"] = makefile.count("$(RT_DRV_PATH)/common/wnm.o") == 1
         checks["wnm_flags_selected"] = makefile.count("-DDOT11V_WNM_SUPPORT -DCONFIG_DOT11V_WNM") == 1
@@ -78,7 +80,7 @@ def audit(tree, nm, model="WR1200JS"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    parser.add_argument("--model", choices=("WR1200JS", "MI-4"), default="WR1200JS")
+    parser.add_argument("--model", choices=("WR1200JS", "MI-MINI", "MI-4", "RT-AC1200GU", "MI-R3Gv2"), default="WR1200JS")
     parser.add_argument("--nm", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()

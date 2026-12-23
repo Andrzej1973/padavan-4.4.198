@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Check recipient Standard service selectors against the WR1200JS baseline."""
+import argparse
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIGS = {
+    "MI-4": "configs.build/mi-4.config",
+    "RT-AC1200GU": "configs.build/rt-ac1200gu.config",
+    "SNR-ME1": "configs.build/snr-me1.config",
+    "MI-R3Gv2": "configs.build/mi-r3gv2.config",
+}
+USBLESS = {"MI-4", "MI-R3Gv2"}
+SHADOWSOCKS_ADDITIVE = {"RT-AC1200GU", "SNR-ME1", "MI-R3Gv2"}
+USB_EXCEPTIONS = {
+    "CONFIG_FIRMWARE_ENABLE_USB",
+    "CONFIG_FIRMWARE_INCLUDE_HID",
+    "CONFIG_FIRMWARE_INCLUDE_NTFS_3G",
+    "CONFIG_FIRMWARE_INCLUDE_U2EC",
+    "CONFIG_FIRMWARE_INCLUDE_USBIP",
+}
+
+
+def values(path):
+    result = {}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        match = re.fullmatch(r"(CONFIG_FIRMWARE_[A-Za-z0-9_]+)=(.*)", line)
+        if match:
+            key, value = match.groups()
+            if key in result and result[key] != value:
+                raise ValueError(f"Conflicting selector {key} in {path}")
+            result[key] = value
+    return result
+
+
+def compare(board, candidate):
+    baseline = values(ROOT / "configs.build/wr1200js.config")
+    actual = values(candidate)
+    expected_product = f'"{board}"'
+    if actual.get("CONFIG_FIRMWARE_PRODUCT_ID") != expected_product:
+        raise ValueError(f"{board}: Standard profile product ID does not match {expected_product}")
+
+    allowed = {"CONFIG_FIRMWARE_PRODUCT_ID"}
+    if board in SHADOWSOCKS_ADDITIVE:
+        allowed.add("CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS")
+    if board in USBLESS:
+        allowed.update(USB_EXCEPTIONS)
+
+    differences = {
+        key: (baseline.get(key, "n"), actual.get(key, "n"))
+        for key in sorted(set(baseline) | set(actual))
+        if baseline.get(key, "n") != actual.get(key, "n") and key not in allowed
+    }
+    if differences:
+        detail = ", ".join(f"{key}: WR1200JS={old}, {board}={new}"
+                            for key, (old, new) in differences.items())
+        raise ValueError(f"{board}: service selectors differ from the WR1200JS Standard baseline: {detail}")
+
+    if board in USBLESS:
+        for key in USB_EXCEPTIONS:
+            if baseline.get(key, "n") != "y" and actual.get(key, "n") != "n":
+                raise ValueError(f"{board}: unexpected USB-related capability selector {key}")
+    if board in SHADOWSOCKS_ADDITIVE and actual.get("CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS") != "y":
+        raise ValueError(f"{board}: the recipient Shadowsocks service is missing")
+
+    print(f"PASS {board}: Standard service selectors match WR1200JS with documented board differences")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--board", choices=CONFIGS, required=True)
+    parser.add_argument("--config", type=Path)
+    args = parser.parse_args()
+    try:
+        compare(args.board, args.config or ROOT / CONFIGS[args.board])
+    except (OSError, ValueError) as error:
+        raise SystemExit(str(error)) from error
+
+
+if __name__ == "__main__":
+    main()

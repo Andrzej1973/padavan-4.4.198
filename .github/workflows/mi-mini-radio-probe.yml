@@ -53,8 +53,19 @@ on:
       - '.github/workflows/mi-mini-radio-probe.yml'
       - 'tools/mt7612e-wnm.sh'
       - 'tools/prepare-wifi-kvr-config.py'
+      - 'tools/prepare-inadyn.py'
+      - 'tools/verify-shared-service-versions.py'
+      - 'tools/check-shared-service-versions.py'
+      - 'tools/check-inadyn-prep.py'
+      - 'tools/verify-wifi-5g-wnm-image.py'
+      - 'tools/services-nav/**'
+      - 'tools/check-mi-mini-release-toolchain.py'
       - 'tools/package-mi-mini-release.py'
+      - 'overlay/padavan-4.4/scripts/prepare-openssl35.py'
+      - 'overlay/padavan-4.4/scripts/prepare-quic.py'
       - 'configs.build/mi-mini.config'
+      - 'sources.lock.json'
+      - 'sources/archives/**'
       - 'overlay/padavan-4.4/candidates/mi-mini/**'
       - 'reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-MINI/**'
       - 'reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config'
@@ -133,7 +144,8 @@ jobs:
           git -C radio-source remote add origin https://github.com/nilabsent/padavan-ng.git
           git -C radio-source sparse-checkout init --cone
           # Same pinned nilabsent tree: the 2.4 GHz driver and the AmneziaWG module source.
-          git -C radio-source sparse-checkout set trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2 trunk/linux-3.4.x/net/amneziawg
+          git -C radio-source sparse-checkout set trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2 trunk/linux-3.4.x/net/amneziawg \
+            trunk/libs/libssl/3.5 trunk/libs/libcurl trunk/libs/libnghttp2 trunk/libs/libngtcp2 trunk/libs/libnghttp3
           git -C radio-source fetch --filter=blob:none --depth=1 origin d2c5846299949c57a4e867284069900b561dd2a4
           git -C radio-source checkout --detach FETCH_HEAD
           test "$(git -C radio-source rev-parse HEAD)" = d2c5846299949c57a4e867284069900b561dd2a4
@@ -412,6 +424,8 @@ jobs:
             "$sdk/user/usbip/"
           grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' "$sdk/.config"
           grep -qx 'CONFIG_FIRMWARE_INCLUDE_LPRD=y' "$sdk/.config"
+          python3 tools/services-nav/prepare-unified-nav.py "$PWD/kernel-source" \
+            --config configs.build/mi-mini.config --exclude-service watchdog_cpu
           record_ccache_stats() {
             ccache --show-stats > mi-mini-ccache-romfs-statistics.txt 2>&1 || true
             ccache --print-stats > mi-mini-ccache-romfs-counters.tsv 2>&1 || true
@@ -586,6 +600,11 @@ jobs:
           PY
           # The RC prepared above: Band Steering plus the checked manual WISP policy.
           install -m 0644 /tmp/mi-mini-net-wifi-image.c "$sdk/user/rc/net_wifi.c"
+          python3 overlay/padavan-4.4/scripts/prepare-openssl35.py "$PWD/kernel-source" "$PWD/radio-source" \
+            --archive sources/archives/openssl-3.5.10.tar.gz
+          python3 overlay/padavan-4.4/scripts/prepare-quic.py "$PWD/kernel-source" "$PWD/radio-source" \
+            --source-lock sources.lock.json
+          python3 tools/prepare-inadyn.py "$PWD/kernel-source" --source-lock sources.lock.json
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
           # The kernel uses swconfig; Classic switch control still needs an adapter.
           make -C "$sdk" CONFIG_RAETH_ESW=y dep tools linux libc_only libs_only user_only romfs \
@@ -724,8 +743,14 @@ jobs:
           fi
           module_rel="${module#"$romfs/"}"
           make -C "$sdk" romfs.post image 2>&1 | tee -a mi-mini-romfs-build.log
+          python3 tools/services-nav/prepare-unified-nav.py "$romfs" --verify-image \
+            --config configs.build/mi-mini.config --exclude-service watchdog_cpu
+          python3 tools/verify-shared-service-versions.py "$sdk/romfs" --config "$sdk/.config" \
+            --board MI-MINI --output mi-mini-service-versions.json
           trx_source="$(find "$sdk/images" -maxdepth 1 -type f -name 'MI-MINI_*.trx' -print -quit)"
           test -n "$trx_source" && test -s "$trx_source"
+          python3 tools/verify-wifi-5g-wnm-image.py "$PWD/kernel-source" --model MI-MINI \
+            --nm "$toolchain_root/bin/mipsel-linux-uclibc-nm" --output mi-mini-wifi-5g-wnm-image.json
           python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py \
             "$trx_source" --layout padavan-firmware --verify-romfs --require-romfs-file sbin/rc --require-romfs-file usr/bin/mimini-apcli-status --require-romfs-file usr/bin/mimini-uplink --require-romfs-file usr/bin/mimini-printer-scan --require-romfs-file usr/bin/mimini-boot-status --require-romfs-file usr/bin/mimini-switch-plan --require-romfs-file usr/bin/mimini-switch-stage --require-romfs-file usr/sbin/swconfig --require-romfs-file lib/libnl-tiny.so \
             | tee mi-mini-trx-validation.txt
@@ -791,7 +816,8 @@ jobs:
           number="${FIRMWARE_NUMBER:-$GITHUB_RUN_NUMBER}"
           [[ "$number" =~ ^[1-9][0-9]{0,5}$ ]] || { echo "Invalid firmware number $number" >&2; exit 1; }
           python3 tools/package-mi-mini-release.py mi-mini-diagnostic.trx mi-mini-diagnostic.trx.sha256 \
-            "$sdk/.config" "$number" "$GITHUB_SHA" toolchain.sha256 mi-mini-release
+            "$sdk/.config" "$number" "$GITHUB_SHA" toolchain.sha256 \
+            mi-mini-service-versions.json mi-mini-wifi-5g-wnm-image.json mi-mini-release
       - name: Upload diagnostic Mi Mini ROMFS
         if: ${{ always() && (inputs.probe_romfs || github.event_name == 'push') }}
         uses: actions/upload-artifact@v7
@@ -822,6 +848,8 @@ jobs:
             mi-mini-ccache-romfs-statistics.txt
             mi-mini-ccache-romfs-counters.tsv
             mi-mini-romfs-manifest.txt
+            mi-mini-service-versions.json
+            mi-mini-wifi-5g-wnm-image.json
             mi-mini-diagnostic-romfs.tar.gz
             kernel-source/trunk/.config
             kernel-source/trunk/linux-4.4.x/.config
