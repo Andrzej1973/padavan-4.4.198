@@ -15,6 +15,7 @@ from pathlib import Path
 
 manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 release = "https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1"
+download_root = "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1"
 revision = "b029270fd2c2e0eb00b770d34b4237ab76037cc4"
 expected = {"result.json", "mipsel-linux-uclibc-source-candidate.tar.xz"}
 if (manifest.get("schema") != 1 or manifest.get("release") != release
@@ -26,10 +27,11 @@ if {item.get("filename") for item in files} != expected or len(files) != 2:
     raise SystemExit("Unexpected owned SSP toolchain asset set")
 for item in files:
     if (not re.fullmatch(r"https://api.github.com/repos/Andrzej1973/padavan-4\.4\.198/releases/assets/[0-9]+", item["url"])
+            or item.get("download_url") != download_root + "/" + item["filename"]
             or not re.fullmatch(r"[a-f0-9]{64}", item["sha256"])
             or type(item["bytes"]) is not int or item["bytes"] <= 0):
         raise SystemExit("Invalid owned SSP toolchain asset pin")
-    print("\t".join((item["filename"], item["url"], item["sha256"], str(item["bytes"]))))
+    print("\t".join((item["filename"], item["download_url"], item["sha256"], str(item["bytes"]))))
 PY
 )
 test "${#manifest_rows[@]}" -eq 2

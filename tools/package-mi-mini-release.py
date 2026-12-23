@@ -18,19 +18,18 @@ REPO_URL = "https://github.com/Andrzej1973/padavan-4.4.198"
 FIRMWARE_LIMIT = 0xF70000  # Padavan Firmware partition of the R1CM SPI16M layout
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
 TOOLCHAIN_ARCHIVE = "mipsel-linux-uclibc-source-candidate.tar.xz"
-WARNING = ("> **Не перевірено на фізичному роутері.** Образ пройшов лише збірку й автоматичні "
-           "перевірки CI. **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE.** "
-           "Прошивайте лише тоді, коли маєте спосіб відновити роутер без робочої "
-           "прошивки, наприклад SPI-програматор або UART.")
-FEATURES = """- **Classic WebUI**, мови українська, англійська й російська.
-- **Режими:** роутер, кабельна точка доступу, репітер 2,4 ↔ 5 ГГц. Діапазон підключення репітера вибирається вручну або автоматично, з пріоритетом 5 чи 2,4 ГГц. WAN можна призначити на будь-який фізичний порт.
-- **5 ГГц (MT7612E):** 802.11k/v/r. Перемикачі «802.11KV» і «802.11R» на сторінці 5 ГГц, заводський стан — вимкнено.
-- **2,4 ГГц (MT7620A):** без 802.11k/v/r, бо драйвер їх не підтримує.
-- **Band Steering, як на WR1200JS:** одна служба для обох діапазонів. Драйвер 2,4 ГГц отримав код Band Steering драйвера MT7612E, тож обидва радіо працюють за одним протоколом. Перемикач на сторінці 2,4 ГГц, заводський стан — вимкнено. Потрібні однакові SSID і захист в обох діапазонах.
-- **Друк:** USB-принтер через RAW (p910nd, порт 9100) і LPR, лише з LAN. На сторінці принтера є список мережевих принтерів у LAN. NTFS-3G.
-- **USB/IP, як на WR1200JS:** спільний доступ до USB-пристрою, зокрема принтера чи МФУ, для комп'ютера в LAN. Заводський стан — вимкнено. Керування й список пристроїв на сторінці принтера.
-- **VPN, як на WR1200JS:** WireGuard і AmneziaWG (клієнт і сервер), окремий сервер WG2, збережені профілі клієнтів, експорт у файл або QR-код. PPTP і L2TP вилучено.
-- **Служби:** SSH (Dropbear), HTTPS, IPSet, curl.
+WARNING = ("> **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE.** "
+           "The image passed compilation and automated CI checks only. Flash it only if you have a recovery "
+           "method that works without the installed firmware, such as an SPI programmer or UART.")
+FEATURES = """- **Classic WebUI** with Ukrainian, English and Russian languages.
+- **Modes:** router, wired access point and 2.4 ↔ 5 GHz repeater. Select the repeater uplink manually or automatically, with priority for either band. WAN can be assigned to any physical port.
+- **5 GHz (MT7612E):** 802.11k/v/r. The “802.11KV” and “802.11R” switches are on the 5 GHz page and are off by default.
+- **2.4 GHz (MT7620A):** no 802.11k/v/r because the driver does not support them.
+- **Band Steering:** one service for both bands. The 2.4 GHz driver includes the MT7612E Band Steering code, so both radios use the same protocol. The switch is on the 2.4 GHz page and is off by default. Both bands require the same SSID and security settings.
+- **Printing:** USB printers through RAW (p910nd, port 9100) and LPR, LAN only. The printer page lists network printers on the LAN. NTFS-3G.
+- **USB/IP:** share USB devices, including printers and multifunction devices, with a computer on the LAN. Off by default. Controls and device list are on the printer page.
+- **VPN:** WireGuard and AmneziaWG clients and servers, a separate WG2 server, saved client profiles, and file or QR code export. PPTP and L2TP are not included.
+- **Services:** SSH (Dropbear), HTTPS, IPSet and curl.
 """
 
 
@@ -89,18 +88,24 @@ This package is rebuilt with the pinned toolchain-source-ssp-v1 compiler. It rec
             entry.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(entry, data)
     archive_sha = hashlib.sha256(archive_path.read_bytes()).hexdigest()
-    notes = f"""## Xiaomi Mi WiFi Mini (R1CM) — Padavan 4.4.198, збірка №{build}
+    notes = f"""## Xiaomi Mi WiFi Mini (R1CM) — Padavan 4.4.198 build #{build}
 
 {WARNING}
 
-У ZIP є папка **MiMini** з прошивкою `.trx`, конфігурацією збірки `.config` та інструкцією, а також `SHA256SUMS`.
+The ZIP contains a **MiMini** folder with the firmware image, build configuration, toolchain receipt and instructions, plus a SHA256SUMS file.
 
-- SHA-256 TRX: `{digest}`, розмір {len(trx)} байтів.
-- SHA-256 зовнішнього ZIP: `{archive_sha}`.
-- Ревізія: `{revision}`.
-- Архів toolchain-source-ssp-v1 має SHA-256 {TOOLCHAIN_SHA256}.
+- TRX SHA-256: {digest}. Size: {len(trx)} bytes.
+- Outer ZIP SHA-256: {archive_sha}.
+- Source revision: {revision}.
+- Toolchain-source-ssp-v1 archive SHA-256: {TOOLCHAIN_SHA256}.
 
-### Склад
+### Changes since build #92
+
+Compare source history with [Mi Mini build #92](https://github.com/Andrzej1973/padavan-4.4.198/compare/mi-mini-r1cm-build92...{revision}).
+
+Rebuilt with the pinned SSP toolchain and recorded the compiler receipt in the ZIP. Updated OpenSSL to 3.5.10, curl to 8.24.0 with QUIC, nghttp2 to 1.71.0, nghttp3 to 1.20.0, ngtcp2 to 1.27.0, PCRE2 to 10.50, Inadyn to 2.13.0, Dropbear to 2026.95 and tcpdump to 4.99.7. Existing Mi Mini radio, repeater, VPN, USB/IP, printing and WebUI integrations are retained and listed below. The package exposes the compiler digest and exact build revision for comparison.
+
+### Included features
 
 {FEATURES}"""
     (output_dir / "release-notes.md").write_text(notes, encoding="utf-8")
@@ -110,6 +115,7 @@ This package is rebuilt with the pinned toolchain-source-ssp-v1 compiler. It rec
         "toolchain_release": "toolchain-source-ssp-v1", "toolchain_archive_sha256": TOOLCHAIN_SHA256,
         "title": f"Xiaomi Mi WiFi Mini (R1CM) Padavan 4.4.198 — build #{build} (NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE)",
         "prerelease": True,
+        "hardware_tested": False,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{archive_path.name} {archive_sha}")
     return archive_path

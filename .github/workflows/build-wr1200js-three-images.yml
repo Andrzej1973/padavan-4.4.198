@@ -2,18 +2,10 @@ name: WR1200JS three-image bundle
 
 on:
   workflow_dispatch:
-    inputs:
-      publish_release:
-        description: Publish the release ZIP as a GitHub Release (main only)
-        type: boolean
-        default: false
   # Called by router-firmware-bundle.yml after a push to main that changes a
   # file of the WR1200JS image (its paths are in boards.json).
   workflow_call:
     inputs:
-      publish_release:
-        type: boolean
-        default: false
       firmware_build_number:
         description: Build number of all three images; the run number when empty
         type: string
@@ -90,31 +82,3 @@ jobs:
             printf -- '- Release ZIP: `%s`, SHA-256 `%s` (artifact **WR1200JS-release**)\n' \
               "$(jq -r .archive release/release.json)" "$(jq -r .archive_sha256 release/release.json)"
           } >> "$GITHUB_STEP_SUMMARY"
-
-  release:
-    needs: bundle
-    if: ${{ inputs.publish_release && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: WR1200JS-release
-          path: release
-      - name: Publish the GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          tag="$(jq -r .tag release/release.json)"
-          archive="release/$(jq -r .archive release/release.json)"
-          test "$(sha256sum "$archive" | cut -d ' ' -f 1)" = "$(jq -r .archive_sha256 release/release.json)"
-          test "$(jq -r .revision release/release.json)" = "$GITHUB_SHA"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists; not replacing it" >&2
-            exit 1
-          fi
-          gh release create "$tag" "$archive" --target "$GITHUB_SHA" --latest \
-            --title "$(jq -r .title release/release.json)" --notes-file release/release-notes.md
