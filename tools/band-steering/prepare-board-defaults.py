@@ -12,7 +12,7 @@ from pathlib import Path
 
 p = argparse.ArgumentParser()
 p.add_argument('source', type=Path)
-p.add_argument('--board', choices=('WR1200JS', 'MI-MINI', 'RT-AC1200GU', 'SNR-ME1', 'MI-R3Gv2'), default='WR1200JS')
+p.add_argument('--board', choices=('WR1200JS', 'MI-MINI', 'RT-AC1200GU', 'SNR-ME1', 'MI-R3Gv2', 'MI-4'), default='WR1200JS')
 args = p.parse_args()
 root = args.source
 configure_kernel = args.board in ('WR1200JS', 'RT-AC1200GU', 'MI-R3Gv2')
