@@ -56,6 +56,21 @@ def prepare(sdk, source_lock):
         raise ValueError("Existing Inadyn 2.13.0 archive has the wrong SHA-256")
     if not destination.exists():
         shutil.copyfile(archive, destination)
+
+    # The SDK ships Inadyn already extracted and its "all" target never runs
+    # extract_test, so the pinned source must be unpacked here.
+    prefix = f"inadyn-{PINNED_VERSION}"
+    source_dir = directory / prefix
+    if not (source_dir / "configure.ac").is_file():
+        if source_dir.exists():
+            raise ValueError("Incomplete Inadyn 2.13.0 source directory already exists")
+        with tarfile.open(destination, "r:xz") as package:
+            members = package.getmembers()
+            if any(member.name != prefix and not member.name.startswith(prefix + "/") for member in members):
+                raise ValueError("Inadyn archive has entries outside inadyn-2.13.0/")
+            package.extractall(directory, members=members, filter="data")
+        if not (source_dir / "configure.ac").is_file():
+            raise ValueError("Extracted Inadyn 2.13.0 source has no configure.ac")
     print(f"Prepared Inadyn {PINNED_VERSION} with SHA-256 {record['sha256']}")
     return record["sha256"]
 

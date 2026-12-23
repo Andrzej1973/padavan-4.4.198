@@ -40,6 +40,8 @@ with tempfile.TemporaryDirectory(prefix="inadyn-prep-check-") as temporary:
     prepared = makefile.read_text()
     assert "inadyn-2.13.0" in prepared and "/v2.13.0/" in prepared
     assert hashlib.sha256((package_dir / "inadyn-2.13.0.tar.xz").read_bytes()).hexdigest() == digest
+    # The SDK build never runs extract_test, so preparation must unpack the source.
+    assert (package_dir / "inadyn-2.13.0/configure.ac").read_text().startswith("AC_INIT([inadyn],[2.13.0])")
     assert module.prepare(sdk, lock) == digest
 
     makefile.write_text("SRC_NAME = inadyn-2.11.0\nSRC_URL = unsupported\n")
@@ -50,4 +52,4 @@ with tempfile.TemporaryDirectory(prefix="inadyn-prep-check-") as temporary:
     else:
         raise AssertionError("Unexpected Inadyn base recipe was accepted")
 
-print("PASS Inadyn 2.13.0 preparation, hash pin, idempotency and unexpected-base rejection")
+print("PASS Inadyn 2.13.0 preparation, extraction, hash pin, idempotency and unexpected-base rejection")
