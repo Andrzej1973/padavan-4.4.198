@@ -219,6 +219,13 @@ jobs:
             radio_args+=("$radio_evidence")
           fi
           bash tools/package-mi-4-image.sh sdk "$PWD/evidence/firmware-image" "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" "$R4_PROFILE" "$DONOR_SHA" "$PWD/toolchain-sha256.txt" "${radio_args[@]}"
+          final_romfs=sdk/trunk/romfs
+          for binary in wr-band-steering wr-band-steering-ctl; do
+            test -x "$final_romfs/usr/sbin/$binary"
+          done
+          python3 tools/band-steering/verify-status-image.py "$final_romfs" --output evidence/firmware-image/steering-status.json
+          python3 tools/band-steering/verify-package-closure.py "$final_romfs" "$final_romfs" --production-image --output evidence/firmware-image/steering-closure.json
+          python3 tools/band-steering/verify-package-closure.py "$final_romfs" "$final_romfs" --production-image --binary sbin/rc --output evidence/firmware-image/rc-steering-closure.json
       - name: Preserve R4 ra2 target evidence
         if: ${{ always() && (inputs.profile == 'IoT' || (inputs.probe_iot_driver && inputs.profile == 'Standard')) }}
         uses: actions/upload-artifact@v7
