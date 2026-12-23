@@ -43,6 +43,16 @@ jobs:
             --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
           kernel="$PWD/sdk/trunk/linux-4.4.x"
           cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
+          python3 tools/band-steering/prepare-source-integration.py sdk \
+            --config configs.build/wr1200js.config --compiler "${cross}gcc"
+          mkdir evidence/steering
+          for image in mt76x3_ap/mt76x3_ap mt76x2_ap/mt76x2_ap; do
+            module="$kernel/drivers/net/wireless/mediatek/$image.ko"
+            test -s "$module"
+            "${cross}nm" "$module" > "evidence/steering/$image.symbols"
+            grep -Eq '[[:space:]]BndStrg_MsgHandle$' "evidence/steering/$image.symbols"
+            grep -Eq '[[:space:]]BndStrg_CheckConnectionReq$' "evidence/steering/$image.symbols"
+          done
           overlay=overlay/padavan-4.4/trunk
           cp -a "$overlay/configs/boards/A3004NS" sdk/trunk/configs/boards/
           cp "$overlay/linux-4.4.x/arch/mips/boot/dts/ralink/a3004ns.dts" "$kernel/arch/mips/boot/dts/ralink/"
@@ -51,6 +61,8 @@ jobs:
           printf 'revision=%s\nsdk=%s\nboard=A3004NS\n' "$GITHUB_SHA" "$SDK_SHA" > evidence/build.txt
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
           cp "$kernel/.config" evidence/kernel.effective.config
+          grep -Fxq CONFIG_MT7603E_BAND_STEERING_7603=y "$kernel/.config"
+          grep -Fxq CONFIG_RT_BAND_STEERING=y "$kernel/.config"
           for option in CONFIG_SOC_MT7621=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m 'CONFIG_RALINK_BUILTIN_DTB_NAME="a3004ns"'; do
             grep -Fxq "$option" "$kernel/.config"
           done
