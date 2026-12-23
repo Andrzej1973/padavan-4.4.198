@@ -50,9 +50,9 @@ jobs:
       - name: Validate R4 profile
         run: |
           case "$R4_PROFILE" in Standard|SQM|IoT) ;; *) exit 2 ;; esac
+      - uses: actions/checkout@v6
       - name: Check MI-4 IoT source preparation ordering
         run: python3 tools/check-mi-4-iot-source-order.py
-      - uses: actions/checkout@v6
       - name: Install kernel build prerequisites
         run: |
           sudo apt-get update
