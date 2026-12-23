@@ -46,6 +46,32 @@ MT7610E — окрема функція і не підтверджує наяв�
 
 Pinned source: [MT7610E AP Makefile](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610_ap/Makefile) · [MT7610E AP Kconfig](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610_ap/Kconfig).
 
+## Власна реалізація 802.11v BTM для MT7610E — 2026-12-23
+
+На запит Дарії додано оригінальну реалізацію BSS Transition Management для
+MT7610E, написану за IEEE Std 802.11-2016, під GPL-2.0-only. Код MT76x2 WNM не
+копіювався й не переносився. Вендорні файли MT7610E отримують лише виклики
+нового коду, як і в наявних патчах Factory/proc та Band Steering. Це і є
+ліцензований шлях, якого вимагало рішення власника.
+
+Що реалізовано:
+- `WNMEnable=<main>;<guest>` із наявного RC; заводське значення 0;
+- біт 19 Extended Capabilities у Beacon, Probe Response та (Re)Association
+  Response увімкненого BSS;
+- BTM Query → BTM Request із тим самим dialog token;
+- розбір BTM Response;
+- команди `iwpriv`: `BtmReq`, `BtmNeighbor`, `BtmInfo`;
+- у WebUI перемикач 5 ГГц тепер підписаний «802.11v», бо 802.11k у MT7610E немає.
+
+Workflow SNR застосовує підготовку, перевіряє символи модуля та формує
+`wifi-5g-wnm-image.json` для кожного профілю. Результати CI та обмеження
+описано в [звіті](evidence/SNR-MT7610E-WNM-BTM-2026-12-23.md). Робота на
+роутері не перевірялася.
+
+Окрема розбіжність: рядок 802.11r (`wl_HT_80211R`) на сторінці 5 ГГц SNR
+видимий, хоча MT7610E не має FT (`DOT11R_FT_SUPPORT` відсутній). Цю зміну
+не вносили, вона лишається відкритою.
+
 ## Плата та джерела
 
 - Nilabsent Padavan 3.4 має профіль `SNR/SNR-ME1` з MT7621, MT7603E на 2,4 ГГц і MT7610E на 5 ГГц. Донор вимагає single MAC mode, один USB і прапорець `BOARD_SNRME1`. Профіль містить власні board.h, board.mk, kernel config і таблицю розділів. [Маніфест донора](../reference/boards/nilabsent-padavan-ng/SOURCE.json)
