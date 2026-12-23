@@ -25,6 +25,8 @@ def read(path):
 wr = read(".github/workflows/build-padavan-4.4-wr1200js.yml")
 three = read(".github/workflows/build-wr1200js-three-images.yml")
 multi = read(".github/workflows/build-multiple-boards.yml")
+router_bundle = read(".github/workflows/router-firmware-bundle.yml")
+asus_workflow = read(".github/workflows/rt-ac1200gu-kernel.yml")
 
 assert "default: ssp" in wr, "WR1200JS must default to the current SSP toolchain"
 assert "bash tools/toolchain/fetch-ssp-candidate.sh ssp-toolchain" in wr
@@ -35,6 +37,9 @@ assert "toolchain_variant == 'pinned'" not in wr
 
 assert "toolchain_variant: ssp" in three, "Three-profile WR bundle must always use SSP"
 assert "inputs.stack_protection" not in three
+assert "stack_protection:" not in router_bundle
+assert "publish_release:" in asus_workflow
+assert "inputs.publish_release && github.ref == 'refs/heads/main'" in asus_workflow
 assert "options: [ssp]" in multi and "default: ssp" in multi
 assert "inputs.toolchain_variant || 'source'" not in multi
 

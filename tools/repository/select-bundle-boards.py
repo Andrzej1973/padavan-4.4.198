@@ -68,14 +68,20 @@ def artifact_available(repo, run_id, name):
 
 
 def release_numbers(repo):
-    """Every release tag of the repository; a failed listing stops the run."""
+    """All release names and Git tags so deleted Releases keep their number reserved."""
     if not repo:
         return []
-    result = subprocess.run(['gh', 'api', '--paginate', f'repos/{repo}/releases?per_page=100',
-                             '--jq', '.[].tag_name'], capture_output=True, text=True)
-    if result.returncode:
-        raise SystemExit('Cannot list releases: ' + result.stderr.strip())
-    return result.stdout.split()
+    releases = subprocess.run(['gh', 'api', '--paginate', f'repos/{repo}/releases?per_page=100',
+                               '--jq', '.[].tag_name'], capture_output=True, text=True)
+    if releases.returncode:
+        raise SystemExit('Cannot list releases: ' + releases.stderr.strip())
+    tags = subprocess.run(['gh', 'api', '--paginate', f'repos/{repo}/git/matching-refs/tags/',
+                           '--jq', '.[].ref'], capture_output=True, text=True)
+    if tags.returncode:
+        raise SystemExit('Cannot list Git tags: ' + tags.stderr.strip())
+    return sorted(set(releases.stdout.split()) | {
+        ref.removeprefix('refs/tags/') for ref in tags.stdout.split()
+    })
 
 
 def next_build(prefix, tags, entry, floor=0):
