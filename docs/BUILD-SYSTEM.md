@@ -10,21 +10,23 @@ Packaging checks each TRX against its CI report before writing the shared ZIP.
 [Router firmware bundle](../.github/workflows/router-firmware-bundle.yml) is
 the automatic build on main. It bundles the release ZIP of every board in
 [boards.json](../boards.json) with `build_enabled` and a `bundle` entry
-(WR1200JS, Mi Mini and Xiaomi R4). After each push to main it rebuilds only
+(WR1200JS, Mi Mini, Xiaomi R4, ASUS RT-AC1200GU, SNR-CPE-ME1 and Xiaomi Mi Router 3G v2). After each push to main it rebuilds only
 the boards with a file matching their `bundle.paths` changed since the
 revision of their ZIP in the previous bundle; the other ZIPs are reused from
 the run that built them. `manifest.json` in the bundle records each board's
 revision, run, build number and file SHA-256. A manual dispatch can rebuild
-every board. Publishing a release stays a manual dispatch of the board's own
-workflow with publish_release.
+every board. To publish new prereleases for every rebuilt board, manually run
+the bundle from main with both `rebuild_all` and `publish_releases`
+enabled. The bundle passes the release request only to the per-board release
+jobs after their packages verify. Push-triggered runs keep publication disabled.
 
 Build numbers continue the release numbering. For a board whose bundle entry
-has `release_tag_prefix` (WR1200JS `wr1200js-classic-build`, Mi Mini
-`mi-mini-r1cm-build`), a rebuild gets N+1, where N is the larger of its newest
-GitHub release `<prefix>N` and its build in the previous bundle; the bundle
-job passes it as `firmware_build_number`, and assembly checks it against the
-artifact's `release.json`. A reused ZIP keeps its number. A board's own
-workflow run on its own keeps using its run number.
+has `release_tag_prefix`, a firmware-input change gets N+1, where N is the
+largest matching Git tag, existing GitHub Release tag and build number in the
+previous bundle. Retained Git tags keep the sequence monotonic after an old
+Release page is removed. The selector passes the chosen number as
+`firmware_build_number`. A reused ZIP or a documentation-only repack keeps its
+number.
 
 To add a board with a ready port: give it `build_enabled`, a recipe and a
 `bundle` entry (its workflow, the release artifact that workflow uploads, the

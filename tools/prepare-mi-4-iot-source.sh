@@ -8,13 +8,31 @@ cd "$repo"
 grep -Fxq 'CONFIG_FIRMWARE_PRODUCT_ID="MI-4"' "$sdk/trunk/.config"
 test ! -e "$sdk/iot-runtime-source.json"
 python3 tools/check-mi-4-board.py "$sdk" --iot-kernel-config "$sdk/trunk/linux-4.4.x/.config"
-python3 tools/band-steering/prepare-nvram-snapshot.py "$sdk"
-python3 tools/band-steering/prepare-nvram-commit-order.py "$sdk"
-python3 tools/band-steering/prepare-nvram-flash-readback.py "$sdk"
-python3 tools/band-steering/prepare-profile-integration.py "$sdk"
-python3 tools/band-steering/prepare-child-reaper.py "$sdk"
-python3 tools/band-steering/prepare-wifi-lifecycle.py "$sdk"
-python3 tools/band-steering/prepare-profile-snapshot.py "$sdk"
+python3 - "$sdk" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+sdk = Path(sys.argv[1])
+receipt = sdk / "band-steering-source-integration.json"
+if not receipt.is_file() or receipt.is_symlink():
+    raise SystemExit("MI-4 IoT requires completed shared Band Steering source integration")
+report = json.loads(receipt.read_text(encoding="utf-8"))
+if report.get("product") != "MI-4" or report.get("preparation_complete") is not True:
+    raise SystemExit("MI-4 shared Band Steering source integration is incomplete")
+kernel = sdk / "trunk/linux-4.4.x/drivers/nvram/nvram.c"
+if kernel.is_symlink() or not kernel.is_file():
+    raise SystemExit("Prepared native MI-4 NVRAM source is missing")
+source = kernel.read_text(encoding="utf-8")
+if "return -ENOSPC; /* Never certify a partial snapshot. */" not in source:
+    raise SystemExit("Shared native NVRAM snapshot guard is missing")
+if "return -ENOSPC; /* Preserve live tuples and flash on overflow. */" not in source:
+    raise SystemExit("Shared native NVRAM flash guard is missing")
+header = kernel.with_name("wr-nvram-flash-wire.h")
+if header.is_symlink() or not header.is_file():
+    raise SystemExit("Shared native NVRAM flash readback header is missing")
+print("PASS: reuse completed MI-4 Band Steering and native NVRAM preparations")
+PY
 for source in rc http control runtime; do
     if [ "$source" = runtime ]; then
         python3 -B tools/iot/prepare-runtime.py "$sdk" --board MI-4 --native-trunk "$sdk/trunk"

@@ -35,6 +35,17 @@ def verify_toolchain(folder, inputs, profile):
     return receipt
 
 
+def verify_iot_build_inputs(inputs, revision, base_image_report):
+    """Validate IoT build provenance independently from the isolated TRX digest."""
+    if (inputs.get("source_sha") != revision or inputs.get("sqm_profile") != "excluded"
+            or inputs.get("image_sha256") != base_image_report.get("sha256")):
+        raise ValueError("IoT base build inputs differ from the requested revision or profile")
+    if inputs.get("toolchain_variant") != "ssp" or inputs.get("toolchain_archive_sha256") != expected_archive_sha:
+        raise ValueError("IoT base firmware was not built with the pinned SSP toolchain")
+    if inputs.get("toolchain_generator_revision") != expected_toolchain_revision:
+        raise ValueError("IoT base firmware uses an unexpected toolchain generator revision")
+
+
 with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
     checksums = []
     build_numbers = set()
@@ -51,10 +62,8 @@ with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
                 raise ValueError(f"{profile}: verified TRX belongs to a different revision")
             inputs_path, = folder.rglob("wr1200js-build-inputs.json")
             inputs = json.loads(inputs_path.read_text(encoding="utf-8"))
-            if (inputs.get("source_sha"), inputs.get("image_sha256"), inputs.get("sqm_profile")) != (
-                revision, digest, "excluded"
-            ):
-                raise ValueError("IoT: toolchain build inputs do not match the requested revision or TRX")
+            base_report = json.loads(one(folder, "firmware-image-checks.json").read_text(encoding="utf-8"))
+            verify_iot_build_inputs(inputs, revision, base_report)
             build_numbers.add(str(inputs.get("firmware_build_number")))
             receipt = verify_toolchain(folder, inputs, profile)
             archive.write(inputs_path, f"{profile}/{inputs_path.name}")

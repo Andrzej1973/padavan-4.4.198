@@ -11,6 +11,8 @@ checks = (
     ("tools/toolchain/check-ssp-fetch.py",),
     ("tools/toolchain/check-extraction.py",),
     ("tools/toolchain/check-comparison.py",),
+    ("tools/check-wr1200js-release-toolchain.py",),
+    ("tools/check-mi-mini-release-toolchain.py",),
 )
 for command in checks:
     subprocess.run([sys.executable, "-B", str(root / command[0])], cwd=root, check=True)

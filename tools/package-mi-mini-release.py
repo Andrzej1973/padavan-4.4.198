@@ -19,7 +19,8 @@ FIRMWARE_LIMIT = 0xF70000  # Padavan Firmware partition of the R1CM SPI16M layou
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
 TOOLCHAIN_ARCHIVE = "mipsel-linux-uclibc-source-candidate.tar.xz"
 WARNING = ("> **Не перевірено на фізичному роутері.** Образ пройшов лише збірку й автоматичні "
-           "перевірки CI. Прошивайте лише тоді, коли маєте спосіб відновити роутер без робочої "
+           "перевірки CI. **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE.** "
+           "Прошивайте лише тоді, коли маєте спосіб відновити роутер без робочої "
            "прошивки, наприклад SPI-програматор або UART.")
 FEATURES = """- **Classic WebUI**, мови українська, англійська й російська.
 - **Режими:** роутер, кабельна точка доступу, репітер 2,4 ↔ 5 ГГц. Діапазон підключення репітера вибирається вручну або автоматично, з пріоритетом 5 чи 2,4 ГГц. WAN можна призначити на будь-який фізичний порт.
@@ -59,6 +60,10 @@ SHA-256 файлу `{base}.trx`: `{digest}`.
 ## Склад
 
 {FEATURES}
+## Changes compared with build #92
+
+This package is rebuilt with the pinned toolchain-source-ssp-v1 compiler. It records the toolchain archive SHA-256 alongside the firmware and build configuration. The Classic profiles and services remain as listed above. Hardware operation is still unverified.
+
 ## Що не перевірено
 
 - **Встановлення.** Оновлення з Padavan 3.4 через сторінку оновлення мікропрограми не перевірене. Не перевірена й сумісність збережених налаштувань.
@@ -103,7 +108,7 @@ SHA-256 файлу `{base}.trx`: `{digest}`.
         "build": build, "revision": revision, "archive": archive_path.name, "archive_sha256": archive_sha,
         "trx_sha256": digest, "tag": f"mi-mini-r1cm-build{build}",
         "toolchain_release": "toolchain-source-ssp-v1", "toolchain_archive_sha256": TOOLCHAIN_SHA256,
-        "title": f"Xiaomi Mi WiFi Mini (R1CM) Padavan 4.4.198 — збірка №{build} (не перевірено на роутері)",
+        "title": f"Xiaomi Mi WiFi Mini (R1CM) Padavan 4.4.198 — build #{build} (NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE)",
         "prerelease": True,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{archive_path.name} {archive_sha}")
