@@ -38,6 +38,8 @@ assert "toolchain_variant == 'pinned'" not in wr
 assert "toolchain_variant: ssp" in three, "Three-profile WR bundle must always use SSP"
 assert "inputs.stack_protection" not in three
 assert "stack_protection:" not in router_bundle
+asus_bundle_job = router_bundle.split("  rt-ac1200gu:", 1)[1].split("\n  snr-me1:", 1)[0]
+assert "contents: write" in asus_bundle_job and "actions: read" in asus_bundle_job
 assert "publish_release:" in asus_workflow
 assert "inputs.publish_release && github.ref == 'refs/heads/main'" in asus_workflow
 assert "options: [ssp]" in multi and "default: ssp" in multi
