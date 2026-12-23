@@ -6,19 +6,12 @@ on:
       firmware_build_number:
         type: string
         default: '100'
-      publish_release:
-        type: boolean
-        default: false
   workflow_dispatch:
     inputs:
       firmware_build_number:
         description: Build number recorded in the release ZIP
         type: string
         default: '103'
-      publish_release:
-        description: Publish a NOT TESTED ON HARDWARE prerelease from main
-        type: boolean
-        default: false
   push:
     branches: [codex/rt-ac1200gu-port]
     paths:
@@ -401,6 +394,7 @@ jobs:
           lines=['# ASUS RT-AC1200GU Padavan Classic','',
                  '**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**','',
                  'First public ASUS RT-AC1200GU Classic release. The ZIP contains Standard, SQM and isolated IoT profiles from one main revision.','',
+                 'Changes since [ASUS build #102](https://github.com/Andrzej1973/padavan-4.4.198/compare/rt-ac1200gu-classic-build102...'+os.environ['GITHUB_SHA']+').','',
                  '- Standard provides main and guest Wi-Fi.','- SQM includes CAKE with factory state OFF.','- IoT provides the isolated 2.4 GHz ra2 network.','- Band Steering is included for both radio bands.','- The board-specific USB/IP and WAN port reassignment integrations are included.','',
                  'All three images were built with toolchain-source-ssp-v1. The archive SHA-256 is '+sha+'.','',
                  '| Profile | TRX SHA-256 |','|---|---|']
@@ -423,32 +417,3 @@ jobs:
             release.json
             release-notes.md
           if-no-files-found: error
-
-  release:
-    needs: package
-    if: ${{ inputs.publish_release && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: rt-ac1200gu-classic-three-images
-          path: release
-      - name: Publish the verified ASUS prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          tag=$(jq -r .tag release/release.json)
-          archive="release/$(jq -r .archive release/release.json)"
-          test "$(sha256sum "$archive" | cut -d ' ' -f 1)" = "$(jq -r .archive_sha256 release/release.json)"
-          test "$(jq -r .revision release/release.json)" = "$GITHUB_SHA"
-          test "$(jq -r .toolchain_archive_sha256 release/release.json)" = 96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists; refusing to replace it" >&2
-            exit 1
-          fi
-          gh release create "$tag" "$archive" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "$(jq -r .title release/release.json)" --notes-file release/release-notes.md

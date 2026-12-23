@@ -170,26 +170,37 @@ def package(staging, output_dir, revision):
     write_release_zip(archive_path, files, order + sorted(name for name in files if name.startswith("Notices/")) + ["SHA256SUMS"], stamp)
     archive_sha = sha256(archive_path.read_bytes())
 
-    notes = f"""## WR1200JS Padavan Classic
+    notes = f"""## WR1200JS Padavan Classic — build #{build}
 
-Пакет зібрано з ревізії `{revision}` на базі №1704 із toolchain `{TOOLCHAIN_RELEASE}`.
-SHA-256 архіву toolchain — `{TOOLCHAIN_SHA256}`.
-Він містить три образи для YOUHUA WR1200JS.
+**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
 
-- **Standard** — основна й гостьова Wi-Fi без ізольованої IoT та CAKE/SQM.
-- **SQM** — CAKE/SQM із заводським станом OFF, без ізольованої IoT.
-- **IoT** — ізольована мережа 2,4 ГГц (ra2), без CAKE/SQM.
+This package was rebuilt from revision `{revision}` with toolchain `{TOOLCHAIN_RELEASE}`.
+Toolchain archive SHA-256: `{TOOLCHAIN_SHA256}`.
 
-У ZIP є папки **Standard**, **SQM** та **IoT**. У кожній поруч лежать прошивка `.trx` з назвою профілю, конфігурація збірки `.config` та інструкція. У папці IoT додано посібники ra2 українською й англійською. Файл `SHA256SUMS` містить контрольні суми трьох TRX. SHA-256 зовнішнього ZIP — `{archive_sha}`.
+### Changes since build #39
 
-| Профіль | SHA-256 TRX |
+Compare source history with [WR1200JS build #39](https://github.com/Andrzej1973/padavan-4.4.198/compare/wr1200js-classic-build39...{revision}).
+
+- Rebuilt Standard, SQM and IoT from one main revision with the pinned MIPS SSP compiler. The previous #1704 physical acceptance covers the older compiler and firmware.
+- Updated OpenSSL to 3.5.10, curl to 8.24.0 with QUIC support, nghttp2 to 1.71.0, nghttp3 to 1.20.0 and ngtcp2 to 1.27.0.
+- Updated PCRE2 to 10.50, Inadyn to 2.13.0 and Zapret2 to the reviewed upstream snapshot.
+- Updated Dropbear to 2026.95 and tcpdump to 4.99.7.
+- Kept DoH linked to the uClibc stack-protection runtime supplied by the new toolchain.
+- Added each profile's build-input report and toolchain receipt to the release ZIP.
+- Preserved the existing 5 GHz 802.11v support, main and guest Wi-Fi, CAKE factory OFF and isolated ra2 profile.
+
+The ZIP contains **Standard**, **SQM** and **IoT** folders. Each folder includes the profile-named `.trx` image, its build `.config`, build-input report, toolchain receipt and instructions. The IoT folder includes Ukrainian and English ra2 guides. `SHA256SUMS` lists all three TRX hashes. Outer ZIP SHA-256: `{archive_sha}`.
+
+| Profile | TRX SHA-256 |
 |---|---|
 """ + "".join(f"| {profile} | `{line.split()[0]}` |\n" for profile, line in zip(PROFILES, sums))
     (output_dir / "release-notes.md").write_text(notes, encoding="utf-8")
     (output_dir / "release.json").write_text(json.dumps({
         "build": build, "revision": revision, "archive": archive_path.name, "archive_sha256": archive_sha,
         "tag": f"wr1200js-classic-build{build}",
-        "title": f"WR1200JS Padavan Classic — Standard, SQM та IoT (збірка №{build})",
+        "title": f"WR1200JS Padavan Classic — build #{build} (NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE)",
+        "prerelease": True,
+        "hardware_tested": False,
         "trx_sha256": {profile: line.split()[0] for profile, line in zip(PROFILES, sums)},
         "toolchain_release": TOOLCHAIN_RELEASE,
         "toolchain_archive_sha256": TOOLCHAIN_SHA256,

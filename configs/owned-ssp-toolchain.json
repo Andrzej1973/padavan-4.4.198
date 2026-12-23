@@ -7,12 +7,14 @@
     {
       "filename": "mipsel-linux-uclibc-source-candidate.tar.xz",
       "url": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/916707571",
+      "download_url": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
       "sha256": "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f",
       "bytes": 28502524
     },
     {
       "filename": "result.json",
       "url": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/916707573",
+      "download_url": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/result.json",
       "sha256": "06cfc5ba00ad0e6aaabb80713999c1b84ba360c366bc70ff33e4d3008711c323",
       "bytes": 3369
     }

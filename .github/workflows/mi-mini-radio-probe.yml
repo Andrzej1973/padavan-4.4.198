@@ -22,10 +22,6 @@ on:
         description: Build and verify a diagnostic Mi Mini ROMFS and TRX
         type: boolean
         default: false
-      publish_release:
-        description: Publish the Mi Mini release ZIP as a pre-release (main only, needs probe_romfs)
-        type: boolean
-        default: false
   # Called by router-firmware-bundle.yml after a push to main that changes a
   # file of the Mi Mini image (its paths are in boards.json).
   workflow_call:
@@ -45,16 +41,13 @@ on:
       probe_romfs:
         type: boolean
         default: false
-      publish_release:
-        type: boolean
-        default: false
       firmware_build_number:
         description: Build number of the release ZIP; the run number when empty
         type: string
         default: ''
   push:
     # feat/mimini-* builds a branch before its PR is merged. main builds through
-    # router-firmware-bundle.yml; publishing stays a manual dispatch on main.
+    # router-firmware-bundle.yml; releases are published only by its aggregate gate.
     branches: [codex/mimini-radio-audit, 'feat/mimini-**']
     paths:
       - '.github/workflows/mi-mini-radio-probe.yml'
@@ -870,31 +863,3 @@ jobs:
         with:
           path: ${{ github.workspace }}/.ccache-mimini
           key: mi-mini-ccache-v1-${{ runner.os }}-${{ hashFiles('tools/toolchain/fetch-ssp-candidate.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
-
-  release:
-    needs: compile-radio
-    if: ${{ inputs.publish_release && inputs.probe_romfs && !inputs.probe_band_steering && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: mi-mini-release
-          path: release
-      - name: Publish the Mi Mini pre-release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          tag="$(jq -r .tag release/release.json)"
-          archive="release/$(jq -r .archive release/release.json)"
-          test "$(sha256sum "$archive" | cut -d ' ' -f 1)" = "$(jq -r .archive_sha256 release/release.json)"
-          test "$(jq -r .revision release/release.json)" = "$GITHUB_SHA"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists; not replacing it" >&2
-            exit 1
-          fi
-          gh release create "$tag" "$archive" --target "$GITHUB_SHA" --prerelease \
-            --title "$(jq -r .title release/release.json)" --notes-file release/release-notes.md

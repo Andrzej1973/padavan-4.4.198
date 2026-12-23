@@ -19,7 +19,7 @@ on:
         type: boolean
         default: false
       publish_releases:
-        description: Publish verified pre-releases for every rebuilt board from main
+        description: Publish all verified board prereleases after a full rebuild succeeds on main
         type: boolean
         default: false
 
@@ -58,12 +58,26 @@ jobs:
         id: select
         env:
           GH_TOKEN: ${{ github.token }}
-          REBUILD_ALL: ${{ inputs.rebuild_all && '--rebuild-all' || '' }}
+          REBUILD_ALL: ${{ inputs.rebuild_all }}
+          PUBLISH_RELEASES: ${{ inputs.publish_releases }}
         run: |
           set -euo pipefail
+          rebuild_args=()
+          if [[ "$REBUILD_ALL" == true ]]; then rebuild_args+=(--rebuild-all); fi
           python3 tools/repository/select-bundle-boards.py --head "$GITHUB_SHA" \
-            --previous previous/manifest.json --repo "$GITHUB_REPOSITORY" $REBUILD_ALL \
+            --previous previous/manifest.json --repo "$GITHUB_REPOSITORY" "${rebuild_args[@]}" \
             --output selection.json --github-output "$GITHUB_OUTPUT" | tee selection.txt
+          if [[ "$PUBLISH_RELEASES" == true ]]; then
+            python3 - "$GITHUB_SHA" selection.json <<'PY'
+          import json, sys
+          head = sys.argv[1]
+          selection = json.loads(open(sys.argv[2], encoding='utf-8').read())
+          revisions = {board: head for board in selection.get('rebuild', [])}
+          revisions.update({board: entry.get('revision') for board, entry in selection.get('reuse', {}).items()})
+          if not revisions or any(revision != head for revision in revisions.values()):
+              raise SystemExit('Publishing requires every selected board ZIP to come from this main SHA. Use rebuild_all=true if the previous successful bundle is older.')
+          PY
+          fi
           { echo '## Boards'; echo; sed 's/^/- /' selection.txt; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
@@ -76,67 +90,61 @@ jobs:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'wr1200js') }}
     permissions:
-      contents: write  # declared by the called release job, which does not run here
+      contents: read
       actions: read
     uses: ./.github/workflows/build-wr1200js-three-images.yml
     with:
-      publish_release: ${{ inputs.publish_releases || false }}
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['wr1200js'] }}
 
   mi-mini:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-mini') }}
     permissions:
-      contents: write  # declared by the called release job, which does not run here
+      contents: read
       actions: read
     uses: ./.github/workflows/mi-mini-radio-probe.yml
     with:
       probe_romfs: true
-      publish_release: ${{ inputs.publish_releases || false }}
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}
 
   mi-4:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-4') }}
     permissions:
-      contents: write
+      contents: read
       actions: read
     uses: ./.github/workflows/package-mi-4-three-images.yml
     with:
-      publish_release: ${{ inputs.publish_releases || false }}
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-4'] }}
 
   rt-ac1200gu:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'rt-ac1200gu') }}
     permissions:
-      contents: write
+      contents: read
       actions: read
     uses: ./.github/workflows/rt-ac1200gu-kernel.yml
     with:
-      publish_release: ${{ inputs.publish_releases || false }}
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['rt-ac1200gu'] }}
 
   snr-me1:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'snr-me1') }}
     permissions:
-      contents: write
+      contents: read
       actions: read
     uses: ./.github/workflows/snr-me1-kernel.yml
     with:
-      publish_release: ${{ inputs.publish_releases || false }}
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['snr-me1'] }}
 
   mi-r3gv2:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-r3gv2') }}
     permissions:
-      contents: write
+      contents: read
       actions: read
     uses: ./.github/workflows/package-mi-r3gv2-three-images.yml
     with:
-      publish_release: ${{ inputs.publish_releases || false }}
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-r3gv2'] }}
 
   bundle:
@@ -166,3 +174,26 @@ jobs:
           name: router-firmware-bundle-manifest
           path: bundle/manifest.json
           if-no-files-found: error
+
+  release:
+    needs: bundle
+    if: ${{ inputs.publish_releases && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: router-firmware-bundle
+          path: bundle
+      - name: Validate and publish all board prereleases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python3 tools/repository/publish-bundle-releases.py
+          --bundle bundle --revision "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID"
+          --repo "$GITHUB_REPOSITORY"

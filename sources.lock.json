@@ -223,6 +223,7 @@
       "size_bytes": 28502524,
       "owned_copy": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
       "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/916707571",
+      "download_url": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
       "result_json_sha256": "06cfc5ba00ad0e6aaabb80713999c1b84ba360c366bc70ff33e4d3008711c323",
       "result_json_bytes": 3369,
       "source_run": 50747389422,

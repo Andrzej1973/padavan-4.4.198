@@ -69,37 +69,50 @@ patch now applies without fuzz, and a compact host build with libpcap
 stages tcpdump 4.99.7 with the same libpcap. MIPS image size, executable
 version and diagnostic capture behavior still require verification.
 
-## Pending DoH validation
+## Current SSP toolchain
 
-The updated DoH candidate at `f654e55` failed to link on MIPS because
-the target toolchain could not resolve its stack-protector symbols.
-A standalone MIPS GCC 10.5 link probe compiled with
-`-fstack-protector-strong` reproduced missing `__stack_chk_guard` and
-`__stack_chk_fail`. Explicitly requesting `-lssp` also failed because the
-toolchain contains no such library. The source-built toolchain configuration
-has `CT_LIBC_UCLIBC_HAS_SSP` unset. A candidate with the libc runtime enabled
-must prove target linkage and ROMFS compatibility before replacement.
-The combined firmware verification uses the previously released DoH source
-while the new candidate is checked separately. Promote the candidate only
-after the target links with stack protection and passes the existing DoH
-image and service checks.
-This affects the dependency update candidate. The published WR1200JS
-Classic release #39 already includes Standard, SQM and IoT.
-[Candidate CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50708963428)
+The missing stack-protection runtime was addressed by the source-built MIPS
+toolchain in
+[toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
+Its source build passed target linkage and QEMU user-mode checks. The compiler
+archive SHA-256 is
+96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f.
+Every current and future firmware workflow now selects this pin. The previous
+compiler Release pages were removed, while their tags and dated evidence remain
+in Git history.
 
-The [SSP toolchain run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50747389422)
-passed MIPS linkage and QEMU execution. The
-[WR1200JS firmware run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50754948918)
-uses its CI artifact to check the new DoH binary against the libc shipped
-in the ROMFS of each profile. All three profiles and the bundle passed.
-The independently downloaded compiler archive
-`mipsel-linux-uclibc-source-candidate.tar.xz` matched the reported SHA-256
-`96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f`. The CI artifact expires on 2026-12-28.
-Before making SSP the default across boards, record the verified archive
-digest and an enduring source in the existing toolchain manifest.
+The WR1200JS recipe links DoH with the SSP runtime and verifies the executable
+against the uClibc shipped in each profile. The shared main bundle and all
+board release packagers check the toolchain receipt before packaging.
+
+## Shared software updates included in the replacement builds
+
+The SSP-based build set updates OpenSSL to 3.5.10, curl to 8.24.0 with QUIC,
+nghttp2 to 1.71.0, nghttp3 to 1.20.0, ngtcp2 to 1.27.0, PCRE2 to 10.50,
+Inadyn to 2.13.0, Dropbear to 2026.95 and tcpdump to 4.99.7. The reviewed
+Zapret2 source snapshot is included. Each profile's image report and release
+notes record its source revision, compiler receipt and TRX hashes.
+
+MiniUPnPd remains at 2.3.6. In the 2.3.14 compatibility check, the SDK patch
+series had rejects affecting the cross-build and netfilter rules, interface
+discovery, SSDP, NAT-PMP, SOAP and double-NAT handling. Updating it needs a
+separate patch reconciliation and profile validation.
+
+The older WR1200JS #39 and Mi Mini #92 public images were built before the
+current compiler. The previous R4 #102, ASUS #102, SNR #102 and Xiaomi 3G v2 #1
+Release pages were removed during the migration. New numbered release tags
+continue after the retained Git tags.
 
 ## Publication after all boards pass
 
-Validate the complete dependency update batch on WR1200JS Classic Standard, SQM and IoT first. Then apply the verified updates to every board in the build catalog, document any board-specific exclusions, and verify each board's profiles and ZIP in the common bundle on main.
-
-Once all affected boards pass and their ZIPs and SHA-256 checksums match the bundle manifest, publish the board releases together. Use the exact validated revision and write the release titles and notes in English. Include the dependency versions, CI run and scope of validation. Use the label **NOT TESTED ON HARDWARE** for builds without physical acceptance.
+The manual router-firmware-bundle.yml dispatch provides rebuild_all and
+publish_releases. Set publish_releases on main for the coordinated release.
+The dispatch reuses artifacts when all six board ZIPs already come from the
+exact main SHA. Set rebuild_all too when the latest successful bundle is older
+or any required artifact is missing. One aggregate release job waits for the
+full bundle audit. It checks the exact main SHA, build number, ZIP CRC,
+embedded TRX checksums, SSP receipt and hardware status before publishing the
+English prereleases. Each release links to the package build and publishing
+workflow runs. Builds without physical acceptance use NOT TESTED ON HARDWARE —
+NOT VERIFIED ON A PHYSICAL DEVICE. A normal push-triggered bundle does not
+publish releases.

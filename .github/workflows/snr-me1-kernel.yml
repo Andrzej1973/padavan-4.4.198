@@ -6,9 +6,6 @@ on:
       firmware_build_number:
         type: string
         default: '100'
-      publish_release:
-        type: boolean
-        default: false
       steering_probe:
         type: boolean
         default: false
@@ -20,10 +17,6 @@ on:
         default: '103'
       steering_probe:
         description: Compile MT7610E Band Steering and check its target ABI without packaging
-        type: boolean
-        default: false
-      publish_release:
-        description: Publish a NOT TESTED ON HARDWARE prerelease from main
         type: boolean
         default: false
   push:
@@ -413,32 +406,3 @@ jobs:
             release.json
             release-notes.md
           if-no-files-found: error
-
-  release:
-    needs: package
-    if: ${{ inputs.publish_release && !inputs.steering_probe && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: snr-me1-classic-three-images
-          path: release
-      - name: Publish the verified SNR prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          tag=$(jq -r .tag release/release.json)
-          archive="release/$(jq -r .archive release/release.json)"
-          test "$(sha256sum "$archive" | cut -d ' ' -f 1)" = "$(jq -r .archive_sha256 release/release.json)"
-          test "$(jq -r .revision release/release.json)" = "$GITHUB_SHA"
-          test "$(jq -r .toolchain_archive_sha256 release/release.json)" = 96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists; refusing to replace it" >&2
-            exit 1
-          fi
-          gh release create "$tag" "$archive" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "$(jq -r .title release/release.json)" --notes-file release/release-notes.md

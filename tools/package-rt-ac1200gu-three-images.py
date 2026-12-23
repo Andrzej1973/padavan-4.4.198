@@ -8,6 +8,7 @@ import re
 import runpy
 import subprocess
 import time
+import zipfile
 
 PROFILES = ("Standard", "SQM", "IoT")
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
@@ -70,6 +71,7 @@ def verified_files(folder, profile, revision, model):
 
 def package(root, output, revision, model='RT-AC1200GU', release_directory=None, build_number=None):
     title, document, _, release_tag_prefix, previous_build = MODELS[model]
+    previous_tag = release_tag_prefix + previous_build.rsplit("#", 1)[1]
     if not re.fullmatch(r"[a-f0-9]{40}", revision):
         raise ValueError("Expected the complete build source Git SHA")
     files = {}
@@ -80,9 +82,16 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             raise ValueError(f"{profile}: duplicate image")
         seen.add(digest)
         files.update((f"{profile}/{name}", value) for name, value in verified.items())
+        if profile == "IoT":
+            guides = Path(__file__).resolve().parents[1] / "docs"
+            for language in ("EN", "UK"):
+                guide_path = guides / f"WR1200JS-RA2-USER-GUIDE-{language}.md"
+                if not guide_path.is_file():
+                    raise ValueError(f"IoT: missing {language} ra2 guide")
+                files[f"IoT/RA2-{language}.md"] = guide_path.read_bytes()
     files["README.md"] = (
         f"# {title} Classic\n\n**{NOTICE}**\n\nBuild revision: `{revision}`.\n\n"
-        "Standard: main and guest Wi-Fi. SQM: CAKE, factory OFF. IoT: isolated 2.4 GHz ra2.\n\n"
+        "Standard: main and guest Wi-Fi. SQM: CAKE, factory OFF. IoT: isolated 2.4 GHz ra2 with Ukrainian and English guides.\n\n"
         "Only software validation was performed. Stock loader acceptance and hardware operation remain unverified.\n"
     ).encode()
     guide = Path(__file__).resolve().parents[1] / "docs" / document
@@ -113,14 +122,17 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             "Toolchain release toolchain-source-ssp-v1.",
             f"Toolchain archive SHA-256 {TOOLCHAIN_SHA256}.",
             "",
-            f"Changes compared with {previous_build}.",
+            f"Changes compared with [{previous_build}](https://github.com/Andrzej1973/padavan-4.4.198/compare/{previous_tag}...{revision}).",
             "All three profiles were rebuilt from this main revision with toolchain-source-ssp-v1.",
+            "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95 and tcpdump 4.99.7.",
+            "The DoH package is linked with the stack-protection runtime from the SSP toolchain.",
+            "The RT-AC1200GU, SNR-CPE-ME1 or Xiaomi Mi Router 3G v2 port changes are retained alongside the board-specific driver, WAN, USB/IP, VPN and WebUI integrations recorded in each image report.",
             "The ZIP records the toolchain receipt for each profile and includes SHA-256 for each TRX.",
             "Standard, SQM and IoT profile functions remain included with the board-specific services verified by their image checks.",
             "",
             "- Standard includes main and guest Wi-Fi.",
             "- SQM includes CAKE with the factory state OFF.",
-            "- IoT includes the isolated 2.4 GHz ra2 network.",
+            "- IoT includes the isolated 2.4 GHz ra2 network and English and Ukrainian ra2 guides.",
             "- Band Steering is included in both radio drivers, the service and Classic WebUI.",
             "",
             f"ZIP SHA-256 {archive_sha}.",

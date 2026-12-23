@@ -15,10 +15,14 @@ the boards with a file matching their `bundle.paths` changed since the
 revision of their ZIP in the previous bundle; the other ZIPs are reused from
 the run that built them. `manifest.json` in the bundle records each board's
 revision, run, build number and file SHA-256. A manual dispatch can rebuild
-every board. To publish new prereleases for every rebuilt board, manually run
-the bundle from main with both `rebuild_all` and `publish_releases`
-enabled. The bundle passes the release request only to the per-board release
-jobs after their packages verify. Push-triggered runs keep publication disabled.
+every board. To publish new prereleases, manually run the bundle from main
+with `publish_releases=true`. Existing ZIPs are reused when every board
+already has a successful artifact for the exact main SHA. If the last
+successful bundle is older, also set `rebuild_all=true`. One aggregate release
+job waits for the full bundle audit, then validates every ZIP, SHA-256 file,
+source revision, build number, hardware label and SSP receipt before creating
+any release. Child board workflows only build and package artifacts.
+Push-triggered runs keep publication disabled.
 
 Build numbers continue the release numbering. For a board whose bundle entry
 has `release_tag_prefix`, a firmware-input change gets N+1, where N is the

@@ -22,6 +22,7 @@ manifest = {
         {
             "filename": name,
             "url": f"https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/{index}",
+            "download_url": f"https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/{name}",
             "sha256": hashlib.sha256(data).hexdigest(),
             "bytes": len(data),
         }
@@ -42,7 +43,7 @@ import json, os, sys
 from pathlib import Path
 url = sys.argv[-1]
 manifest = json.loads(Path(os.environ["SSP_TOOLCHAIN_MANIFEST"]).read_text())
-item = next(value for value in manifest["files"] if value["url"] == url)
+item = next(value for value in manifest["files"] if value["download_url"] == url)
 Path(os.environ["SSP_FIXTURE_CALLS"]).open("a").write(url + "\\n")
 destination = Path(sys.argv[sys.argv.index("--output") + 1])
 mode = os.environ["SSP_FETCH_CASE"]
@@ -92,7 +93,7 @@ if mode == "failure":
 
     result, output, requested = run("download", "corrupt", "corrupt")
     assert result.returncode == 0, result.stderr
-    result_url = next(item["url"] for item in manifest["files"] if item["filename"] == "result.json")
+    result_url = next(item["download_url"] for item in manifest["files"] if item["filename"] == "result.json")
     assert requested == [result_url]
 
     for case in ("failure", "wrong-hash"):
@@ -103,9 +104,11 @@ if mode == "failure":
     bad = dict(manifest, release="https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-candidate-v1")
     bad_path = base / "bad-manifest.json"
     bad_path.write_text(json.dumps(bad), encoding="utf-8")
+    calls.write_text("", encoding="utf-8")
     env = dict(os.environ, SSP_TOOLCHAIN_MANIFEST=str(bad_path))
     result = subprocess.run(["bash", str(fetcher), str(base / "rejected")],
                             cwd=root, env=env, capture_output=True, text=True)
     assert result.returncode != 0
+    assert not calls.read_text(encoding="utf-8").splitlines()
 
 print("PASS SSP manifest pin, verified cache hit/miss/corruption and partial-download cleanup")

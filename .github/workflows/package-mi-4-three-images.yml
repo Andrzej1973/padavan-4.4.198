@@ -6,19 +6,12 @@ on:
       firmware_build_number:
         type: string
         default: '100'
-      publish_release:
-        type: boolean
-        default: false
   workflow_dispatch:
     inputs:
       firmware_build_number:
         description: Build number recorded in the R4 release
         type: string
         default: '103'
-      publish_release:
-        description: Publish a NOT TESTED ON HARDWARE prerelease from main
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -66,7 +59,7 @@ jobs:
           from pathlib import Path
           path=Path(sys.argv[2]); data=json.loads(path.read_text())
           data['archive']=sys.argv[1]
-          path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\\n')
+          path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
           PY
           sha256sum -- "$archive" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Copy release metadata
@@ -86,32 +79,3 @@ jobs:
           name: Xiaomi-R4-release-metadata
           path: release-metadata/
           if-no-files-found: error
-
-  release:
-    needs: package
-    if: ${{ inputs.publish_release && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: Xiaomi-R4-three-images
-          path: release
-      - name: Publish the verified R4 prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          tag=$(jq -r .tag release/release.json)
-          archive="release/$(jq -r .archive release/release.json)"
-          test "$(sha256sum "$archive" | cut -d ' ' -f 1)" = "$(jq -r .archive_sha256 release/release.json)"
-          test "$(jq -r .revision release/release.json)" = "$GITHUB_SHA"
-          test "$(jq -r .toolchain_archive_sha256 release/release.json)" = 96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists; refusing to replace it" >&2
-            exit 1
-          fi
-          gh release create "$tag" "$archive" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "$(jq -r .title release/release.json)" --notes-file release/release-notes.md

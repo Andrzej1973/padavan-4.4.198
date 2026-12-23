@@ -46,20 +46,28 @@ for index, board in enumerate(bundle_boards):
         job = job.split(f"\n  {bundle_boards[index + 1]}:\n", 1)[0]
     else:
         job = job.split("\n  bundle:\n", 1)[0]
-    assert "publish_release: ${{ inputs.publish_releases || false }}" in job, f"{board}: release request is not wired from the main bundle"
-    assert "contents: write" in job, f"{board}: release job lacks write permission"
+    assert "publish_release:" not in job, f"{board}: child build must not publish independently"
+    assert "contents: read" in job and "contents: write" not in job, f"{board}: build job has excess permission"
+aggregate_release = router_bundle.split("\n  release:\n", 1)[1]
+assert "needs: bundle" in aggregate_release
+assert "inputs.publish_releases" in aggregate_release and "refs/heads/main" in aggregate_release
+assert "publish-bundle-releases.py" in aggregate_release
+assert "contents: write" in aggregate_release, "Only the aggregate release job should write GitHub releases"
+assert "if [[ \"$PUBLISH_RELEASES\" == true ]]" in router_bundle
+assert "Use rebuild_all=true if the previous successful bundle is older." in router_bundle
 asus_bundle_job = router_bundle.split("  rt-ac1200gu:", 1)[1].split("\n  snr-me1:", 1)[0]
-assert "contents: write" in asus_bundle_job and "actions: read" in asus_bundle_job
-assert "publish_release:" in asus_workflow
-assert "inputs.publish_release && github.ref == 'refs/heads/main'" in asus_workflow
+assert "contents: read" in asus_bundle_job and "actions: read" in asus_bundle_job
+assert "publish_release:" not in asus_workflow and "  release:" not in asus_workflow
 for path in (
     ".github/workflows/package-mi-4-three-images.yml",
     ".github/workflows/snr-me1-kernel.yml",
     ".github/workflows/package-mi-r3gv2-three-images.yml",
+    ".github/workflows/mi-mini-radio-probe.yml",
+    ".github/workflows/build-wr1200js-three-images.yml",
 ):
     workflow = read(path)
-    assert "publish_release:" in workflow, f"{path}: missing manual release selection"
-    assert "inputs.publish_release" in workflow and "github.ref == 'refs/heads/main'" in workflow, f"{path}: release is not main-only"
+    assert "publish_release:" not in workflow, f"{path}: child release switch must be removed"
+    assert "  release:" not in workflow, f"{path}: child workflow must not publish independently"
 assert "options: [ssp]" in multi and "default: ssp" in multi
 assert "inputs.toolchain_variant || 'source'" not in multi
 
@@ -108,10 +116,13 @@ for path in (
 assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" in read(
     "tools/package-mi-4-three-images.py"
 ), "R4 packager must enforce the current SSP archive hash"
+assert "hardware_tested\": False" in read("tools/package-mi-mini-release.py")
+assert "publish-bundle-releases.py" in read(".github/workflows/router-firmware-bundle.yml")
 registry = json.loads(read("sources.lock.json"))
 records = {item.get("id"): item for item in registry["sources"]}
 current = records["mipsel-linux-uclibc-ssp-toolchain"]
 assert current["owned_asset_api"].endswith("/916707571")
+assert current["download_url"].endswith("/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz")
 assert current["sha256"] == "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
 for old_id in ("mipsel-linux-uclibc-toolchain", "mipsel-linux-uclibc-control-toolchain", "wr1200js-source-candidate-toolchain"):
     old = records[old_id]
@@ -137,6 +148,7 @@ for path in (
     "docs/WR1200JS-RELEASE-BASELINE.md",
     "docs/PROJECT-STATUS.md",
     "README.md",
+    "CHANGELOG.md",
     "tools/package-wr1200js-three-images.py",
     "tools/package-wr1200js-release.py",
     "tools/package-rt-ac1200gu-three-images.py",
