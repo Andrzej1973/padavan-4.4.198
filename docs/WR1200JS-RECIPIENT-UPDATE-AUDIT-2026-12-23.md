@@ -36,7 +36,7 @@ and [the 5 GHz WNM integration record](evidence/WR1200JS-WNM5G-INTEGRATION-2026-
 | Xiaomi Mi Mini R1CM | Board-specific radio and userspace recipe | MT7612E preparation plus final image report | USB and USB/IP included | The candidate artifact from run #51329192536 contains older OpenSSL, curl and Inadyn. The current workflow stages the shared versions, checks the final ROMFS and requires a successful 802.11v report in the release ZIP. |
 | Xiaomi Mi Router 4 | Shared Classic recipe plus R4 image preparation | MT7612E WNM report generated and required by the packager | USB/IP excluded because the board has no USB port | Inadyn preparation, service-version report and final 802.11v report are added to the profile artifact. The IoT image from run #51329192536 failed before packaging. |
 | ASUS RT-AC1200GU | Shared Classic recipe plus ASUS USB/WAN preparation | MT7612E preparation and final image gate | USB/IP included | Extracted profiles from run #51329192536 passed OpenSSL, curl, Dropbear and tcpdump checks, but carried Inadyn 2.12.0. The current recipe stages 2.13.0 and packages a per-profile service-version and 802.11v report. |
-| SNR-CPE-ME1 | Shared Classic recipe plus SNR radio and WAN preparation | **Open gap.** The board uses MT7610E. Its pinned donor `mt7610_ap/Makefile` has no WNM object or `DOT11V_WNM_SUPPORT`, and the donor tree has no MT7610 WNM implementation. | USB/IP included | Extracted profiles from run #51329192536 passed the local OpenSSL, curl, Dropbear and tcpdump checks, while Inadyn was still 2.12.0. The updated recipe now stages 2.13.0 and gates the final ROMFS. Full feature parity remains open until MT7610 802.11v is ported and image-verified. |
+| SNR-CPE-ME1 | Shared Classic recipe plus SNR radio and WAN preparation | **Deferred by owner.** The board uses MT7610E; current Nilabsent sources have no WNM implementation. | USB/IP included | SNR stays outside the shared release. Resume only with a license-compatible MT7610E WNM path and a successful final-image report. The shared packager remains fail-closed. |
 | Xiaomi Mi Router 3G v2 | Shared Classic recipe plus Xiaomi USB-less profile preparation | MT7612E preparation and final image gate | USB/IP excluded because the board has no USB port | The shared Inadyn recipe, profile-level service report and final 802.11v report are added to the profile package. |
 
 The exact SNR donor source is pinned at
@@ -89,8 +89,9 @@ fresh successful build for the current main revision.
   a final image report instead of relying only on a kernel-module symbol check.
   ASUS now uses the report filename expected by the common recipient packager.
 - SNR-CPE-ME1 is the remaining 802.11v gap. Its 5 GHz driver is MT7610E and
-  needs a driver-specific WNM port and target-image verification. The final
-  release must not claim complete WR1200JS feature parity until that is done.
+  lacks WNM in the current donor. The owner deferred this port; the SNR image
+  and shared firmware release remain blocked until a license-compatible WNM
+  path and successful target-image verification are available.
 - Full CI has not yet verified the new local edits. No new firmware release
   has been published from these changes.
 - The shared bundle path manifest includes the service, package and 802.11v

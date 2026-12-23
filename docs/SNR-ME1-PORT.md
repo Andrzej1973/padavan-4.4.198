@@ -37,6 +37,13 @@ MT7612E WNM-код не переносився в MT7610E. Для продовж
 яку можна інтегрувати з MT7610E без копіювання обмеженого коду. Band Steering
 MT7610E — окрема функція і не підтверджує наявність 802.11v.
 
+## Рішення власника — 2026-12-23
+
+Порт 802.11v/WNM для SNR відкладено. Поки немає ліцензованого шляху
+реалізації та успішного звіту з готового образу, SNR не допускається до
+спільного релізу. Пакувальник має залишатися fail-closed. Оновлення інших
+плат можна продовжувати окремо від SNR.
+
 Pinned source: [MT7610E AP Makefile](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610_ap/Makefile) · [MT7610E AP Kconfig](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610_ap/Kconfig).
 
 ## Плата та джерела
