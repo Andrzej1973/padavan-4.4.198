@@ -136,26 +136,27 @@ compiler from the upstream project Release. The bundle workflow uses the
 fork's standard GitHub Actions token with read permissions. A full run
 from a fresh fork is still pending verification.
 
-## Preserved control and source-built candidate
+## Required firmware toolchain
 
-The control compiler remains GCC 10.5/uClibc 1.0.43. Its hash-pinned archive is
-preserved in this account's build-toolchains-v1 release and reused through the
-Actions cache/API asset path. The historical foreign download URL is
-provenance, not the intended normal source. K2P diagnostics use a distinct
-preserved compiler; their images are never WR1200JS acceptance evidence.
+Every current and future firmware profile uses the repository's pinned
+GCC 10.5.0/uClibc 1.0.48 MIPSel toolchain with stack-protection runtime
+support. The source-built archive is published in
+[toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
+Its archive SHA-256 is
+96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f.
+The pinned generator revision is b029270fd2c2e0eb00b770d34b4237ab76037cc4.
 
-[Toolchain recipes](../toolchains/) and [toolchain tools](../tools/toolchain/)
-produce an independent GCC 10.5/uClibc 1.0.48/Linux 4.4.198 candidate. Source
-build run 42467546674 succeeded; its publish job was skipped, so its Actions
-artifact must not be described as a published compiler release.
+The shared WR1200JS build, its three-profile package, additional-board
+workflows, and diagnostic target builds install this same toolchain through
+the checksum-verified SSP installer. Firmware build evidence records the
+toolchain selection and archive digest. The installer checks relocation,
+target linkage, runtime symbols, and QEMU user-mode probes before installation.
+These checks do not establish physical-device behavior.
 
-[Compiler A/B](../.github/workflows/compare-toolchain-firmware.yml) builds
-control and candidate at one source SHA and compares requested/effective
-config hashes, image metadata, ELF inclusion, architecture/ABI, interpreter
-and dependency metadata. File hash/size changes are reported separately.
-The comparison does not establish physical stability. Promote the development
-compiler only after software results and review; the owner deferred physical
-acceptance until IoT and the new WebUI are ready.
+The old byte-preserved toolchain releases are retired. Their tags and dated
+evidence remain in Git history. Active build configuration, documentation and
+release manifests point to the current SSP release. The reproducibility
+workflow compares two host builds using this same pinned compiler.
 
 ## Package inputs and failure diagnostics
 

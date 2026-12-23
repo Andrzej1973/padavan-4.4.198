@@ -798,7 +798,7 @@ jobs:
           number="${FIRMWARE_NUMBER:-$GITHUB_RUN_NUMBER}"
           [[ "$number" =~ ^[1-9][0-9]{0,5}$ ]] || { echo "Invalid firmware number $number" >&2; exit 1; }
           python3 tools/package-mi-mini-release.py mi-mini-diagnostic.trx mi-mini-diagnostic.trx.sha256 \
-            "$sdk/.config" "$number" "$GITHUB_SHA" mi-mini-release
+            "$sdk/.config" "$number" "$GITHUB_SHA" toolchain.sha256 mi-mini-release
       - name: Upload diagnostic Mi Mini ROMFS
         if: ${{ always() && (inputs.probe_romfs || github.event_name == 'push') }}
         uses: actions/upload-artifact@v7

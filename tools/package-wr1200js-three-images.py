@@ -17,8 +17,27 @@ profiles = {
     "sqm": ("padavan-linux-4.4.198-wr1200js-sqm", "firmware-image-checks.json"),
     "iot": ("iot", "isolated-image-verification.json"),
 }
+expected_archive_sha = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
+expected_toolchain_revision = "b029270fd2c2e0eb00b770d34b4237ab76037cc4"
+
+
+def verify_toolchain(folder, inputs, profile):
+    receipt, = folder.rglob("toolchain-sha256.txt")
+    receipt_fields = receipt.read_text(encoding="utf-8").split()
+    loader, = folder.rglob("toolchain-loader-revision.txt")
+    if (len(receipt_fields) != 2 or receipt_fields[0] != expected_archive_sha
+            or receipt_fields[1] != "mipsel-linux-uclibc-source-candidate.tar.xz"
+            or loader.read_text(encoding="utf-8").strip() != expected_toolchain_revision
+            or inputs.get("toolchain_variant") != "ssp"
+            or inputs.get("toolchain_archive_sha256") != expected_archive_sha
+            or inputs.get("toolchain_generator_revision") != expected_toolchain_revision):
+        raise ValueError(f"{profile}: firmware was not built with the pinned SSP toolchain")
+    return receipt
+
+
 with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
     checksums = []
+    build_numbers = set()
     for profile, (directory, report_name) in profiles.items():
         folder = root / directory
         image, = folder.rglob("*.trx")
@@ -30,6 +49,16 @@ with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
         if profile == "iot":
             if report["source_revision"] != revision:
                 raise ValueError(f"{profile}: verified TRX belongs to a different revision")
+            inputs_path, = folder.rglob("wr1200js-build-inputs.json")
+            inputs = json.loads(inputs_path.read_text(encoding="utf-8"))
+            if (inputs.get("source_sha"), inputs.get("image_sha256"), inputs.get("sqm_profile")) != (
+                revision, digest, "excluded"
+            ):
+                raise ValueError("IoT: toolchain build inputs do not match the requested revision or TRX")
+            build_numbers.add(str(inputs.get("firmware_build_number")))
+            receipt = verify_toolchain(folder, inputs, profile)
+            archive.write(inputs_path, f"{profile}/{inputs_path.name}")
+            archive.write(receipt, f"{profile}/toolchain-sha256.txt")
         else:
             inputs_path, = folder.rglob("wr1200js-build-inputs.json")
             inputs = json.loads(inputs_path.read_text(encoding="utf-8"))
@@ -38,7 +67,10 @@ with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
                 revision, digest, sqm
             ):
                 raise ValueError(f"{profile}: build inputs differ from expected revision, TRX or SQM profile")
+            build_numbers.add(str(inputs["firmware_build_number"]))
+            receipt = verify_toolchain(folder, inputs, profile)
             archive.write(inputs_path, f"{profile}/{inputs_path.name}")
+            archive.write(receipt, f"{profile}/toolchain-sha256.txt")
         target = f"{profile}/{image.name}"
         archive.write(image, target)
         archive.write(report_path, f"{profile}/{report_path.name}")
@@ -47,6 +79,8 @@ with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
             for name in ("SETUP_WR1200JS.md", "SETUP_WR1200JS.txt"):
                 guide, = folder.rglob(name)
                 archive.write(guide, f"{profile}/{guide.name}")
+    if len(build_numbers) != 1 or "None" in build_numbers:
+        raise ValueError("Standard, SQM and IoT builds must share one firmware number")
     for lang in ("UK", "EN"):
         guide = repo / "docs" / f"WR1200JS-RA2-USER-GUIDE-{lang}.md"
         archive.write(guide, f"iot/{guide.name}")

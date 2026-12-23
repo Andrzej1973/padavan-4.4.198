@@ -160,6 +160,10 @@ jobs:
         if: inputs.build_firmware || (inputs.profile == 'SQM' || inputs.profile == 'IoT')
         run: |
           set -o pipefail
+          kernel="$PWD/sdk/trunk/linux-4.4.x"
+          compiler=$(find "$PWD/toolchain" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)
+          test -x "$compiler"
+          cross=${compiler%gcc}
           bash tools/install-wr1200js-build-deps.sh
           ccache --zero-stats
           trap 'ccache --show-stats > evidence/ccache-firmware.txt; ccache --print-stats > evidence/ccache-firmware.tsv' EXIT

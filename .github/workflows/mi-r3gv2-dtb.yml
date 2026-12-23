@@ -273,7 +273,8 @@ jobs:
           cp sdk/trunk/.config "$output/firmware.effective.config"
           cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"
           cp evidence/build.txt "$output/"
-          sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > "$output/toolchain-sha256.txt"
+          cp toolchain-sha256.txt "$output/toolchain-sha256.txt"
+          sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > "$output/compiler-sha256.txt"
           (cd "$output" && sha256sum -- *.trx *.config > SHA256SUMS)
       - uses: actions/upload-artifact@v7
         if: inputs.build_standard || inputs.build_sqm || inputs.build_iot
