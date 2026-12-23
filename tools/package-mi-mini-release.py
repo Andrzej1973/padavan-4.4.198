@@ -29,7 +29,7 @@ FEATURES = """- **Classic WebUI** with Ukrainian, English and Russian languages.
 - **Printing:** USB printers through RAW (p910nd, port 9100) and LPR, LAN only. The printer page lists network printers on the LAN. NTFS-3G.
 - **USB/IP:** share USB devices, including printers and multifunction devices, with a computer on the LAN. Off by default. Controls and device list are on the printer page.
 - **VPN:** WireGuard and AmneziaWG clients and servers, a separate WG2 server, saved client profiles, and file or QR code export. PPTP and L2TP are not included.
-- **Services:** SSH (Dropbear 2026.95), HTTPS, IPSet, curl 8.24.0 and DDNS (Inadyn 2.13.0). QUIC and tcpdump are disabled in this profile.
+- **Services:** SSH (Dropbear 2026.95), HTTPS, IPSet, Zapret2 1.0.9, curl 8.24.0 and DDNS (Inadyn 2.13.0). QUIC and tcpdump are disabled in this profile.
 """
 
 
@@ -126,7 +126,7 @@ The ZIP contains a **MiMini** folder with the firmware image, build configuratio
 
 Compare source history with [Mi Mini build #92](https://github.com/Andrzej1973/padavan-4.4.198/compare/mi-mini-r1cm-build92...{revision}).
 
-Rebuilt with the pinned SSP toolchain. Updated OpenSSL to 3.5.10, curl to 8.24.0 with QUIC disabled, Inadyn to 2.13.0 and Dropbear to 2026.95. tcpdump remains disabled in the Mi Mini profile. The package includes successful final-ROMFS service-version and 5 GHz 802.11v image reports, plus the compiler receipt and exact build revision.
+Rebuilt with the pinned SSP toolchain. Updated OpenSSL to 3.5.10, curl to 8.24.0 with QUIC disabled, Inadyn to 2.13.0 and Dropbear to 2026.95. Updated Zapret2 to the reviewed 1.0.9 source snapshot. tcpdump remains disabled in the Mi Mini profile. The package includes successful final-ROMFS service-version and 5 GHz 802.11v image reports, plus the compiler receipt and exact build revision.
 
 ### Included features
 

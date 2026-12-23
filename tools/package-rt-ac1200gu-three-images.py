@@ -19,6 +19,20 @@ MODELS = {
                    ("usbip-settings.json", "steering-status.json", "wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "rt-ac1200gu-classic-build", "build #102"),
     "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "snr-me1-classic-build", "build #102"),
 }
+BOARD_RELEASE_NOTES = {
+    "MI-R3Gv2": (
+        "Xiaomi U-Boot SPI layout with Factory at 0x50000, Firmware at 0x180000 and the board-specific WAN/LAN PHY mapping.",
+        "USB/IP and USB printer services are excluded because this board has no USB port.",
+    ),
+    "RT-AC1200GU": (
+        "ASUS Factory EEPROM/MAC offsets, WAN PHY ordering and the MT7603E + MT7612E radio pair.",
+        "The physical USB port has USB/IP and USB printer support; Classic includes WAN reassignment.",
+    ),
+    "SNR-ME1": (
+        "SNR Factory/flash layout, WAN PHY mapping, one USB port and the MT7603E + MT7610E radio pair.",
+        "Packaging requires a successful MT7610E 5 GHz WNM/802.11v report for every profile.",
+    ),
+}
 
 
 def verified_files(folder, profile, revision, model):
@@ -137,7 +151,6 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95 and tcpdump 4.99.7.",
             "The DoH package is linked with the stack-protection runtime from the SSP toolchain.",
             "Every profile ZIP contains its service-version report generated from the final ROMFS.",
-            "The RT-AC1200GU, SNR-CPE-ME1 or Xiaomi Mi Router 3G v2 port changes are retained alongside the board-specific driver, WAN, USB/IP, VPN and WebUI integrations recorded in each image report.",
             "The ZIP records the toolchain receipt for each profile and includes SHA-256 for each TRX.",
             "Every profile folder contains the shared-service version report generated from its final ROMFS.",
             "Standard, SQM and IoT profile functions remain included with the board-specific services verified by their image checks.",
@@ -151,6 +164,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             f"ZIP SHA-256 {archive_sha}.",
             "",
         ]
+        notes.extend(f"- Board-specific: {item}" for item in BOARD_RELEASE_NOTES[model])
         checksums = {}
         with zipfile.ZipFile(output) as package:
             for profile in PROFILES:
