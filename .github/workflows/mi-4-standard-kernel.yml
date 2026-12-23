@@ -107,9 +107,11 @@ jobs:
           cross=$(find "$PWD/toolchain" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)
           test -x "$cross"
           cross=${cross%gcc}
+          board_config=sdk/trunk/configs/boards/MI-4/kernel-4.4.x.config
+          python3 tools/band-steering/check-board-defaults.py sdk "$board_config" \
+            "$PWD/evidence/steering-board-defaults" --board MI-4
           python3 tools/band-steering/prepare-source-integration.py sdk \
             --config configs.build/mi-4.config --compiler "${cross}gcc"
-          board_config=sdk/trunk/configs/boards/MI-4/kernel-4.4.x.config
           if [ "$R4_PROFILE" = IoT ] || [ "$PROBE_IOT_DRIVER" = true ]; then
             bash "$kernel/scripts/config" --file "$board_config" --enable MT7603E_DOT11R_FT_SUPPORT
             python3 tools/prepare-mt7603-wnm-category.py "$PWD/sdk"
@@ -134,7 +136,10 @@ jobs:
             grep -Fxq 'CONFIG_MT7603E_DOT11R_FT_SUPPORT=y' "$kernel/.config"
           fi
           cp "$kernel/.config" evidence/kernel.effective.config
-          for option in CONFIG_SOC_MT7621=y CONFIG_BUILTIN_DTB=y 'CONFIG_RALINK_BUILTIN_DTB_NAME="mi-4"' CONFIG_MTD_NAND_MTK=y CONFIG_MTD_UBI=y CONFIG_MTD_SPLIT_UIMAGE_FW=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m; do
+          for option in CONFIG_SOC_MT7621=y CONFIG_BUILTIN_DTB=y \
+            CONFIG_MT7603E_BAND_STEERING_7603=y CONFIG_RT_BAND_STEERING=y \
+            'CONFIG_RALINK_BUILTIN_DTB_NAME="mi-4"' CONFIG_MTD_NAND_MTK=y \
+            CONFIG_MTD_UBI=y CONFIG_MTD_SPLIT_UIMAGE_FW=y CONFIG_MT76X2_AP=m CONFIG_MT76X3_AP=m; do
             grep -Fxq "$option" "$kernel/.config"
           done
           if grep -Eq '^CONFIG_NETFILTER_XT_TARGET_FULLCONENAT=(y|m)$' "$kernel/.config"; then

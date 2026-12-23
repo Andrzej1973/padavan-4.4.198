@@ -55,12 +55,25 @@ def profile_files(folder, profile, revision):
     read_config(firmware, {
         "CONFIG_FIRMWARE_PRODUCT_ID": '"MI-4"',
         "CONFIG_FIRMWARE_INCLUDE_SQM": "y" if profile == "SQM" else "n",
+        "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "y",
     })
     read_config(kernel, {
         "CONFIG_RALINK_BUILTIN_DTB_NAME": '"mi-4"',
+        "CONFIG_MT7603E_BAND_STEERING_7603": "y",
+        "CONFIG_RT_BAND_STEERING": "y",
         "CONFIG_MTD_NAND_MTK": "y",
         "CONFIG_NET_SCH_CAKE": "m" if profile == "SQM" else "n",
     })
+    steering = json.loads((folder / "steering-closure.json").read_text())
+    required_executables = {
+        "candidate:usr/sbin/wr-band-steering",
+        "candidate:usr/sbin/wr-band-steering-ctl",
+    }
+    if (steering.get("production_installed") is not True
+            or steering.get("dependency_closure_verified") is not True
+            or steering.get("errors")
+            or not required_executables.issubset(steering.get("elf_files", {}))):
+        raise ValueError(f"{profile}: Band Steering executables are absent or their image closure was not verified")
     wnm = json.loads((folder / "wifi-5g-wnm-image.json").read_text())
     if wnm.get("model") != "MI-4" or wnm.get("success") is not True:
         raise ValueError(f"{profile}: R4 5 GHz WNM audit is missing")
