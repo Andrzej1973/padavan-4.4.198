@@ -9,8 +9,8 @@
 
 ## 1. Поточний стан і робоче середовище
 
-- Єдиний робочий checkout: `/home/andrzej/padavan-build/router-guide-work`,
-  WSL Ubuntu-22.04.
+- Єдиний робочий checkout: поточний репозиторій у WSL з дистрибутивом
+  Ubuntu-22.04.
 - Перевірений стан: `main`, HEAD і `origin/main` —
   `b185b1e317f70716ef401378d2b703c8596c4f89`.
 - Перед аудитом у checkout уже було 227 modified/untracked шляхів. Вони

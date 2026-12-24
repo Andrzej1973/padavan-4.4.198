@@ -19,7 +19,7 @@ Changed or repeated transformation anchors reject rather than silently patch.
 
 Reproduce host check:
 ```
-PYTHONDONTWRITEBYTECODE=1 python3 tools/webui-preview/check_nvram_commit_order.py /home/andrzej/padavan-build/firmware-source-backup/padavan-4.4-c25283e-git-exact.tar
+PYTHONDONTWRITEBYTECODE=1 python3 tools/webui-preview/check_nvram_commit_order.py <pinned-sdk-source-archive>
 ```
 
 The actual original and transformed C function execute with pthread lock and
@@ -216,7 +216,7 @@ already separates successful wrapper return from failed ifconfig acceptance.
 ASan/UBSan and warnings-as-errors pass. Scratch45209B removed, absence asserted.
 Reproduce:
 ```
-PYTHONDONTWRITEBYTECODE=1 python3 tools/webui-preview/check_guest_notification_policy.py /home/andrzej/padavan-build/firmware-source-backup/padavan-4.4-c25283e-git-exact.tar
+PYTHONDONTWRITEBYTECODE=1 python3 tools/webui-preview/check_guest_notification_policy.py <pinned-sdk-source-archive>
 ```
 
 Do not mark a full Guest credential/SSID apply as restart-free merely because

@@ -136,7 +136,8 @@ assert "mt7610_capability_manifest_checks" in wnm_verifier
 assert "tools/wifi-capabilities/boards/snr-me1.json" in read(".github/workflows/snr-me1-kernel.yml")
 catalog = json.loads(read("boards.json"))
 snr_bundle = next(board["bundle"] for board in catalog["boards"] if board["id"] == "snr-me1")
-assert "tools/wifi-capabilities/boards/snr-me1.json" in snr_bundle["paths"]
+assert "tools/**" in snr_bundle["paths"]
+assert snr_bundle["workflow"] == ".github/workflows/mt7621-recipient-firmware.yml"
 service_gate_workflows = (
     ".github/workflows/build-padavan-4.4-wr1200js.yml",
     ".github/workflows/mi-mini-radio-probe.yml",

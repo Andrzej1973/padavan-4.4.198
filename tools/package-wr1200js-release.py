@@ -196,6 +196,7 @@ Toolchain archive SHA-256: `{TOOLCHAIN_SHA256}`.
 Compare source history with [WR1200JS build #39](https://github.com/Andrzej1973/padavan-4.4.198/compare/wr1200js-classic-build39...{revision}).
 
 - Rebuilt Standard, SQM and IoT from one main revision with the pinned MIPS SSP compiler. The previous #1704 physical acceptance covers the older compiler and firmware.
+- Enabled the USB port: the kernel now has the MT7621 xHCI driver and the FAT, exFAT, ext4 and FUSE file systems, which earlier 4.4 builds left out.
 - Updated OpenSSL to 3.5.10, curl to 8.24.0 with QUIC support, nghttp2 to 1.71.0, nghttp3 to 1.20.0 and ngtcp2 to 1.27.0.
 - Updated PCRE2 to 10.50, Inadyn to 2.13.0 and Zapret2 to the reviewed upstream snapshot.
 - Updated Dropbear to 2026.95 and tcpdump to 4.99.7.

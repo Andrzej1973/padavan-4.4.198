@@ -2,7 +2,7 @@
 
 Observed 2026-10-13. [Run 38426900625](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/38426900625) completed successfully. Version identity in the run's download manifest is `230_5ee8b883`.
 
-The completed run log was downloaded to `C:\Users\ANDRZEJ\Documents\Codex\2026-09-29\build230-log.txt`.
+The completed run log was downloaded locally. Its machine-specific location is omitted.
 
 At 16:15:25 UTC, the image verifier reported `PASS shipped handshake UI, EN/UK/RU labels and linked observer/utility paths; runtime unverified`. This gate checks both VPN pages, fixed role selectors, refresh controls, shipped dictionaries, linked HTTP handler strings and executable utility path. It does not execute the observer on the physical router.
 

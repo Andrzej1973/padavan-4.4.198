@@ -2,7 +2,7 @@
 
 [Run 38430582676](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/38430582676) completed successfully for commit `3d1e53b1f1833e8b5d8fd12f162449c9fcca53a2`. The image Stubby QEMU resolution step and ZRAM image/dependency step both report success.
 
-Artifact `WR1200JS_4.4.198.9-239_3d1e53b1_TEST`, id `11832285889`, was downloaded to `C:\Users\ANDRZEJ\Documents\Codex\2026-09-29\build239-final`. SHA256 values below were independently computed from downloaded files:
+Artifact `WR1200JS_4.4.198.9-239_3d1e53b1_TEST`, id `11832285889`, was downloaded to a local staging directory. SHA256 values below were independently computed from downloaded files. The directory's machine-specific location is omitted.
 
 - `WR1200JS_4.4.198.9-239_3d1e53b1.trx`: 13,139,795 bytes; `6a15fe74692c9896b32e965d3a445cbe4c3149705396f47d0b4c6c63dbc2317f`.
 - `SETUP_WR1200JS.txt`: 20,777 bytes; `7cc394a28b0602c0b0e69007dead054a194da4179524300d6d8f456d5469fe85`.

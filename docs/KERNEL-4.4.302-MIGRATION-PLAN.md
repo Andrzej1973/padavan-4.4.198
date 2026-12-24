@@ -71,7 +71,7 @@ overlay, готує kernel/board config і виконує
 PowerShell, після **завершення й збереження поточної роботи**:
 
 ```powershell
-$repo = 'C:\Users\ANDRZEJ\Documents\Codex\2026-09-29\router-guide-work'
+$repo = (Resolve-Path .).Path  # Run from the repository root.
 Set-Location $repo
 git status --short --branch
 if (git status --porcelain) { throw 'Спершу зберегти всі поточні зміни.' }

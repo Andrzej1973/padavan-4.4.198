@@ -6,8 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BOARDS = json.loads(Path(__file__).with_name("boards.json").read_text(encoding="utf-8"))
-# SNR-ME1 (MT7610E) keeps its own workflow and shares only the board macro.
-BOARD_MACROS = {"WR1200JS": "BOARD_WR1200JS", "SNR-ME1": "BOARD_SNRME1",
+BOARD_MACROS = {"WR1200JS": "BOARD_WR1200JS",
                 **{name: board["macro"] for name, board in BOARDS.items()}}
 
 
@@ -17,6 +16,7 @@ def board(product):
     except KeyError:
         raise SystemExit(f"Unknown recipient board: {product}") from None
     entry["product"] = product
+    entry.setdefault("radio_5g", "MT7612E")
     entry["limit"] = int(entry["firmware_limit"], 16)
     entry["config"] = ROOT / "configs.build" / (entry["id"] + ".config")
     return entry
