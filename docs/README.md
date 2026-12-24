@@ -24,6 +24,8 @@
 
 - [Система збірки та toolchain](BUILD-SYSTEM.md)
 - [Розробка, портування та пакування firmware](FIRMWARE-DEVELOPMENT-AND-PORTING.md)
+- [Черга дев’яти портів і статуси](POTENTIAL-FIRMWARE-RECIPIENTS.md)
+- [Аудит джерел TOTOLINK A3004NS](A3004NS-PORT.md)
 - [Погоджений обсяг і порядок робіт](PROJECT-DELIVERY-SCOPE.md)
 - [Контракт завантаження образу](FINAL-DOWNLOAD-CONTRACT.md)
 - [Зафіксовані джерела](../sources.lock.json)

@@ -47,7 +47,7 @@
 
 1. **ASUS RT-AC1200GU** — `ASUS/RT-AC1200GU`. У run [#51606102163](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51606102163) Standard, SQM, IoT і пакувальник пройшли. В усіх профілях пройшли gates Band Steering, USB/IP, WAN reassignment, 5 ГГц 802.11v та версій спільних служб. ZIP `ASUS-RT-AC1200GU-Classic-e069f029-untested.zip`, SHA-256 `46bdb64571cd851bad71175459f8ba1cabf37283d199796164406da54c4fa223`; усі 39 контрольних записів збіглися. [Стан порту](RT-AC1200GU-PORT.md). Hardware/runtime і приймання stock-завантажувачем не тестувалися.
 2. **Xiaomi Mi Router 3G v2** — `XIAOMI/MI-R3Gv2`. У run [#51606102163](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51606102163) Standard, SQM, IoT і пакувальник пройшли. ZIP `Xiaomi-Mi-Router-3G-v2-Classic-build2-untested.zip`, SHA-256 `793b6462a01c3e7cdf26325a3f0809549d8f6bbc97a6269c2cdc1744da289cfc`; усі 36 контрольних записів збіглися. Обрано Xiaomi U-Boot SPI layout `0x180000`, але сумісність із фізичним stock loader не перевірена. USB-порт відсутній за донорським профілем, тому USB/IP і USB-друк є єдиним підтвердженим апаратним винятком. [Стан порту](MI-R3GV2-PORT.md).
-3. **TOTOLINK A3004NS** — `TOTOLINK/A3004NS`.
+3. **TOTOLINK A3004NS** — `TOTOLINK/A3004NS`. [Source audit and port status](A3004NS-PORT.md).
 4. **Xiaomi Mi Router 3G (R3G)** — `XIAOMI/MI-R3G`. Варіанти v2 і SPI зареєстровані в донорі окремо.
 5. **Lenovo Newifi D1** — `NEWIFI/NEWIFI-D1`.
 6. **Lenovo Newifi D2** — `NEWIFI/NEWIFI-D2`.
