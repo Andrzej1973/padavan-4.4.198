@@ -5,7 +5,20 @@ import hashlib
 import os
 from pathlib import Path
 import subprocess
+import time
 from urllib.request import urlopen
+
+
+def download(url):
+    for delay in (5, 15, 45, 0):
+        try:
+            with urlopen(url, timeout=30) as response:
+                return response.read()
+        except OSError as error:
+            if not delay:
+                raise
+            print(f"{url}: {error}; next attempt in {delay} s")
+            time.sleep(delay)
 
 
 def stage(destination):
@@ -15,8 +28,7 @@ def stage(destination):
     patches = []
     for line in manifest.read_text().splitlines():
         digest, name = line.split()
-        with urlopen(f"{base}/{name}", timeout=30) as response:
-            patch = response.read()
+        patch = download(f"{base}/{name}")
         if hashlib.sha256(patch).hexdigest() != digest:
             raise ValueError(f"LEDE patch digest mismatch: {name}")
         patches.append(patch)

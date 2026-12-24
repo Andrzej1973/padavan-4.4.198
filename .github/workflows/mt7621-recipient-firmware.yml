@@ -7,7 +7,7 @@ on:
       board:
         description: Product ID from tools/recipient/boards.json
         type: choice
-        options: [MI-4, MI-R3Gv2, RT-AC1200GU, MI-R3G, NEWIFI, NEWIFI3, A3004NS, SNR-ME1, MI-MINI, NEWIFI-MINI, MI3-SPI]
+        options: [MI-4, MI-R3Gv2, RT-AC1200GU, MI-R3G, NEWIFI, NEWIFI3, A3004NS, SNR-ME1, MI-MINI, NEWIFI-MINI, MI3-SPI, MI-3]
         required: true
       firmware_build_number:
         description: Build number of all images

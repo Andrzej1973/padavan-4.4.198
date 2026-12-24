@@ -141,7 +141,9 @@ def validate_mt7620(root,product,entry):
   if not (root/name).is_dir():local_file(root,name)
  source=local_file(root,'tools/mt7620/dts/'+entry['dts']+'.dts').read_text(encoding='utf-8')
  layout=local_file(root,'tools/mt7620/dts/mt7620a-padavan.dtsi').read_text(encoding='utf-8')
- firmware=re.search(r'label\s*=\s*"firmware";\s*reg\s*=\s*<0x50000 (0x[0-9a-f]+)>',layout,re.I)
+ # NAND boards describe their flash in their own file.
+ start,flash=('0x600000',source) if entry['nand'] else ('0x50000',layout)
+ firmware=re.search(r'label\s*=\s*"firmware";\s*reg\s*=\s*<'+start+r' (0x[0-9a-f]+)>',flash,re.I)
  if '/include/ "mt7620a-padavan.dtsi"' not in source or 'model = "'+entry['model']+'";' not in source:raise ValueError(product+' device tree model/include drift')
  # The TRX must fit the Padavan Firmware partition.
  if not firmware or int(firmware[1],16)!=int(entry['firmware_limit'],16):raise ValueError(product+' image gate/partition size mismatch')

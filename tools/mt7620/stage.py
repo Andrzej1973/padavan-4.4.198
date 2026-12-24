@@ -25,6 +25,7 @@ REFERENCE = ROOT / "reference/boards/nilabsent-padavan-ng/trunk/configs/boards"
 DONOR_SOURCE = ROOT / "amnezia-source"
 RADIO = "trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2"
 WIRELESS = "drivers/net/wireless/mediatek"
+NAND = "trunk/linux-3.4.x/drivers/mtd/ralink"
 BOARD_MK = """
 # The SoC radio serves 2.4 GHz and a PCIe MT7612E serves 5 GHz.
 override BOARD_2G_IN_SOC=1
@@ -83,6 +84,32 @@ def radio(kernel, work):
     script(PORT / "install-mi-mini-radio-candidate.py", kernel, candidate)
 
 
+def nand(kernel, work):
+    """The Padavan 3.4 NAND driver with its device-tree probe for Linux 4.4."""
+    subprocess.run(["git", "-C", str(DONOR_SOURCE), "sparse-checkout", "add", NAND], check=True)
+    candidate = work / "nand"
+    candidate.mkdir()
+    for name in ("ralink_nand.c", "ralink_nand.h"):
+        shutil.copyfile(DONOR_SOURCE / NAND / name, candidate / name)
+    subprocess.run(["git", "apply", str(ROOT / "tools/mt7620/nand/ralink-nand-linux-4.4.patch")], cwd=candidate, check=True,
+                   env={**os.environ, "GIT_CEILING_DIRECTORIES": str(work)})
+    script(ROOT / "tools/mt7620/nand/check-nand.py", candidate)
+    maps = kernel / "drivers/mtd/maps"
+    shutil.copytree(candidate, maps, dirs_exist_ok=True)
+    with (maps / "Makefile").open("a", encoding="utf-8", newline="\n") as makefile:
+        makefile.write("obj-$(CONFIG_MTD_NAND_RALINK)\t+= ralink_nand.o\n")
+    path = maps / "Kconfig"
+    source = path.read_text(encoding="utf-8")
+    if not source.endswith("\nendmenu\n"):
+        fail("unexpected end of the MTD maps menu")
+    path.write_text(source[:-len("endmenu\n")] + """config MTD_NAND_RALINK
+	bool "NAND controller of the MT7620"
+	depends on SOC_MT7620 && OF
+
+endmenu
+""", encoding="utf-8", newline="\n")
+
+
 def board_files(tree, target):
     folder = tree / "trunk/configs/boards" / target["product"]
     if folder.exists():
@@ -129,6 +156,8 @@ def stage(tree, target, donor):
         work = Path(temporary)
         ethernet(kernel, work)
         radio(kernel, work)
+        if target["nand"]:
+            nand(kernel, work)
     before = (tree / f"trunk/configs/boards/{donor}/kernel-4.4.x.config").read_text(encoding="utf-8")
     after = kernel_options.bind(before, target)
     path = folder / "kernel-4.4.x.config"

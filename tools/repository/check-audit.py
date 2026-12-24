@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  wr,mini,r4=original['boards'][:3]
  snr=next(b for b in original['boards'] if b['id']=='snr-me1')
  asus=next(b for b in original['boards'] if b['id']=='rt-ac1200gu')
- assert select(boards,'all-supported')==original['boards'] and len(original['boards'])==12
+ assert select(boards,'all-supported')==original['boards'] and len(original['boards'])==13
  assert select(boards,'mi-4','recipient')==[r4]
  assert select(boards,'all-supported','wr1200js')==[wr]
  assert select(boards,'wr1200js,wr1200js','wr1200js')==[wr]
@@ -102,8 +102,8 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  recipe=out/'.github/workflows/router-firmware-bundle.yml';rbefore=recipe.read_text()
  for name,old,new in (
   ('missing job','  mi-mini:\n','  mini-renamed:\n'),
-  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi]','needs: [select, wr1200js, mi-mini, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi]'),
-  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi]','needs: [select, wr1200js, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi]'),
+  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3]','needs: [select, wr1200js, mi-mini, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3]'),
+  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3]','needs: [select, wr1200js, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3]'),
   ('job builds another board','      board: NEWIFI\n','      board: NEWIFI3\n'),
   ('build number not passed',"      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}\n",'')):
   assert rbefore.count(old)==1;recipe.write_text(rbefore.replace(old,new))

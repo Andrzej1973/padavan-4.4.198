@@ -46,7 +46,7 @@ assert "  release:" not in router_bundle
 assert "publish-bundle-releases.py" not in router_bundle
 assert "retention-days: 3" in router_bundle
 bundle_boards = ("wr1200js", "mi-mini", "mi-4", "rt-ac1200gu", "snr-me1", "mi-r3gv2",
-                 "mi-r3g", "newifi", "newifi3", "a3004ns", "newifi-mini", "mi-3-spi")
+                 "mi-r3g", "newifi", "newifi3", "a3004ns", "newifi-mini", "mi-3-spi", "mi-3")
 for index, board in enumerate(bundle_boards):
     job = router_bundle.split(f"  {board}:\n", 1)[1]
     if index + 1 < len(bundle_boards):

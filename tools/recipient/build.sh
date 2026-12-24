@@ -72,7 +72,9 @@ dtc -q -I dtb -O dts "$dtb" > "$output/board.decoded.dts"
 if [ "$soc" = MT7620 ]; then
   python3 tools/mt7620/kernel.py check "$trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$kernel/.config" \
     --board "$board" --profile "$profile" --output "$output/kernel-parity.json"
-  for node in palmbus@10000000/spi@b00 ethernet@10100000 gsw@10110000 wmac@10180000 pcie@10140000 \
+  flash=spi@b00
+  if [ "$(get nand)" = True ]; then flash=nand@810; fi
+  for node in "palmbus@10000000/$flash" ethernet@10100000 gsw@10110000 wmac@10180000 pcie@10140000 \
     usb@101c0000 usb@101c1000; do
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done

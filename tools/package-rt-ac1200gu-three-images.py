@@ -41,6 +41,8 @@ MODELS = {
                     "newifi-mini-classic-build", None),
     "MI3-SPI": ("Xiaomi Mi Router 3 with SPI flash", "MI-3-SPI-PORT.md",
                 (*USB_RECIPIENT_REPORTS, "band-steering-image.json"), "mi-3-spi-classic-build", None),
+    "MI-3": ("Xiaomi Mi Router 3", "MI-3-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
+             "mi-3-classic-build", None),
 }
 MT7620_NOTES = (
     "Repeater: the router takes its Internet from 2.4 GHz or 5 GHz Wi-Fi, chosen by hand or automatically; every socket then serves the LAN.",
@@ -82,6 +84,11 @@ BOARD_RELEASE_NOTES = {
     ),
     "NEWIFI-MINI": (
         "First build. 16 MiB Padavan layout with firmware at 0x50000, one WAN and two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",
+        *MT7620_NOTES,
+    ),
+    "MI-3": (
+        "First build. For the factory 128 MiB NAND: firmware at 0x600000, the stock kernel at 0x200000 stays read-only, WAN on switch port 0, two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",
+        "The NAND driver of Padavan 3.4 was ported to Linux 4.4. Its bad block handling was tested only on a simulated chip.",
         *MT7620_NOTES,
     ),
     "MI3-SPI": (

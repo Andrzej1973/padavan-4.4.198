@@ -176,5 +176,30 @@
       "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
     },
     "evidence": "docs/MI-3-SPI-PORT.md"
+  },
+  "MI-3": {
+    "id": "mi-3",
+    "title": "Xiaomi Mi Router 3",
+    "macro": "BOARD_MI3",
+    "soc": "MT7620",
+    "profiles": ["Standard", "SQM"],
+    "reference": "XIAOMI/MI-3",
+    "dts": "mt7620a-mi3",
+    "model": "Xiaomi Mi Router 3",
+    "source": "reference",
+    "firmware_limit": "0x1000000",
+    "nand": true,
+    "partitions": "XIAOMI/pt_xiaomi_128m_smalluboot.config",
+    "usb_ports": 1,
+    "ports": [0, 4, 1],
+    "kernel": {
+      "CONFIG_MTD_NAND_RALINK": "y",
+      "CONFIG_MTD_UBI": "y",
+      "CONFIG_UBIFS_FS": "y"
+    },
+    "firmware": {
+      "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
+    },
+    "evidence": "docs/MI-3-PORT.md"
   }
 }

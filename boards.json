@@ -589,6 +589,36 @@
           "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
         ]
       }
+    },
+    {
+      "id": "mi-3",
+      "name": "Xiaomi Mi Router 3",
+      "config": "configs.build/mi-3.config",
+      "build_enabled": true,
+      "recipe": "recipient",
+      "status": "two-profile-candidate; not-tested-on-hardware",
+      "bundle": {
+        "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
+        "artifact": "mi-3-classic-two-images",
+        "release_tag_prefix": "mi-3-classic-build",
+        "paths": [
+          ".github/workflows/mt7621-recipient-firmware.yml",
+          ".github/workflows/build-padavan-4.4-wr1200js.yml",
+          "configs.build/mi-3.config",
+          "configs.build/wr1200js.config",
+          "configs/owned-*.json",
+          "sources.lock.json",
+          "configs/wr1200js-nested-source-archives.json",
+          "sources/archives/**",
+          "sources/licenses/**",
+          "overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/setup/**",
+          "docs/MI-3-PORT.md",
+          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-3/**",
+          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/pt_xiaomi_128m_smalluboot.config"
+        ]
+      }
     }
   ]
 }
