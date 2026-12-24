@@ -105,6 +105,20 @@
       ]
     },
     {
+      "id": "miniupnpd-update",
+      "kind": "archive",
+      "origin": "https://github.com/miniupnp/miniupnp/releases/download/miniupnpd_2_3_14/miniupnpd-2.3.14.tar.gz",
+      "revision": "2.3.14",
+      "sha256": "8f17c6a4ac9044dd50c7e37b402d8bcebeba00e6097bfa7912de0148b2f2d7de",
+      "repository_archive": "sources/archives/miniupnpd-2.3.14.tar.gz",
+      "size_bytes": 325327,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "miniupnpd-2.3.14/LICENSE"
+      ]
+    },
+    {
       "id": "inadyn-wr1200js-candidate",
       "kind": "archive",
       "origin": "https://github.com/troglobit/inadyn/releases/download/v2.13.0/inadyn-2.13.0.tar.xz",

@@ -55,6 +55,8 @@ on:
       - 'tools/prepare-wifi-kvr-config.py'
       - 'tools/prepare-inadyn.py'
       - 'tools/prepare-security-sources.py'
+      - 'tools/prepare-miniupnpd.py'
+      - 'overlay/padavan-4.4/ports/miniupnpd/**'
       - 'tools/verify-shared-service-versions.py'
       - 'tools/check-shared-service-versions.py'
       - 'tools/check-inadyn-prep.py'
@@ -612,6 +614,7 @@ jobs:
             --source-lock sources.lock.json
           python3 tools/prepare-inadyn.py "$PWD/kernel-source" --source-lock sources.lock.json
           python3 tools/prepare-security-sources.py "$PWD/kernel-source"
+          python3 tools/prepare-miniupnpd.py "$PWD/kernel-source"
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
           # The kernel uses swconfig; Classic switch control still needs an adapter.
           make -C "$sdk" CONFIG_RAETH_ESW=y dep tools linux libc_only libs_only user_only romfs \

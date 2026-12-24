@@ -17,6 +17,7 @@ python3 "$overlay/scripts/prepare-openssl35.py" "$sdk" "$donor" --archive source
 python3 "$overlay/scripts/prepare-quic.py" "$sdk" "$donor" --source-lock sources.lock.json
 python3 tools/prepare-inadyn.py "$sdk" --source-lock sources.lock.json
 python3 tools/prepare-security-sources.py "$sdk"
+python3 tools/prepare-miniupnpd.py "$sdk"
 for script in add-amneziawg-nvram add-amneziawg-lifecycle add-amneziawg-firewall \
     add-amneziawg-web-capabilities add-amneziawg-web-actions add-amneziawg-web-assets \
     add-amneziawg-vpn-labels add-amneziawg-pages localize-wireguard-page \
