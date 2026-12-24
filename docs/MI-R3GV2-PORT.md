@@ -10,6 +10,10 @@ Band Steering інтегровано за пріоритетним зразко�
 
 ## Поточний стан — 2026-12-24
 
+Run [№51631716220](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631716220) успішно зібрав усі три профілі. [Розміри, SHA-256 і межі перевірок](evidence/MT7621-RECIPIENTS-2026-12-24.md).
+
+Попередній стан:
+
 У run [#51606102163](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51606102163) Standard, SQM та IoT image jobs і пакувальник пройшли на `e069f02921055d43da53232da66d9a07439858d1`. ZIP `Xiaomi-Mi-Router-3G-v2-Classic-build2-untested.zip` має SHA-256 `793b6462a01c3e7cdf26325a3f0809549d8f6bbc97a6269c2cdc1744da289cfc`; незалежно перевірено всі 36 записів SHA256SUMS і три TRX. Пакувальник пройшов звіти Band Steering, WAN, shared-service versions, ROMFS та MT7612E 802.11v для кожного профілю. Усі профілі мають позначку **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**. Спільний агрегований Artifact run #43 не створився через помилки інших плат.
 
 ## Донорські розмітки SPI NOR

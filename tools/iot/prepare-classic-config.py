@@ -2,9 +2,10 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import sys;sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'recipient'));from registry import BOARD_MACROS
 
 def prepare(source, board='WR1200JS'):
-    if board not in ('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1','MI-R3Gv2'):
+    if board not in BOARD_MACROS:
         raise ValueError('Unsupported Classic IoT board')
     source=Path(source);local=Path(__file__).resolve().parent
     web=source/'trunk/user/www/n56u_ribbon_fixed'
@@ -38,6 +39,6 @@ def prepare(source, board='WR1200JS'):
     return report
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('source',type=Path);parser.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1','MI-R3Gv2'),default='WR1200JS');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('source',type=Path);parser.add_argument('--board',choices=tuple(BOARD_MACROS),default='WR1200JS');args=parser.parse_args()
     prepare(args.source, args.board)
     print('PASS Classic configuration candidate staged; activation and target/device verification remain separate')

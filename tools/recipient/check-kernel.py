@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Compare the effective kernel options of a recipient with the WR1200JS recipe."""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bind import BOARD_WIRING, DONOR, DONOR_HARDWARE, PROFILE_OPTIONS, options
+from registry import board
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("tree", type=Path)
+parser.add_argument("--board", required=True)
+parser.add_argument("--profile", required=True)
+parser.add_argument("--output", type=Path, required=True)
+args = parser.parse_args()
+target = board(args.board)
+trunk = args.tree / "trunk"
+expected = options((trunk / f"configs/boards/{DONOR}/kernel-4.4.x.config").read_text(encoding="utf-8"))
+actual = options((trunk / "linux-4.4.x/.config").read_text(encoding="utf-8"))
+exempt = set(target.get("kernel", {}))
+missing = {}
+for key, value in expected.items():
+    if value not in ("y", "m") or key in exempt or key in PROFILE_OPTIONS or DONOR_HARDWARE.match(key):
+        continue
+    if not target["usb_ports"] and key.startswith("CONFIG_USB"):
+        continue
+    if actual.get(key, "n") == "n":
+        missing[key] = value
+differences = {key: value for key, value in missing.items() if not key.startswith(BOARD_WIRING)}
+report = {"board": args.board, "profile": args.profile, "missing_services": differences,
+          "hardware_differences": sorted(set(missing) - set(differences)), "success": not differences}
+args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+if differences:
+    raise SystemExit(f"{args.board} lacks WR1200JS kernel options: " + ", ".join(sorted(differences)))
+if (actual.get("CONFIG_NET_SCH_CAKE", "n") == "m") != (args.profile == "SQM"):
+    raise SystemExit("CAKE selection does not match the profile")
+print(f"PASS {args.board}: effective kernel options match the WR1200JS recipe")

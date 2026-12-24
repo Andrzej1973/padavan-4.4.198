@@ -101,8 +101,9 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: ./.github/workflows/package-mi-4-three-images.yml
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
     with:
+      board: MI-4
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-4'] }}
 
   rt-ac1200gu:
@@ -111,8 +112,9 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: ./.github/workflows/rt-ac1200gu-kernel.yml
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
     with:
+      board: RT-AC1200GU
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['rt-ac1200gu'] }}
 
   snr-me1:
@@ -131,12 +133,57 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: ./.github/workflows/package-mi-r3gv2-three-images.yml
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
     with:
+      board: MI-R3Gv2
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-r3gv2'] }}
 
+  mi-r3g:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-r3g') }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
+    with:
+      board: MI-R3G
+      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-r3g'] }}
+
+  newifi:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'newifi') }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
+    with:
+      board: NEWIFI
+      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['newifi'] }}
+
+  newifi3:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'newifi3') }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
+    with:
+      board: NEWIFI3
+      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['newifi3'] }}
+
+  a3004ns:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'a3004ns') }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
+    with:
+      board: A3004NS
+      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['a3004ns'] }}
+
   bundle:
-    needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2]
+    needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns]
     if: ${{ always() && needs.select.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-24.04
     steps:

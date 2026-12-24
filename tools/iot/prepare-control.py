@@ -7,12 +7,13 @@ preparation until the backend and acceptance gates are complete.
 import argparse
 import json
 from pathlib import Path
+import sys;sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'recipient'));from registry import BOARD_MACROS
 
 p=argparse.ArgumentParser()
 p.add_argument('source',type=Path)
-p.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1','MI-R3Gv2'),default='WR1200JS')
+p.add_argument('--board',choices=tuple(BOARD_MACROS),default='WR1200JS')
 a=p.parse_args()
-board_macro={'WR1200JS':'BOARD_WR1200JS','MI-4':'BOARD_MI_4','RT-AC1200GU':'BOARD_AC1200GU','SNR-ME1':'BOARD_SNRME1','MI-R3Gv2':'BOARD_MIR3Gv2'}[a.board]
+board_macro=BOARD_MACROS[a.board]
 local=Path(__file__).parent
 rc=a.source/'trunk/user/rc'
 http=a.source/'trunk/user/httpd'

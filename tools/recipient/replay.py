@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Replay the WR1200JS workflow steps for another MT7621 board.
+
+build-padavan-4.4-wr1200js.yml is the only recipe. Every preparation step
+between the source checkout and the compiler runs here unchanged, so a service
+update of WR1200JS reaches the recipient boards without a second copy. A step
+that is new, renamed or conditional stops the build until it is classified.
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from registry import ROOT, board
+
+WORKFLOW = ROOT / ".github/workflows/build-padavan-4.4-wr1200js.yml"
+FIRST = "Fetch pinned Padavan 4.4.198 source"
+COMPILE = "Build WR1200JS firmware"
+COMPILER_ANCHOR = 'if [[ "${{ inputs.evidence_only }}" == true ]]; then\n'
+# The caller restores this cache itself.
+SKIPPED = {"Restore verified source dependency cache"}
+VERIFY = (
+    "Verify the tcpdump executable and SSP runtime in ROMFS",
+    "Verify compiled WR1200JS firmware",
+    "Verify staged firmware upload tmpfs action",
+    "Verify station capacities from compiled radio flags",
+    "Record effective WAN switch topology",
+    "Verify every served WebUI file has an httpd route",
+    "Verify complete EoIP WebUI and controller in ROMFS",
+)
+VALUES = {"steps.source.outputs.sha": "GITHUB_SHA", "inputs.toolchain_variant": "ssp"}
+
+
+def load_steps(text):
+    """Return the steps of the workflow job without a YAML dependency."""
+    steps = []
+    lines = text.splitlines()
+    index = lines.index("    steps:") + 1
+    while index < len(lines):
+        line = lines[index]
+        if line and not line.startswith("      "):
+            break
+        if line.startswith("      - "):
+            steps.append({"env": {}})
+            line = "        " + line[8:]
+        match = re.match(r"        ([a-z-]+):(?: (.*))?$", line)
+        index += 1
+        if not match:
+            continue
+        key, value = match[1], (match[2] or "").strip()
+        if key == "run" and value in ("|", ""):
+            body = []
+            while index < len(lines) and (not lines[index] or lines[index].startswith("          ")):
+                body.append(lines[index][10:])
+                index += 1
+            steps[-1]["run"] = "\n".join(body).rstrip("\n") + "\n"
+        elif key == "env":
+            while index < len(lines) and lines[index].startswith("          "):
+                name, item = lines[index].strip().split(": ", 1)
+                steps[-1]["env"][name] = item.strip("'\"")
+                index += 1
+        else:
+            steps[-1][key] = value.strip("'\"") if key != "run" else value + "\n"
+    return steps
+
+
+def named(steps, name):
+    found = [step for step in steps if step.get("name") == name]
+    if len(found) != 1:
+        raise SystemExit(f"WR1200JS recipe step is missing or duplicated: {name}")
+    return found[0]
+
+
+def preparation(steps):
+    names = [step.get("name") for step in steps]
+    selected = []
+    for step in steps[names.index(FIRST):names.index(COMPILE)]:
+        name = step.get("name")
+        if name in SKIPPED:
+            continue
+        if "run" not in step or "if" in step:
+            raise SystemExit(f"Classify the new WR1200JS recipe step for recipient boards: {name}")
+        selected.append(step)
+    compile_step = dict(named(steps, COMPILE))
+    if compile_step["run"].count(COMPILER_ANCHOR) != 1:
+        raise SystemExit("The WR1200JS compiler invocation changed")
+    compile_step["run"] = compile_step["run"].split(COMPILER_ANCHOR)[0]
+    compile_step["name"] = "Last WR1200JS source preparation"
+    return selected + [compile_step]
+
+
+def expand(text):
+    def value(match):
+        key = match[1].strip()
+        if key not in VALUES:
+            raise SystemExit("Unsupported workflow expression: " + key)
+        return os.environ[VALUES[key]] if VALUES[key].isupper() else VALUES[key]
+    return re.sub(r"\$\{\{(.*?)\}\}", value, text)
+
+
+def replace(script, old, new, count=1):
+    if script.count(old) != count:
+        raise SystemExit(f"Expected {count} of {old!r} in the WR1200JS image checks, found {script.count(old)}")
+    return script.replace(old, new)
+
+
+def drop(script, *needles):
+    kept = []
+    for line in script.splitlines(keepends=True):
+        if any(needle in line for needle in needles):
+            continue
+        kept.append(line)
+    for needle in needles:
+        if needle not in script:
+            raise SystemExit("WR1200JS image check changed: " + needle)
+    return "".join(kept)
+
+
+def bind_checks(step, target):
+    """Point the WR1200JS image checks at the recipient's identity and limits."""
+    script, name, product = step["run"], step["name"], target["product"]
+    if name == "Verify compiled WR1200JS firmware":
+        script = replace(script, "--board WR1200JS", f"--board {product}")
+        script = replace(script, "'YouHua WR1200JS'", f"'{target['model']}'")
+        script = replace(script, "$((0xf70000))", f"$(({target['firmware_limit']}))")
+        script = replace(script, "WR1200JS 0xF70000 partition", f"{product} firmware partition")
+        script = replace(script, "verify-wifi-5g-wnm-image.py .", f"verify-wifi-5g-wnm-image.py . --model {product}")
+        script = replace(script, "verify-cake-image.py .", f"verify-cake-image.py . --model {product}")
+        script = replace(script, "python3 ../tools/wifi-capabilities/apply-board-capabilities.py . \\\n"
+                         "  --manifest ../tools/wifi-capabilities/boards/wr1200js.json \\\n"
+                         "  --verify-image --report ../wifi-capability-report.json\n", "")
+        if not target["usb_ports"]:
+            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'")
+            # The SDK installs filesystem tools only on boards with storage.
+            script = replace(script, "if grep -q '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
+                             "for utility in e2fsck mke2fs dosfsck; do\n"
+                             "  test ! -e \"trunk/romfs/sbin/$utility\"\n"
+                             "done\n"
+                             "if false; then\n")
+    elif name == "Verify every served WebUI file has an httpd route":
+        script = replace(script, "BOARD_WR1200JS", target["macro"])
+    if "WR1200JS" in script:
+        raise SystemExit(f"Unbound WR1200JS value in the image check: {name}")
+    return {**step, "run": script}
+
+
+def execute(steps, environment):
+    for number, step in enumerate(steps, 1):
+        print(f"::group::[{number}/{len(steps)}] {step['name']}", flush=True)
+        with tempfile.TemporaryDirectory() as folder:
+            script, variables = Path(folder, "step.sh"), Path(folder, "env")
+            script.write_text(expand(step["run"]), encoding="utf-8", newline="\n")
+            variables.touch()
+            env = {**environment, **{key: expand(value) for key, value in step["env"].items()},
+                   "GITHUB_ENV": str(variables), "GITHUB_OUTPUT": str(Path(folder, "output"))}
+            result = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", str(script)],
+                                    cwd=ROOT, env=env)
+            exported = variables.read_text(encoding="utf-8")
+        print("::endgroup::", flush=True)
+        if result.returncode:
+            print(f"::error::WR1200JS recipe step failed: {step['name']}", flush=True)
+            raise SystemExit(result.returncode)
+        for line in exported.splitlines():
+            name, value = line.split("=", 1)
+            environment[name] = value
+        if exported and os.environ.get("GITHUB_ENV"):
+            with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
+                stream.write(exported)
+
+
+def request_config(target, profile):
+    """Put the board's service selection where the WR1200JS steps read it."""
+    text = target["config"].read_text(encoding="utf-8")
+    for old, new in ((f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"', 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"'),
+                     ("CONFIG_FIRMWARE_INCLUDE_SQM=n", f"CONFIG_FIRMWARE_INCLUDE_SQM={'y' if profile == 'SQM' else 'n'}")):
+        if text.splitlines().count(old) != 1:
+            raise SystemExit(f"{target['config'].name} needs exactly one line: {old}")
+        text = text.replace(old + "\n", new + "\n")
+    (ROOT / "configs.build/wr1200js.config").write_text(text, encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("phase", choices=("list", "prepare", "verify"))
+    parser.add_argument("--board", required=True)
+    parser.add_argument("--profile", choices=("Standard", "SQM", "IoT"), default="Standard")
+    args = parser.parse_args()
+    recipe = load_steps(WORKFLOW.read_text(encoding="utf-8"))
+    selected_board = board(args.board)
+    if args.phase == "verify":
+        plan = [bind_checks(named(recipe, name), selected_board) for name in VERIFY]
+    else:
+        plan = preparation(recipe)
+    if args.phase == "list":
+        print("\n".join(step["name"] for step in plan))
+    else:
+        if os.environ.get("GITHUB_ACTIONS") != "true":
+            raise SystemExit("The recipe rewrites its checkout; run it in GitHub Actions")
+        if args.phase == "prepare":
+            request_config(selected_board, args.profile)
+        execute(plan, dict(os.environ))

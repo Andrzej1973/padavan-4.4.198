@@ -1,28 +1,68 @@
-# TOTOLINK A3004NS — source audit and port status
+# TOTOLINK A3004NS port audit
 
-**Status** — Donor source audit recorded. The independent Linux 4.4.198 recipe and image have not been built. **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**.
+**Status (2026-12-24):** [Run #51631716220](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631716220) built Standard, SQM and IoT with the WR1200JS recipe at `75f7797bdd5788fdb9ebd6462bd744e554b1233c`. [Sizes, SHA-256 and limits of the checks](evidence/MT7621-RECIPIENTS-2026-12-24.md). Not tested on hardware.
 
-## Pinned Padavan source profile
+The pinned [Padavan 3.4 donor](../reference/boards/nilabsent-padavan-ng/SOURCE.json)
+selects MT7621, MT7603E for 2.4 GHz, MT7612E for 5 GHz, one USB port,
+GMAC2 on internal switch port P5, WAN PHY 0 and LAN PHYs 1 through 4.
+The donor points to the 16 MiB Ralink partition template. Its radio offsets
+are absolute flash addresses and must be reconciled with the Factory-relative
+offsets expected by the pinned Linux 4.4 SDK.
 
-The saved Nilabsent board snapshot is pinned by [`SOURCE.json`](../reference/boards/nilabsent-padavan-ng/SOURCE.json) to revision `14e4fac1ca24ab15278378d3e994db82fc9bcdda`. Its `TOTOLINK/A3004NS` directory includes `board.h`, `board.mk`, a Linux 3.4 kernel configuration and a partition pointer. Their SHA-256 values are recorded in the source manifest.
+The [product datasheet](https://www.simet.com.tr/documents/product/D2D0A0A4-EFCD-99C4-6FFFB2AFFCD6A5CD.pdf)
+describes the external ports. A [published device report](https://woodenrobot.me/2019/09/17/A3004NS/)
+records a different bootloader partition size from the donor assumptions.
+Resolve that discrepancy for the intended hardware and loader before assigning
+partition offsets or generating a release TRX. The similarly named ipTIME
+A3004NS-dual has its own board definition and is not the selected donor.
 
-- `board.mk` selects MT7621, product `A3004NS`, one USB port, MT76x2 and MT76x3 AP drivers.
-- The saved kernel profile selects 256 MiB RAM, a 16 MiB SPI flash, MT7603E for 2.4 GHz, and MT7612E for 5 GHz. Its radio EEPROM offsets are `0x40000` and `0x48000` in the donor configuration.
-- `board.h` assigns Reset GPIO 18, WPS GPIO 15 and the USB LED to GPIO 7. It describes both radios as 2x2.
-- `partitions.config` points to [`pt_ralink_16m.config`](../reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config), with Factory at `0x40000`, firmware starting at `0x50000` with a `0xf70000` byte limit, and Storage at `0xfc0000` with `0x40000` bytes.
+Use the WR1200JS radio pair and Classic services as the starting point.
+Verify both Band Steering handlers and the effective switch topology, then
+build Standard, SQM factory OFF and isolated IoT with ccache. Include USB
+services and image checks for the confirmed port. Build and verify the release
+artifacts from main. Physical hardware remains untested.
 
-These values define the starting Padavan profile for the software port. They do not prove which hardware revision is in hand or which layout its current bootloader accepts.
 
-## Independent hardware evidence
+## Flash layouts observed in the sources
 
-The [A3004NS product sheet](https://www.simet.com.tr/documents/product/D2D0A0A4-EFCD-99C4-6FFFB2AFFCD6A5CD.pdf) lists four gigabit LAN ports, one gigabit WAN port, one USB 3.0 port and five antennas. It advertises 300 Mbps on 2.4 GHz and 1.3 Gbps on 5 GHz. It does not identify the SoC, flash chip, RAM size or exact radio chips. Its antenna and data-rate description differs from the donor's 2x2 radio profile.
+- The [donor template](../reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config)
+  assigns Bootloader `0x30000` bytes, Config at `0x30000`, Factory at
+  `0x40000`, Firmware at `0x50000` with a `0xf70000`-byte limit,
+  and Storage at `0xfc0000`.
+- The [device report](https://woodenrobot.me/2019/09/17/A3004NS/) describes
+  two stages on the same device. The initial Padavan build lists a
+  `0x20000`-byte Bootloader and a `0xec0000`-byte Firmware_Stub.
+  Later, the author selects the Breed layout with firmware at `0x50000`.
+  The report therefore provides evidence for the selected Breed firmware
+  offset; it does not independently establish the full donor partition table.
 
-The [Breed model list](https://github.com/xiv3r/Breed/blob/main/README.md#L299-L301) names a dedicated TOTOLINK A3004NS bootloader build with 256 MiB DDR and reports Reset GPIO 4 and WPS GPIO 3. Those button values differ from the saved Padavan `board.h`. The [2019 Padavan/Breed report for an A3004NS unit](https://woodenrobot.me/2019/09/17/A3004NS/) records a partition table with a `0x20000` bootloader, `0x10000` Config and Factory regions, and 1 MiB Storage. The same report uses Breed's `0x50000` public flash layout when loading Padavan. It does not identify the unit's exact hardware revision or establish the stock loader's accepted image map.
+Use the 16 MiB Breed layout as the candidate for the first software build.
+Verify the exact loader variant and Factory placement before treating it as
+installable. Keep the earlier partition scheme outside this candidate.
 
-OpenWrt has a profile for the separate [ipTIME A3004NS-dual](https://git.openwrt.org/openwrt/staging/hauke/tree/target/linux/ramips/dts/mt7621_iptime_a3004ns-dual.dts?h=288738c59de0eeca1a0d2042882445ad54d95fe7). That product's GPIO and flash details are not used as direct TOTOLINK A3004NS values. TOTOLINK also states that product hardware versions may require matching firmware in its [hardware-version guidance](https://m.totolink.net/portal/article/index/id/214/cid/6.html).
 
-## Port decision
+## Linux 4.4 candidate device tree
 
-Build the software candidate from the pinned Padavan A3004NS profile and its 16 MiB template. Give the candidate its own Linux 4.4.198 board configuration, DTS, kernel profile, recipe, packager and final image gates. Preserve the donor's USB capability so USB/IP and USB printing remain in the parity audit with WR1200JS. Integrate Band Steering for both donor radios and verify each module, ABI, service, Classic control and final TRX.
+The candidate DTS uses the Padavan MT7621 GMAC2 topology and the selected Breed
+partition map. The donor identifies Reset as GPIO 18 and WPS as GPIO 15.
+Both inputs use the active-low convention in this candidate. Confirm their
+polarity and USB LED behavior before claiming hardware validation. No LED
+polarity is assumed in the DTS.
 
-Keep the button GPIO, antenna/radio description, exact revision and bootloader flash map marked unverified. Image checks can prove the selected model ID, build format, CRC, contents, size limit and SHA-256. They cannot resolve these hardware differences or confirm booting. The resulting ZIP must carry **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**.
+## Using the Classic profiles
+
+**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
+
+These images target the TOTOLINK A3004NS with the 16 MiB Breed flash layout and
+firmware at `0x50000`. They do not fit the ipTIME A3004NS-dual.
+Confirm the loader layout and ensure you have a working recovery path before
+installing any image.
+
+- Standard provides the main and guest Wi-Fi networks.
+- SQM adds CAKE, which starts disabled by default.
+- IoT adds the isolated 2.4 GHz network. Apply changes and save the profile to
+  storage. Reboot after IoT profile changes before changing the main or guest
+  settings on the same radio.
+
+[IoT instructions in English](WR1200JS-RA2-USER-GUIDE-EN.md) ·
+[IoT instructions in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md).

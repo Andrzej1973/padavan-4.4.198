@@ -10,7 +10,7 @@ repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 romfs="$sdk/trunk/romfs"
 test ! -e "$report"
 board=${5:-MI-4}
-case "$board" in MI-4|RT-AC1200GU|SNR-ME1|MI-R3Gv2) ;; *) exit 2 ;; esac
+python3 "$repo/tools/recipient/registry.py" --has "$board"
 grep -Fxq "CONFIG_FIRMWARE_PRODUCT_ID=\"$board\"" "$sdk/trunk/.config"
 test -x "$romfs/sbin/rc"
 test -x "$romfs/usr/sbin/httpd"

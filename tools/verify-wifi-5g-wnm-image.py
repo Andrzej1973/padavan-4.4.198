@@ -11,12 +11,16 @@ import json
 import re
 import struct
 import subprocess
+import sys
 from pathlib import Path
 
 SYMBOLS = ("WNM_ReadParametersFromFile", "WNM_Action", "WNMCtrlInit", "PeerWNMAction")
 MT7610_SYMBOLS = ("Mt7610BtmReadProfile", "Mt7610PeerWnmAction", "Mt7610BtmExtCap", "Mt7610BtmUpdateStation",
                   "Set_Mt7610BtmReq_Proc", "Set_Mt7610BtmNeighbor_Proc", "Show_Mt7610Btm_Proc",
                   "mt7610_btm_build_request", "mt7610_btm_parse")
+sys.path.insert(0, str(Path(__file__).resolve().parent / "recipient"))
+from registry import BOARD_MACROS
+
 MT7610_MODELS = ("SNR-ME1",)
 DRIVER = "linux-4.4.x/drivers/net/wireless/mediatek"
 KV_LABEL = "<#WLANConfig11n_80211kv#>"
@@ -130,7 +134,7 @@ def audit(tree, nm, model="WR1200JS"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    parser.add_argument("--model", choices=("WR1200JS", "MI-MINI", "MI-4", "RT-AC1200GU", "MI-R3Gv2", "SNR-ME1"), default="WR1200JS")
+    parser.add_argument("--model", choices=("MI-MINI", *BOARD_MACROS), default="WR1200JS")
     parser.add_argument("--nm", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()

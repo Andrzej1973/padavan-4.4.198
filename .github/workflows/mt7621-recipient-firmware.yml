@@ -1,0 +1,233 @@
+name: MT7621 recipient firmware
+
+# Replays the WR1200JS recipe for the boards in tools/recipient/boards.json.
+on:
+  workflow_dispatch:
+    inputs:
+      board:
+        description: Product ID from tools/recipient/boards.json
+        type: choice
+        options: [MI-4, MI-R3Gv2, RT-AC1200GU, MI-R3G, NEWIFI, NEWIFI3, A3004NS]
+        required: true
+      firmware_build_number:
+        description: Build number of all three images
+        type: string
+        default: ''
+  workflow_call:
+    inputs:
+      board:
+        type: string
+        required: true
+      firmware_build_number:
+        type: string
+        default: ''
+  push:
+    # A branch push checks the preparation of every board. A line
+    # "Firmware-Boards: MI-4 NEWIFI" in the head commit also builds images.
+    branches: ['feat/mt7621-**']
+    paths:
+      - '.github/workflows/mt7621-recipient-firmware.yml'
+      - '.github/workflows/build-padavan-4.4-wr1200js.yml'
+      - 'tools/recipient/**'
+      - 'configs.build/*.config'
+      - 'overlay/padavan-4.4/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mt7621-recipient-${{ github.ref }}-${{ inputs.board || 'push' }}
+  cancel-in-progress: false
+
+env:
+  FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || github.run_number }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      prepare: ${{ steps.boards.outputs.prepare }}
+      firmware: ${{ steps.boards.outputs.firmware }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Select boards
+        id: boards
+        env:
+          BOARD: ${{ inputs.board }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          import os
+          import re
+          import sys
+
+          sys.path.insert(0, "tools/recipient")
+          from registry import BOARDS
+
+          requested = [os.environ["BOARD"]] if os.environ["BOARD"] else re.findall(
+              r"\S+", " ".join(re.findall(r"^Firmware-Boards:(.*)$", os.environ["MESSAGE"], re.M)))
+          unknown = set(requested) - set(BOARDS)
+          if unknown:
+              raise SystemExit("Unknown recipient boards: " + ", ".join(sorted(unknown)))
+          prepare = [] if os.environ["BOARD"] else [name for name in BOARDS if name not in requested]
+          print("prepare=" + json.dumps(prepare))
+          print("firmware=" + json.dumps(requested))
+          PY
+      - name: Check service selectors against WR1200JS
+        run: |
+          for board in $(python3 tools/recipient/registry.py); do
+            python3 tools/check-recipient-config-parity.py --board "$board"
+          done
+
+  prepare:
+    needs: plan
+    if: needs.plan.outputs.prepare != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ${{ fromJSON(needs.plan.outputs.prepare) }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install build dependencies
+        run: bash tools/install-wr1200js-build-deps.sh device-tree-compiler
+      - name: Restore verified source dependency cache
+        uses: actions/cache@v6
+        with:
+          path: .cache/owned-build-dependencies
+          key: owned-build-deps-${{ runner.os }}-${{ hashFiles('configs/owned-build-dependencies.json') }}
+      - name: Replay the WR1200JS recipe and bind the board
+        env:
+          BOARD: ${{ matrix.board }}
+          RECIPIENT_PREPARE_ONLY: 'true'
+        run: |
+          python3 tools/recipient/replay.py prepare --board "$BOARD" --profile IoT
+          python3 tools/recipient/bind.py padavan-4.4 --board "$BOARD" --report recipient-binding.json
+      - name: Check the bound sources, kernel options and device tree
+        env:
+          BOARD: ${{ matrix.board }}
+          RECIPIENT_PREPARE_ONLY: 'true'
+        run: bash tools/recipient/build.sh "$BOARD" IoT recipient-image
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.board }}-preparation
+          path: |
+            recipient-binding.json
+            recipient-image/
+          if-no-files-found: warn
+
+  firmware:
+    needs: plan
+    if: needs.plan.outputs.firmware != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ${{ fromJSON(needs.plan.outputs.firmware) }}
+        profile: [Standard, SQM, IoT]
+    env:
+      BOARD: ${{ matrix.board }}
+      PROFILE: ${{ matrix.profile }}
+      CCACHE_DIR: ${{ github.workspace }}/.cache/recipient-ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 1500M
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install build dependencies
+        run: bash tools/install-wr1200js-build-deps.sh device-tree-compiler
+      - name: Restore verified source dependency cache
+        uses: actions/cache@v6
+        with:
+          path: .cache/owned-build-dependencies
+          key: owned-build-deps-${{ runner.os }}-${{ hashFiles('configs/owned-build-dependencies.json') }}
+      - name: Restore the board compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('configs/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('configs/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-
+            ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('configs/owned-ssp-toolchain.json') }}-
+            ${{ runner.os }}-${{ runner.arch }}-recipient-
+      - name: Replay the WR1200JS recipe and bind the board
+        run: |
+          ccache --max-size "$CCACHE_MAXSIZE"
+          ccache --zero-stats
+          python3 tools/recipient/replay.py prepare --board "$BOARD" --profile "$PROFILE"
+          python3 tools/recipient/bind.py padavan-4.4 --board "$BOARD" --report recipient-binding.json
+      - name: Build and verify the firmware image
+        run: bash tools/recipient/build.sh "$BOARD" "$PROFILE" recipient-image
+      - name: Record compiler cache statistics
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p recipient-evidence
+          ccache --show-stats | tee recipient-evidence/ccache.txt
+          ccache --print-stats > recipient-evidence/ccache.tsv
+          test "$(readlink padavan-4.4/toolchain/toolchain-mipsel/lib/ccache/mipsel-linux-uclibc-gcc)" = /usr/bin/ccache
+          cp recipient-image/*.log recipient-image/*.json recipient-image/board.decoded.dts \
+            recipient-binding.json recipient-evidence/ 2>/dev/null || true
+          cp padavan-4.4/trunk/linux-4.4.x/.config recipient-evidence/kernel.effective.config || true
+      - name: Save the board compiler cache
+        if: ${{ !cancelled() && hashFiles('recipient-evidence/ccache.tsv') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('configs/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.board }}-${{ matrix.profile }}-verified-image
+          path: |
+            recipient-image/*.trx
+            recipient-image/*.config
+            recipient-image/*.json
+            recipient-image/*.txt
+            recipient-image/SHA256SUMS
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.board }}-${{ matrix.profile }}-evidence
+          path: recipient-evidence/
+          if-no-files-found: warn
+
+  # One board per call: a push build only leaves the verified images.
+  package:
+    needs: [plan, firmware]
+    if: ${{ inputs.board && needs.firmware.result == 'success' }}
+    runs-on: ubuntu-24.04
+    env:
+      BOARD: ${{ inputs.board }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ inputs.board }}-*-verified-image
+          path: staging
+      - name: Verify and package the three profiles
+        id: package
+        run: |
+          set -euo pipefail
+          for profile in Standard SQM IoT; do
+            mv -- "staging/$BOARD-$profile-verified-image" "staging/$profile"
+            images=("staging/$profile/${BOARD}"_*-"$FIRMWARE_BUILD_NUMBER".trx)
+            test -f "${images[0]}"
+          done
+          id=$(python3 tools/recipient/registry.py --get "$BOARD" id)
+          archive="$BOARD-Classic-build$FIRMWARE_BUILD_NUMBER-untested.zip"
+          python3 tools/package-rt-ac1200gu-three-images.py staging "$archive" "$GITHUB_SHA" --model "$BOARD" \
+            --release-directory package-metadata --build-number "$FIRMWARE_BUILD_NUMBER"
+          mkdir package
+          mv -- "$archive" package-metadata/release.json package-metadata/release-notes.md package/
+          sha256sum -- "package/$archive" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "artifact=$id-classic-three-images" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.artifact }}
+          path: package/
+          if-no-files-found: error
+          retention-days: 3

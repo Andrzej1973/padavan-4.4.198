@@ -45,7 +45,8 @@ assert "default: true" in router_bundle.split("rebuild_all:", 1)[1].split("permi
 assert "  release:" not in router_bundle
 assert "publish-bundle-releases.py" not in router_bundle
 assert "retention-days: 3" in router_bundle
-bundle_boards = ("wr1200js", "mi-mini", "mi-4", "rt-ac1200gu", "snr-me1", "mi-r3gv2")
+bundle_boards = ("wr1200js", "mi-mini", "mi-4", "rt-ac1200gu", "snr-me1", "mi-r3gv2",
+                 "mi-r3g", "newifi", "newifi3", "a3004ns")
 for index, board in enumerate(bundle_boards):
     job = router_bundle.split(f"  {board}:\n", 1)[1]
     if index + 1 < len(bundle_boards):
@@ -67,6 +68,7 @@ assert "publish_release:" not in asus_workflow and "  release:" not in asus_work
 for path in (
     ".github/workflows/package-mi-4-three-images.yml",
     ".github/workflows/snr-me1-kernel.yml",
+    ".github/workflows/mt7621-recipient-firmware.yml",
     ".github/workflows/package-mi-r3gv2-three-images.yml",
     ".github/workflows/mi-mini-radio-probe.yml",
     ".github/workflows/build-wr1200js-three-images.yml",

@@ -88,3 +88,11 @@
 &pcie {
 	status = "okay";
 };
+
+&xhci {
+	status = "okay";
+};
+
+&u3phy1 {
+	status = "okay";
+};

@@ -96,30 +96,28 @@ def next_build(prefix, tags, entry, floor=0):
 def select(boards, head, previous, rebuild_all, repo, tags=()):
     entries = (previous or {}).get('boards', {})
     selection = {'head': head, 'rebuild': [], 'reuse': {}, 'reasons': {}, 'numbers': {}}
+    recipients = json.loads((ROOT / 'tools/recipient/boards.json').read_text(encoding='utf-8'))
     board_files = {
         board['config']: board['id'] for board in boards
     }
     board_directories = {
         board_id: f'overlay/padavan-4.4/trunk/configs/boards/{model}/'
         for board_id, model in {
-            'wr1200js': 'WR1200JS', 'mi-mini': 'MI-MINI', 'mi-4': 'MI-4',
-            'rt-ac1200gu': 'RT-AC1200GU', 'snr-me1': 'SNR-ME1',
+            'wr1200js': 'WR1200JS', 'mi-mini': 'MI-MINI', 'snr-me1': 'SNR-ME1',
+            **{entry['id']: product for product, entry in recipients.items()},
         }.items()
     }
     board_files.update({
         f'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/{model}.dts': owner
         for owner, model in {
-            'wr1200js': 'wr1200js', 'mi-4': 'mi-4',
-            'rt-ac1200gu': 'rt-ac1200gu', 'snr-me1': 'snr-me1',
-            'mi-r3gv2': 'mi-r3gv2',
+            'wr1200js': 'wr1200js', 'snr-me1': 'snr-me1',
+            **{entry['id']: entry['dts'] for entry in recipients.values()},
         }.items()
     })
     board_files.update({
-        'tools/prepare-rt-ac1200gu.py': 'rt-ac1200gu',
         'tools/prepare-snr-me1-radio.py': 'snr-me1',
-        'tools/prepare-mi-r3gv2.py': 'mi-r3gv2',
+        **{entry['stage']: entry['id'] for entry in recipients.values() if 'stage' in entry},
     })
-    board_directories['mi-r3gv2'] = 'overlay/padavan-4.4/trunk/configs/boards/MI-R3Gv2/'
     for board in boards:
         if not board['build_enabled'] or 'bundle' not in board:
             continue

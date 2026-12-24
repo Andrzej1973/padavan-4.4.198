@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Bind a tree prepared by the WR1200JS recipe to another MT7621 board.
+
+Hardware facts come from the board's own SDK or overlay files. Service changes
+come from the prepared WR1200JS tree: kernel options are transferred as the
+difference that the recipe made to the WR1200JS board configuration.
+"""
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from registry import ROOT, board
+
+DONOR = "WR1200JS"
+OPTION = re.compile(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$")
+# Hardware selections of the donor board stay with the donor.
+DONOR_HARDWARE = re.compile(r"CONFIG_(USB(?!IP)|PHY_MTK_TPHY|SCSI|BLK_DEV_SD|RALINK_BUILTIN_DTB_NAME)")
+# Board wiring that the donor does not have to share.
+BOARD_WIRING = ("CONFIG_MTD", "CONFIG_SPI", "CONFIG_RAETH", "CONFIG_GE", "CONFIG_REGMAP", "CONFIG_LEDS", "CONFIG_GPIO")
+# The SDK turns these on and off from the firmware profile.
+PROFILE_OPTIONS = {"CONFIG_NET_SCH_CAKE", "CONFIG_SHORTCUT_FE", "CONFIG_WIREGUARD"}
+# Dictionary key of the shared footer credit; the image check reads it by name.
+SHARED_NAME = "WR1200JS_Credit"
+# The image check compares this script with the reviewed copy; it names the donor only in a comment.
+SHARED_FILES = {"trunk/user/sqm-qos/scripts/run.sh"}
+BOARD_FILES = ("board.h", "board.mk", "kernel-4.4.x.config")
+SWITCH_ANCHOR = re.compile(r"#if defined\(BOARD_MIR3Gv2\)\n\t/\* Only WAN, LAN1 and LAN2 are wired on this board\. \*/\n"
+                           r".*?#endif\n", re.S)
+STATUS_ANCHOR = re.compile(r"#if defined\(BOARD_MIR3Gv2\)\n\t\tif \(physical >= 2\) port = 4 - \(int\)physical;\n"
+                           r".*?#endif\n", re.S)
+
+
+def fail(message):
+    raise SystemExit("Recipient binding failed: " + message)
+
+
+def git(tree, *arguments):
+    return subprocess.run(["git", "-C", str(tree), *arguments], check=True, capture_output=True).stdout
+
+
+def options(text):
+    return {match[1]: match[2] if match[2] is not None else "n"
+            for match in map(OPTION.match, text.splitlines()) if match}
+
+
+def set_options(text, values):
+    lines, pending = [], dict(values)
+    for line in text.splitlines():
+        match = OPTION.match(line)
+        if match and match[1] in values:
+            if match[1] not in pending:
+                continue
+            value = pending.pop(match[1])
+            line = f"# {match[1]} is not set" if value == "n" else f"{match[1]}={value}"
+        lines.append(line)
+    lines += [f"# {key} is not set" if value == "n" else f"{key}={value}" for key, value in pending.items()]
+    return "\n".join(lines) + "\n"
+
+
+def stage_board(tree, target):
+    """Install the board directory and device tree next to the donor's."""
+    boards = tree / "trunk/configs/boards"
+    folder = boards / target["product"]
+    if target.get("stage"):
+        subprocess.run([sys.executable, str(ROOT / target["stage"]), str(tree)], check=True)
+        # The stage script also writes the pre-recipe service configuration.
+        (tree / "trunk/.config").unlink()
+    elif target["source"] == "overlay":
+        overlay = ROOT / "overlay/padavan-4.4/trunk"
+        if folder.exists():
+            fail("the SDK already contains " + target["product"])
+        folder.mkdir()
+        for name in BOARD_FILES:
+            shutil.copyfile(overlay / "configs/boards" / target["product"] / name, folder / name)
+        name = Path("linux-4.4.x/arch/mips/boot/dts/ralink") / (target["dts"] + ".dts")
+        shutil.copyfile(overlay / name, tree / "trunk" / name)
+    profile = folder / "l1profile.dat"
+    if not profile.exists():
+        shutil.copyfile(boards / DONOR / "l1profile.dat", profile)
+    for name in (*BOARD_FILES, "l1profile.dat"):
+        if not (folder / name).is_file():
+            fail(f"missing board file {folder / name}")
+    makefile = (folder / "board.mk").read_text(encoding="utf-8")
+    if not re.search(r"(?<!\S)-D" + target["macro"] + r"(?!\S)", makefile):
+        fail("board.mk does not define " + target["macro"])
+    ports = re.findall(r"^BOARD_NUM_USB_PORTS=(\d+)$", makefile, re.M)
+    if [int(port) for port in ports] != [target["usb_ports"]]:
+        fail("board.mk USB ports differ from the registry")
+    header = (folder / "board.h").read_text(encoding="utf-8")
+    if f'"{target["product"]}"' not in header:
+        fail("board.h product ID differs from the registry")
+    device_tree = tree / "trunk/linux-4.4.x/arch/mips/boot/dts/ralink" / (target["dts"] + ".dts")
+    source = device_tree.read_text(encoding="utf-8")
+    if f'model = "{target["model"]}";' not in source:
+        fail("device tree model differs from the registry")
+    if target["usb_ports"] and not all(
+            re.search(r"^&" + node + r" \{[^}]*status = \"okay\";", source, re.M) for node in ("xhci", "u3phy1")):
+        fail("the device tree leaves the MT7621 USB host disabled")
+    return folder
+
+
+def bind_kernel(tree, target, folder):
+    relative = f"trunk/configs/boards/{DONOR}/kernel-4.4.x.config"
+    before = options(git(tree, "show", "HEAD:" + relative).decode())
+    after = options((tree / relative).read_text(encoding="utf-8"))
+    changes = {key: after.get(key, "n") for key in {**before, **after}
+               if before.get(key, "n") != after.get(key, "n") and not DONOR_HARDWARE.match(key)}
+    path = folder / "kernel-4.4.x.config"
+    original = path.read_text(encoding="utf-8")
+    current = options(original)
+    if current.get("CONFIG_RALINK_BUILTIN_DTB_NAME") != f'"{target["dts"]}"':
+        fail("kernel device tree selection differs from the registry")
+    # Overlay configurations can lack service options that WR1200JS inherits from the SDK.
+    # NF_CONNTRACK_PPTP matters although PPTP itself is excluded from the services: it is
+    # the only option that builds nf_conntrack_proto_gre, which rc loads to track GRE.
+    inherited = {key: value for key, value in after.items()
+                 if value in ("y", "m") and current.get(key, "n") == "n" and key not in PROFILE_OPTIONS
+                 and not DONOR_HARDWARE.match(key) and not key.startswith(BOARD_WIRING)
+                 and (target["usb_ports"] or not key.startswith("CONFIG_USB"))}
+    values = {**inherited, **changes, **target.get("kernel", {})}
+    # FULLCONENAT consumes the conntrack event notifier.
+    if current.get("CONFIG_NETFILTER_XT_TARGET_FULLCONENAT") in ("y", "m"):
+        values["CONFIG_NF_CONNTRACK_EVENTS"] = "y"
+    if not target["usb_ports"]:
+        values.update({"CONFIG_USB": "n", "CONFIG_BLK_DEV_SD": "n"})
+    path.write_text(set_options(original, values), encoding="utf-8", newline="\n")
+    subprocess.run([sys.executable, str(ROOT / "overlay/padavan-4.4/scripts/set-nfs-kernel-options.py"),
+                    str(ROOT / "configs.build/wr1200js.config"), str(path)], check=True)
+    final = options(path.read_text(encoding="utf-8"))
+    for key, value in {"CONFIG_FIRST_IF_MT7603E": "y", "CONFIG_RT_SECOND_IF_MT7612E": "y",
+                       "CONFIG_RT_FIRST_IF_RF_OFFSET": "0x0", "CONFIG_RT_SECOND_IF_RF_OFFSET": "0x8000",
+                       "CONFIG_MT7603E_BAND_STEERING_7603": "y", "CONFIG_RT_BAND_STEERING": "y",
+                       "CONFIG_MTD_NAND_MTK": "y" if target["nand"] else "n",
+                       "CONFIG_SOC_MT7621": "y"}.items():
+        if final.get(key, "n") != value:
+            fail(f"{key} is {final.get(key, 'n')}, expected {value}")
+    ports = [int(final["CONFIG_RAETH_ESW_PORT_" + name]) for name in ("WAN", "LAN1", "LAN2", "LAN3", "LAN4")]
+    if ports[:len(target["ports"])] != target["ports"]:
+        fail(f"switch ports {ports} differ from the registry {target['ports']}")
+    return values
+
+
+def bind_firmware_config(tree, target):
+    template = tree / "trunk/configs/templates" / (DONOR + ".config")
+    text = template.read_text(encoding="utf-8")
+    values = {"CONFIG_FIRMWARE_PRODUCT_ID": f'"{target["product"]}"', **target.get("firmware", {})}
+    if text.splitlines().count(f'CONFIG_FIRMWARE_PRODUCT_ID="{DONOR}"') != 1:
+        fail("the prepared WR1200JS template lost its product ID")
+    text = set_options(text, values)
+    requested = options((ROOT / "configs.build/wr1200js.config").read_text(encoding="utf-8"))
+    for name in ("CONFIG_FIRMWARE_ENABLE_USB", "CONFIG_FIRMWARE_INCLUDE_SQM"):
+        # USB-less and IoT tools read an explicit selector.
+        text = re.sub(rf"^(?:# {name} is not set|{name}=.*)$", f"{name}={requested[name]}", text, flags=re.M)
+    if (options(text)["CONFIG_FIRMWARE_ENABLE_USB"] == "y") != bool(target["usb_ports"]):
+        fail("the service configuration and the board disagree about USB")
+    (tree / "trunk/configs/templates" / (target["product"] + ".config")).write_text(
+        text, encoding="utf-8", newline="\n")
+
+
+def rebind_identity(tree, target):
+    """Replace the donor macro and product ID in every prepared source file."""
+    names = set(git(tree, "grep", "-lz", "--untracked", "--no-exclude-standard", DONOR, "--", "trunk").decode().split("\0")) - {""}
+    changed = []
+    for name in sorted(names):
+        if name in SHARED_FILES or name.startswith(
+                (f"trunk/configs/boards/{DONOR}/", f"trunk/configs/templates/{DONOR}.config")):
+            continue
+        path = tree / name
+        data = path.read_bytes()
+        if path.is_symlink() or b"\0" in data:
+            continue
+        text = data.decode("utf-8", "surrogateescape")
+        text = text.replace("BOARD_" + DONOR, target["macro"])
+        text = re.sub(rf"(?<![A-Za-z0-9_]){DONOR}(?![A-Za-z0-9_])", target["product"], text)
+        if DONOR in text.replace(SHARED_NAME, ""):
+            fail(f"{name} keeps a {DONOR} identifier")
+        path.write_bytes(text.encode("utf-8", "surrogateescape"))
+        changed.append(name)
+    return changed
+
+
+def bind_ports(tree, target):
+    """Map the logical WAN and LAN sockets to this board's switch PHYs."""
+    table = ", ".join(map(str, target["ports"]))
+    switch = tree / "trunk/user/rc/switch_mtk_esw.c"
+    web = tree / "trunk/user/httpd/web_ex.c"
+    for path, anchor, code in (
+        (switch, SWITCH_ANCHOR,
+         f"\t/* {target['title']}: PHYs of WAN, LAN1 and the following sockets. */\n"
+         f"\tstatic const unsigned char socket_phy[] = {{ {table} }};\n"
+         "\tport_x = socket_phy[port_x < sizeof(socket_phy) ? port_x : 0];\n"),
+        (web, STATUS_ANCHOR,
+         f"\t\tstatic const unsigned char socket_phy[] = {{ {table} }};\n"
+         "\t\tunsigned int socket;\n"
+         "\t\tfor (socket = 0; socket < sizeof(socket_phy); socket++)\n"
+         "\t\t\tif (socket_phy[socket] == physical) port = (int)socket;\n"),
+    ):
+        text, count = anchor.subn(lambda _: code, path.read_text(encoding="utf-8"))
+        if count != 1:
+            fail(f"WAN socket mapping changed in {path.name}")
+        path.write_text(text, encoding="utf-8", newline="\n")
+    page = tree / "trunk/user/www/n56u_ribbon_fixed/Advanced_WAN_Content.asp"
+    text = page.read_text(encoding="utf-8")
+    old = "(wr_wan_product == 'MI-R3Gv2' ? 2 : Math.min(4, support_num_ephy() - 1))"
+    if text.count(old) != 1 or f"wr_wan_product == '{target['product']}'" not in text:
+        fail("WAN socket page mapping changed")
+    page.write_text(text.replace(old, str(len(target["ports"]) - 1)), encoding="utf-8", newline="\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tree", type=Path)
+    parser.add_argument("--board", required=True)
+    parser.add_argument("--report", type=Path, required=True)
+    args = parser.parse_args()
+    target, tree = board(args.board), args.tree.resolve()
+    receipt = tree / "band-steering-source-integration.json"
+    steering = json.loads(receipt.read_text(encoding="utf-8"))
+    if steering.get("product") != DONOR or steering.get("preparation_complete") is not True:
+        fail("complete WR1200JS Band Steering preparation required")
+    folder = stage_board(tree, target)
+    kernel = bind_kernel(tree, target, folder)
+    bind_firmware_config(tree, target)
+    changed = rebind_identity(tree, target)
+    bind_ports(tree, target)
+    steering.update(product=target["product"], prepared_from=DONOR)
+    receipt.write_text(json.dumps(steering, indent=2) + "\n", encoding="utf-8")
+    args.report.write_text(json.dumps({
+        "board": target["product"], "macro": target["macro"], "ports": target["ports"],
+        "kernel_options": dict(sorted(kernel.items())), "rebound_files": changed,
+        "evidence": target["evidence"], "hardware_tested": False}, indent=2) + "\n", encoding="utf-8")
+    print(f"PASS: {target['title']} bound to the WR1200JS recipe: "
+          f"{len(kernel)} kernel options, {len(changed)} source files")
+
+
+if __name__ == "__main__":
+    main()

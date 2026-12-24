@@ -2,8 +2,9 @@
 """Install paired IAPP policy only in an experimental WR runtime source tree."""
 from pathlib import Path
 import argparse,json,runpy,hashlib,subprocess
+import sys;sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'recipient'));from registry import BOARD_MACROS
 here=Path(__file__).resolve().parent
-p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1','MI-R3Gv2'),default='WR1200JS');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('--board',choices=tuple(BOARD_MACROS),default='WR1200JS');a=p.parse_args()
 root=a.source.resolve();report=root/'iot-iapp-policy-source.json'
 if report.exists():raise SystemExit('IAPP policy already prepared')
 runtime=json.loads((root/'iot-runtime-source.json').read_text())
@@ -17,7 +18,7 @@ for f in (fw,script):
  if f.is_symlink() or not f.is_file() or not f.resolve().is_relative_to(root):raise SystemExit('Refuse missing/symlink/outside source')
 old_fw=fw.read_bytes();old_sh=script.read_bytes()
 pair=runpy.run_path(str(here/'prepare-iappd-policy-pair.py'))['prepare_pair']
-board_macro={'WR1200JS':'BOARD_WR1200JS','MI-4':'BOARD_MI_4','RT-AC1200GU':'BOARD_AC1200GU','SNR-ME1':'BOARD_SNRME1','MI-R3Gv2':'BOARD_MIR3Gv2'}[a.board]
+board_macro=BOARD_MACROS[a.board]
 new_fw,new_sh=pair(old_fw.decode(),old_sh.decode(),board_macro)
 # Syntax-check generated script without executing daemon/firewall commands.
 subprocess.run(['sh','-n'],input=new_sh.encode(),check=True)

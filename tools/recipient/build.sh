@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Build one profile of a bound recipient board and collect its verified image.
+set -euo pipefail
+
+board=${1:?Usage: build.sh PRODUCT PROFILE NEW_OUTPUT}
+profile=${2:?Profile is required}
+output=$(realpath -m "${3:?Output directory is required}")
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+cd "$repo"
+get() { python3 tools/recipient/registry.py --get "$board" "$1"; }
+sdk="$repo/padavan-4.4"
+trunk="$sdk/trunk"
+romfs="$trunk/romfs"
+kernel="$trunk/linux-4.4.x"
+toolchain="$sdk/toolchain/toolchain-mipsel"
+cross="$toolchain/bin/mipsel-linux-uclibc-"
+test -x "${cross}gcc"
+mkdir -- "$output"
+
+cp "$trunk/configs/templates/$board.config" "$trunk/.config"
+printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' \
+  "$toolchain" >> "$trunk/.config"
+grep -Fxq "CONFIG_FIRMWARE_PRODUCT_ID=\"$board\"" "$trunk/.config"
+
+# The IoT source guards read the effective kernel configuration.
+make -C "$trunk" config
+make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
+
+if [ "$profile" = IoT ]; then
+  for source in rc http control; do
+    python3 -B "tools/iot/prepare-$source.py" "$sdk" --board "$board"
+  done
+  python3 -B tools/iot/prepare-runtime.py "$sdk" --board "$board" --native-trunk "$trunk"
+  python3 -B tools/iot/prepare-iappd-policy-source.py "$sdk" --board "$board"
+  python3 - "$sdk/iot-runtime-source.json" "$board" "$trunk/user/rc/Makefile" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+report = json.loads(Path(sys.argv[1]).read_text())
+if report.get("board") != sys.argv[2] or not all(
+        report.get(key) is True for key in ("configuration_snapshot_verified", "configuration_flash_readback_verified")):
+    raise SystemExit("The native configuration snapshot or flash readback source is not verified")
+# Keep the staged RC inspectable until the SDK's final romfs.post strip.
+makefile = Path(sys.argv[3])
+text = makefile.read_text()
+for old, new in (("\t$(STRIP) $(EXEC)\n", ""),
+                 ("\t$(ROMFSINST) /sbin/$(EXEC)\n", "\t$(ROMFSINST) -S /sbin/$(EXEC)\n")):
+    if text.count(old) != 1:
+        raise SystemExit("Unexpected RC install recipe")
+    text = text.replace(old, new, 1)
+makefile.write_text(text)
+PY
+fi
+if [ "${RECIPIENT_PREPARE_ONLY:-false}" = true ]; then
+  # Fast gate before the full compilation: effective kernel options and device tree.
+  make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" dtbs
+fi
+
+export SOURCE_DATE_EPOCH="${WR_FIRMWARE_EPOCH:?The WR1200JS recipe sets the source epoch}"
+if [ "${RECIPIENT_PREPARE_ONLY:-false}" != true ]; then
+  make -C "$trunk" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install \
+    2>&1 | tee "$output/build.log"
+fi
+dtb="$kernel/arch/mips/boot/dts/ralink/$(get dts).dtb"
+test "$(fdtget "$dtb" / model)" = "$(get model)"
+dtc -q -I dtb -O dts "$dtb" > "$output/board.decoded.dts"
+python3 tools/recipient/check-kernel.py "$sdk" --board "$board" --profile "$profile" \
+  --output "$output/kernel-parity.json"
+if [ "${RECIPIENT_PREPARE_ONLY:-false}" = true ]; then
+  exit 0
+fi
+
+if [ "$(get usb_ports)" = 0 ]; then
+  python3 tools/prepare-usbless-romfs.py "$trunk"
+fi
+if [ "$profile" = IoT ]; then
+  IOT_R4_DRIVER_ONLY=true IOT_SOURCES_PREPARED=true IOT_PORT_BOARD="$board" \
+    IOT_R4_SDK="$sdk" IOT_R4_TOOLCHAIN="$toolchain" IOT_CANDIDATE_VARIANT=peer82 \
+    CANDIDATE_SCOPE=iot CANDIDATE_SHA="$GITHUB_SHA" IOT_PACKAGE_ONLY=true IOT_CHECKED_FW_RELOAD=true \
+    bash tools/iot/ci-compile-merged-candidate.sh 2>&1 | tee "$output/iot-driver.log"
+  radio="$repo/iot-merged-driver-results/ra2-no-host-module"
+  target=$(find "$romfs/lib/modules" -type f -name mt76x3_ap.ko -print)
+  test -s "$target"
+  install -m "$(stat -c %a "$target")" "$radio/mt76x3_ap-ra2-no-host.ko" "$target"
+  bash tools/stage-mi-4-iot-romfs.sh "$sdk" "${cross}nm" "$output/iot-classic.json" "$radio" "$board"
+fi
+make -C "$trunk" romfs.post image 2>&1 | tee "$output/image.log"
+
+# The same image checks that WR1200JS passes, bound to this board.
+TOOLCHAIN_VARIANT=ssp python3 tools/recipient/replay.py verify --board "$board" --profile "$profile"
+
+shopt -s nullglob
+images=("$trunk/images/${board}"_*.trx)
+test "${#images[@]}" -eq 1
+python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model "$board" \
+  --unsquashfs "$trunk/tools/mksquashfs_xz/unsquashfs" > "$output/image.json"
+python3 tools/wan-port/verify-web-image.py "$romfs/www" --output "$output/wan-web-image.json"
+python3 overlay/padavan-4.4/scripts/verify-wpad.py "$trunk" "$output/wpad-image.json"
+if [ "$(get usb_ports)" != 0 ]; then
+  python3 tools/usbip/verify-settings-image.py "$sdk" --output "$output/usbip-settings.json"
+fi
+cp firmware-steering-status-image.json "$output/steering-status.json"
+cp wifi-5g-wnm-image.json wifi-kvr-image.json "$output/"
+cp "$sdk/shared-service-versions.json" "$output/"
+if [ "$profile" = SQM ]; then
+  cp cake-image-checks.json "$output/cake-image.json"
+fi
+cp "$trunk/.config" "$output/firmware.effective.config"
+cp "$kernel/.config" "$output/kernel.effective.config"
+cp "${images[0]}" toolchain-sha256.txt recipient-binding.json "$output/"
+printf 'revision=%s\nboard=%s\nprofile=%s\nsdk=%s\ndonor=%s\n' "$GITHUB_SHA" "$board" "$profile" \
+  "$(git -C "$sdk" rev-parse HEAD)" "$(git -C amnezia-source rev-parse HEAD)" > "$output/build.txt"
+(
+  cd "$output"
+  sha256sum -- "${board}"_*.trx firmware.effective.config kernel.effective.config > SHA256SUMS
+  sha256sum -c SHA256SUMS
+)

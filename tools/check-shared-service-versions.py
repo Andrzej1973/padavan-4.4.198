@@ -25,12 +25,18 @@ with tempfile.TemporaryDirectory(prefix="service-version-check-") as temporary:
         "CONFIG_FIRMWARE_INCLUDE_DROPBEAR=y\n"
         "CONFIG_FIRMWARE_INCLUDE_TCPDUMP=y\n"
         "CONFIG_FIRMWARE_INCLUDE_QUIC=y\n"
+        "CONFIG_FIRMWARE_INCLUDE_DOH=y\n"
+        "CONFIG_FIRMWARE_ENABLE_USB=y\n"
+        "CONFIG_FIRMWARE_ENABLE_FUSE=y\n"
+        "CONFIG_FIRMWARE_INCLUDE_NTFS_3G=y\n"
         "CONFIG_FIRMWARE_ENABLE_DNSMASQ_REGEX=y\n"
     )
     put(root, "romfs/bin/inadyn", b"In-a-dyn version 2.13.0\n")
     put(root, "romfs/usr/bin/curl", b"curl/8.24.0 MIPS build\n")
     put(root, "romfs/usr/bin/dropbearmulti", b"SSH-2.0-dropbear_2026.95\n")
     put(root, "romfs/usr/sbin/tcpdump", b"%s version 4.99.7\n\0")
+    put(root, "romfs/lib/libcares.so.2", b"1.34.9\0")
+    put(root, "romfs/sbin/ntfs-3g", b"ntfs-3g 2026.11.30\0")
     put(root, "romfs/lib/libssl.so.3", b"OpenSSL 3.5.10")
     put(root, "romfs/lib/libcrypto.so.3", b"OpenSSL 3.5.10")
     put(root, "romfs/lib/libcurl.so.4", b"libcurl/8.24.0 HTTP3 nghttp2 nghttp3 ngtcp2")
@@ -39,6 +45,11 @@ with tempfile.TemporaryDirectory(prefix="service-version-check-") as temporary:
     assert report["success"] is True, report
     assert report["features"]["dnsmasq_regex"] is True, report
     assert report["features"]["pcre2_10_50_verified"] is True, report
+
+    put(root, "romfs/lib/libcares.so.2", b"1.32.3\0")
+    report = module.inspect(root / "romfs", config)
+    assert report["success"] is False and "c-ares" in report["errors"][0], report
+    put(root, "romfs/lib/libcares.so.2", b"1.34.9\0")
 
     (root / "romfs/lib/libpcre2-8.so.0").unlink()
     report = module.inspect(root / "romfs", config)
@@ -66,4 +77,4 @@ with tempfile.TemporaryDirectory(prefix="service-version-check-") as temporary:
     report = module.inspect(root / "romfs", config)
     assert report["success"] is True and report["services"]["tcpdump"]["enabled"] is False
 
-print("PASS pinned Inadyn, curl, Dropbear, tcpdump and OpenSSL ROMFS version gates")
+print("PASS pinned Inadyn, curl, Dropbear, tcpdump, c-ares, NTFS-3G and OpenSSL ROMFS version gates")

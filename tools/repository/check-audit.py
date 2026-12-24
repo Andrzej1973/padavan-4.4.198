@@ -10,7 +10,7 @@ original=json.loads((root/'boards.json').read_text())
 with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
  paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
- paths+=['.github/workflows/rt-ac1200gu-kernel.yml']
+ paths+=['tools/recipient/boards.json']
  paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+list(MI_MINI_FILES)+mi_mini_referenced_files(root)
  paths+=['overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
  for name in paths:
@@ -21,10 +21,9 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  write(original);boards=load(out)
  wr,mini,r4=original['boards'][:3]
  snr=next(b for b in original['boards'] if b['id']=='snr-me1')
- r3gv2=next(b for b in original['boards'] if b['id']=='mi-r3gv2')
  asus=next(b for b in original['boards'] if b['id']=='rt-ac1200gu')
- assert select(boards,'all-supported')==[wr,mini,r4,asus,snr,r3gv2]
- assert select(boards,'mi-4','mi-4')==[r4]
+ assert select(boards,'all-supported')==original['boards'] and len(original['boards'])==10
+ assert select(boards,'mi-4','mt7621-recipient')==[r4]
  assert select(boards,'all-supported','wr1200js')==[wr]
  assert select(boards,'wr1200js,wr1200js','wr1200js')==[wr]
  assert select(boards,'mi-mini')==[mini] and select(boards,'mi-mini','mi-mini')==[mini]
@@ -104,16 +103,17 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  recipe=out/'.github/workflows/router-firmware-bundle.yml';rbefore=recipe.read_text()
  for name,old,new in (
   ('missing job','  mi-mini:\n','  mini-renamed:\n'),
-  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2]','needs: [select, wr1200js, mi-mini, rt-ac1200gu, snr-me1, mi-r3gv2]'),
-  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2]','needs: [select, wr1200js, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2]'),
+  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns]','needs: [select, wr1200js, mi-mini, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns]'),
+  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns]','needs: [select, wr1200js, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns]'),
+  ('job builds another board','      board: NEWIFI\n','      board: NEWIFI3\n'),
   ('build number not passed',"      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}\n",'')):
   assert rbefore.count(old)==1;recipe.write_text(rbefore.replace(old,new))
   try:load(out)
   except ValueError:pass
   else:raise AssertionError('Bundle workflow drift accepted: '+name)
  recipe.write_text(rbefore)
- assert select(load(out),'rt-ac1200gu','rt-ac1200gu')==[asus]
- recipe.write_text(rbefore.replace(', rt-ac1200gu, snr-me1, mi-r3gv2]', ', snr-me1, mi-r3gv2]'))
+ assert select(load(out),'rt-ac1200gu','mt7621-recipient')==[asus]
+ recipe.write_text(rbefore.replace(', rt-ac1200gu, snr-me1, ', ', snr-me1, '))
  try:load(out)
  except ValueError as error:assert 'does not wait for rt-ac1200gu' in str(error)
  else:raise AssertionError('ASUS admitted without a bundle dependency')
@@ -134,11 +134,13 @@ context = select_bundle.__globals__
 previous = {'boards': {
     board['id']: {'revision': 'previous', 'run_id': 1,
                   'artifact': board['bundle']['artifact'], 'build': '105'}
-    for board in (wr, mini, r4, asus, snr, r3gv2)
+    for board in original['boards']
 }}
 for changed, available, force, expected in (
     ('configs.build/snr-me1.config', True, False, {'snr-me1': '106'}),
     ('docs/SNR-ME1-PORT.md', True, False, {'snr-me1': '105'}),
+    ('overlay/padavan-4.4/trunk/configs/boards/A3004NS/board.h', True, False, {'a3004ns': '106'}),
+    ('tools/prepare-mi-r3gv2.py', True, False, {'mi-r3gv2': '106'}),
     ('', False, False, {board: '105' for board in previous['boards']}),
     ('', True, True, {board: '105' for board in previous['boards']}),
     ('', True, False, {}),

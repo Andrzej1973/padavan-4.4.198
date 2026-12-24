@@ -54,6 +54,7 @@ on:
       - 'tools/mt7612e-wnm.sh'
       - 'tools/prepare-wifi-kvr-config.py'
       - 'tools/prepare-inadyn.py'
+      - 'tools/prepare-security-sources.py'
       - 'tools/verify-shared-service-versions.py'
       - 'tools/check-shared-service-versions.py'
       - 'tools/check-inadyn-prep.py'
@@ -610,6 +611,7 @@ jobs:
           python3 overlay/padavan-4.4/scripts/prepare-quic.py "$PWD/kernel-source" "$PWD/radio-source" \
             --source-lock sources.lock.json
           python3 tools/prepare-inadyn.py "$PWD/kernel-source" --source-lock sources.lock.json
+          python3 tools/prepare-security-sources.py "$PWD/kernel-source"
           # Link the existing Classic ESW helpers for this diagnostic ROMFS.
           # The kernel uses swconfig; Classic switch control still needs an adapter.
           make -C "$sdk" CONFIG_RAETH_ESW=y dep tools linux libc_only libs_only user_only romfs \

@@ -2,6 +2,8 @@
 import ast,json,re
 from pathlib import Path
 
+RECIPIENT_REGISTRY='tools/recipient/boards.json'
+
 def local_file(root,name):
  p=Path(name)
  if p.is_absolute() or '..' in p.parts or not name or not (root/p).is_file():raise ValueError('Invalid required file: '+str(name))
@@ -22,6 +24,7 @@ def load(root):
  data=json.loads((root/'boards.json').read_text())
  if data.get('schema_version')!=1:raise ValueError('Unsupported board catalogue schema')
  boards=data['boards'];ids=set()
+ recipients={entry['id']:(product,entry) for product,entry in json.loads(local_file(root,RECIPIENT_REGISTRY).read_text(encoding='utf-8')).items()}
  for b in boards:
   if not re.fullmatch('[a-z0-9-]+',b['id']) or b['id'] in ids:raise ValueError('Invalid/duplicate board ID')
   ids.add(b['id'])
@@ -30,25 +33,14 @@ def load(root):
   if b['build_enabled']:validate_bundle(root,b)
   elif 'bundle' in b:raise ValueError('Pending board must not join the firmware bundle: '+b['id'])
   config=read_config(local_file(root,b['config']))
-  expected='MI-R3Gv2' if b['id']=='mi-r3gv2' else b['id'].upper()
+  expected=recipients[b['id']][0] if b['id'] in recipients else b['id'].upper()
   if config.get('CONFIG_FIRMWARE_PRODUCT_ID','').strip('"')!=expected:raise ValueError('Board product ID/config mismatch: '+b['id'])
   if b['build_enabled'] and b['recipe']=='mi-mini':
    if b['id']!='mi-mini':raise ValueError('Mi Mini recipe is restricted to the mi-mini board')
    validate_mi_mini(root,config)
-  elif b['build_enabled'] and b['recipe']=='mi-4':
-   if b['id']!='mi-4':raise ValueError('MI-4 recipe is restricted to the mi-4 board')
-   if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':
-    raise ValueError('MI-4 SoC/kernel drift')
-   for k in ('ENABLE_USB','INCLUDE_HID','INCLUDE_U2EC','INCLUDE_USBIP','INCLUDE_SQM'):
-    if config.get('CONFIG_FIRMWARE_'+k)!='n':raise ValueError('Invalid MI-4 Standard selector '+k)
-  elif b['build_enabled'] and b['recipe']=='rt-ac1200gu':
-   if b['id']!='rt-ac1200gu':raise ValueError('RT-AC1200GU recipe is restricted to the rt-ac1200gu board')
-   if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':
-    raise ValueError('RT-AC1200GU SoC/kernel drift')
-   if config.get('CONFIG_FIRMWARE_ENABLE_USB')!='y' or config.get('CONFIG_FIRMWARE_INCLUDE_USBIP')!='y':
-    raise ValueError('RT-AC1200GU must retain USB and USB/IP')
-   if config.get('CONFIG_FIRMWARE_INCLUDE_SQM')!='n':
-    raise ValueError('Standard RT-AC1200GU profile must exclude CAKE/SQM')
+  elif b['build_enabled'] and b['recipe']=='mt7621-recipient':
+   if b['id'] not in recipients:raise ValueError('Board is not in the MT7621 recipient registry: '+b['id'])
+   validate_recipient(root,b,config,*recipients[b['id']])
   elif b['build_enabled'] and b['recipe']=='snr-me1':
    if b['id']!='snr-me1':
     raise ValueError('SNR-ME1 recipe is restricted to the snr-me1 board')
@@ -56,11 +48,6 @@ def load(root):
     raise ValueError('SNR-ME1 SoC/kernel drift')
    if config.get('CONFIG_FIRMWARE_INCLUDE_SQM')!='n':
     raise ValueError('Standard SNR-ME1 profile must exclude CAKE/SQM')
-  elif b['build_enabled'] and b['recipe']=='mi-r3gv2':
-   if b['id']!='mi-r3gv2' or config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':
-    raise ValueError('MI-R3Gv2 board/SoC/kernel drift')
-   for k in ('ENABLE_USB','INCLUDE_USBIP','INCLUDE_SQM'):
-    if config.get('CONFIG_FIRMWARE_'+k)!='n':raise ValueError('Invalid MI-R3Gv2 Standard selector '+k)
   elif b['build_enabled']:
    if b['recipe']!='wr1200js' or b['id']!='wr1200js':raise ValueError('No verified reusable recipe for admitted board')
    if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError('WR1200JS SoC/kernel drift')
@@ -75,6 +62,17 @@ def load(root):
    validate_wr_layout(root)
   elif b['recipe'] is not None:raise ValueError('Pending board must not carry active recipe')
  return boards
+
+def validate_recipient(root,b,config,product,entry):
+ """Boards that replay the WR1200JS recipe; the registry holds their hardware facts."""
+ if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError(product+' SoC/kernel drift')
+ usb='y' if entry['usb_ports'] else 'n'
+ for k in ('ENABLE_USB','INCLUDE_USBIP'):
+  if config.get('CONFIG_FIRMWARE_'+k)!=usb:raise ValueError('Selector does not match the USB ports of '+product+': '+k)
+ if config.get('CONFIG_FIRMWARE_INCLUDE_SQM')!='n':raise ValueError('Standard '+product+' profile must exclude CAKE/SQM')
+ recipe=local_file(root,'.github/workflows/router-firmware-bundle.yml').read_text()
+ job=re.search(r'^  '+re.escape(b['id'])+r':\n((?:    .*\n|\n)+)',recipe,re.M)
+ if '\n      board: '+product+'\n' not in job.group(1):raise ValueError('Bundle job builds another board: '+b['id'])
 
 def validate_bundle(root,b):
  """router-firmware-bundle.yml rebuilds a board when a file matching its paths changes."""
