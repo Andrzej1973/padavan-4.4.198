@@ -51,6 +51,7 @@ on:
     branches: [codex/mimini-radio-audit, 'feat/mimini-**']
     paths:
       - '.github/workflows/mi-mini-radio-probe.yml'
+      - 'tools/mt7620/**'
       - 'tools/mt7612e-wnm.sh'
       - 'tools/prepare-wifi-kvr-config.py'
       - 'tools/prepare-inadyn.py'
@@ -171,6 +172,16 @@ jobs:
                   raise SystemExit(f"Unexpected MT7620 PCIe mapping check for {resource}")
           path.write_text(source)
           PY
+      - name: Add the WR1200JS kernel features to the MT7620 kernel
+        run: |
+          python3 tools/mt7620/prepare-button.py kernel-source/trunk/linux-4.4.x
+          # IMQ, as the WR1200JS recipe applies it: rejects go to the vendor adaptation.
+          if ! patch --batch --forward -p1 -d kernel-source/trunk/linux-4.4.x \
+              < overlay/padavan-4.4/patches/linux-4.4-imq.diff; then
+            vendor="$(mktemp -d "$RUNNER_TEMP/mimini-imq.XXXXXX")"
+            ln -s "$PWD/kernel-source" "$vendor/padavan-4.4"
+            (cd "$vendor" && python3 "$GITHUB_WORKSPACE/overlay/padavan-4.4/scripts/apply-imq-vendor.py")
+          fi
       - name: Check manual Mi Mini APCLI integration against pinned RC
         run: |
           python3 -B overlay/padavan-4.4/candidates/mi-mini/prepare-mimini-apcli-policy.py kernel-source/trunk/user/rc/net_wifi.c /tmp/mi-mini-net-wifi.c
@@ -645,9 +656,18 @@ jobs:
           grep -qx 'CONFIG_NET_MEDIATEK_GSW_MT7620=y' "$kernel_config"
           grep -qx 'CONFIG_USB=y' "$kernel_config"
           grep -qx 'CONFIG_USB_PRINTER=y' "$kernel_config"
+          # The firmware profile was applied after the kernel probe, so check the result again.
+          python3 tools/mt7620/kernel.py check mi-mini-donor-kernel.config "$kernel_config"
+          grep -qx 'CONFIG_IP6_NF_FILTER=y' "$kernel_config"
+          grep -qx 'CONFIG_IP_NF_TARGET_MASQUERADE=y' "$kernel_config"
+          grep -qx 'CONFIG_TUN=y' "$kernel_config"
           romfs="$sdk/romfs"
-          for name in ip6_tables ip6table_filter; do
-            test -s "$romfs/lib/modules/4.4.198/kernel/net/ipv6/netfilter/$name.ko"
+          # Router role: port forwarding, tunnels, traffic shaping and address sets.
+          for name in sch_htb ip_set ip_set_hash_net ip6table_nat imq ifb; do
+            test -n "$(find "$romfs/lib/modules/4.4.198" -name "$name.ko" -print -quit)" || {
+              echo "Missing router module in Mi Mini ROMFS: $name" >&2
+              exit 1
+            }
           done
           board_overlay="$PWD/overlay/padavan-4.4/candidates/mi-mini"
           install -d "$romfs/usr/bin"
@@ -874,6 +894,7 @@ jobs:
             mi-mini-service-versions.json
             mi-mini-wifi-5g-wnm-image.json
             mi-mini-diagnostic-romfs.tar.gz
+            mi-mini-donor-kernel.config
             kernel-source/trunk/.config
             kernel-source/trunk/linux-4.4.x/.config
       - name: Upload the Mi Mini release ZIP
