@@ -19,7 +19,7 @@
 
 ### Межі апаратних джерел та образів
 
-Пошук у Git охопив інструкції збірки, toolchain, DTS/GPIO, флеш і калібрування, формати образів, журнали CI, звіти про пристрої та індексовані Markdown-записи. Поточні точки перевірки — [WR1200JS TRX](../overlay/padavan-4.4/scripts/verify-wr1200js-image.py), [R4 NAND image](../tools/verify-r4-image.py), [Mi Mini OS1](MI-MINI-FIRMWARE-IMAGE-ANALYSIS.md) та [опис Breed](../bootloaders/breed/README.md). Назва розширення `.trx` не означає спільного формату або одного способу встановлення для різних плат. Рецепти й тести чинних плат залишаються модельними.
+Пошук у Git охопив інструкції збірки, toolchain, DTS/GPIO, флеш і калібрування, формати образів, журнали CI, звіти про пристрої та індексовані Markdown-записи. Поточні точки перевірки — [WR1200JS TRX](../overlay/padavan-4.4/scripts/verify-wr1200js-image.py), [образи плат-реципієнтів](../tools/verify-rt-ac1200gu-image.py), [Mi Mini OS1](MI-MINI-FIRMWARE-IMAGE-ANALYSIS.md) та [опис Breed](../bootloaders/breed/README.md). Назва розширення `.trx` не означає спільного формату або одного способу встановлення для різних плат. Рецепти й тести чинних плат залишаються модельними.
 
 Для дев’яти моделей і додаткової U-Boot-альтернативи R3G v2 звірено з [маніфестом донорського знімка](../reference/boards/nilabsent-padavan-ng/SOURCE.json) SHA-256 усіх 40 файлів `board.h`, `board.mk`, конфігів ядра та покажчиків розділів. Покажчики ведуть до п’яти різних шаблонів, чиї SHA-256 також збігаються:
 

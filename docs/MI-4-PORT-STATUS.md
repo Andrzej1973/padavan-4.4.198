@@ -26,7 +26,7 @@ In main bundle run [#51329192536](https://github.com/Andrzej1973/padavan-4.4.198
 - **IoT:** The RC/HTTPD and native NVRAM source preparation passed locally. In [the first three-profile run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50606579653), Standard and SQM passed and IoT hit an MT7603E build error. The R4 IoT build now applies the release SDK feature guards before compiling the kernel, with FT enabled and the IGTK helper gated by PMF. [Validation of all three profiles at the corrected revision](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50608092511) covers the target module and final image.
 - **Release:** The historical [three-profile CI run #3](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50610327770) passed target, image and packaging audits for revision `82a0455b2ae336e351f2c838f5f439ce2a95d9bc`. Its pre-release page has been removed. No current R4 GitHub Release exists. A fresh main bundle run must confirm Band Steering executables in every TRX with the pinned SSP toolchain before publication.
 
-The board catalog routes MI-4 through the dedicated R4 three-profile workflow in the shared router bundle. The WR1200JS single-image workflow retains its own recipe filter.
+The board catalog routes MI-4 through the [shared recipient workflow](../.github/workflows/mt7621-recipient-firmware.yml). The WR1200JS single-image workflow retains its own recipe filter.
 
 ## Using the Classic profiles
 
