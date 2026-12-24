@@ -425,6 +425,8 @@ jobs:
             "$sdk/user/usbip/"
           grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' "$sdk/.config"
           grep -qx 'CONFIG_FIRMWARE_INCLUDE_LPRD=y' "$sdk/.config"
+          # INCLUDE_WPAD is set for this board: the service catalog links to its editor.
+          python3 $scripts/integrate-wpad.py "$tree"
           python3 tools/ipset/prepare.py "$PWD/kernel-source" \
             --config configs.build/mi-mini.config
           python3 tools/services-nav/prepare-unified-nav.py "$PWD/kernel-source" \
@@ -748,6 +750,7 @@ jobs:
           make -C "$sdk" romfs.post image 2>&1 | tee -a mi-mini-romfs-build.log
           python3 tools/services-nav/prepare-unified-nav.py "$romfs" --verify-image \
             --config configs.build/mi-mini.config --exclude-service watchdog_cpu
+          python3 overlay/padavan-4.4/scripts/verify-wpad.py "$sdk" mi-mini-wpad-image.json
           if grep -qx 'CONFIG_FIRMWARE_INCLUDE_IPSET=y' "$sdk/.config"; then
             test -x "$romfs/sbin/ipset"
             readelf -h "$romfs/sbin/ipset" | grep -q 'Machine:.*MIPS'
