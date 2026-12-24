@@ -9,8 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent / "recipient"))
 from registry import BOARDS
 
-CONFIGS = {"SNR-ME1": "configs.build/snr-me1.config",
-           **{name: f"configs.build/{board['id']}.config" for name, board in BOARDS.items()}}
+CONFIGS = {name: f"configs.build/{board['id']}.config" for name, board in BOARDS.items()}
 USBLESS = {name for name, board in BOARDS.items() if not board["usb_ports"]}
 # These profiles name the package selector that the WR1200JS recipe derives.
 SHADOWSOCKS_ADDITIVE = {"RT-AC1200GU", "SNR-ME1", "MI-R3Gv2"}

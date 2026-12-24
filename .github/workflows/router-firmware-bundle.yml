@@ -123,8 +123,9 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: ./.github/workflows/snr-me1-kernel.yml
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
     with:
+      board: SNR-ME1
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['snr-me1'] }}
 
   mi-r3gv2:
