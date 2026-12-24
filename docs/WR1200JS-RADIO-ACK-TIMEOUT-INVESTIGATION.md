@@ -9,7 +9,7 @@ This is separate from MCU command ACK sequence exhaustion and beacon TxS ownersh
 ## Exact source locations
 
 Paths below are relative to the pinned vendor driver root. Actual inspection
-input: /home/andrzej/padavan-build/legacy-materials/iot-pinned-mt76x3-c25283e/mt76x3.
+ input: the pinned vendor MT76x3 source tree at revision c25283e915a2a00a763774dd255b14aff997285e.
 
 - hw_ctrl/cmm_asic_mt.c:1854 AsicSetSlotTime: slot9/20 us, band-specific
   SIFS_TIME_24G/5G; calls CmdSlotTimeSet. Altering this affects shared radio timing,

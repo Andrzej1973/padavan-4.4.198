@@ -165,7 +165,7 @@ From repository root, with the pinned driver and retained candidate available:
 
 ```sh
 python3 tools/iot/audit-mcu-ack-intent.py \
-  /home/andrzej/padavan-build/legacy-materials/iot-pinned-mt76x3-c25283e/mt76x3 \
+  <pinned-MT76x3-source-root> \
   --candidate /tmp/wr-iot-tx-owner.DR53cL/mbss-poll-caller --check
 ```
 
