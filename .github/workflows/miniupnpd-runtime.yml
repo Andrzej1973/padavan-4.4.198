@@ -22,7 +22,7 @@ jobs:
       - name: Install the host library and protocol clients
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libiptc-dev libip4tc-dev iptables miniupnpc natpmpc
+          sudo apt-get install -y --no-install-recommends libiptc-dev libip4tc-dev libxtables-dev iptables miniupnpc natpmpc
       - name: Build the patched daemon for the host
         run: |
           set -euo pipefail
@@ -32,7 +32,7 @@ jobs:
           patch -p1 -i "$GITHUB_WORKSPACE/overlay/padavan-4.4/ports/miniupnpd/padavan.patch"
           ./configure --firewall=iptables --vendorcfg --leasefile --disable-pppconn
           ! grep -q '^#define USE_IFNAME_IN_RULES' config.h || exit 1
-          make -j"$(nproc)" miniupnpd testupnppermissions
+          make -s -j"$(nproc)" miniupnpd testupnppermissions
           ./testupnppermissions.sh
       - name: Map ports with UPnP, NAT-PMP and PCP
         run: sudo python3 -B tools/check-miniupnpd-runtime.py build/miniupnpd-2.3.14/miniupnpd
