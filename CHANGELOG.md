@@ -1,5 +1,11 @@
 # Журнал змін Padavan 4.4.198
 
+## 2026-12-25 — Xiaomi Mi WiFi Mini (R1CM), збірка №100, і нові плати MT7620A
+
+- **[Реліз Mi Mini №100](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build100).** Плата збирається за рецептом WR1200JS і має його служби. Виправлено ядро: NAT, кнопки, індикатори, живлення USB, стан портів. Репітер працює через 2,4 або 5 ГГц із ручним чи автоматичним вибором діапазону; після вибору кабелю це звичайний роутер. Немає профілю IoT, 802.11k/v/r на 2,4 ГГц, апаратного NAT і порту IPTV. На роутері не перевірено.
+- **Нові порти:** Newifi Mini, Xiaomi Mi Router 3 з SPI і з NAND, профілі Standard і SQM. На роутерах не перевірено.
+- **Драйвер NAND для Mi Router 3** перенесено з ядра 3.4. Стара версія губила позначку пошкодженого блока; це виправлено.
+
 ## 2026-12-24 — YOUHUA WR1200JS, реліз №55
 
 [Реліз №55](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build55), збірка [№51670041093](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51670041093), ревізія `8d87c42170962baee714d78762f1cccde6b5f53f`. **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
