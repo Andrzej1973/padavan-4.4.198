@@ -23,8 +23,10 @@ DONOR_HARDWARE = re.compile(r"CONFIG_(USB(?!IP)|PHY_MTK_TPHY|SCSI|BLK_DEV_SD|RAL
 # Board wiring that the donor does not have to share.
 BOARD_WIRING = ("CONFIG_MTD", "CONFIG_SPI", "CONFIG_RAETH", "CONFIG_GE", "CONFIG_REGMAP", "CONFIG_LEDS", "CONFIG_GPIO")
 # Options of the donor's MT7612E driver; a board with another 5 GHz radio has its own.
+# RT_80211N_DRAFT3 is 20/40 MHz coexistence: the MT7610 driver scans for it only on
+# channels 1-14, and MT7610E serves 5 GHz only.
 DONOR_RADIO = ("CONFIG_MT76X2_", "CONFIG_RT_SECOND_IF_MT7612E", "CONFIG_RT_SECOND_CARD",
-               "CONFIG_RT_DOT11R_FT", "CONFIG_RT_DOT11K_RRM")
+               "CONFIG_RT_DOT11R_FT", "CONFIG_RT_DOT11K_RRM", "CONFIG_RT_80211N_DRAFT3")
 # The SDK turns these on and off from the firmware profile.
 PROFILE_OPTIONS = {"CONFIG_NET_SCH_CAKE", "CONFIG_SHORTCUT_FE", "CONFIG_WIREGUARD"}
 # Dictionary key of the shared footer credit; the image check reads it by name.

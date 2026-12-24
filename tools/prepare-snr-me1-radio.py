@@ -88,6 +88,12 @@ def stage(sdk, donor):
                           '\tbool "Band Steering support for MT7610E"\n'
                           '\tdepends on MT7610_AP\n'
                           '\tdefault n\n'
+                          # The driver reads this option, but only the MT7612E Kconfig declares it.
+                          # Without it the 5 GHz radio starts with an empty MAC address.
+                          'config RT_READ_MAC_FROM_MTD\n'
+                          '\tbool "Read the MT7610E MAC address from Factory"\n'
+                          '\tdepends on MT7610_AP\n'
+                          '\tdefault y\n'
                           'endif\n\n' + section)
     module = 'obj-$(CONFIG_MT76X2_AP) += mt76x2_ap/\n'
     rules = replace_once(rules, module, 'obj-$(CONFIG_MT7610_AP) += mt7610_ap/\n' + module)
