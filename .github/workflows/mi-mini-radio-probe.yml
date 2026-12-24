@@ -123,10 +123,8 @@ jobs:
           /tmp/check-mt76x2-pair
       - name: Install compiler prerequisites
         run: |
-          sudo apt-get update
           # The full image builds the WR1200JS services, so use the WR1200JS host packages.
-          bash tools/install-wr1200js-build-deps.sh
-          sudo apt-get install --no-install-recommends -y libelf-dev xz-utils
+          bash tools/install-wr1200js-build-deps.sh libelf-dev xz-utils
       - name: Fetch pinned kernel and radio sources
         run: |
           git init kernel-source
