@@ -1,5 +1,5 @@
 {
-  "board": "SNR-CPE-ME1",
+  "board": "SNR-ME1",
   "features": {
     "roaming_5ghz": {
       "status": "build-verified-runtime-unverified",

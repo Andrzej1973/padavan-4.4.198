@@ -213,6 +213,12 @@ jobs:
         if: ${{ steps.source.outputs.sha == github.sha }}
         run: python3 -B tools/check-wr1200js-release-policy.py
 
+      - name: Check pinned toolchain and recipient parity before profile mutation
+        run: |
+          if grep -q 'api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/' .github/workflows/build-padavan-4.4-wr1200js.yml; then
+            python3 tools/check-owned-toolchains.py
+          fi
+
       - name: Select WR1200JS SQM configuration
         env:
           SQM_PROFILE: ${{ inputs.sqm_profile }}
@@ -286,9 +292,6 @@ jobs:
             python3 tools/check-libyaml-download.py
           else
             echo 'Legacy verified source: atomic libyaml download test not applicable'
-          fi
-          if grep -q 'api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/' .github/workflows/build-padavan-4.4-wr1200js.yml; then
-            python3 tools/check-owned-toolchains.py
           fi
 
       - name: Fetch pinned Padavan 4.4.198 source

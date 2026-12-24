@@ -46,8 +46,8 @@ on:
         type: string
         default: ''
   push:
-    # feat/mimini-* builds a branch before its PR is merged. main builds through
-    # router-firmware-bundle.yml; releases are published only by its aggregate gate.
+    # feat/mimini-* builds a branch before its PR is merged. main packages run
+    # through router-firmware-bundle.yml.
     branches: [codex/mimini-radio-audit, 'feat/mimini-**']
     paths:
       - '.github/workflows/mi-mini-radio-probe.yml'
@@ -59,6 +59,7 @@ on:
       - 'tools/check-inadyn-prep.py'
       - 'tools/verify-wifi-5g-wnm-image.py'
       - 'tools/services-nav/**'
+      - 'tools/ipset/**'
       - 'tools/check-mi-mini-release-toolchain.py'
       - 'tools/package-mi-mini-release.py'
       - 'overlay/padavan-4.4/scripts/prepare-openssl35.py'
@@ -424,6 +425,8 @@ jobs:
             "$sdk/user/usbip/"
           grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' "$sdk/.config"
           grep -qx 'CONFIG_FIRMWARE_INCLUDE_LPRD=y' "$sdk/.config"
+          python3 tools/ipset/prepare.py "$PWD/kernel-source" \
+            --config configs.build/mi-mini.config
           python3 tools/services-nav/prepare-unified-nav.py "$PWD/kernel-source" \
             --config configs.build/mi-mini.config --exclude-service watchdog_cpu
           record_ccache_stats() {
@@ -745,6 +748,21 @@ jobs:
           make -C "$sdk" romfs.post image 2>&1 | tee -a mi-mini-romfs-build.log
           python3 tools/services-nav/prepare-unified-nav.py "$romfs" --verify-image \
             --config configs.build/mi-mini.config --exclude-service watchdog_cpu
+          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_IPSET=y' "$sdk/.config"; then
+            test -x "$romfs/sbin/ipset"
+            readelf -h "$romfs/sbin/ipset" | grep -q 'Machine:.*MIPS'
+            test -x "$romfs/usr/bin/curl"
+            for action in apply refresh watch; do
+              test -x "$romfs/usr/sbin/wr-classic-ipset-$action"
+            done
+            grep -Fq 'Advanced_Services_IPSet.asp' "$romfs/www/Advanced_Services_Catalog.asp"
+            grep -Fq 'name="wr_classic_ipset_enable"' "$romfs/www/Advanced_Services_IPSet.asp"
+            grep -Fq 'wr_classic_ipset_result();' "$romfs/www/Advanced_Services_IPSet.asp"
+            grep -aFq 'wr_classic_ipset_state' "$romfs/usr/sbin/httpd"
+            grep -aFq 'wr_classic_ipset_result' "$romfs/usr/sbin/httpd"
+            grep -aFq '/usr/sbin/wr-classic-ipset-watch' "$romfs/sbin/rc"
+            grep -Fq '{ "wr_classic_ipset_enable", "0" }' "$sdk/user/shared/defaults.c"
+          fi
           python3 tools/verify-shared-service-versions.py "$sdk/romfs" --config "$sdk/.config" \
             --board MI-MINI --output mi-mini-service-versions.json
           trx_source="$(find "$sdk/images" -maxdepth 1 -type f -name 'MI-MINI_*.trx' -print -quit)"
