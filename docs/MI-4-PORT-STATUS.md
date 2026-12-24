@@ -12,7 +12,11 @@ The pinned firmware base already supplies `arch/mips/boot/dts/ralink/mi-4.dts`: 
 
 The R4 port uses WR1200JS Classic release #39 (`1dad304e7511953940d905499c555c296843368b`) as the shared software baseline and the pinned SDK MI-4 files for hardware configuration. The current profile and Band Steering repairs are in `main`. See the [port plan](MI-4-PORT-PLAN.md).
 
-## Current shared-update status — 2026-12-23
+## Current status — 2026-12-24
+
+[Run #51631716220](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631716220) built Standard, SQM and IoT with the WR1200JS recipe at `75f7797bdd5788fdb9ebd6462bd744e554b1233c`. [Sizes, SHA-256 and limits of the checks](evidence/MT7621-RECIPIENTS-2026-12-24.md). The entries below are earlier history.
+
+## Shared-update status — 2026-12-23
 
 In main bundle run [#51329192536](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51329192536), Standard and SQM completed, while IoT stopped on repeated driver preparation. The local probe now checks the prepared driver receipt. The current branch also adds final-ROMFS service-version and MT7612E WNM image gates to each R4 profile and includes the required reports in the packager. These latest changes have no fresh full image run. MI-4 has no USB port, so USB/IP and USB-dependent services remain excluded.
 

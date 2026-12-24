@@ -6,7 +6,7 @@
 
 **Стан: початкову ревізію завершено; ASUS RT-AC1200GU — перша модель активної черги.** Знімок джерел — `818c683496`, уточнення — `7b4cfdc46f`. Записи в черзі демонструють наявність довідкового профілю в Git, а не готовність або фізичну перевірку порту. SNR-CPE-ME1 не входить до дев’яти моделей цієї черги; за окремим рішенням власника він залишається в матриці ручного bundle та потрапляє до ZIP за тими самими build/image gates без додаткового ліцензійного gate.
 
-- Вхідні точки — [README](../README.md), [стан проєкту](PROJECT-STATUS.md), [каталог активних збірок](../boards.json), [архітектура профілів](BOARD-PROFILE-ARCHITECTURE.md) і [система збірки](BUILD-SYSTEM.md). У поточному каталозі ручний bundle охоплює WR1200JS, Mi Mini, R4, ASUS RT-AC1200GU, SNR-CPE-ME1 та Xiaomi Mi Router 3G v2. Наявність запису означає, що плату включено до build matrix, але не доводить повного паритету служб або роботи на обладнанні. Інші кандидати додаються до matrix після незалежного рецепта й потрібних image gates.
+- Вхідні точки — [README](../README.md), [стан проєкту](PROJECT-STATUS.md), [каталог активних збірок](../boards.json), [архітектура профілів](BOARD-PROFILE-ARCHITECTURE.md) і [система збірки](BUILD-SYSTEM.md). У поточному каталозі ручний bundle охоплює WR1200JS, Mi Mini, SNR-CPE-ME1 та сім плат MT7621 на рецепті WR1200JS. Наявність запису означає, що плату включено до build matrix, але не доводить повного паритету служб або роботи на обладнанні. Інші кандидати додаються до matrix після незалежного рецепта й потрібних image gates.
 - Джерела для звірки — [довідкові профілі та їхнє походження](../reference/boards/PADAVAN-NG-SOURCES.md), `sources.lock.json`, `configs.build/`, [накладки](../overlay/padavan-4.4) і [сценарії CI](../.github/workflows). Для кожної моделі потрібна звірка board.h, board.mk, kernel config, DTS, розділів і пакувальника з точними ревізіями джерел.
 - Історичні записи в `docs/evidence/`, `docs/runtime/`, `docs/iot/`, `docs/history/` та `docs/donor-audits/` зберігаються як датовані докази. Старі статуси зі звітів не переносяться в актуальну документацію без повторної звірки.
 - Перші розбіжності — статус R4 ще описував злиття PR як майбутній крок, а опис ручної збірки не пояснював, що її обмеження WR1200JS не стосується спільного пакета. Виправлення внесено в [стан проєкту](PROJECT-STATUS.md) і [систему збірки](BUILD-SYSTEM.md).
@@ -45,12 +45,14 @@
 
 ## Черга на базі WR1200JS
 
+**Стан на 24 грудня 2026 року:** усі шість моделей і Xiaomi Mi Router 4 збираються за рецептом WR1200JS. Run [№51631716220](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631716220) успішно зібрав Standard, SQM та IoT для кожної. [Розміри, SHA-256 і межі перевірок](evidence/MT7621-RECIPIENTS-2026-12-24.md). Записи про run #51606102163 нижче історичні. Обладнання не тестовано.
+
 1. **ASUS RT-AC1200GU** — `ASUS/RT-AC1200GU`. У run [#51606102163](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51606102163) Standard, SQM, IoT і пакувальник пройшли. В усіх профілях пройшли gates Band Steering, USB/IP, WAN reassignment, 5 ГГц 802.11v та версій спільних служб. ZIP `ASUS-RT-AC1200GU-Classic-e069f029-untested.zip`, SHA-256 `46bdb64571cd851bad71175459f8ba1cabf37283d199796164406da54c4fa223`; усі 39 контрольних записів збіглися. [Стан порту](RT-AC1200GU-PORT.md). Hardware/runtime і приймання stock-завантажувачем не тестувалися.
 2. **Xiaomi Mi Router 3G v2** — `XIAOMI/MI-R3Gv2`. У run [#51606102163](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51606102163) Standard, SQM, IoT і пакувальник пройшли. ZIP `Xiaomi-Mi-Router-3G-v2-Classic-build2-untested.zip`, SHA-256 `793b6462a01c3e7cdf26325a3f0809549d8f6bbc97a6269c2cdc1744da289cfc`; усі 36 контрольних записів збіглися. Обрано Xiaomi U-Boot SPI layout `0x180000`, але сумісність із фізичним stock loader не перевірена. USB-порт відсутній за донорським профілем, тому USB/IP і USB-друк є єдиним підтвердженим апаратним винятком. [Стан порту](MI-R3GV2-PORT.md).
-3. **TOTOLINK A3004NS** — `TOTOLINK/A3004NS`. [Source audit and port status](A3004NS-PORT.md).
-4. **Xiaomi Mi Router 3G (R3G)** — `XIAOMI/MI-R3G`. Варіанти v2 і SPI зареєстровані в донорі окремо.
-5. **Lenovo Newifi D1** — `NEWIFI/NEWIFI-D1`.
-6. **Lenovo Newifi D2** — `NEWIFI/NEWIFI-D2`.
+3. **TOTOLINK A3004NS** — `TOTOLINK/A3004NS`. [Стан порту](A3004NS-PORT.md).
+4. **Xiaomi Mi Router 3G (R3G)** — `XIAOMI/MI-R3G`. Варіанти v2 і SPI зареєстровані в донорі окремо. [Стан порту](MI-R3G-PORT.md).
+5. **Lenovo Newifi D1** — `NEWIFI/NEWIFI-D1`. [Стан порту](NEWIFI-D1-PORT.md).
+6. **Lenovo Newifi D2** — `NEWIFI/NEWIFI-D2`. [Стан порту](NEWIFI-D2-PORT.md).
 
 ## Черга на базі Xiaomi Mi Mini (R1CM)
 
