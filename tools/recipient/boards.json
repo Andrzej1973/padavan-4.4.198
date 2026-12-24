@@ -100,5 +100,20 @@
     "ports": [0, 1, 2, 3, 4],
     "evidence": "docs/A3004NS-PORT.md",
     "model": "TOTOLINK A3004NS"
+  },
+  "SNR-ME1": {
+    "id": "snr-me1",
+    "title": "SNR-CPE-ME1",
+    "macro": "BOARD_SNRME1",
+    "dts": "snr-me1",
+    "model": "SNR-CPE-ME1",
+    "source": "overlay",
+    "stage": "tools/prepare-snr-me1.py",
+    "radio_5g": "MT7610E",
+    "firmware_limit": "0xf70000",
+    "nand": false,
+    "usb_ports": 1,
+    "ports": [4, 3, 2, 1, 0],
+    "evidence": "docs/SNR-ME1-PORT.md"
   }
 }

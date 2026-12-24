@@ -133,6 +133,9 @@ def bind_checks(step, target):
         script = replace(script, "python3 ../tools/wifi-capabilities/apply-board-capabilities.py . \\\n"
                          "  --manifest ../tools/wifi-capabilities/boards/wr1200js.json \\\n"
                          "  --verify-image --report ../wifi-capability-report.json\n", "")
+        if target["radio_5g"] == "MT7610E":
+            # The MT7610E driver has no RSSI thresholds, so it has no RSSI observer either.
+            script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in mt76x3; do")
         if not target["usb_ports"]:
             script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
                           "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko",
@@ -143,6 +146,9 @@ def bind_checks(step, target):
                              "  test ! -e \"trunk/romfs/sbin/$utility\"\n"
                              "done\n"
                              "if false; then\n")
+    elif name == "Verify station capacities from compiled radio flags" and target["radio_5g"] == "MT7610E":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --second-radio mt7610")
     elif name == "Verify every served WebUI file has an httpd route":
         script = replace(script, "BOARD_WR1200JS", target["macro"])
     if "WR1200JS" in script:
@@ -150,7 +156,9 @@ def bind_checks(step, target):
     return {**step, "run": script}
 
 
-def execute(steps, environment):
+def execute(steps, environment, keep_going=False):
+    """Run the steps; image checks go on after a failure so that one build shows them all."""
+    failed = []
     for number, step in enumerate(steps, 1):
         print(f"::group::[{number}/{len(steps)}] {step['name']}", flush=True)
         with tempfile.TemporaryDirectory() as folder:
@@ -165,13 +173,17 @@ def execute(steps, environment):
         print("::endgroup::", flush=True)
         if result.returncode:
             print(f"::error::WR1200JS recipe step failed: {step['name']}", flush=True)
-            raise SystemExit(result.returncode)
+            if not keep_going:
+                raise SystemExit(result.returncode)
+            failed.append(step["name"])
         for line in exported.splitlines():
             name, value = line.split("=", 1)
             environment[name] = value
         if exported and os.environ.get("GITHUB_ENV"):
             with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
                 stream.write(exported)
+    if failed:
+        raise SystemExit("Failed WR1200JS image checks: " + "; ".join(failed))
 
 
 def request_config(target, profile):
@@ -204,4 +216,4 @@ if __name__ == "__main__":
             raise SystemExit("The recipe rewrites its checkout; run it in GitHub Actions")
         if args.phase == "prepare":
             request_config(selected_board, args.profile)
-        execute(plan, dict(os.environ))
+        execute(plan, dict(os.environ), keep_going=args.phase == "verify")

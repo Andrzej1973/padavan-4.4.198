@@ -19,7 +19,7 @@ USB_RECIPIENT_REPORTS = (*RECIPIENT_REPORTS, "usbip-settings.json")
 MODELS = {
     "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", RECIPIENT_REPORTS, "xiaomi-mi-r3gv2-classic-build", "build #1"),
     "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md", USB_RECIPIENT_REPORTS, "rt-ac1200gu-classic-build", "build #102"),
-    "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "snr-me1-classic-build", "build #102"),
+    "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", USB_RECIPIENT_REPORTS, "snr-me1-classic-build", "build #102"),
     "MI-4": ("Xiaomi Mi Router 4 (R4)", "MI-4-PORT-STATUS.md", RECIPIENT_REPORTS, "xiaomi-r4-classic-build", "build #102"),
     "MI-R3G": ("Xiaomi Mi Router 3G", "MI-R3G-PORT.md", USB_RECIPIENT_REPORTS, "mi-r3g-classic-build", None),
     "NEWIFI": ("Lenovo Newifi D1", "NEWIFI-D1-PORT.md", USB_RECIPIENT_REPORTS, "newifi-classic-build", None),

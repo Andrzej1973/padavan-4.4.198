@@ -10,13 +10,13 @@ Mi Mini аудит чи реалізацію під час поточного WR
 
 ## 1. Джерела та межі доказів
 
-Робочий checkout: /home/andrzej/padavan-build/router-guide-work.
+Робочий checkout: активний WSL checkout репозиторію.
 Гілка codex/wr1200js-service-webui; HEAD 9a883efff9944f9f4f507729f4aa3d611865b06d.
 Наявні локальні WR1200JS-зміни збережено. docs/reference/ не чіпали.
 
 Позначення джерел:
 - R: файли цього checkout на зазначеному HEAD, включно з локальними поточними документами.
-- B: базове vendor-дерево c25283e915a2a00a763774dd255b14aff997285e, прочитане через git show з /home/andrzej/padavan-build/firmware-source-backup/padavan-4.4.git. Шляхи trunk/... нижче — шляхи всередині цього Git-об’єкта, а не твердження про встановлені пакети.
+- B: базове vendor-дерево c25283e915a2a00a763774dd255b14aff997285e, прочитане через `git show` з локального резервного Git-репозиторію. Шляхи `trunk/...` нижче — шляхи всередині цього Git-об’єкта, а не твердження про встановлені пакети.
 - N: свіжий nilabsent/padavan-ng master c29b12da69b1593a6e8cf65cd43767fc99bb6386, перевірений через GitHub API сьогодні.
 - D: локальний donor RikudouPatrickstar/padavan-fusion 6f59c3d6f827fe9349aa8eb4e3401021d281bfd5, reference_only=true.
 - P: кандидат радіопорту Mi Mini, зафіксований на nilabsent d2c5846299949c57a4e867284069900b561dd2a4.
