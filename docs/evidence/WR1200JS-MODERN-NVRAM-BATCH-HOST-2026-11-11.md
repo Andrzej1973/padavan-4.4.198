@@ -18,7 +18,7 @@ It does not compact, commit flash, notify services or change ACK handling.
 
 Reproduce:
 ```
-PYTHONDONTWRITEBYTECODE=1 python3 tools/webui-preview/check_nvram_batch_core.py /home/andrzej/padavan-build/firmware-source-backup/padavan-4.4-c25283e-git-exact.tar
+PYTHONDONTWRITEBYTECODE=1 python3 tools/webui-preview/check_nvram_batch_core.py <pinned-sdk-source-archive>
 ```
 
 GCC warnings-as-errors, ASan/UBSan: PASS. Tests inject every allocation failure

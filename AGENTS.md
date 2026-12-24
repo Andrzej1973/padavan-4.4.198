@@ -1,6 +1,6 @@
 # AGENTS.md — Правила роботи з Padavan
 
-- Єдиний активний репозиторій: `/home/andrzej/padavan-build/router-guide-work` у WSL 2 з Ubuntu 24.04.5 LTS (Noble Numbat).
+- Єдиний активний репозиторій: поточний checkout у WSL 2 з Ubuntu 24.04.5 LTS (Noble Numbat).
   Зареєстрована назва дистрибутива для `wsl -d` і шляхів `wsl.localhost` — `Ubuntu-22.04`.
 - Над репозиторієм працюють власник і Дарія. Дарія працює зі свого комп’ютера. Спільні зміни координувати через GitHub.
 - Не створювати додаткових клонів або worktree.

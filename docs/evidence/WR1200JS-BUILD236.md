@@ -9,6 +9,6 @@ Downloaded reports are preserved alongside this document:
 
 Both report `observed_process_ui`, `observed_process_backend` and shipped EN/UK/RU status labels as true. These gates cover presence of the manual button, visible-page refresh interval, role selector, linked handler marker and dictionary keys. They do not execute a browser on the router or prove resolver health.
 
-The completed log `C:\Users\ANDRZEJ\Documents\Codex\2026-09-29\build236-log.txt` also records the handshake image gate passing at 16:22:28 UTC. This build includes joint interface/handshake refresh and DNS process refresh, but predates periodic ZRAM refresh and source-transfer retry handling.
+The completed run log also records the handshake image gate passing at 16:22:28 UTC. This build includes joint interface/handshake refresh and DNS process refresh, but predates periodic ZRAM refresh and source-transfer retry handling. The log's local path is omitted.
 
 No physical flashing, reboot or runtime verification was performed for this build. Device stability and full port completion remain unproven.
