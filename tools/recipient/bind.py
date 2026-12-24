@@ -111,6 +111,10 @@ def stage_board(tree, target):
     if target["usb_ports"] and not all(
             re.search(r"^&" + node + r" \{[^}]*status = \"okay\";", source, re.M) for node in ("xhci", "u3phy1")):
         fail("the device tree leaves the MT7621 USB host disabled")
+    # Padavan 3.4 switched the USB power pin in rc; the 4.4 SDK leaves it to the device tree.
+    for pin in map(int, re.findall(r"^#define\s+BOARD_GPIO_PWR_USB2?\s+(\d+)", header, re.M)):
+        if not re.search(rf"\bgpios? = <&gpio{pin // 32} {pin % 32} GPIO_ACTIVE_HIGH>", source):
+            fail(f"the device tree does not switch USB power on GPIO {pin}")
     return folder
 
 

@@ -38,6 +38,9 @@ differences = {key: value for key, value in missing.items() if not key.startswit
 report = {"board": args.board, "profile": args.profile, "missing_services": differences,
           "hardware_differences": sorted(set(missing) - set(differences)), "success": not differences}
 args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+device_tree = trunk / "linux-4.4.x/arch/mips/boot/dts/ralink" / (target["dts"] + ".dts")
+if "vbus-supply" in device_tree.read_text(encoding="utf-8") and actual.get("CONFIG_REGULATOR_FIXED_VOLTAGE") != "y":
+    raise SystemExit(f"{args.board} cannot switch USB power: CONFIG_REGULATOR_FIXED_VOLTAGE is off")
 if differences:
     raise SystemExit(f"{args.board} lacks WR1200JS kernel options: " + ", ".join(sorted(differences)))
 if (actual.get("CONFIG_NET_SCH_CAKE", "n") == "m") != (args.profile == "SQM"):
