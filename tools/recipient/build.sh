@@ -22,6 +22,10 @@ printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCON
   "$toolchain" >> "$trunk/.config"
 grep -Fxq "CONFIG_FIRMWARE_PRODUCT_ID=\"$board\"" "$trunk/.config"
 
+# The IoT source guards read the effective kernel configuration.
+make -C "$trunk" config
+make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
+
 if [ "$profile" = IoT ]; then
   for source in rc http control; do
     python3 -B "tools/iot/prepare-$source.py" "$sdk" --board "$board"
@@ -50,8 +54,6 @@ PY
 fi
 if [ "${RECIPIENT_PREPARE_ONLY:-false}" = true ]; then
   # Fast gate before the full compilation: effective kernel options and device tree.
-  make -C "$trunk" config
-  make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
   make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" dtbs
 fi
 
