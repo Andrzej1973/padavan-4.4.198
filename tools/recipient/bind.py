@@ -114,6 +114,8 @@ def bind_kernel(tree, target, folder):
     if current.get("CONFIG_RALINK_BUILTIN_DTB_NAME") != f'"{target["dts"]}"':
         fail("kernel device tree selection differs from the registry")
     # Overlay configurations can lack service options that WR1200JS inherits from the SDK.
+    # NF_CONNTRACK_PPTP matters although PPTP itself is excluded from the services: it is
+    # the only option that builds nf_conntrack_proto_gre, which rc loads to track GRE.
     inherited = {key: value for key, value in after.items()
                  if value in ("y", "m") and current.get(key, "n") == "n" and key not in PROFILE_OPTIONS
                  and not DONOR_HARDWARE.match(key) and not key.startswith(BOARD_WIRING)

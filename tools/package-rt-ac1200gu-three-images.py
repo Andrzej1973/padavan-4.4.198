@@ -17,9 +17,8 @@ RECIPIENT_REPORTS = ("steering-status.json", "wan-web-image.json", "shared-servi
                      "wifi-5g-wnm-image.json", "kernel-parity.json", "recipient-binding.json")
 USB_RECIPIENT_REPORTS = (*RECIPIENT_REPORTS, "usbip-settings.json")
 MODELS = {
-    "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", ("steering-status.json", "wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "xiaomi-mi-r3gv2-classic-build", "build #1"),
-    "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md",
-                   ("usbip-settings.json", "steering-status.json", "wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "rt-ac1200gu-classic-build", "build #102"),
+    "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", RECIPIENT_REPORTS, "xiaomi-mi-r3gv2-classic-build", "build #1"),
+    "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md", USB_RECIPIENT_REPORTS, "rt-ac1200gu-classic-build", "build #102"),
     "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "snr-me1-classic-build", "build #102"),
     "MI-4": ("Xiaomi Mi Router 4 (R4)", "MI-4-PORT-STATUS.md", RECIPIENT_REPORTS, "xiaomi-r4-classic-build", "build #102"),
     "MI-R3G": ("Xiaomi Mi Router 3G", "MI-R3G-PORT.md", USB_RECIPIENT_REPORTS, "mi-r3g-classic-build", None),
@@ -182,7 +181,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             "",
             changes,
             "All three profiles were rebuilt from this main revision with toolchain-source-ssp-v1.",
-            "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95 and tcpdump 4.99.7.",
+            "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95, tcpdump 4.99.7 and c-ares 1.34.9.",
             "The DoH package is linked with the stack-protection runtime from the SSP toolchain.",
             "Every profile ZIP contains its service-version report generated from the final ROMFS.",
             "The ZIP records the toolchain receipt for each profile and includes SHA-256 for each TRX.",
@@ -198,6 +197,8 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
         if "recipient-binding.json" in MODELS[model][2]:
             notes.append("- Services, drivers and Classic WebUI come from the WR1200JS recipe of the same revision; "
                          "the profile folders list the kernel options and source files bound to this board.")
+        if "usbip-settings.json" in MODELS[model][2]:
+            notes.append("- NTFS-3G is updated to 2026.11.30.")
         notes.extend(f"- Board-specific: {item}" for item in BOARD_RELEASE_NOTES[model])
         notes.extend(["", f"ZIP SHA-256 {archive_sha}.", ""])
         checksums = {}
