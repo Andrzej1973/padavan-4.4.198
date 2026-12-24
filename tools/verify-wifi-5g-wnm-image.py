@@ -46,6 +46,26 @@ def mt7610_source_checks(wireless):
     return module.verify_driver(wireless)
 
 
+def mt7610_capability_manifest_checks(model):
+    manifest_path = Path(__file__).with_name("wifi-capabilities") / "boards" / "snr-me1.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    feature = manifest.get("features", {}).get("roaming_5ghz", {})
+    return {
+        "capability_manifest_board": manifest.get("board") == model,
+        "capability_manifest_status": feature.get("status") == "build-verified-runtime-unverified",
+        "capability_manifest_radio": feature.get("radio") == "MT7610E",
+        "capability_manifest_module": feature.get("module") == "mt7610_ap.ko",
+        "capability_manifest_standard": feature.get("standard") == "IEEE 802.11v BSS Transition Management",
+        "capability_manifest_driver_flag": feature.get("driver_flag") == "MT7610_WNM_BTM_SUPPORT",
+        "capability_manifest_extended_capability": feature.get("extended_capabilities_bit") == 19,
+        "capability_manifest_profile_key": feature.get("profile_key") == "WNMEnable",
+        "capability_manifest_factory_off": feature.get("factory_default") == "0",
+        "capability_manifest_build_verified": feature.get("build_verified") is True,
+        "capability_manifest_runtime_unverified": feature.get("runtime_verified") is False,
+        "capability_manifest_evidence": "docs/evidence/SNR-MT7610E-WNM-BTM-2026-12-23.md" in feature.get("evidence", []),
+    }
+
+
 def audit(tree, nm, model="WR1200JS"):
     trunk = tree / "trunk"
     mt7610 = model in MT7610_MODELS
@@ -65,6 +85,7 @@ def audit(tree, nm, model="WR1200JS"):
             checks["board_product_selected"] = config_product == expected_product
         if mt7610:
             checks.update(mt7610_source_checks(trunk / DRIVER))
+            checks.update(mt7610_capability_manifest_checks(model))
         else:
             makefile = (trunk / DRIVER / "mt76x2_ap/Makefile").read_text()
             checks["wnm_object_selected"] = makefile.count("$(RT_DRV_PATH)/common/wnm.o") == 1

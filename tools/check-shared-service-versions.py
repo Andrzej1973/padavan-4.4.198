@@ -37,6 +37,17 @@ with tempfile.TemporaryDirectory(prefix="service-version-check-") as temporary:
     put(root, "romfs/lib/libpcre2-8.so.0", b"PCRE2_10.50 10.50 2026-12-14")
     report = module.inspect(root / "romfs", config)
     assert report["success"] is True, report
+    assert report["features"]["dnsmasq_regex"] is True, report
+    assert report["features"]["pcre2_10_50_verified"] is True, report
+
+    (root / "romfs/lib/libpcre2-8.so.0").unlink()
+    report = module.inspect(root / "romfs", config)
+    assert report["success"] is False and report["features"]["pcre2_10_50_verified"] is False, report
+    assert any("PCRE2" in error for error in report["errors"]), report
+    put(root, "romfs/lib/libpcre2-8.so.0", b"PCRE2 10.49")
+    report = module.inspect(root / "romfs", config)
+    assert report["success"] is False and report["features"]["pcre2_10_50_verified"] is False, report
+    assert any("PCRE2" in error for error in report["errors"]), report
 
     put(root, "romfs/bin/inadyn", b"In-a-dyn version 2.12.0\n")
     report = module.inspect(root / "romfs", config)

@@ -43,8 +43,15 @@ jobs:
           run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow router-firmware-bundle.yml \
             --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
           if [ -n "$run" ]; then
-            gh run download "$run" --repo "$GITHUB_REPOSITORY" -n router-firmware-bundle-manifest -D previous
-            test -s previous/manifest.json
+            manifest_artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" \
+              --jq '.artifacts[] | select(.name == "router-firmware-bundle-manifest" and .expired == false) | .id' \
+              | head -n 1)"
+            if [ -n "$manifest_artifact" ]; then
+              gh run download "$run" --repo "$GITHUB_REPOSITORY" -n router-firmware-bundle-manifest -D previous
+              test -s previous/manifest.json
+            else
+              echo 'Previous bundle manifest is absent or expired; selecting a fresh package build.'
+            fi
           fi
       - name: Select the boards to rebuild
         id: select

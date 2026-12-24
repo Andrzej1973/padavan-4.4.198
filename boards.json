@@ -436,6 +436,7 @@
           "tools/check-shared-service-versions.py",
           "tools/services-nav/**",
           "tools/verify-wifi-5g-wnm-image.py",
+          "tools/wifi-capabilities/boards/snr-me1.json",
           "tools/package-rt-ac1200gu-three-images.py",
           "tools/check-recipient-config-parity.py"
         ]

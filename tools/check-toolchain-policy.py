@@ -57,6 +57,8 @@ for index, board in enumerate(bundle_boards):
 assert "name: router-firmware-bundle" in router_bundle
 assert "name: router-firmware-bundle-manifest" in router_bundle
 assert "board packager" in router_bundle
+assert "actions/runs/$run/artifacts?per_page=100" in router_bundle
+assert "Previous bundle manifest is absent or expired" in router_bundle
 assert not (root / "tools/repository/publish-bundle-releases.py").exists()
 assert not (root / "tools/repository/check-bundle-release-publish.py").exists()
 asus_bundle_job = router_bundle.split("  rt-ac1200gu:", 1)[1].split("\n  snr-me1:", 1)[0]
@@ -122,6 +124,17 @@ assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" in rea
 ), "R4 packager must enforce the current SSP archive hash"
 assert "hardware_tested\": False" in read("tools/package-mi-mini-release.py")
 assert "publish-bundle-releases.py" not in read(".github/workflows/router-firmware-bundle.yml")
+snr_capability = json.loads(read("tools/wifi-capabilities/boards/snr-me1.json"))
+snr_roaming = snr_capability["features"]["roaming_5ghz"]
+assert snr_capability["board"] == "SNR-CPE-ME1"
+assert snr_roaming["radio"] == "MT7610E" and snr_roaming["build_verified"] is True
+assert snr_roaming["runtime_verified"] is False and snr_roaming["extended_capabilities_bit"] == 19
+wnm_verifier = read("tools/verify-wifi-5g-wnm-image.py")
+assert "mt7610_capability_manifest_checks" in wnm_verifier
+assert "tools/wifi-capabilities/boards/snr-me1.json" in read(".github/workflows/snr-me1-kernel.yml")
+catalog = json.loads(read("boards.json"))
+snr_bundle = next(board["bundle"] for board in catalog["boards"] if board["id"] == "snr-me1")
+assert "tools/wifi-capabilities/boards/snr-me1.json" in snr_bundle["paths"]
 service_gate_workflows = (
     ".github/workflows/build-padavan-4.4-wr1200js.yml",
     ".github/workflows/mi-mini-radio-probe.yml",

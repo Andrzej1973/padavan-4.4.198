@@ -25,6 +25,7 @@ on:
       - 'tools/prepare-snr-me1-radio.py'
       - 'tools/prepare-mt7610-wnm.py'
       - 'tools/mt7610-wnm/**'
+      - 'tools/wifi-capabilities/boards/snr-me1.json'
       - 'tools/check-recipient-config-parity.py'
       - 'tools/prepare-classic-userspace.sh'
       - 'tools/verify-wifi-5g-wnm-image.py'

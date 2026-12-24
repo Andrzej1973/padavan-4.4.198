@@ -22,7 +22,10 @@ def sha256(data):
 def config_values(path):
     values = {}
     for line in Path(path).read_text(encoding="utf-8").splitlines():
-        match = re.fullmatch(r"(CONFIG_FIRMWARE_INCLUDE_[A-Z0-9_]+)=(.*)", line)
+        # Firmware package selectors use both INCLUDE_* and ENABLE_* names.
+        # DNSMasq regex is ENABLE_DNSMASQ_REGEX, so dropping ENABLE_* here
+        # would silently skip the required PCRE2 runtime check.
+        match = re.fullmatch(r"(CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_[A-Z0-9_]+)=(.*)", line)
         if match:
             values[match.group(1)] = match.group(2)
     return values
