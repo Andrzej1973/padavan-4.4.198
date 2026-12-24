@@ -20,7 +20,16 @@ with tempfile.TemporaryDirectory(prefix="mi-toolchain-gate-") as directory:
     checksum = root / "image.sha"
     checksum.write_text(hashlib.sha256(image).hexdigest() + "  image.trx\n", encoding="ascii")
     config = root / "config"
-    config.write_text("test\n", encoding="ascii")
+    options = ["LPRD", "USBIP", "WIREGUARD", "AMNEZIAWG", "WR_BAND_STEERING", "IPSET"]
+    config.write_text("".join(f"CONFIG_FIRMWARE_INCLUDE_{name}=y\n" for name in options), encoding="ascii")
+    text = module.features(config.read_text(encoding="ascii"))
+    assert "IPSet" in text and "Zapret2" not in text and "exFAT" not in text
+    try:
+        module.features("CONFIG_FIRMWARE_INCLUDE_LPRD=y\n")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("The packager accepted notes for features that the build does not have")
     toolchain = root / "toolchain.sha"
     toolchain.write_text(module.TOOLCHAIN_SHA256 + "  " + module.TOOLCHAIN_ARCHIVE + "\n", encoding="ascii")
     service_versions = root / "service-versions.json"

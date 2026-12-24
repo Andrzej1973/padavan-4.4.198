@@ -9,6 +9,8 @@
 	};
 
 	gsw@10110000 {
+		/* Switch ports of the WAN, LAN1 and LAN2 sockets, as in mimini-ethernet-plan.h. */
+		padavan,ports = <4 1 0>;
 		status = "okay";
 	};
 };

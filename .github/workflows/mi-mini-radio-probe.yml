@@ -175,6 +175,7 @@ jobs:
       - name: Add the WR1200JS kernel features to the MT7620 kernel
         run: |
           python3 tools/mt7620/prepare-button.py kernel-source/trunk/linux-4.4.x
+          python3 tools/mt7620/prepare-switch.py kernel-source/trunk/linux-4.4.x
           # IMQ, as the WR1200JS recipe applies it: rejects go to the vendor adaptation.
           if ! patch --batch --forward -p1 -d kernel-source/trunk/linux-4.4.x \
               < overlay/padavan-4.4/patches/linux-4.4-imq.diff; then
@@ -302,6 +303,11 @@ jobs:
               exit 1
             }
           done
+          # rc reads the WAN cable through /dev/mtk_esw.
+          grep -Eq ' [tT] mt7620_esw_init$' kernel-source/trunk/linux-4.4.x/mi-mini-vmlinux-symbols.txt || {
+            echo 'The switch device for rc is missing from vmlinux' >&2
+            exit 1
+          }
           grep -q 'Machine:.*MIPS' mi-mini-radio-elf.txt
           "${cross}readelf" -h kernel-source/trunk/linux-4.4.x/vmlinux > mi-mini-vmlinux-elf.txt
           grep -q 'Machine:.*MIPS' mi-mini-vmlinux-elf.txt
