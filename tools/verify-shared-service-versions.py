@@ -12,6 +12,8 @@ EXPECTED = {
     "dropbear": ("2026.95", ("usr/bin/dropbearmulti", "usr/sbin/dropbear"),
                  (b"SSH-2.0-dropbear_2026.95", b"2026.95")),
     "tcpdump": ("4.99.7", ("usr/sbin/tcpdump",), (b"version 4.99.7",)),
+    "c-ares": ("1.34.9", ("lib/libcares.so.2",), (b"1.34.9",)),
+    "ntfs-3g": ("2026.11.30", ("sbin/ntfs-3g",), (b"2026.11.30",)),
 }
 
 
@@ -69,6 +71,9 @@ def inspect(root, config):
     for name in ("curl", "dropbear", "tcpdump"):
         selector = "CONFIG_FIRMWARE_INCLUDE_" + name.upper()
         verify_binary(name, values.get(selector) == "y")
+    verify_binary("c-ares", values.get("CONFIG_FIRMWARE_INCLUDE_DOH") == "y")
+    verify_binary("ntfs-3g", all(values.get("CONFIG_FIRMWARE_" + name) == "y"
+                                 for name in ("ENABLE_USB", "ENABLE_FUSE", "INCLUDE_NTFS_3G")))
 
     quic = (values.get("CONFIG_FIRMWARE_INCLUDE_QUIC") == "y"
             or values.get("CONFIG_FIRMWARE_INCLUDE_QUIC_NGTCP2") == "y")
