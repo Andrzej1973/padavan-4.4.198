@@ -109,19 +109,17 @@ separate patch reconciliation and profile validation.
 
 The older WR1200JS #39 and Mi Mini #92 public images were built before the
 current compiler. The previous R4 #102, ASUS #102, SNR #102 and Xiaomi 3G v2 #1
-Release pages were removed during the migration. New numbered release tags
-continue after the retained Git tags.
+Release pages were removed during the migration. Manual package build numbers
+continue after the retained historical Git tags; the new package workflow does
+not create firmware tags or Release pages.
 
-## Publication after all boards pass
+## Manual package generation after board checks pass
 
-The manual router-firmware-bundle.yml dispatch provides rebuild_all and
-publish_releases. Set publish_releases on main for the coordinated release.
-The dispatch reuses artifacts when all six board ZIPs already come from the
-exact main SHA. Set rebuild_all too when the latest successful bundle is older
-or any required artifact is missing. One aggregate release job waits for the
-full bundle audit. It checks the exact main SHA, build number, ZIP CRC,
-embedded TRX checksums, SSP receipt and hardware status before publishing the
-English prereleases. Each release links to the package build and publishing
-workflow runs. Builds without physical acceptance use NOT TESTED ON HARDWARE —
-NOT VERIFIED ON A PHYSICAL DEVICE. A normal push-triggered bundle does not
-publish releases.
+Run router-firmware-bundle.yml manually from main. `rebuild_all` defaults to
+true. The board-specific packagers create the ZIPs after checking the exact
+source revision, image reports, ZIP CRC and SHA-256 files. The aggregate job
+collects the ZIPs with a manifest and `SHA256SUMS` into the temporary
+`router-firmware-bundle` Actions artifact, retained for three days. Download
+and save it locally before expiry. The workflow does not create firmware
+GitHub Releases, Packages or tags. Hardware labels and runtime evidence remain
+inside each board package and distinguish image checks from physical testing.

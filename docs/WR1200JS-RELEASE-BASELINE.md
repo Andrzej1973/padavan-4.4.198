@@ -1,6 +1,15 @@
 # WR1200JS release baseline
 
-## Чинне рішення власника — 2026-12-15
+## Чинне рішення власника — 2026-12-24
+
+Попередні нижченаведені вказівки про GitHub firmware Release замінено:
+нові ZIP створюють пакувальники під час ручного `Router firmware package
+bundle` з `main`. Aggregate workflow видає тимчасовий Actions Artifact на три
+дні й не створює GitHub Release, Package або нові firmware tags. Цей документ
+залишається baseline для складу профілів та перевірок образів; він не є
+дозволом на публікацію прошивки.
+
+## Історичне рішення власника — 2026-12-15; superseded 2026-12-24
 
 Підготувати один GitHub Release WR1200JS Padavan Classic і один ZIP із трьома образами з однієї ревізії.
 

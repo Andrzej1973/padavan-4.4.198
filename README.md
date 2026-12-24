@@ -15,7 +15,8 @@ New firmware packages are generated only by a manual run of the
 from `main`. Board-specific packagers create each ZIP; the workflow returns
 them in the temporary `router-firmware-bundle` Actions artifact (three-day
 retention). No firmware GitHub Release or automatic publication is created.
-Save the artifact locally before it expires.
+Save the artifact locally before it expires. On Windows, use
+`C:\Users\ANDRZEJ\Desktop\Padavan-Firmware\`.
 
 - **YOUHUA WR1200JS** — [Historical build #39](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39) predates the current toolchain. New ZIPs come from the manual package workflow; there is no replacement Release. · [Profiles and installation](docs/BUILD-SYSTEM.md#wr1200js-profiles) · [Setup guide](docs/setup/WR1200JS.md).
 - **Xiaomi Mi WiFi Mini (R1CM)** — [Historical build #92](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build92) predates the current toolchain. The replacement is produced by its packager in a manual bundle run. Not tested on hardware.

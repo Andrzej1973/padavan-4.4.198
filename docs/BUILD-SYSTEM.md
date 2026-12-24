@@ -19,8 +19,15 @@ collects the packager-created ZIPs and writes `manifest.json` and `SHA256SUMS`;
 it does not create a firmware Release or release tag. The
 `router-firmware-bundle` Actions artifact contains all board ZIPs and is kept
 for three days. Download it from the manual run and save it locally before
-expiry. The bundle runs Standard, SQM and IoT profiles for all six enabled
+expiry. On Windows, use `C:\Users\ANDRZEJ\Desktop\Padavan-Firmware\` as the
+default destination. The bundle runs Standard, SQM and IoT profiles for all six enabled
 boards, including SNR-ME1 under its MT7610E 802.11v image gate.
+
+Current full firmware/kernel compilation runs on the GitHub Actions runner,
+consistent with the repository build policy. The user downloads and stores the
+verified ZIP locally after the manual run. A complete local cross-toolchain
+build procedure is not currently provided; do not describe the Actions build
+as a local compilation.
 
 Package build numbers continue the historical sequence. For a board whose
 bundle entry has `release_tag_prefix`, a firmware-input change gets N+1, where
