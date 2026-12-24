@@ -20,6 +20,8 @@ DONOR = "WR1200JS"
 OPTION = re.compile(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$")
 # Hardware selections of the donor board stay with the donor.
 DONOR_HARDWARE = re.compile(r"CONFIG_(USB(?!IP)|PHY_MTK_TPHY|SCSI|BLK_DEV_SD|RALINK_BUILTIN_DTB_NAME)")
+# Dictionary key of the shared footer credit; the image check reads it by name.
+SHARED_NAME = "WR1200JS_Credit"
 BOARD_FILES = ("board.h", "board.mk", "kernel-4.4.x.config")
 SWITCH_ANCHOR = re.compile(r"#if defined\(BOARD_MIR3Gv2\)\n\t/\* Only WAN, LAN1 and LAN2 are wired on this board\. \*/\n"
                            r".*?#endif\n", re.S)
@@ -161,7 +163,7 @@ def rebind_identity(tree, target):
         text = data.decode("utf-8", "surrogateescape")
         text = text.replace("BOARD_" + DONOR, target["macro"])
         text = re.sub(rf"(?<![A-Za-z0-9_]){DONOR}(?![A-Za-z0-9_])", target["product"], text)
-        if DONOR in text:
+        if DONOR in text.replace(SHARED_NAME, ""):
             fail(f"{name} keeps a {DONOR} identifier")
         path.write_bytes(text.encode("utf-8", "surrogateescape"))
         changed.append(name)
