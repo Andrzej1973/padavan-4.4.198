@@ -134,7 +134,8 @@ def bind_checks(step, target):
                          "  --manifest ../tools/wifi-capabilities/boards/wr1200js.json \\\n"
                          "  --verify-image --report ../wifi-capability-report.json\n", "")
         if not target["usb_ports"]:
-            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'")
+            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
+                          "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
             # The SDK installs filesystem tools only on boards with storage.
             script = replace(script, "if grep -q '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
                              "for utility in e2fsck mke2fs dosfsck; do\n"

@@ -521,11 +521,6 @@ jobs:
                   merged.append(line)
           for key in sorted(keys - seen):
               merged.append(source_values[key])
-          for key in ("CONFIG_USB_XHCI_MTK", "CONFIG_USB_XHCI_HCD"):
-              merged = [line for line in merged
-                        if not line.startswith(key + "=")
-                        and line != "# " + key + " is not set"]
-              merged.append("# " + key + " is not set")
           target_path.write_text("\n".join(merged) + "\n")
           PY
           grep -q '^CONFIG_RALINK_BUILTIN_DTB_NAME="wr1200js"$' \
@@ -643,8 +638,11 @@ jobs:
             padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
           grep -q '^CONFIG_USB_SUPPORT=y$' \
             padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
-          grep -q '^# CONFIG_USB_XHCI_MTK is not set$' \
-            padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
+          # MT7621 serves USB 2.0 and USB 3.0 ports through xHCI, as in the 3.4 firmware.
+          for option in USB_XHCI_HCD=m USB_XHCI_MTK=m PHY_MTK_TPHY=y; do
+            grep -q "^CONFIG_$option$" \
+              padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
+          done
           grep -q '^CONFIG_USB_EHCI_HCD=m$' \
             padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
           grep -q '^CONFIG_USB_STORAGE=m$' \
@@ -657,6 +655,10 @@ jobs:
             padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/
           cp -a overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7621-spi-16m-wr1200js-layout.dtsi \
             padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/
+          for node in xhci u3phy1; do
+            grep -A1 "^&$node {" \
+              padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts | grep -q 'status = "okay"'
+          done
           grep -q 'mt7621-spi-16m-wr1200js-layout.dtsi' \
             padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts \
             || sed -i 's/#include "mt7621-spi-16m-layout.dtsi"/#include "mt7621-spi-16m-wr1200js-layout.dtsi"/' \
@@ -1124,6 +1126,9 @@ jobs:
           fi
           grep -q '^CONFIG_IP_SET=m$' trunk/linux-4.4.x/.config
           grep -q '^CONFIG_USB_STORAGE=m$' trunk/linux-4.4.x/.config
+          grep -q '^CONFIG_USB_XHCI_MTK=m$' trunk/linux-4.4.x/.config
+          test -n "$(find trunk/romfs/lib/modules -name xhci-hcd.ko -print -quit)"
+          test -n "$(find trunk/romfs/lib/modules -name xhci-mtk.ko -print -quit)"
           grep -q '^CONFIG_OD=y$' trunk/user/busybox/busybox-1.24.x/.config
           grep -q '^# CONFIG_DESKTOP is not set$' trunk/user/busybox/busybox-1.24.x/.config
           test -L trunk/romfs/usr/bin/od
