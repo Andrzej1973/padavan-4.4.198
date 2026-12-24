@@ -75,7 +75,7 @@ permissions:
 jobs:
   compile-radio:
     if: ${{ github.ref == 'refs/heads/codex/mimini-radio-audit' || github.ref == 'refs/heads/codex/wr1200js-upstream-updates' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/feat/mimini-') }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache-mimini
@@ -123,8 +123,8 @@ jobs:
           /tmp/check-mt76x2-pair
       - name: Install compiler prerequisites
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential bison flex libncurses5-dev libelf-dev curl xz-utils kmod ccache squashfs-tools gettext autoconf automake autopoint libtool libtool-bin gperf pkg-config qemu-user-static proot
+          # The full image builds the WR1200JS services, so use the WR1200JS host packages.
+          bash tools/install-wr1200js-build-deps.sh libelf-dev xz-utils
       - name: Fetch pinned kernel and radio sources
         run: |
           git init kernel-source
@@ -425,6 +425,8 @@ jobs:
             "$sdk/user/usbip/"
           grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' "$sdk/.config"
           grep -qx 'CONFIG_FIRMWARE_INCLUDE_LPRD=y' "$sdk/.config"
+          # INCLUDE_WPAD is set for this board: the service catalog links to its editor.
+          python3 $scripts/integrate-wpad.py "$tree"
           python3 tools/ipset/prepare.py "$PWD/kernel-source" \
             --config configs.build/mi-mini.config
           python3 tools/services-nav/prepare-unified-nav.py "$PWD/kernel-source" \
@@ -748,6 +750,7 @@ jobs:
           make -C "$sdk" romfs.post image 2>&1 | tee -a mi-mini-romfs-build.log
           python3 tools/services-nav/prepare-unified-nav.py "$romfs" --verify-image \
             --config configs.build/mi-mini.config --exclude-service watchdog_cpu
+          python3 overlay/padavan-4.4/scripts/verify-wpad.py "$sdk" mi-mini-wpad-image.json
           if grep -qx 'CONFIG_FIRMWARE_INCLUDE_IPSET=y' "$sdk/.config"; then
             test -x "$romfs/sbin/ipset"
             readelf -h "$romfs/sbin/ipset" | grep -q 'Machine:.*MIPS'

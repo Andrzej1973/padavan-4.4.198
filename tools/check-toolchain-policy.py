@@ -181,6 +181,29 @@ for marker in (
     'wr-classic-ipset-watch',
 ):
     assert marker in mini_workflow, f"Mi Mini IPSet image gate is missing {marker}"
+# Every recipient that enables IPSet must stage its page before the navigation,
+# which rejects an enabled service route without a page.
+for path, config in (
+    (".github/workflows/mi-4-standard-kernel.yml", "configs.build/mi-4.config"),
+    (".github/workflows/rt-ac1200gu-kernel.yml", "configs.build/rt-ac1200gu.config"),
+    (".github/workflows/snr-me1-kernel.yml", "configs.build/snr-me1.config"),
+    (".github/workflows/mi-r3gv2-dtb.yml", "configs.build/mi-r3gv2.config"),
+):
+    if "CONFIG_FIRMWARE_INCLUDE_IPSET=y" not in read(config).splitlines():
+        continue
+    workflow = read(path)
+    staged = workflow.find("python3 tools/ipset/prepare.py sdk --config " + config)
+    navigation = workflow.find("python3 tools/services-nav/prepare-unified-nav.py sdk")
+    assert 0 <= staged < navigation, f"{path}: IPSet must be staged before the unified navigation"
+# All boards build on the same host. Shared preparers use Python 3.11+ APIs
+# such as hashlib.file_digest, which Ubuntu 22.04 does not provide.
+for path in service_gate_workflows[1:]:
+    assert "runs-on: ubuntu-22.04" not in read(path), f"{path}: firmware must build on Ubuntu 24.04"
+for board in catalog["boards"]:
+    paths = board.get("bundle", {}).get("paths", [])
+    assert not paths or {"tools/ipset/**", "tools/**"} & set(paths), (
+        f"{board['id']}: bundle inputs must track IPSet integration files"
+    )
 mini_bundle = next(board["bundle"] for board in catalog["boards"] if board["id"] == "mi-mini")
 assert "tools/ipset/**" in mini_bundle["paths"], "Mi Mini bundle inputs must track IPSet integration files"
 

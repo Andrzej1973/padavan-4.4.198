@@ -74,6 +74,7 @@
           "overlay/padavan-4.4/candidates/eoip/**",
           "tools/eoip/**",
           "tools/wan-port/**",
+          "tools/ipset/**",
           "tools/services-nav/**",
           "tools/prepare-shadowsocks-localization.py",
           "tools/check-zerotier-state.py",
@@ -370,6 +371,7 @@
           "docs/MI-4-*",
           "tools/check-inadyn-prep.py",
           "tools/check-shared-service-versions.py",
+          "tools/ipset/**",
           "tools/services-nav/**",
           "tools/package-mi-4-three-images.py"
         ]

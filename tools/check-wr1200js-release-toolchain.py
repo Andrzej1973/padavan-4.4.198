@@ -2,7 +2,14 @@
 """Verify release packagers bind isolated IoT images to the SSP base build."""
 import copy
 import ast
+import hashlib
+import json
 from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+import zipfile
 
 root = Path(__file__).resolve().parents[1]
 path = root / "tools/package-wr1200js-three-images.py"
@@ -49,4 +56,71 @@ for field, value in (
     else:
         raise AssertionError("Accepted invalid IoT build provenance " + field)
 
+
+
+def write_staging(staging, revision):
+    """Lay out both artifact sets as the three-image workflow downloads them."""
+    toolchain = {
+        "toolchain_variant": "ssp",
+        "toolchain_archive_sha256": namespace["expected_archive_sha"],
+        "toolchain_generator_revision": namespace["expected_toolchain_revision"],
+    }
+    base_images = {"standard": b"standard image", "sqm": b"sqm image", "iot": b"iot base image"}
+    for profile, base_image in base_images.items():
+        folder = staging / ("iot" if profile == "iot" else f"padavan-linux-4.4.198-wr1200js-{profile}")
+        folder.mkdir(parents=True)
+        base_sha = hashlib.sha256(base_image).hexdigest()
+
+        def write(name, value):
+            text = value if isinstance(value, str) else json.dumps(value)
+            (folder / name).write_text(text, encoding="utf-8")
+
+        write("firmware-image-checks.json", {"sha256": base_sha, "bytes": len(base_image)})
+        write("wr1200js-build-inputs.json", {
+            "source_sha": revision, "image_sha256": base_sha, "firmware_build_number": "50",
+            "sqm_profile": "profile" if profile == "sqm" else "excluded",
+            "squashfs_created_epoch": 1766500000, **toolchain,
+        })
+        write("shared-service-versions.json", {"board": "WR1200JS", "success": True})
+        write("toolchain-sha256.txt",
+              namespace["expected_archive_sha"] + "  mipsel-linux-uclibc-source-candidate.tar.xz\n")
+        write("toolchain-loader-revision.txt", namespace["expected_toolchain_revision"] + "\n")
+        if profile == "iot":
+            isolated = b"isolated ra2 image"
+            (folder / "WR1200JS-IoT-CANDIDATE.trx").write_bytes(isolated)
+            write("isolated-image-verification.json", {
+                "source_revision": revision, "bytes": len(isolated),
+                "sha256": hashlib.sha256(isolated).hexdigest(),
+            })
+        else:
+            (folder / "WR1200JS.trx").write_bytes(base_image)
+            for name in ("SETUP_WR1200JS.md", "SETUP_WR1200JS.txt", "firmware-effective.config"):
+                write(name, name)
+
+
+# Run both packagers over a complete artifact layout, not only their helpers.
+with tempfile.TemporaryDirectory() as temporary:
+    revision = "a" * 40
+    staging = Path(temporary) / "staging"
+    write_staging(staging, revision)
+    bundle = Path(temporary) / "three-images.zip"
+    subprocess.run([sys.executable, "-B", str(path), str(staging), str(bundle), revision], check=True)
+    with zipfile.ZipFile(bundle) as archive:
+        assert archive.testzip() is None
+        assert sum(name.endswith(".trx") for name in archive.namelist()) == 3
+    collect = runpy.run_path(str(root / "tools/package-wr1200js-release.py"))["collect"]
+    build, _, images = collect(staging, revision)
+    assert build == "50" and images["IoT"]["trx"] == b"isolated ra2 image"
+    inputs = staging / "iot/wr1200js-build-inputs.json"
+    tampered = json.loads(inputs.read_text(encoding="utf-8"))
+    tampered["image_sha256"] = hashlib.sha256(b"isolated ra2 image").hexdigest()
+    inputs.write_text(json.dumps(tampered), encoding="utf-8")
+    try:
+        collect(staging, revision)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Accepted IoT build inputs that do not describe the base image")
+
+print("PASS: both WR1200JS packagers accept the complete three-profile artifact layout")
 print("PASS: isolated IoT TRX has its own digest while the same revision, build profile and SSP receipt stay enforced")
