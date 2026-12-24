@@ -135,6 +135,12 @@ def bind_checks(step, target):
                          "  --verify-image --report ../wifi-capability-report.json\n", "")
         if not target["usb_ports"]:
             script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'")
+            # The SDK installs filesystem tools only on boards with storage.
+            script = replace(script, "if grep -q '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
+                             "for utility in e2fsck mke2fs dosfsck; do\n"
+                             "  test ! -e \"trunk/romfs/sbin/$utility\"\n"
+                             "done\n"
+                             "if false; then\n")
     elif name == "Verify every served WebUI file has an httpd route":
         script = replace(script, "BOARD_WR1200JS", target["macro"])
     if "WR1200JS" in script:
