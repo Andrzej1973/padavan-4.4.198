@@ -19,8 +19,7 @@ collects the packager-created ZIPs and writes `manifest.json` and `SHA256SUMS`;
 it does not create a firmware Release or release tag. The
 `router-firmware-bundle` Actions artifact contains all board ZIPs and is kept
 for three days. Download it from the manual run and save it locally before
-expiry. On Windows, use `C:\Users\ANDRZEJ\Desktop\Padavan-Firmware\` as the
-default destination. The bundle runs Standard, SQM and IoT profiles for all six enabled
+expiry. The bundle runs Standard, SQM and IoT profiles for all six enabled
 boards, including SNR-ME1 under its MT7610E 802.11v image gate.
 
 Current full firmware/kernel compilation runs on the GitHub Actions runner,
@@ -28,6 +27,30 @@ consistent with the repository build policy. The user downloads and stores the
 verified ZIP locally after the manual run. A complete local cross-toolchain
 build procedure is not currently provided; do not describe the Actions build
 as a local compilation.
+
+## Ubuntu build-host packages
+
+The WR1200JS CI workflow installs these Ubuntu host packages. They provide
+build tools and utilities used by the current recipes.
+
+```sh
+sudo apt-get update
+sudo apt-get install --no-install-recommends -y \
+  autoconf automake autopoint cmake bison build-essential flex \
+  gawk gettext git gperf libtool libtool-bin pkg-config fakeroot \
+  kmod cpio texinfo help2man libncurses-dev zlib1g-dev \
+  libsqlite3-dev gcc-multilib curl dos2unix unzip wget xxd \
+  libltdl-dev libgcrypt20-dev libgmp-dev libmpfr-dev \
+  libarchive-tools libblkid-dev python3-docutils ccache \
+  squashfs-tools qemu-user-static dnsutils iptables proot
+```
+
+The dependency list comes from
+[`install-wr1200js-build-deps.sh`](../tools/install-wr1200js-build-deps.sh).
+It prepares the Ubuntu host. It does not supply the pinned SDK, donor tree,
+source archives or MIPSel toolchain. A complete local cross-toolchain build
+procedure has not been verified. Full firmware builds currently run in GitHub
+Actions.
 
 Package build numbers continue the historical sequence. For a board whose
 bundle entry has `release_tag_prefix`, a firmware-input change gets N+1, where

@@ -15,8 +15,29 @@ New firmware packages are generated only by a manual run of the
 from `main`. Board-specific packagers create each ZIP; the workflow returns
 them in the temporary `router-firmware-bundle` Actions artifact (three-day
 retention). No firmware GitHub Release or automatic publication is created.
-Save the artifact locally before it expires. On Windows, use
-`C:\Users\ANDRZEJ\Desktop\Padavan-Firmware\`.
+Download and save the artifact before it expires.
+
+## Ubuntu build-host packages
+
+For Ubuntu 22.04 or 24.04, the host dependencies used by the firmware build
+workflow can be installed with:
+
+```sh
+sudo apt-get update
+sudo apt-get install --no-install-recommends -y \
+  autoconf automake autopoint cmake bison build-essential flex \
+  gawk gettext git gperf libtool libtool-bin pkg-config fakeroot \
+  kmod cpio texinfo help2man libncurses-dev zlib1g-dev \
+  libsqlite3-dev gcc-multilib curl dos2unix unzip wget xxd \
+  libltdl-dev libgcrypt20-dev libgmp-dev libmpfr-dev \
+  libarchive-tools libblkid-dev python3-docutils ccache \
+  squashfs-tools qemu-user-static dnsutils iptables proot
+```
+
+These packages prepare the Ubuntu host. Full local cross-compilation also
+requires the pinned SDK, donor source and SSP toolchain. The complete local
+build process has not been verified. Full firmware builds currently run in
+GitHub Actions.
 
 - **YOUHUA WR1200JS** — [Historical build #39](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39) predates the current toolchain. New ZIPs come from the manual package workflow; there is no replacement Release. · [Profiles and installation](docs/BUILD-SYSTEM.md#wr1200js-profiles) · [Setup guide](docs/setup/WR1200JS.md).
 - **Xiaomi Mi WiFi Mini (R1CM)** — [Historical build #92](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build92) predates the current toolchain. The replacement is produced by its packager in a manual bundle run. Not tested on hardware.

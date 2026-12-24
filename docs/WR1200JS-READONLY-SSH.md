@@ -7,11 +7,11 @@ forwarding, and accepts only the named `-Check` values in the script. It never
 reads, prints, copies or uploads private-key contents. No command changes
 router configuration or service state.
 
-Run it from an ordinary Windows PowerShell session, outside the Codex
-executor, from any directory:
+Run it from the repository root in an ordinary Windows PowerShell session,
+outside the Codex executor:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "C:\Users\ANDRZEJ\Documents\Codex\2026-09-29\router-guide-work\tools\wr1200js-readonly.ps1" -Check identity
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\wr1200js-readonly.ps1 -Check identity
 ```
 
 The helper's ValidateSet is the authoritative list of named checks. It
@@ -39,7 +39,7 @@ and `-Check identity` returned the WR1200JS Linux 4.4.198 identity. See
 normal Windows PowerShell route only; the managed Codex executor still refuses
 SSH before launch.
 
-The helper deliberately exits if Codex's `.sbx-denybin` appears first in the
+The helper deliberately exits if Codex's sandbox SSH-deny shim appears first in the
 current `ssh` command resolution and only continues when that normal command
 resolves to the standard Windows OpenSSH executable. Do not invoke the system
 `ssh.exe` by an absolute path from inside Codex to defeat that check.
