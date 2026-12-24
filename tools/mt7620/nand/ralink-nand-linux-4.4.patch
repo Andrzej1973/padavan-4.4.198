@@ -1,5 +1,5 @@
 diff --git a/ralink_nand.c b/ralink_nand.c
-index 1b1fd13..c787e7f 100644
+index 1b1fd13..a6d5fb2 100644
 --- a/ralink_nand.c
 +++ b/ralink_nand.c
 @@ -9,20 +9,24 @@
@@ -97,6 +97,37 @@ index 1b1fd13..c787e7f 100644
  	//update bbt
  	nand_bbt_set(ra, block, tag);
  
+@@ -1420,7 +1407,7 @@ static int nand_write_oob_buf(struct ra_nand_chip *ra, uint8_t *buf, uint8_t *oo
+ 		struct nand_oobfree *free;
+ 		uint32_t woffs = ooboffs;
+ 
+-		if (ooboffs > ra->oob->oobavail) 
++		if (ooboffs > RA_OOBAVAIL) 
+ 			return -1;
+ 
+ 		/* OOB AUTO does not clear buffer */
+@@ -1479,10 +1466,10 @@ static int nand_read_oob_buf(struct ra_nand_chip *ra, uint8_t *oob, size_t size,
+ 		struct nand_oobfree *free;
+ 		uint32_t woffs = ooboffs;
+ 
+-		if (ooboffs > ra->oob->oobavail) 
++		if (ooboffs > RA_OOBAVAIL) 
+ 			return -1;
+ 		
+-		size = min(size, ra->oob->oobavail - ooboffs);
++		size = min(size, RA_OOBAVAIL - ooboffs);
+ 		for(free = ra->oob->oobfree; free->length && size; free++) {
+ 			int wlen = free->length - woffs;
+ 			int bytes = 0;
+@@ -1649,7 +1636,7 @@ static int nand_do_write_ops(struct ra_nand_chip *ra, loff_t to,
+ 
+ 	// oob sequential (burst) write
+ 	if (datalen == 0 && ooblen) {
+-		int len = ((ooblen + ops->ooboffs) + (ra->oob->oobavail - 1)) / ra->oob->oobavail * oobsize;
++		int len = ((ooblen + ops->ooboffs) + (RA_OOBAVAIL - 1)) / RA_OOBAVAIL * oobsize;
+ 
+ 		/* select chip, and check if it is write protected */
+ 		if (nfc_enable_chip(ra, addr, 0))
 @@ -1815,39 +1802,13 @@ static int nand_do_write_ops(struct ra_nand_chip *ra, loff_t to,
   * All these actions because of rwfs. This partition contains UBIFS filesystem
   * with internal bad block correction. Therefore we must skip checking this area.
@@ -215,8 +246,19 @@ index 1b1fd13..c787e7f 100644
  			return 0;
  		}
  	}
-@@ -2428,39 +2375,56 @@ static struct nand_ecclayout ra_oob_layout_2k = {
- 	.oobavail = 16 - (CONFIG_ECC_BYTES + 1),
+@@ -2414,7 +2361,6 @@ static struct nand_ecclayout ra_oob_layout = {
+ 		 {.offset = 8, .length = 8},
+ 		 {.offset = 0, .length = 0}
+ 	 },
+-	.oobavail = 16 - (CONFIG_ECC_BYTES + 1),
+ };
+ 
+ static struct nand_ecclayout ra_oob_layout_2k = {
+@@ -2425,42 +2371,58 @@ static struct nand_ecclayout ra_oob_layout_2k = {
+ 		 {.offset = 9, .length = 7},
+ 		 {.offset = 0, .length = 0}
+ 	 },
+-	.oobavail = 16 - (CONFIG_ECC_BYTES + 1),
  };
  
 -static struct mtd_partition *mtd_part_find_by_name(const char *name, int8_t *idx)
@@ -291,7 +333,18 @@ index 1b1fd13..c787e7f 100644
  #define ALIGNE_16(a) (((unsigned long)(a)+15) & ~15)
  	buffers_size = ALIGNE_16((1<<CONFIG_PAGE_SIZE_BIT) + (1<<CONFIG_OOBSIZE_PER_PAGE_BIT)); //ra->buffers
  	bbt_size = BBTTAG_BITS * (1<<(CONFIG_CHIP_SIZE_BIT - (CONFIG_PAGE_SIZE_BIT + CONFIG_NUMPAGE_PER_BLOCK_BIT))) / 8; //ra->bbt
-@@ -2525,79 +2489,36 @@ static int __init ra_nand_init(void)
+@@ -2507,8 +2469,8 @@ static int __init ra_nand_init(void)
+ 	ranfc_mtd->writesize	= CFG_PAGESIZE;
+ 	ranfc_mtd->writebufsize = CFG_PAGESIZE;
+ 	ranfc_mtd->oobsize	= CFG_PAGE_OOBSIZE;
+-	ranfc_mtd->oobavail	= ra->oob->oobavail;
+-	ranfc_mtd->ecclayout	= ra->oob;
++	ranfc_mtd->oobavail	= RA_OOBAVAIL;
++	mtd_set_ecclayout(ranfc_mtd, ra->oob);
+ 
+ 	ranfc_mtd->_erase	= ramtd_nand_erase;
+ 	ranfc_mtd->_read	= ramtd_nand_read;
+@@ -2525,79 +2487,36 @@ static int __init ra_nand_init(void)
  	ranfc_mtd->priv = ra;
  
  	ranfc_mtd->owner = THIS_MODULE;
@@ -393,7 +446,7 @@ index 1b1fd13..c787e7f 100644
  MODULE_LICENSE("GPL");
  MODULE_DESCRIPTION("Ralink MTD NAND driver for flash chips");
 diff --git a/ralink_nand.h b/ralink_nand.h
-index be47f65..0469971 100644
+index be47f65..1b9c1e1 100644
 --- a/ralink_nand.h
 +++ b/ralink_nand.h
 @@ -3,7 +3,12 @@
@@ -410,3 +463,12 @@ index be47f65..0469971 100644
  
  //#define RANDOM_GEN_BAD_BLOCK
  
+@@ -24,6 +29,8 @@ extern const unsigned int nand_size_map[2][3];
+ #define CONFIG_OOBSIZE_PER_PAGE_BIT	(is_nand_page_2048? 6 : 4)				//! byte number of oob a page.
+ #define CONFIG_BAD_BLOCK_POS		(is_nand_page_2048? 0 : 4)				//! offset of byte to denote bad block.
+ #define CONFIG_ECC_BYTES		3							//! ecc has 3 bytes
++/* Free OOB bytes of both layouts; the SDK's nand_ecclayout does not carry them. */
++#define RA_OOBAVAIL			(16U - (CONFIG_ECC_BYTES + 1))
+ #define CONFIG_ECC_OFFSET		(is_nand_page_2048? 6 : 5)				//! ecc starts from offset 5.
+ 
+ // this section should not be modified
