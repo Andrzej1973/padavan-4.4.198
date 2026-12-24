@@ -1,27 +1,15 @@
-name: Router firmware bundle
+name: Router firmware package bundle
 
-# One automatic build on main for every router with a ready port: each board
-# in boards.json with build_enabled and a bundle entry. Only boards whose files
-# changed since the revision of their ZIP in the previous bundle are rebuilt;
-# the others' release ZIPs are reused from the run that built them. The bundle
-# manifest records each board's revision, run and build number. A rebuilt board
-# with a release_tag_prefix gets the number after both its newest GitHub release
-# and its previous bundle, so bundle builds continue the release numbering.
-# Publication is enabled only by a manual dispatch on main. Push-triggered
-# bundle runs rebuild and verify images without publishing release pages.
+# Manual package generation only. Each board workflow creates its ZIP with the
+# board packager; this workflow assembles the packager outputs and a manifest
+# into a short-lived Actions artifact. It never creates a GitHub Release.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       rebuild_all:
         description: Rebuild every board instead of only the changed ones
         type: boolean
-        default: false
-      publish_releases:
-        description: Publish all verified board prereleases after a full rebuild succeeds on main
-        type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -48,18 +36,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo 'Run the firmware package bundle from main.' >&2
+            exit 1
+          fi
           run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow router-firmware-bundle.yml \
             --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
           if [ -n "$run" ]; then
-            gh run download "$run" --repo "$GITHUB_REPOSITORY" -n router-firmware-bundle-manifest -D previous
-            test -s previous/manifest.json
+            manifest_artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" \
+              --jq '.artifacts[] | select(.name == "router-firmware-bundle-manifest" and .expired == false) | .id' \
+              | head -n 1)"
+            if [ -n "$manifest_artifact" ]; then
+              gh run download "$run" --repo "$GITHUB_REPOSITORY" -n router-firmware-bundle-manifest -D previous
+              test -s previous/manifest.json
+            else
+              echo 'Previous bundle manifest is absent or expired; selecting a fresh package build.'
+            fi
           fi
       - name: Select the boards to rebuild
         id: select
         env:
           GH_TOKEN: ${{ github.token }}
           REBUILD_ALL: ${{ inputs.rebuild_all }}
-          PUBLISH_RELEASES: ${{ inputs.publish_releases }}
         run: |
           set -euo pipefail
           rebuild_args=()
@@ -67,23 +65,13 @@ jobs:
           python3 tools/repository/select-bundle-boards.py --head "$GITHUB_SHA" \
             --previous previous/manifest.json --repo "$GITHUB_REPOSITORY" "${rebuild_args[@]}" \
             --output selection.json --github-output "$GITHUB_OUTPUT" | tee selection.txt
-          if [[ "$PUBLISH_RELEASES" == true ]]; then
-            python3 - "$GITHUB_SHA" selection.json <<'PY'
-          import json, sys
-          head = sys.argv[1]
-          selection = json.loads(open(sys.argv[2], encoding='utf-8').read())
-          revisions = {board: head for board in selection.get('rebuild', [])}
-          revisions.update({board: entry.get('revision') for board, entry in selection.get('reuse', {}).items()})
-          if not revisions or any(revision != head for revision in revisions.values()):
-              raise SystemExit('Publishing requires every selected board ZIP to come from this main SHA. Use rebuild_all=true if the previous successful bundle is older.')
-          PY
-          fi
           { echo '## Boards'; echo; sed 's/^/- /' selection.txt; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: router-firmware-bundle-selection
           path: selection.json
           if-no-files-found: error
+          retention-days: 3
 
   # One job per bundled board; its workflow uploads the artifact named in boards.json.
   wr1200js:
@@ -169,31 +157,10 @@ jobs:
           name: router-firmware-bundle
           path: bundle/
           if-no-files-found: error
+          retention-days: 3
       - uses: actions/upload-artifact@v7
         with:
           name: router-firmware-bundle-manifest
           path: bundle/manifest.json
           if-no-files-found: error
-
-  release:
-    needs: bundle
-    if: ${{ inputs.publish_releases && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: router-firmware-bundle
-          path: bundle
-      - name: Validate and publish all board prereleases
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: >-
-          python3 tools/repository/publish-bundle-releases.py
-          --bundle bundle --revision "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID"
-          --repo "$GITHUB_REPOSITORY"
+          retention-days: 3

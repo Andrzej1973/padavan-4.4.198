@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""Verify Padavan 5 GHz (MT7612E) 802.11v code in the built kernel and shipped image."""
+"""Verify Padavan 5 GHz 802.11v (BTM) code in the built kernel and shipped image.
+
+MT7612E boards use the vendor WNM module (tools/mt7612e-wnm.sh). SNR-ME1 uses MT7610E
+with the original BTM implementation from tools/prepare-mt7610-wnm.py.
+"""
 import argparse
+import importlib.util
 import hashlib
 import json
 import re
@@ -9,7 +14,13 @@ import subprocess
 from pathlib import Path
 
 SYMBOLS = ("WNM_ReadParametersFromFile", "WNM_Action", "WNMCtrlInit", "PeerWNMAction")
+MT7610_SYMBOLS = ("Mt7610BtmReadProfile", "Mt7610PeerWnmAction", "Mt7610BtmExtCap", "Mt7610BtmUpdateStation",
+                  "Set_Mt7610BtmReq_Proc", "Set_Mt7610BtmNeighbor_Proc", "Show_Mt7610Btm_Proc",
+                  "mt7610_btm_build_request", "mt7610_btm_parse")
+MT7610_MODELS = ("SNR-ME1",)
 DRIVER = "linux-4.4.x/drivers/net/wireless/mediatek"
+KV_LABEL = "<#WLANConfig11n_80211kv#>"
+V_LABEL = "<th>802.11v</th>"
 
 
 def require_mips_module(path):
@@ -28,34 +39,71 @@ def code_symbols(nm, module):
     return {parts[-1] for line in output.splitlines() if len(parts := line.split()) >= 3 and parts[-2] in ("T", "t")}
 
 
+def mt7610_source_checks(wireless):
+    spec = importlib.util.spec_from_file_location("prepare_mt7610_wnm", Path(__file__).with_name("prepare-mt7610-wnm.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.verify_driver(wireless)
+
+
+def mt7610_capability_manifest_checks(model):
+    manifest_path = Path(__file__).with_name("wifi-capabilities") / "boards" / "snr-me1.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    feature = manifest.get("features", {}).get("roaming_5ghz", {})
+    return {
+        "capability_manifest_board": manifest.get("board") == model,
+        "capability_manifest_status": feature.get("status") == "build-verified-runtime-unverified",
+        "capability_manifest_radio": feature.get("radio") == "MT7610E",
+        "capability_manifest_module": feature.get("module") == "mt7610_ap.ko",
+        "capability_manifest_standard": feature.get("standard") == "IEEE 802.11v BSS Transition Management",
+        "capability_manifest_driver_flag": feature.get("driver_flag") == "MT7610_WNM_BTM_SUPPORT",
+        "capability_manifest_extended_capability": feature.get("extended_capabilities_bit") == 19,
+        "capability_manifest_profile_key": feature.get("profile_key") == "WNMEnable",
+        "capability_manifest_factory_off": feature.get("factory_default") == "0",
+        "capability_manifest_build_verified": feature.get("build_verified") is True,
+        "capability_manifest_runtime_unverified": feature.get("runtime_verified") is False,
+        "capability_manifest_evidence": "docs/evidence/SNR-MT7610E-WNM-BTM-2026-12-23.md" in feature.get("evidence", []),
+    }
+
+
 def audit(tree, nm, model="WR1200JS"):
     trunk = tree / "trunk"
-    module = trunk / DRIVER / "mt76x2_ap/mt76x2_ap.ko"
+    mt7610 = model in MT7610_MODELS
+    radio = "mt7610_ap" if mt7610 else "mt76x2_ap"
+    symbols = MT7610_SYMBOLS if mt7610 else SYMBOLS
+    module = trunk / DRIVER / radio / (radio + ".ko")
     checks = {}
-    result = {"model": model, "scope": "5 GHz MT7612E 802.11v (BTM) compiled driver and ROMFS presence; "
+    chip = "MT7610E" if mt7610 else "MT7612E"
+    result = {"model": model, "scope": f"5 GHz {chip} 802.11v (BTM) compiled driver and ROMFS presence; "
               "BTM frames and client behavior unverified", "runtime_verified": False, "checks": checks,
-              "required_symbols": list(SYMBOLS), "errors": []}
+              "required_symbols": list(symbols), "errors": []}
     try:
-        if model == "MI-4":
+        if model != "WR1200JS":
             config = (trunk / ".config").read_text().splitlines()
-            checks["mi4_product_selected"] = config.count('CONFIG_FIRMWARE_PRODUCT_ID="MI-4"') == 1
-        makefile = (trunk / DRIVER / "mt76x2_ap/Makefile").read_text()
-        checks["wnm_object_selected"] = makefile.count("$(RT_DRV_PATH)/common/wnm.o") == 1
-        checks["wnm_flags_selected"] = makefile.count("-DDOT11V_WNM_SUPPORT -DCONFIG_DOT11V_WNM") == 1
-        wnm = (trunk / DRIVER / "mt76x2/common/wnm.c").read_text()
-        checks["profile_reads_wnmenable"] = wnm.count('RTMPGetKeyParameter("WNMEnable"') == 1
+            config_product = next((line for line in config if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")), None)
+            expected_product = f'CONFIG_FIRMWARE_PRODUCT_ID="{model}"'
+            checks["board_product_selected"] = config_product == expected_product
+        if mt7610:
+            checks.update(mt7610_source_checks(trunk / DRIVER))
+            checks.update(mt7610_capability_manifest_checks(model))
+        else:
+            makefile = (trunk / DRIVER / "mt76x2_ap/Makefile").read_text()
+            checks["wnm_object_selected"] = makefile.count("$(RT_DRV_PATH)/common/wnm.o") == 1
+            checks["wnm_flags_selected"] = makefile.count("-DDOT11V_WNM_SUPPORT -DCONFIG_DOT11V_WNM") == 1
+            wnm = (trunk / DRIVER / "mt76x2/common/wnm.c").read_text()
+            checks["profile_reads_wnmenable"] = wnm.count('RTMPGetKeyParameter("WNMEnable"') == 1
         require_mips_module(module)
         checks["linked_module_mips_elf"] = True
-        result["missing_symbols"] = sorted(set(SYMBOLS) - code_symbols(nm, module))
+        result["missing_symbols"] = sorted(set(symbols) - code_symbols(nm, module))
         checks["wnm_code_linked"] = not result["missing_symbols"]
         result["linked_module_sha256"] = digest(module)
-        shipped = list((trunk / "romfs/lib/modules").rglob("mt76x2_ap.ko"))
+        shipped = list((trunk / "romfs/lib/modules").rglob(radio + ".ko"))
         checks["one_shipped_radio_module"] = len(shipped) == 1
         if len(shipped) == 1:
             require_mips_module(shipped[0])
             checks["shipped_module_mips_elf"] = True
             result["romfs_module_sha256"] = digest(shipped[0])
-            result["missing_shipped_symbols"] = sorted(set(SYMBOLS) - code_symbols(nm, shipped[0]))
+            result["missing_shipped_symbols"] = sorted(set(symbols) - code_symbols(nm, shipped[0]))
             checks["shipped_wnm_code_linked"] = not result["missing_shipped_symbols"]
         source = (trunk / "user/rc/ralink.c").read_text()
         # One shared generator writes WNMEnable for both radios (is_aband selects wl_/rt_).
@@ -66,7 +114,11 @@ def audit(tree, nm, model="WR1200JS"):
         defaults = (trunk / "user/shared/defaults.c").read_text()
         httpd = (trunk / "romfs/usr/sbin/httpd").read_bytes()
         key = "wl_HT_80211KV"
-        checks[key + "_control"] = 'name="' + key + '"' in page and page.count("<#WLANConfig11n_80211kv#>") == 1
+        if mt7610:
+            # MT7610E has no 802.11k (RRM) code, so the selector must claim 802.11v only.
+            checks[key + "_control"] = 'name="' + key + '"' in page and page.count(V_LABEL) == 1 and KV_LABEL not in page
+        else:
+            checks[key + "_control"] = 'name="' + key + '"' in page and page.count(KV_LABEL) == 1
         checks[key + "_backend"] = bool(re.search(r'\{\s*"' + key + r'"\s*,\s*""\s*,\s*NULL\s*,\s*EVM_RESTART_WIFI5\s*\}', variables)) and key.encode() in httpd
         checks[key + "_factory_off"] = re.findall(r'\{\s*"' + key + r'",\s*"([^"\n]*)"\s*\}', defaults) == ["0"]
     except (OSError, ValueError, subprocess.SubprocessError) as error:
@@ -78,7 +130,7 @@ def audit(tree, nm, model="WR1200JS"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    parser.add_argument("--model", choices=("WR1200JS", "MI-4"), default="WR1200JS")
+    parser.add_argument("--model", choices=("WR1200JS", "MI-MINI", "MI-4", "RT-AC1200GU", "MI-R3Gv2", "SNR-ME1"), default="WR1200JS")
     parser.add_argument("--nm", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()

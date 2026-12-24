@@ -16,12 +16,14 @@
 - [Єдиний стратегічний план Padavan 4.4.198 NG](PADAVAN-NG-TRANSFORMATION-PLAN.md)
 - [Звіт про завершений repository audit](REPOSITORY-MIGRATION-REPORT.md)
 - [Стан проєкту, рішення та історичні звіти](PROJECT-STATUS.md)
+- [Звірка оновлень WR1200JS з портами реципієнтів](WR1200JS-RECIPIENT-UPDATE-AUDIT-2026-12-23.md)
 - [Історія CI #588–#595 і виправлення номерів](history/WR1200JS-CI-588-595-SESSION-2026-10-25.md)
 - [Правила внесення змін](../CONTRIBUTING.md)
 
 ## Збірка й доставка
 
 - [Система збірки та toolchain](BUILD-SYSTEM.md)
+- [Розробка, портування та пакування firmware](FIRMWARE-DEVELOPMENT-AND-PORTING.md)
 - [Погоджений обсяг і порядок робіт](PROJECT-DELIVERY-SCOPE.md)
 - [Контракт завантаження образу](FINAL-DOWNLOAD-CONTRACT.md)
 - [Зафіксовані джерела](../sources.lock.json)

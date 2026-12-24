@@ -5,7 +5,7 @@ Layout: MiMini/ with Xiaomi-MiMini-R1CM-Padavan-4.4.198-build<N>.trx, the
 matching .config and Інструкція.md, plus SHA256SUMS. The release is marked as
 not tested on a physical router until a device acceptance is recorded.
 
-Usage: package-mi-mini-release.py TRX TRX_SHA256_FILE CONFIG BUILD REVISION OUTPUT_DIR
+Usage: package-mi-mini-release.py TRX TRX_SHA256_FILE CONFIG BUILD REVISION TOOLCHAIN SERVICE_VERSIONS WNM_IMAGE_REPORT OUTPUT_DIR
 """
 import hashlib
 import json
@@ -29,11 +29,12 @@ FEATURES = """- **Classic WebUI** with Ukrainian, English and Russian languages.
 - **Printing:** USB printers through RAW (p910nd, port 9100) and LPR, LAN only. The printer page lists network printers on the LAN. NTFS-3G.
 - **USB/IP:** share USB devices, including printers and multifunction devices, with a computer on the LAN. Off by default. Controls and device list are on the printer page.
 - **VPN:** WireGuard and AmneziaWG clients and servers, a separate WG2 server, saved client profiles, and file or QR code export. PPTP and L2TP are not included.
-- **Services:** SSH (Dropbear), HTTPS, IPSet and curl.
+- **Services:** SSH (Dropbear 2026.95), HTTPS, IPSet, Zapret2 1.0.9, curl 8.24.0 and DDNS (Inadyn 2.13.0). QUIC and tcpdump are disabled in this profile.
 """
 
 
-def package(trx_path, sha_path, config_path, build, revision, toolchain_path, output_dir):
+def package(trx_path, sha_path, config_path, build, revision, toolchain_path,
+            service_versions_path, wnm_report_path, output_dir):
     if not re.fullmatch(r"[0-9a-f]{40}", revision) or not re.fullmatch(r"[0-9]+", build):
         raise ValueError("Expected the full source revision and a numeric build")
     trx = trx_path.read_bytes()
@@ -43,6 +44,23 @@ def package(trx_path, sha_path, config_path, build, revision, toolchain_path, ou
     toolchain_fields = toolchain_path.read_text(encoding="ascii").split()
     if toolchain_fields != [TOOLCHAIN_SHA256, TOOLCHAIN_ARCHIVE]:
         raise ValueError("Mi Mini firmware was not built with the pinned SSP toolchain")
+    service_versions = json.loads(service_versions_path.read_text(encoding="utf-8"))
+    if service_versions.get("board") != "MI-MINI" or service_versions.get("success") is not True:
+        raise ValueError("Mi Mini shared-service version report failed or belongs to another board")
+    expected_services = {
+        "inadyn": (True, "2.13.0"),
+        "curl": (True, "8.24.0"),
+        "dropbear": (True, "2026.95"),
+        "openssl": (True, "3.5.10"),
+        "tcpdump": (False, "4.99.7"),
+    }
+    for service, (enabled, version) in expected_services.items():
+        actual = service_versions.get("services", {}).get(service, {})
+        if actual.get("enabled") is not enabled or actual.get("expected_version") != version:
+            raise ValueError(f"Mi Mini shared-service report does not verify {service} {version}")
+    wnm_report = json.loads(wnm_report_path.read_text(encoding="utf-8"))
+    if wnm_report.get("model") != "MI-MINI" or wnm_report.get("success") is not True:
+        raise ValueError("Mi Mini 5 GHz 802.11v image report failed or belongs to another board")
     if not 64 <= len(trx) <= FIRMWARE_LIMIT or trx[36:44] != b"MI-MINI\0":
         raise ValueError("TRX is not a Mi Mini image within the Padavan Firmware partition")
     base = f"Xiaomi-MiMini-R1CM-Padavan-4.4.198-build{build}"
@@ -59,9 +77,12 @@ SHA-256 файлу `{base}.trx`: `{digest}`.
 ## Склад
 
 {FEATURES}
+## Перевірені версії служб
+
+OpenSSL 3.5.10, curl 8.24.0 (QUIC disabled), Inadyn 2.13.0 and Dropbear 2026.95. The service-version report is included as `shared-service-versions.json`. `wifi-5g-wnm-image.json` verifies the 802.11v driver handlers, Classic control, backend and factory-off state in the compiled image.
 ## Changes compared with build #92
 
-This package is rebuilt with the pinned toolchain-source-ssp-v1 compiler. It records the toolchain archive SHA-256 alongside the firmware and build configuration. The Classic profiles and services remain as listed above. Hardware operation is still unverified.
+Rebuilt with the pinned SSP toolchain. Updated OpenSSL to 3.5.10, curl to 8.24.0 with QUIC disabled in this profile, Inadyn to 2.13.0 and Dropbear to 2026.95. tcpdump is disabled in this profile. `shared-service-versions.json` records the successful final-ROMFS version gate. `wifi-5g-wnm-image.json` records the source and final-ROMFS 802.11v image checks. Existing Mi Mini radio, repeater, VPN, USB/IP, printing and WebUI integrations are retained.
 
 ## Що не перевірено
 
@@ -80,6 +101,8 @@ This package is rebuilt with the pinned toolchain-source-ssp-v1 compiler. It rec
     files = {f"MiMini/{base}.trx": trx, f"MiMini/{base}.config": config_path.read_bytes(),
              "MiMini/toolchain-sha256.txt": toolchain_path.read_bytes(),
              "MiMini/Інструкція.md": guide.encode("utf-8"), "SHA256SUMS": f"{digest}  MiMini/{base}.trx\n".encode()}
+    files["MiMini/shared-service-versions.json"] = service_versions_path.read_bytes()
+    files["MiMini/wifi-5g-wnm-image.json"] = wnm_report_path.read_bytes()
     output_dir.mkdir(parents=True, exist_ok=True)
     archive_path = output_dir / f"{base}-untested.zip"
     with zipfile.ZipFile(archive_path, "x", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -103,7 +126,7 @@ The ZIP contains a **MiMini** folder with the firmware image, build configuratio
 
 Compare source history with [Mi Mini build #92](https://github.com/Andrzej1973/padavan-4.4.198/compare/mi-mini-r1cm-build92...{revision}).
 
-Rebuilt with the pinned SSP toolchain and recorded the compiler receipt in the ZIP. Updated OpenSSL to 3.5.10, curl to 8.24.0 with QUIC, nghttp2 to 1.71.0, nghttp3 to 1.20.0, ngtcp2 to 1.27.0, PCRE2 to 10.50, Inadyn to 2.13.0, Dropbear to 2026.95 and tcpdump to 4.99.7. Existing Mi Mini radio, repeater, VPN, USB/IP, printing and WebUI integrations are retained and listed below. The package exposes the compiler digest and exact build revision for comparison.
+Rebuilt with the pinned SSP toolchain. Updated OpenSSL to 3.5.10, curl to 8.24.0 with QUIC disabled, Inadyn to 2.13.0 and Dropbear to 2026.95. Updated Zapret2 to the reviewed 1.0.9 source snapshot. tcpdump remains disabled in the Mi Mini profile. The package includes successful final-ROMFS service-version and 5 GHz 802.11v image reports, plus the compiler receipt and exact build revision.
 
 ### Included features
 
@@ -113,6 +136,8 @@ Rebuilt with the pinned SSP toolchain and recorded the compiler receipt in the Z
         "build": build, "revision": revision, "archive": archive_path.name, "archive_sha256": archive_sha,
         "trx_sha256": digest, "tag": f"mi-mini-r1cm-build{build}",
         "toolchain_release": "toolchain-source-ssp-v1", "toolchain_archive_sha256": TOOLCHAIN_SHA256,
+        "service_versions_sha256": hashlib.sha256(service_versions_path.read_bytes()).hexdigest(),
+        "wifi_5g_wnm_report_sha256": hashlib.sha256(wnm_report_path.read_bytes()).hexdigest(),
         "title": f"Xiaomi Mi WiFi Mini (R1CM) Padavan 4.4.198 — build #{build} (NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE)",
         "prerelease": True,
         "hardware_tested": False,
@@ -122,7 +147,8 @@ Rebuilt with the pinned SSP toolchain and recorded the compiler receipt in the Z
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 8:
+    if len(sys.argv) != 10:
         raise SystemExit(__doc__)
-    trx, sha, config, build, revision, toolchain, output = sys.argv[1:]
-    package(Path(trx), Path(sha), Path(config), build, revision, Path(toolchain), Path(output))
+    trx, sha, config, build, revision, toolchain, service_versions, wnm_report, output = sys.argv[1:]
+    package(Path(trx), Path(sha), Path(config), build, revision, Path(toolchain),
+            Path(service_versions), Path(wnm_report), Path(output))

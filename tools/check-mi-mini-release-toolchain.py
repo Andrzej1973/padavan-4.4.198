@@ -23,13 +23,30 @@ with tempfile.TemporaryDirectory(prefix="mi-toolchain-gate-") as directory:
     config.write_text("test\n", encoding="ascii")
     toolchain = root / "toolchain.sha"
     toolchain.write_text(module.TOOLCHAIN_SHA256 + "  " + module.TOOLCHAIN_ARCHIVE + "\n", encoding="ascii")
+    service_versions = root / "service-versions.json"
+    service_versions.write_text(module.json.dumps({
+        "board": "MI-MINI", "success": True, "services": {
+            "inadyn": {"enabled": True, "expected_version": "2.13.0"},
+            "curl": {"enabled": True, "expected_version": "8.24.0"},
+            "dropbear": {"enabled": True, "expected_version": "2026.95"},
+            "openssl": {"enabled": True, "expected_version": "3.5.10"},
+            "tcpdump": {"enabled": False, "expected_version": "4.99.7"},
+        },
+    }))
+    wnm_report = root / "wnm-image.json"
+    wnm_report.write_text(module.json.dumps({"model": "MI-MINI", "success": True}))
     package_dir = root / "release"
-    module.package(trx, checksum, config, "100", "a" * 40, toolchain, package_dir)
+    module.package(trx, checksum, config, "100", "a" * 40, toolchain,
+                   service_versions, wnm_report, package_dir)
     assert (package_dir / "release.json").is_file()
+    with module.zipfile.ZipFile(next(package_dir.glob("*.zip"))) as archive:
+        assert "MiMini/shared-service-versions.json" in archive.namelist()
+        assert "MiMini/wifi-5g-wnm-image.json" in archive.namelist()
     bad = root / "old-toolchain.sha"
     bad.write_text("0" * 64 + "  " + module.TOOLCHAIN_ARCHIVE + "\n", encoding="ascii")
     try:
-        module.package(trx, checksum, config, "101", "a" * 40, bad, root / "bad-release")
+        module.package(trx, checksum, config, "101", "a" * 40, bad,
+                       service_versions, wnm_report, root / "bad-release")
     except ValueError:
         pass
     else:

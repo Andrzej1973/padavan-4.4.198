@@ -15,6 +15,7 @@ grep -Fxq "CONFIG_FIRMWARE_PRODUCT_ID=\"$board\"" "$config"
 python3 "$overlay/scripts/add-amneziawg.py" "$sdk" "$donor"
 python3 "$overlay/scripts/prepare-openssl35.py" "$sdk" "$donor" --archive sources/archives/openssl-3.5.10.tar.gz
 python3 "$overlay/scripts/prepare-quic.py" "$sdk" "$donor" --source-lock sources.lock.json
+python3 tools/prepare-inadyn.py "$sdk" --source-lock sources.lock.json
 for script in add-amneziawg-nvram add-amneziawg-lifecycle add-amneziawg-firewall \
     add-amneziawg-web-capabilities add-amneziawg-web-actions add-amneziawg-web-assets \
     add-amneziawg-vpn-labels add-amneziawg-pages localize-wireguard-page \
@@ -33,6 +34,7 @@ python3 "$overlay/scripts/harden-zerotier-lifecycle.py" "$sdk"
 python3 "$overlay/ports/zerotier/prepare-ui-lifecycle.py" "$sdk"
 python3 "$overlay/ports/zerotier/prepare-build.py" "$sdk" --prepare-script tools/prepare-zerotier-source.py
 python3 "$overlay/scripts/fix-web-event-masks.py" "$sdk"
+python3 tools/prepare-wifi-kvr-config.py "$sdk"
 python3 "$overlay/ports/stubby/integrate-build.py" "$sdk" --config "$config"
 python3 "$overlay/ports/privoxy/integrate-port.py" "$sdk" --config "$config"
 pcre_dir="$sdk/trunk/libs/libpcre2"

@@ -12,6 +12,10 @@ The pinned firmware base already supplies `arch/mips/boot/dts/ralink/mi-4.dts`: 
 
 The R4 port uses WR1200JS Classic release #39 (`1dad304e7511953940d905499c555c296843368b`) as the shared software baseline and the pinned SDK MI-4 files for hardware configuration. The current profile and Band Steering repairs are in `main`. See the [port plan](MI-4-PORT-PLAN.md).
 
+## Current shared-update status — 2026-12-23
+
+In main bundle run [#51329192536](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51329192536), Standard and SQM completed, while IoT stopped on repeated driver preparation. The local probe now checks the prepared driver receipt. The current branch also adds final-ROMFS service-version and MT7612E WNM image gates to each R4 profile and includes the required reports in the packager. These latest changes have no fresh full image run. MI-4 has no USB port, so USB/IP and USB-dependent services remain excluded.
+
 - **Kernel:** [CI](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50526730360) confirmed the MI-4 DTB, both radio modules and linked MT7612E WNM handlers. The reported cache counts were 123 direct hits and 968 preprocessed hits.
 - **Standard:** [CI image](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50535463778) at `77eae619220839b127bc7149d857720a283476ae` passed the MI-4 NAND envelope, CRC, 903 ROMFS entries and the packaged 5 GHz WNM checks. The downloaded TRX is 11,117,052 bytes with SHA-256 `b5fe89ffef5f0fa2a9ff71067e618c71f57720b5c67f7f7f069bbcf54765137d`. Not tested on hardware.
 - **SQM:** [CI image](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50539439017) at `77eae619220839b127bc7149d857720a283476ae` passed the image audit with CAKE factory OFF. The release packager independently accepted the downloaded artifact and verified SHA-256 `549ebae1a85134e6fc407ab867a2f419b7cf09733964a59f41e68935b0ec764b`. Not tested on hardware.

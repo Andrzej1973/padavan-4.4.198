@@ -33,6 +33,10 @@ def read_config(path, expected):
 
 
 def profile_files(folder, profile, revision):
+    # upload-artifact preserves the shared evidence/firmware-image parent from
+    # the caller's path list. Read the verified image payload inside it.
+    if (folder / "firmware-image").is_dir():
+        folder = folder / "firmware-image"
     image, = folder.glob("MI-4_*.trx")
     image_report = json.loads((folder / "image.json").read_text())
     inputs = json.loads((folder / "build-inputs.json").read_text())
@@ -48,6 +52,10 @@ def profile_files(folder, profile, revision):
     for name, digest in PINNED_INPUTS.items():
         if inputs.get(name) != digest:
             raise ValueError(f"{profile}: unexpected or missing {name}")
+    service_versions_path = folder / "shared-service-versions.json"
+    service_versions = json.loads(service_versions_path.read_text(encoding="utf-8"))
+    if service_versions.get("board") != "MI-4" or service_versions.get("success") is not True:
+        raise ValueError(f"{profile}: shared service version gate did not pass for MI-4")
     firmware = folder / "firmware.effective.config"
     kernel = folder / "kernel.effective.config"
     for label, config in (("firmware", firmware), ("kernel", kernel)):
@@ -92,6 +100,7 @@ def profile_files(folder, profile, revision):
         "firmware.config": firmware,
         "kernel.config": kernel,
         guide.name: guide,
+        "shared-service-versions.json": service_versions_path,
     }
     if profile == "IoT":
         for language in ("UK", "EN"):
@@ -154,7 +163,10 @@ def release_metadata(output, revision, checksums, build_number):
         "- Updated OpenSSL to 3.5.10, curl to 8.24.0 with QUIC, the HTTP/3 libraries, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95 and tcpdump 4.99.7.",
         "- Kept DoH linked to the stack-protection runtime from the new compiler and uClibc.",
         "- Restored both Band Steering executables to every profile image.",
-        "- Added checks for both radio selectors, service binaries and their dependency closure inside each final image.",
+        "- Verified both Band Steering radio selectors, service binaries and their dependency closure inside each final image.",
+        "- Required the 5 GHz MT7612E 802.11v WNM handler, Classic control and factory-off state in each final image.",
+        "- Included the final-ROMFS shared-service version report in each profile folder.",
+        "- Omitted USB/IP, USB printing and other USB-dependent functions because MI-4 has no USB port; supported services are checked against the WR1200JS baseline.",
         "",
         "- **Standard** provides main and guest Wi-Fi.",
         "- **SQM** includes CAKE with the factory state OFF.",
