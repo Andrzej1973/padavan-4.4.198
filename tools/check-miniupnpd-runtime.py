@@ -3,7 +3,7 @@
 
 Three network namespaces stand for a LAN client, the router and the Internet.
 The router has the same chains, firewall jumps and daemon options as rc, first
-with a private and then with a public WAN address. Needs root, iptables-legacy, upnpc and natpmpc. This
+with a private and then with a public WAN address. Needs root, iptables-legacy and upnpc. This
 checks the protocol logic, not the MIPS binary or a physical router.
 """
 import argparse
@@ -76,13 +76,25 @@ def expect(name, condition, detail=""):
     print(f"PASS {name}", flush=True)
 
 
+def ask(request):
+    """Send one NAT-PMP or PCP datagram from the LAN client and return the reply."""
+    code = ("import socket,sys; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.settimeout(5);"
+            f"s.sendto(bytes.fromhex(sys.argv[1]),('{LAN}',5351)); print(s.recv(1100).hex())")
+    return bytes.fromhex(inside("client", sys.executable, "-c", code, request.hex()).stdout.strip())
+
+
+def natpmp_map(internal, external, lifetime):
+    # The natpmpc tool refuses private external addresses, so send the request directly.
+    reply = ask(struct.pack("!BBHHHI", 0, 2, 0, internal, external, lifetime))
+    result, port = struct.unpack("!H6xH", reply[2:12])
+    return reply[1] == 130 and result == 0, port, reply
+
+
 def pcp_map(internal, external, lifetime, nonce):
     client = b"\0" * 10 + b"\xff\xff" + socket.inet_aton(CLIENT)
     request = struct.pack("!BBHI", 2, 1, 0, lifetime) + client
     request += nonce + struct.pack("!B3xHH", 6, internal, external) + b"\0" * 10 + b"\xff\xff" + b"\0" * 4
-    code = ("import socket,sys; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.settimeout(5);"
-            f"s.sendto(bytes.fromhex(sys.argv[1]),('{LAN}',5351)); print(s.recv(1100).hex())")
-    reply = bytes.fromhex(inside("client", sys.executable, "-c", code, request.hex()).stdout.strip())
+    reply = ask(request)
     return reply[3], struct.unpack("!H", reply[42:44])[0], reply
 
 
@@ -146,10 +158,10 @@ def checks(daemon, lease, case, wan):
     removed = upnpc("-d", "18080", "TCP")
     expect("UPnP mapping removal", not reachable("inet", 18080), removed)
 
-    reply = inside("client", "natpmpc", "-g", LAN, "-a", "18081", "8080", "tcp", "60", check=False)
-    expect("NAT-PMP mapping reaches the client", reachable("inet", 18081), reply.stdout + reply.stderr)
-    inside("client", "natpmpc", "-g", LAN, "-a", "18081", "8080", "tcp", "0", check=False)
-    expect("NAT-PMP mapping removal", not reachable("inet", 18081))
+    accepted, port, reply = natpmp_map(8080, 18081, 60)
+    expect("NAT-PMP mapping reaches the client", accepted and port == 18081 and reachable("inet", 18081), reply.hex())
+    accepted, _, reply = natpmp_map(8080, 0, 0)
+    expect("NAT-PMP mapping removal", accepted and not reachable("inet", 18081), reply.hex())
 
     nonce = os.urandom(12)
     code, port, reply = pcp_map(8080, 18082, 120, nonce)

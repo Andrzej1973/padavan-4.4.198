@@ -22,7 +22,7 @@ jobs:
       - name: Install the host library and protocol clients
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libiptc-dev libip4tc-dev libxtables-dev iptables miniupnpc natpmpc
+          sudo apt-get install -y --no-install-recommends libiptc-dev libip4tc-dev libxtables-dev iptables miniupnpc
       - name: Build the patched daemon for the host
         run: |
           set -euo pipefail
