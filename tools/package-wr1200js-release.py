@@ -215,7 +215,7 @@ The ZIP contains **Standard**, **SQM** and **IoT** folders. Each folder includes
         "build": build, "revision": revision, "archive": archive_path.name, "archive_sha256": archive_sha,
         "tag": f"wr1200js-classic-build{build}",
         "title": f"WR1200JS Padavan Classic — build #{build} (NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE)",
-        "prerelease": True,
+        "prerelease": False,
         "hardware_tested": False,
         "trx_sha256": {profile: line.split()[0] for profile, line in zip(PROFILES, sums)},
         "toolchain_release": TOOLCHAIN_RELEASE,

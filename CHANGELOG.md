@@ -1,5 +1,19 @@
 # Журнал змін Padavan 4.4.198
 
+## 2026-12-24 — YOUHUA WR1200JS, реліз №55
+
+[Реліз №55](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build55), збірка [№51670041093](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51670041093), ревізія `8d87c42170962baee714d78762f1cccde6b5f53f`. **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
+
+- Увімкнено порт USB (xHCI), а в ядро додано FAT, exFAT, ext4 і FUSE.
+- Оновлено OpenSSL 3.5.10, curl 8.24.0 з QUIC, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95, tcpdump 4.99.7, c-ares 1.34.9, NTFS-3G 2026.11.30 і Zapret2.
+- Усі три профілі зібрано компілятором із захистом стека.
+
+| Профіль | Розмір, байт | SHA-256 |
+| --- | ---: | --- |
+| Standard | 13 591 508 | `2b0d326a0c64ec874490e98e1cf6abc2b655d33e5f4f0ffcfb5906448c5c8e02` |
+| SQM | 13 623 662 | `ce73196786fb1ceea3cc07201654d5eda74cfdd442a5c1dc33ad6000f953abd7` |
+| IoT | 15 063 654 | `5dc577f940222991201fbac520d2c04f3b0415692f32ced11dffe80c1cc63be4` |
+
 ## 2026-12-24 — USB на WR1200JS і видалення старих релізів
 
 - **WR1200JS: порт USB.** Рецепт вимикав драйвер xHCI, а це єдиний USB-контролер MT7621, тому порт не працював у жодному образі на ядрі 4.4. Тепер драйвер, PHY і вузли device tree увімкнено, а перевірка образу вимагає модулі `xhci-hcd.ko` і `xhci-mtk.ko`. На роутері не перевірено.
