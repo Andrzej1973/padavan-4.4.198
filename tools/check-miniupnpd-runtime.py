@@ -2,8 +2,8 @@
 """Exercise a host build of the patched MiniUPnPd with real UPnP, NAT-PMP and PCP clients.
 
 Three network namespaces stand for a LAN client, the router and the Internet.
-The router has a private WAN address and the same chains, firewall jumps and
-daemon options as rc. Needs root, iptables-legacy, upnpc and natpmpc. This
+The router has the same chains, firewall jumps and daemon options as rc, first
+with a private and then with a public WAN address. Needs root, iptables-legacy, upnpc and natpmpc. This
 checks the protocol logic, not the MIPS binary or a physical router.
 """
 import argparse
@@ -18,7 +18,9 @@ import tempfile
 import time
 from pathlib import Path
 
-LAN, CLIENT, WAN, REMOTE = "192.168.1.1", "192.168.1.2", "100.64.0.2", "100.64.0.1"
+LAN, CLIENT = "192.168.1.1", "192.168.1.2"
+# Router and remote address: behind a provider NAT, then with a public address (namespaces only).
+WAN_CASES = (("private", "100.64.0.2", "100.64.0.1"), ("public", "11.0.0.2", "11.0.0.1"))
 SERVER = "import http.server as h; h.HTTPServer(('', {}), h.SimpleHTTPRequestHandler).serve_forever()"
 CONFIG = f"""ext_ifname=wan0
 ext_allow_private_ipv4=yes
@@ -67,10 +69,6 @@ def iptables(*arguments, check=True):
     return inside("router", "iptables-legacy", *arguments, check=check)
 
 
-def reachable(space, port):
-    return inside(space, "curl", "-s", "-o", "/dev/null", "--max-time", "2", f"http://{WAN}:{port}/", check=False).returncode == 0
-
-
 def expect(name, condition, detail=""):
     if not condition:
         rules = iptables("-t", "nat", "-S", "upnp").stdout + iptables("-S", "upnp").stdout
@@ -88,13 +86,13 @@ def pcp_map(internal, external, lifetime, nonce):
     return reply[3], struct.unpack("!H", reply[42:44])[0], reply
 
 
-def network():
+def network(wan, remote):
     for space in ("client", "router", "inet"):
         run("ip", "netns", "add", space)
         inside(space, "ip", "link", "set", "lo", "up")
     for near, near_space, near_ip, far, far_space, far_ip in (
             ("lan0", "router", LAN + "/24", "eth0", "client", CLIENT + "/24"),
-            ("wan0", "router", WAN + "/24", "eth0", "inet", REMOTE + "/24")):
+            ("wan0", "router", wan + "/24", "eth0", "inet", remote + "/24")):
         run("ip", "link", "add", near, "netns", near_space, "type", "veth", "peer", "name", far, "netns", far_space)
         for space, name, address in ((near_space, near, near_ip), (far_space, far, far_ip)):
             inside(space, "ip", "address", "add", address, "dev", name)
@@ -102,7 +100,7 @@ def network():
     inside("client", "ip", "route", "add", "default", "via", LAN)
     inside("router", "sysctl", "-qw", "net.ipv4.ip_forward=1")
     for rule in ("-t nat -N upnp", "-t nat -N upnp-post", "-N upnp",
-                 f"-t nat -A PREROUTING -d {WAN} -j upnp",
+                 f"-t nat -A PREROUTING -d {wan} -j upnp",
                  "-t nat -A POSTROUTING -o wan0 -j MASQUERADE",
                  "-t nat -A POSTROUTING -o lan0 -s 192.168.1.0/24 -d 192.168.1.0/24 -j MASQUERADE",
                  "-P FORWARD DROP", "-A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",
@@ -110,13 +108,20 @@ def network():
         iptables(*rule.split())
 
 
-def checks(daemon, lease):
+def checks(daemon, lease, case, wan):
+    # upnpc ignores a gateway with a private external address unless asked.
+    options = ("-i",) if case == "private" else ()
+
     def upnpc(*arguments):
-        result = inside("client", "upnpc", "-m", "eth0", *arguments, check=False)
+        result = inside("client", "upnpc", "-m", "eth0", *options, *arguments, check=False)
         return result.stdout + result.stderr
 
+    def reachable(space, port):
+        return inside(space, "curl", "-s", "-o", "/dev/null", "--max-time", "2",
+                      f"http://{wan}:{port}/", check=False).returncode == 0
+
     status = upnpc("-s")
-    expect("SSDP discovery and private external address", f"ExternalIPAddress = {WAN}" in status, status)
+    expect("SSDP discovery and external address", f"ExternalIPAddress = {wan}" in status, status)
     expect("closed before a mapping exists", not reachable("inet", 18080))
     added = upnpc("-e", "test", "-a", CLIENT, "8080", "18080", "TCP")
     expect("UPnP mapping reaches the client", reachable("inet", 18080), added)
@@ -154,17 +159,15 @@ def checks(daemon, lease):
     expect("daemon is still running", daemon.poll() is None)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("binary", type=Path)
-    binary = parser.parse_args().binary.resolve()
+def scenario(binary, case, wan, remote):
+    print(f"--- {case} WAN address", flush=True)
     processes = []
     with tempfile.TemporaryDirectory() as folder:
         lease, config, log = (Path(folder, name) for name in ("leases", "miniupnpd.conf", "log"))
         lease.touch()
         config.write_text(CONFIG.format(lease=lease))
         try:
-            network()
+            network(wan, remote)
             processes.append(subprocess.Popen(
                 ["ip", "netns", "exec", "client", sys.executable, "-c", SERVER.format(8080)],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
@@ -175,7 +178,7 @@ def main():
             processes.append(daemon)
             time.sleep(2)
             try:
-                checks(daemon, lease)
+                checks(daemon, lease, case, wan)
             except BaseException:
                 print(log.read_text()[-6000:], file=sys.stderr)
                 raise
@@ -185,6 +188,14 @@ def main():
                 process.wait()
             for space in ("client", "router", "inet"):
                 run("ip", "netns", "del", space, check=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    binary = parser.parse_args().binary.resolve()
+    for case in WAN_CASES:
+        scenario(binary, *case)
     print("PASS MiniUPnPd UPnP, NAT-PMP and PCP behaviour in network namespaces")
 
 
