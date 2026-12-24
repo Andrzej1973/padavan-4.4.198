@@ -5,30 +5,17 @@ import hashlib
 import os
 from pathlib import Path
 import subprocess
-import time
-from urllib.request import urlopen
-
-
-def download(url):
-    for delay in (5, 15, 45, 0):
-        try:
-            with urlopen(url, timeout=30) as response:
-                return response.read()
-        except OSError as error:
-            if not delay:
-                raise
-            print(f"{url}: {error}; next attempt in {delay} s")
-            time.sleep(delay)
 
 
 def stage(destination):
-    revision = "14fb5b4f15c2ea1d3e3912add38a4036088b93fa"
-    base = f"https://raw.githubusercontent.com/openwrt/openwrt/{revision}/target/linux/ramips/patches-4.4"
+    # target/linux/ramips/patches-4.4 of openwrt/openwrt 14fb5b4f15c2ea1d3e3912add38a4036088b93fa,
+    # kept here because the upstream server refuses connections under load.
+    folder = Path(__file__).with_name("lede-ethernet")
     manifest = Path(__file__).with_name("mt7620-lede-ethernet.sha256")
     patches = []
     for line in manifest.read_text().splitlines():
         digest, name = line.split()
-        patch = download(f"{base}/{name}")
+        patch = (folder / name).read_bytes()
         if hashlib.sha256(patch).hexdigest() != digest:
             raise ValueError(f"LEDE patch digest mismatch: {name}")
         patches.append(patch)
