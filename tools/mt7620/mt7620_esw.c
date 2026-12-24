@@ -35,6 +35,7 @@
 #define VID_WAN		2
 #define REG_ATC		0x0080
 #define REG_PPBV1(x)	(0x2014 + 0x100 * (x))
+#define REG_BSR(x)	(0x201c + 0x100 * (x))
 #define REG_MIB(x, reg)	(MT7620_MIB_COUNTER_BASE_PORT + MT7620_MIB_COUNTER_PORT_OFFSET * (x) + (reg))
 
 /* The layout that rc and httpd use with CONFIG_RALINK_MT7620. */
@@ -60,6 +61,7 @@ static struct fe_priv *esw_fe;
 static u32 esw_port[SOCKETS_MAX];
 static int esw_sockets;
 static u32 esw_mode[SOCKETS_MAX];
+static int esw_eee = -1;
 /* The hardware counts frames in 16 bits and octets in 32. */
 static struct {
 	u16 last[FRAMES];
@@ -252,6 +254,60 @@ static int ports_power(u32 sockets, int on)
 	return ret;
 }
 
+/* The PHYs take the setting only without a link, so the cables blink once. */
+static void set_eee(int on)
+{
+	struct mt7620_gsw *gsw = esw_gsw();
+	bool up[SOCKETS_MAX];
+	int i;
+
+	if (esw_eee == on)
+		return;
+	esw_eee = on;
+	for (i = 0; i < esw_sockets; i++) {
+		u32 bmcr = _mt7620_mii_read(gsw, esw_port[i], MII_BMCR);
+
+		up[i] = !(bmcr & BMCR_PDOWN);
+		if (up[i])
+			phy_write_reg(i, MII_BMCR, bmcr | BMCR_PDOWN);
+	}
+	msleep(100);
+	/* Local PHY page 3, then back to page 0. */
+	_mt7620_mii_write(gsw, 1, 31, 0xb000);
+	for (i = 0; i < esw_sockets; i++)
+		phy_write_reg(i, 17, on ? 0x0002 : 0);
+	_mt7620_mii_write(gsw, 1, 31, 0x8000);
+	for (i = 0; i < esw_sockets; i++)
+		if (up[i])
+			port_power(i, 1);
+}
+
+/* Broadcast frames above the rate are dropped; 0 and 1024 mean no limit. */
+static void set_storm(u32 mbps)
+{
+	u32 value = 0;
+	int i;
+
+	if (mbps && mbps < 1024) {
+		u32 shift = mbps > 0xff ? 2 : 0;
+		u32 fast = min_t(u32, mbps, 90) >> shift;
+		u32 slow = min_t(u32, mbps, 9) >> shift;
+
+		/* Rate mode, broadcast, unit of 1 or 4 Mbit/s; limits for 1000, 100 and 10 Mbit/s. */
+		value = BIT(31) | BIT(30) | (shift ? 3 : 2) << 24 |
+			min_t(u32, mbps >> shift, 0xff) << 16 | fast << 8 | slow;
+	}
+	for (i = 0; i < esw_sockets; i++)
+		mtk_switch_w32(esw_gsw(), value, REG_BSR(esw_port[i]));
+}
+
+static void set_leds(u32 mode)
+{
+	u32 value = esw_r32(GSW_REG_GPC1) & ~0xc000;
+
+	mtk_switch_w32(esw_gsw(), mode == SWAPI_LED_OFF ? value | 0xc000 : value, GSW_REG_GPC1);
+}
+
 static long esw_ioctl(struct file *file, unsigned int request, unsigned long argument)
 {
 	void __user *user = (void __user *)argument;
@@ -350,6 +406,21 @@ static long esw_ioctl(struct file *file, unsigned int request, unsigned long arg
 			ret = -EINVAL;
 		else
 			ret = get_user(value, (u32 __user *)user) ? : port_mode(parameter, value);
+		break;
+	case MTK_ESW_IOCTL_STORM_BROADCAST:
+		ret = get_user(value, (u32 __user *)user);
+		if (!ret)
+			set_storm(value);
+		break;
+	case MTK_ESW_IOCTL_EEE_LPI:
+		ret = get_user(value, (u32 __user *)user);
+		if (!ret)
+			set_eee(!!value);
+		break;
+	case MTK_ESW_IOCTL_LED_MODE:
+		ret = get_user(value, (u32 __user *)user);
+		if (!ret)
+			set_leds(value);
 		break;
 	case MTK_ESW_IOCTL_MAC_TABLE_CLEAR:
 		mtk_switch_w32(esw_gsw(), 0x8002, REG_ATC);

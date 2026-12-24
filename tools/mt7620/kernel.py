@@ -1,29 +1,17 @@
 #!/usr/bin/env python3
 """Give an MT7620 board the WR1200JS kernel, with only the hardware exchanged.
 
-    kernel.py config <sdk> --services <firmware config> --output <.config>
-    kernel.py check  <donor .config> <effective .config>
+    kernel.py check <donor .config> <effective .config> --board X --profile P --output report.json
 
-The donor options are the SDK's WR1200JS configuration after the two option
-steps of build-padavan-4.4-wr1200js.yml, so a kernel option that WR1200JS gains
-reaches the MT7620 boards as well. Until 2026-12-24 Mi Mini started from the
-generic rt305x_defconfig and had no NAT, TUN, HTB or IP sets.
+bind.py passes the WR1200JS options that the recipe has just prepared, so a
+kernel option that WR1200JS gains reaches the MT7620 boards as well.
 """
 import argparse
+import json
 import re
-import subprocess
-import sys
-import tempfile
-import textwrap
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-WORKFLOW = ROOT / ".github/workflows/build-padavan-4.4-wr1200js.yml"
 OPTION = re.compile(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$")
-BOARDS = "trunk/configs/boards"
-# First lines that identify the two option steps of the recipe.
-RECIPE_STEPS = ("trunk/configs/boards/K2P-USB/kernel-4.4.x.config", '"CONFIG_IP_SET": "m"')
-
 HARDWARE = {
     # SoC: one MIPS 24KEc core instead of the MT7621 1004Kc pair.
     "SOC_MT7621": "n", "RALINK_MT7621": "n", "SOC_MT7620": "y",
@@ -41,6 +29,23 @@ HARDWARE = {
     "USB_EHCI_HCD": "y", "USB_EHCI_HCD_PLATFORM": "y", "USB_OHCI_HCD": "y", "USB_OHCI_HCD_PLATFORM": "y",
     "PHY_RALINK_USB": "y",
 }
+# 2.4 GHz: rt2860v2 inside the kernel, with an external LNA (Padavan 3.4 board profile).
+# 5 GHz: the same MT7612E module as on WR1200JS.
+RADIO = {
+    "FIRST_IF_NONE": "y", "FIRST_IF_MT7603E": "n", "RT_SECOND_IF_MT7612E": "y",
+    "MI_MINI_RADIO": "y", "MI_MINI_RADIO_RAM_MB": "128", "RT_MEMORY_OPTIMIZATION": "n",
+    "RT2860V2_AP_LLTD": "y", "RT2860V2_AP_WDS": "y", "RT2860V2_AP_MBSS": "y",
+    "RT2860V2_AP_MBSS_NEW_MBSSID_MODE": "y", "RT2860V2_AP_APCLI": "y", "RT2860V2_AP_GREENAP": "y",
+    "INTERNAL_PA_INTERNAL_LNA": "n", "INTERNAL_PA_EXTERNAL_LNA": "y",
+    "RT_ATE": "n", "RT_VIDEO_TURBINE": "n", "RA_HW_NAT_WIFI": "n",
+    "RT_DOT11K_RRM": "y", "RT_DOT11R_FT": "y", "RT_BAND_STEERING": "y",
+}
+# Printing works before any module loads.
+SERVICES = {"USB_PRINTER": "y"}
+# Must survive Kconfig: drivers that depend on the choices above.
+REQUIRED = ("BUILTIN_DTB PCI GPIO_SYSFS NETFILTER VLAN_8021Q BRIDGE NET_MEDIATEK_GSW_MT7620 "
+            "RT2860V2_AP MT76X2_AP MT76X2_AP_APCLI MTD_SPLIT_UIMAGE_FW").split()
+PROFILE_OPTIONS = {"NET_SCH_CAKE", "SHORTCUT_FE"}
 # Differences from WR1200JS that the MT7620 hardware explains. Anything else fails the check.
 EXPLAINED = {
     "one core instead of the MT7621 SMP pair": (
@@ -77,63 +82,16 @@ def set_options(text, values):
     return "\n".join(lines) + "\n"
 
 
-def recipe_programs():
-    """Return the two inline programs that prepare the WR1200JS kernel options."""
-    text = WORKFLOW.read_text(encoding="utf-8")
-    programs = re.findall(r"^ +python3 - <<'PY'\n(.*?)^ +PY$", text, re.M | re.S)
-    selected = []
-    for marker in RECIPE_STEPS:
-        found = [program for program in programs if marker in program]
-        if len(found) != 1:
-            raise SystemExit(f"WR1200JS kernel option step is missing or duplicated: {marker}")
-        selected.append(textwrap.dedent(found[0]))
-    return selected
+def bind(text, dts):
+    """Return the board configuration for the prepared WR1200JS configuration."""
+    return set_options(text, {**HARDWARE, **RADIO, **SERVICES, "RALINK_BUILTIN_DTB_NAME": f'"{dts}"'})
 
 
-def donor(sdk, services):
-    """Run the recipe's option steps on copies; the SDK stays unchanged."""
-    with tempfile.TemporaryDirectory() as folder:
-        for name in ("WR1200JS", "K2P-USB"):
-            relative = Path(BOARDS) / name / "kernel-4.4.x.config"
-            target = Path(folder, "padavan-4.4") / relative
-            target.parent.mkdir(parents=True)
-            target.write_bytes((sdk / relative).read_bytes())
-        request = Path(folder, "configs.build/wr1200js.config")
-        request.parent.mkdir()
-        request.write_bytes(services.read_bytes())
-        for program in recipe_programs():
-            subprocess.run([sys.executable, "-c", program], cwd=folder, check=True)
-        text = Path(folder, "padavan-4.4", BOARDS, "WR1200JS/kernel-4.4.x.config").read_text(encoding="utf-8")
-    # trunk/configure switches these from the firmware profile.
-    selected = services.read_text(encoding="utf-8").splitlines()
-    return set_options(text, {option: "y" if f"CONFIG_FIRMWARE_INCLUDE_{service}=y" in selected else "n"
-                              for option, service in (("SHORTCUT_FE", "SFE"), ("WIREGUARD", "WIREGUARD"))})
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    commands = parser.add_subparsers(dest="command", required=True)
-    config = commands.add_parser("config")
-    config.add_argument("sdk", type=Path)
-    config.add_argument("--services", type=Path, required=True)
-    config.add_argument("--donor-output", type=Path, required=True)
-    config.add_argument("--output", type=Path, required=True)
-    check = commands.add_parser("check")
-    check.add_argument("donor", type=Path)
-    check.add_argument("effective", type=Path)
-    args = parser.parse_args()
-    if args.command == "config":
-        text = donor(args.sdk, args.services)
-        args.donor_output.write_text(text, encoding="utf-8", newline="\n")
-        args.output.write_text(set_options(text, HARDWARE), encoding="utf-8", newline="\n")
-        print("Prepared the MT7620 kernel options from the WR1200JS recipe")
-        return
-    expected = options(args.donor.read_text(encoding="utf-8"))
-    actual = options(args.effective.read_text(encoding="utf-8"))
+def check(expected, actual, profile=None):
     explained = {key for keys in EXPLAINED.values() for key in keys.split()}
     lost = {}
     for key, value in expected.items():
-        if key in HARDWARE or key in explained or key.startswith("MT7603E_") or value == "n":
+        if key in PROFILE_OPTIONS or key in HARDWARE or key in RADIO or key in explained or key.startswith("MT7603E_") or value == "n":
             continue
         present = actual.get(key, "n")
         if present == "n" or (value not in ("y", "m") and present != value):
@@ -141,9 +99,30 @@ def main():
     if lost:
         raise SystemExit("Kernel options lost against WR1200JS:\n" +
                          "\n".join(f"  {key}: {value}" for key, value in sorted(lost.items())))
-    wrong = {key: value for key, value in HARDWARE.items() if actual.get(key, "n") != value}
+    wanted = {**HARDWARE, **RADIO, **SERVICES}
+    wrong = {key for key, value in wanted.items() if actual.get(key, "n") != value}
+    wrong |= {key for key in REQUIRED if actual.get(key, "n") == "n"}
+    # The SDK sets these from the firmware profile.
+    if profile and (actual.get("NET_SCH_CAKE", "n") == "m") != (profile == "SQM"):
+        wrong.add("NET_SCH_CAKE")
+    if profile and actual.get("SHORTCUT_FE", "n") == "n":
+        wrong.add("SHORTCUT_FE")
     if wrong:
-        raise SystemExit("MT7620 hardware options did not survive Kconfig: " + ", ".join(sorted(wrong)))
+        raise SystemExit("MT7620 options did not survive Kconfig: " + ", ".join(sorted(wrong)))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=("check",))
+    parser.add_argument("donor", type=Path)
+    parser.add_argument("effective", type=Path)
+    parser.add_argument("--board", required=True)
+    parser.add_argument("--profile", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    check(*(options(path.read_text(encoding="utf-8")) for path in (args.donor, args.effective)), args.profile)
+    args.output.write_text(json.dumps({"board": args.board, "profile": args.profile, "success": True,
+                                       "explained_by_hardware": EXPLAINED}, indent=2) + "\n", encoding="utf-8")
     print("PASS: every WR1200JS kernel option is present or explained by the MT7620 hardware")
 
 

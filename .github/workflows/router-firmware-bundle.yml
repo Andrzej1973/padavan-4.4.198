@@ -90,9 +90,9 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: ./.github/workflows/mi-mini-radio-probe.yml
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
     with:
-      probe_romfs: true
+      board: MI-MINI
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}
 
   mi-4:

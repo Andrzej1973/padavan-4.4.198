@@ -115,5 +115,24 @@
     "usb_ports": 1,
     "ports": [4, 3, 2, 1, 0],
     "evidence": "docs/SNR-ME1-PORT.md"
+  },
+  "MI-MINI": {
+    "id": "mi-mini",
+    "title": "Xiaomi Mi Mini",
+    "macro": "BOARD_MIMINI",
+    "soc": "MT7620",
+    "profiles": ["Standard", "SQM"],
+    "reference": "XIAOMI/MI-MINI",
+    "dts": "mt7620a-mi-mini",
+    "model": "Xiaomi Mi WiFi Mini R1CM",
+    "source": "reference",
+    "firmware_limit": "0xf70000",
+    "nand": false,
+    "usb_ports": 1,
+    "ports": [4, 1, 0],
+    "firmware": {
+      "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
+    },
+    "evidence": "docs/mi-mini-port-status.md"
   }
 }

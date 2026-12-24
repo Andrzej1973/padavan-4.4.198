@@ -1,0 +1,60 @@
+/include/ "mt7620a-padavan.dtsi"
+
+/ {
+	model = "Xiaomi Mi WiFi Mini R1CM";
+	compatible = "xiaomi,miwifi-mini", "padavan,mt7620a", "ralink,mt7620a-soc";
+
+	/* Labels are the names that rc looks up. 1 = active low. */
+	leds {
+		compatible = "gpio-leds";
+
+		power {
+			label = "power";
+			gpios = <&gpio1 0 1>;
+		};
+
+		usb {
+			label = "usb";
+			gpios = <&gpio1 2 1>;
+		};
+
+		red {
+			label = "red";
+			gpios = <&gpio1 5 1>;
+		};
+	};
+
+	/* Sources disagree about the Reset level: Padavan 3.4 reads 0 as pressed,
+	 * OpenWrt declares active high. The driver takes the level at boot as released. */
+	gpio-keys-polled {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+		padavan,idle-is-released;
+
+		reset {
+			label = "reset";
+			gpios = <&gpio1 6 1>;
+			linux,code = <408>;
+		};
+	};
+
+	/* 5 V of the USB port, GPIO 65 active high (Padavan 3.4 BOARD_GPIO_PWR_USB). */
+	usb-power {
+		compatible = "regulator-fixed";
+		regulator-name = "usb_vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpio = <&gpio2 25 0>;
+		enable-active-high;
+		regulator-always-on;
+	};
+
+	ethernet@10100000 {
+		mediatek,portmap = "r1cm";
+	};
+
+	/* Switch ports of the WAN, LAN1 and LAN2 sockets. */
+	gsw@10110000 {
+		padavan,ports = <4 1 0>;
+	};
+};

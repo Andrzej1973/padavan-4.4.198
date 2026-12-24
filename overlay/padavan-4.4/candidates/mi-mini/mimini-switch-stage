@@ -1,5 +1,6 @@
 #!/bin/sh
-# Stage, verify, or change the applied R1CM switch topology.
+# Stage, verify, or change the applied switch topology.
+# --set MODE finds the applied topology itself; MODE is 0 (WAN), 1, 2 or repeater.
 set -eu
 switch=mt7620
 
@@ -9,6 +10,17 @@ apply_topology()
         swconfig dev "$switch" set apply &&
         "$0" --verify "$1"
 }
+
+if [ "${1:-}" = --set ]; then
+    [ "$#" -eq 2 ] || exit 2
+    for old in "$2" 0 1 2 repeater; do
+        "$0" --verify "$old" 2>/dev/null || continue
+        [ "$old" != "$2" ] || exit 0
+        exec "$0" --change "$old" "$2"
+    done
+    printf '%s\n' 'Mi Mini switch: the applied topology is unknown' >&2
+    exit 1
+fi
 
 if [ "${1:-}" = --change ]; then
     [ "$#" -eq 3 ] || exit 2
