@@ -14,8 +14,19 @@
         "release_tag_prefix": "wr1200js-classic-build",
         "paths": [
           ".github/workflows/build-wr1200js-three-images.yml",
+          ".github/workflows/router-firmware-bundle.yml",
           "tools/toolchain/fetch-ssp-candidate.sh",
           "tools/toolchain/install-candidate.py",
+          "tools/toolchain/fetch-owned-candidate.py",
+          "tools/toolchain/check-owned-candidate.py",
+          "tools/toolchain/check-ssp-fetch.py",
+          "tools/toolchain/check-extraction.py",
+          "tools/toolchain/check-comparison.py",
+          "tools/toolchain/compare-images.py",
+          "tools/check-toolchain-policy.py",
+          "tools/check-owned-toolchains.py",
+          "tools/check-wr1200js-release-toolchain.py",
+          "configs/owned-ssp-toolchain.json",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "tools/check-inherited-dict-localization.py",
           "tools/check-settings-backup-behavior.js",
@@ -243,8 +254,15 @@
           "tools/repository/**",
           "tools/collect-board-downloads.py",
           "tools/band-steering/**",
+          "tools/mt7612e-wnm.sh",
+          "tools/prepare-wifi-kvr-config.py",
+          "tools/prepare-inadyn.py",
+          "tools/verify-shared-service-versions.py",
           "tools/package-wr1200js-three-images.py",
-          "tools/package-wr1200js-release.py"
+          "tools/package-wr1200js-release.py",
+          "tools/check-inadyn-prep.py",
+          "tools/check-shared-service-versions.py",
+          "tools/verify-wifi-5g-wnm-image.py"
         ]
       }
     },
@@ -261,8 +279,12 @@
         "release_tag_prefix": "mi-mini-r1cm-build",
         "paths": [
           ".github/workflows/mi-mini-radio-probe.yml",
+          "sources.lock.json",
+          "sources/archives/**",
+          "configs/owned-ssp-toolchain.json",
           "tools/toolchain/fetch-ssp-candidate.sh",
           "tools/toolchain/install-candidate.py",
+          "tools/toolchain/check-ssp-fetch.py",
           "configs.build/mi-mini.config",
           "overlay/padavan-4.4/candidates/mi-mini/**",
           "overlay/padavan-4.4/scripts/**",
@@ -282,7 +304,11 @@
           "tools/check-wg2-server.py",
           "tools/check-wr-vpn-pruning.py",
           "tools/mt7612e-wnm.sh",
+          "tools/prepare-inadyn.py",
+          "tools/verify-shared-service-versions.py",
+          "tools/ipset/**",
           "tools/package-mi-mini-release.py",
+          "tools/check-mi-mini-release-toolchain.py",
           "tools/prepare-target-busybox.py",
           "tools/prepare-usbip-status.py",
           "tools/prepare-vpn-handshake-status.py",
@@ -292,7 +318,11 @@
           "tools/prepare-wg-tool-separation.py",
           "tools/prepare-wifi-kvr-config.py",
           "tools/prepare-wr-vpn-pruning.py",
-          "tools/verify-source-archive.py"
+          "tools/verify-source-archive.py",
+          "tools/check-inadyn-prep.py",
+          "tools/check-shared-service-versions.py",
+          "tools/services-nav/**",
+          "tools/verify-wifi-5g-wnm-image.py"
         ]
       }
     },
@@ -302,7 +332,7 @@
       "config": "configs.build/mi-4.config",
       "build_enabled": true,
       "recipe": "mi-4",
-      "status": "three-profile-prerelease; not-tested-on-hardware",
+      "status": "three-profile-candidate; not-tested-on-hardware",
       "bundle": {
         "workflow": ".github/workflows/package-mi-4-three-images.yml",
         "artifact": "Xiaomi-R4-three-images",
@@ -313,12 +343,17 @@
           ".github/workflows/mi-4-standard-kernel.yml",
           "tools/toolchain/fetch-ssp-candidate.sh",
           "tools/toolchain/install-candidate.py",
-          "configs/owned-source-toolchain.json",
+          "configs/owned-ssp-toolchain.json",
           "configs/owned-build-dependencies.json",
+          "sources.lock.json",
           "configs/wr1200js-nested-source-archives.json",
           "sources/archives/**",
           "tools/*mi-4*",
+          "tools/check-mi-4-iot-source-order.py",
+          "tools/check-recipient-config-parity.py",
           "tools/prepare-classic-userspace.sh",
+          "tools/prepare-inadyn.py",
+          "tools/verify-shared-service-versions.py",
           "tools/*r4-image*",
           "tools/prepare-usbless-romfs.py",
           "tools/mt7612e-wnm.sh",
@@ -332,7 +367,11 @@
           "tools/connected-devices/**",
           "tools/iot/**",
           "overlay/padavan-4.4/**",
-          "docs/MI-4-*"
+          "docs/MI-4-*",
+          "tools/check-inadyn-prep.py",
+          "tools/check-shared-service-versions.py",
+          "tools/services-nav/**",
+          "tools/package-mi-4-three-images.py"
         ]
       }
     },
@@ -342,7 +381,7 @@
       "config": "configs.build/rt-ac1200gu.config",
       "build_enabled": true,
       "recipe": "rt-ac1200gu",
-      "status": "three-profile-prerelease; not-tested-on-hardware",
+      "status": "three-profile-artifact-verified; not-tested-on-hardware",
       "bundle": {
         "workflow": ".github/workflows/rt-ac1200gu-kernel.yml",
         "artifact": "rt-ac1200gu-classic-three-images",
@@ -352,11 +391,21 @@
           "configs.build/rt-ac1200gu.config",
           "configs.build/wr1200js.config",
           "configs/owned-*.json",
+          "sources.lock.json",
           "configs/wr1200js-nested-source-archives.json",
           "sources/archives/**",
           "overlay/padavan-4.4/**",
           "tools/**",
-          "docs/RT-AC1200GU-PORT.md"
+          "docs/RT-AC1200GU-PORT.md",
+          "tools/prepare-inadyn.py",
+          "tools/check-inadyn-prep.py",
+          "tools/verify-shared-service-versions.py",
+          "tools/check-shared-service-versions.py",
+          "tools/services-nav/**",
+          "tools/verify-wifi-5g-wnm-image.py",
+          "tools/package-rt-ac1200gu-three-images.py",
+          "tools/check-recipient-config-parity.py",
+          "tools/mt7612e-wnm.sh"
         ]
       }
     },
@@ -376,11 +425,21 @@
           "configs.build/snr-me1.config",
           "configs.build/wr1200js.config",
           "configs/owned-*.json",
+          "sources.lock.json",
           "configs/wr1200js-nested-source-archives.json",
           "sources/archives/**",
           "overlay/padavan-4.4/**",
           "tools/**",
-          "docs/SNR-ME1-PORT.md"
+          "docs/SNR-ME1-PORT.md",
+          "tools/prepare-inadyn.py",
+          "tools/check-inadyn-prep.py",
+          "tools/verify-shared-service-versions.py",
+          "tools/check-shared-service-versions.py",
+          "tools/services-nav/**",
+          "tools/verify-wifi-5g-wnm-image.py",
+          "tools/wifi-capabilities/boards/snr-me1.json",
+          "tools/package-rt-ac1200gu-three-images.py",
+          "tools/check-recipient-config-parity.py"
         ]
       }
     },
@@ -390,7 +449,7 @@
       "config": "configs.build/mi-r3gv2.config",
       "build_enabled": true,
       "recipe": "mi-r3gv2",
-      "status": "three-profile-candidate; not-tested-on-hardware",
+      "status": "three-profile-artifact-verified; not-tested-on-hardware",
       "bundle": {
         "workflow": ".github/workflows/package-mi-r3gv2-three-images.yml",
         "artifact": "mi-r3gv2-classic-three-images",
@@ -400,11 +459,21 @@
           ".github/workflows/mi-r3gv2-dtb.yml",
           "configs.build/mi-r3gv2.config",
           "configs/owned-*.json",
+          "sources.lock.json",
           "configs/wr1200js-nested-source-archives.json",
           "sources/archives/**",
           "overlay/padavan-4.4/**",
           "tools/**",
-          "docs/MI-R3GV2-PORT.md"
+          "docs/MI-R3GV2-PORT.md",
+          "tools/prepare-inadyn.py",
+          "tools/check-inadyn-prep.py",
+          "tools/verify-shared-service-versions.py",
+          "tools/check-shared-service-versions.py",
+          "tools/services-nav/**",
+          "tools/verify-wifi-5g-wnm-image.py",
+          "tools/package-rt-ac1200gu-three-images.py",
+          "tools/check-recipient-config-parity.py",
+          "tools/mt7612e-wnm.sh"
         ]
       }
     }

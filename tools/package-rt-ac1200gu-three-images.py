@@ -8,14 +8,30 @@ import re
 import runpy
 import subprocess
 import time
+import zipfile
 
 PROFILES = ("Standard", "SQM", "IoT")
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
+TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
 MODELS = {
-    "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", ("steering-status.json", "wan-web-image.json")),
+    "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", ("steering-status.json", "wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "xiaomi-mi-r3gv2-classic-build", "build #1"),
     "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md",
-                   ("usbip-settings.json", "steering-status.json", "wan-web-image.json")),
-    "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json")),
+                   ("usbip-settings.json", "steering-status.json", "wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "rt-ac1200gu-classic-build", "build #102"),
+    "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "snr-me1-classic-build", "build #102"),
+}
+BOARD_RELEASE_NOTES = {
+    "MI-R3Gv2": (
+        "Xiaomi U-Boot SPI layout with Factory at 0x50000, Firmware at 0x180000 and the board-specific WAN/LAN PHY mapping.",
+        "USB/IP and USB printer services are excluded because this board has no USB port.",
+    ),
+    "RT-AC1200GU": (
+        "ASUS Factory EEPROM/MAC offsets, WAN PHY ordering and the MT7603E + MT7612E radio pair.",
+        "The physical USB port has USB/IP and USB printer support; Classic includes WAN reassignment.",
+    ),
+    "SNR-ME1": (
+        "SNR Factory/flash layout, WAN PHY mapping, one USB port and the MT7603E + MT7610E radio pair.",
+        "Packaging requires a successful MT7610E 5 GHz WNM/802.11v report for every profile.",
+    ),
 }
 
 
@@ -33,6 +49,9 @@ def verified_files(folder, profile, revision, model):
     build = (folder / "build.txt").read_text().splitlines()
     if not {f"revision={revision}", f"profile={profile}", f"board={model}"}.issubset(build):
         raise ValueError(f"{profile}: mismatched CI provenance")
+    receipt = (folder / "toolchain-sha256.txt").read_text(encoding="ascii").split()
+    if len(receipt) != 2 or receipt[0] != TOOLCHAIN_SHA256 or receipt[1] != "mipsel-linux-uclibc-source-candidate.tar.xz":
+        raise ValueError(f"{profile}: firmware was not built with the pinned SSP toolchain")
     audit = json.loads((folder / "image.json").read_text())
     digest = hashlib.sha256(files[image.name]).hexdigest()
     if (audit.get("model"), audit.get("image_sha256"), audit.get("image_bytes")) != (
@@ -42,7 +61,17 @@ def verified_files(folder, profile, revision, model):
     )):
         raise ValueError(f"{profile}: image audit does not match the TRX")
     for report in ("image.json", "build.txt", "toolchain-sha256.txt", *MODELS[model][2]):
-        files[report] = (folder / report).read_bytes()
+        report_path = folder / report
+        if not report_path.is_file():
+            raise ValueError(f"{profile}: required image report is missing: {report}")
+        files[report] = report_path.read_bytes()
+    versions = json.loads(files["shared-service-versions.json"])
+    if versions.get("board") != model or versions.get("success") is not True:
+        raise ValueError(f"{profile}: shared service version report failed for {model}")
+    if model in ("RT-AC1200GU", "SNR-ME1", "MI-R3Gv2"):
+        wnm_report = json.loads(files["wifi-5g-wnm-image.json"])
+        if wnm_report.get("model") != model or wnm_report.get("success") is not True:
+            raise ValueError(f"{profile}: board 5 GHz 802.11v image gate did not pass for {model}")
     wan_audit = json.loads(files["wan-web-image.json"])
     if wan_audit.get("schema") != 1 or wan_audit.get("success") is not True:
         raise ValueError(f"{profile}: WAN WebUI image verification failed")
@@ -64,8 +93,9 @@ def verified_files(folder, profile, revision, model):
     return files, digest
 
 
-def package(root, output, revision, model='RT-AC1200GU'):
-    title, document, _ = MODELS[model]
+def package(root, output, revision, model='RT-AC1200GU', release_directory=None, build_number=None):
+    title, document, _, release_tag_prefix, previous_build = MODELS[model]
+    previous_tag = release_tag_prefix + previous_build.rsplit("#", 1)[1]
     if not re.fullmatch(r"[a-f0-9]{40}", revision):
         raise ValueError("Expected the complete build source Git SHA")
     files = {}
@@ -76,9 +106,16 @@ def package(root, output, revision, model='RT-AC1200GU'):
             raise ValueError(f"{profile}: duplicate image")
         seen.add(digest)
         files.update((f"{profile}/{name}", value) for name, value in verified.items())
+        if profile == "IoT":
+            guides = Path(__file__).resolve().parents[1] / "docs"
+            for language in ("EN", "UK"):
+                guide_path = guides / f"WR1200JS-RA2-USER-GUIDE-{language}.md"
+                if not guide_path.is_file():
+                    raise ValueError(f"IoT: missing {language} ra2 guide")
+                files[f"IoT/RA2-{language}.md"] = guide_path.read_bytes()
     files["README.md"] = (
         f"# {title} Classic\n\n**{NOTICE}**\n\nBuild revision: `{revision}`.\n\n"
-        "Standard: main and guest Wi-Fi. SQM: CAKE, factory OFF. IoT: isolated 2.4 GHz ra2.\n\n"
+        "Standard: main and guest Wi-Fi. SQM: CAKE, factory OFF. IoT: isolated 2.4 GHz ra2 with Ukrainian and English guides.\n\n"
         "Only software validation was performed. Stock loader acceptance and hardware operation remain unverified.\n"
     ).encode()
     guide = Path(__file__).resolve().parents[1] / "docs" / document
@@ -95,6 +132,56 @@ def package(root, output, revision, model='RT-AC1200GU'):
         ["git", "-C", str(packer.parent.parent), "show", "-s", "--format=%ct", revision], text=True
     ))
     runpy.run_path(str(packer))["write_release_zip"](output, files, sorted(files), time.gmtime(epoch)[:6])
+    if release_directory is not None:
+        if not isinstance(build_number, str) or not re.fullmatch(r"[1-9][0-9]{0,5}", build_number):
+            raise ValueError("Release metadata requires a valid firmware build number")
+        release_directory.mkdir(parents=True, exist_ok=False)
+        archive_sha = hashlib.sha256(output.read_bytes()).hexdigest()
+        notes = [
+            f"# {title} Padavan Classic build {build_number}",
+            "",
+            f"**{NOTICE}**",
+            "",
+            f"Build revision {revision}.",
+            "Toolchain release toolchain-source-ssp-v1.",
+            f"Toolchain archive SHA-256 {TOOLCHAIN_SHA256}.",
+            "",
+            f"Changes compared with [{previous_build}](https://github.com/Andrzej1973/padavan-4.4.198/compare/{previous_tag}...{revision}).",
+            "All three profiles were rebuilt from this main revision with toolchain-source-ssp-v1.",
+            "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95 and tcpdump 4.99.7.",
+            "The DoH package is linked with the stack-protection runtime from the SSP toolchain.",
+            "Every profile ZIP contains its service-version report generated from the final ROMFS.",
+            "The ZIP records the toolchain receipt for each profile and includes SHA-256 for each TRX.",
+            "Every profile folder contains the shared-service version report generated from its final ROMFS.",
+            "Standard, SQM and IoT profile functions remain included with the board-specific services verified by their image checks.",
+            "",
+            "- Standard includes main and guest Wi-Fi.",
+            "- SQM includes CAKE with the factory state OFF.",
+            "- IoT includes the isolated 2.4 GHz ra2 network and English and Ukrainian ra2 guides.",
+            "- Band Steering is included in both radio drivers, the service and Classic WebUI.",
+            "- The 5 GHz 802.11v BSS Transition Management implementation and factory-off Classic control are verified by the per-profile image report.",
+        ]
+        notes.extend(f"- Board-specific: {item}" for item in BOARD_RELEASE_NOTES[model])
+        notes.extend(["", f"ZIP SHA-256 {archive_sha}.", ""])
+        checksums = {}
+        with zipfile.ZipFile(output) as package:
+            for profile in PROFILES:
+                names = [name for name in package.namelist()
+                         if name.startswith(profile + "/") and name.endswith(".trx")]
+                if len(names) != 1:
+                    raise ValueError(f"{profile}: expected one TRX in the verified release ZIP")
+                checksums[profile] = hashlib.sha256(package.read(names[0])).hexdigest()
+                notes.append(f"- {profile} TRX SHA-256 {checksums[profile]}.")
+        metadata = {
+            "build": build_number, "revision": revision, "archive": output.name,
+            "archive_sha256": archive_sha, "trx_sha256": checksums,
+            "toolchain_release": "toolchain-source-ssp-v1", "toolchain_archive_sha256": TOOLCHAIN_SHA256,
+            "hardware_tested": False, "prerelease": True,
+            "tag": release_tag_prefix + build_number,
+            "title": f"{title} Padavan Classic build {build_number} (NOT TESTED ON HARDWARE)",
+        }
+        (release_directory / "release-notes.md").write_text("\n".join(notes), encoding="utf-8")
+        (release_directory / "release.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
@@ -103,5 +190,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("revision")
     parser.add_argument("--model", choices=MODELS, default="RT-AC1200GU")
+    parser.add_argument("--release-directory", type=Path)
+    parser.add_argument("--build-number")
     args = parser.parse_args()
-    package(args.staging, args.output, args.revision, args.model)
+    package(args.staging, args.output, args.revision, args.model, args.release_directory, args.build_number)

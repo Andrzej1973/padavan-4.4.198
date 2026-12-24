@@ -1,39 +1,48 @@
 # Build system and toolchain
 
-## Active recipe and source assembly
+## Manual packager workflow — no firmware Releases
 
 [WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml)
 runs Standard, SQM factory OFF and IoT on one source SHA. Each
 profile uses the shared compiler recipe with ccache enabled by default.
 Packaging checks each TRX against its CI report before writing the shared ZIP.
 
-[Router firmware bundle](../.github/workflows/router-firmware-bundle.yml) is
-the automatic build on main. It bundles the release ZIP of every board in
-[boards.json](../boards.json) with `build_enabled` and a `bundle` entry
-(WR1200JS, Mi Mini and Xiaomi R4). After each push to main it rebuilds only
-the boards with a file matching their `bundle.paths` changed since the
-revision of their ZIP in the previous bundle; the other ZIPs are reused from
-the run that built them. `manifest.json` in the bundle records each board's
-revision, run, build number and file SHA-256. A manual dispatch can rebuild
-every board. Publishing a release stays a manual dispatch of the board's own
-workflow with publish_release.
+The [Router firmware package bundle](../.github/workflows/router-firmware-bundle.yml)
+runs only after a manual dispatch from `main`. It does not run on push and has
+no GitHub Release or Packages job. `rebuild_all` defaults to true, so the
+manual run invokes the enabled board workflows and their board-specific
+packagers.
 
-Build numbers continue the release numbering. For a board whose bundle entry
-has `release_tag_prefix` (WR1200JS `wr1200js-classic-build`, Mi Mini
-`mi-mini-r1cm-build`), a rebuild gets N+1, where N is the larger of its newest
-GitHub release `<prefix>N` and its build in the previous bundle; the bundle
-job passes it as `firmware_build_number`, and assembly checks it against the
-artifact's `release.json`. A reused ZIP keeps its number. A board's own
-workflow run on its own keeps using its run number.
+Each board ZIP is created by its packager after the TRX, source revision,
+service report, toolchain receipt and SHA-256 checks pass. The aggregate job
+collects the packager-created ZIPs and writes `manifest.json` and `SHA256SUMS`;
+it does not create a firmware Release or release tag. The
+`router-firmware-bundle` Actions artifact contains all board ZIPs and is kept
+for three days. Download it from the manual run and save it locally before
+expiry. On Windows, use `C:\Users\ANDRZEJ\Desktop\Padavan-Firmware\` as the
+default destination. The bundle runs Standard, SQM and IoT profiles for all six enabled
+boards, including SNR-ME1 under its MT7610E 802.11v image gate.
+
+Current full firmware/kernel compilation runs on the GitHub Actions runner,
+consistent with the repository build policy. The user downloads and stores the
+verified ZIP locally after the manual run. A complete local cross-toolchain
+build procedure is not currently provided; do not describe the Actions build
+as a local compilation.
+
+Package build numbers continue the historical sequence. For a board whose
+bundle entry has `release_tag_prefix`, a firmware-input change gets N+1, where
+N is the largest matching historical Git tag and build number in the previous
+bundle. The workflow does not create new Git tags or Releases. The selector
+passes the chosen number as `firmware_build_number`. A reused ZIP or a
+documentation-only repack keeps its number.
 
 To add a board with a ready port: give it `build_enabled`, a recipe and a
-`bundle` entry (its workflow, the release artifact that workflow uploads, the
-paths its image depends on, and `release_tag_prefix` if its releases are
-numbered), make that workflow callable (`workflow_call`, with a
-`firmware_build_number` input when numbered), and add its job to the bundle
-workflow and to the `needs` of the bundle job.
+`bundle` entry (its callable workflow, packager ZIP artifact, image input paths
+and `release_tag_prefix` for its package build-number sequence), make the
+workflow callable with a `firmware_build_number` input when numbered, and add
+its job to the manual bundle workflow.
 `tools/repository/check-audit.py` rejects a buildable board without them.
-See [scope and device evidence](../CHANGELOG.md) for publication status.
+See [scope and device evidence](../CHANGELOG.md) for package and hardware-test status.
 
 [Build selected router firmware](../.github/workflows/build-multiple-boards.yml)
 is the manual entry point for one WR1200JS profile. It filters the catalog
@@ -50,13 +59,14 @@ provenance. The local reference snapshots are not a complete build tree.
 The manual board-selection workflow validates repository layout and profile
 inputs before compiling. The image checks run in the shared build recipe.
 
-### Release notes for each board
+### Package notes for each board
 
-Write the GitHub Release notes in English. Compare the candidate with the
-previous published firmware release for the same board. Record both tags or
-full source revisions and link to the previous release. When the board has
-multiple profiles, describe shared changes once and identify the affected
-profiles for each profile-specific change.
+Packager-generated `release-notes.md` and `release.json` are package metadata;
+they do not publish a GitHub Release. Write the notes in English. Compare the
+candidate with the previous published or tagged firmware build for that board.
+Record both tags or full source revisions and link to the previous build. When
+the board has multiple profiles, describe shared changes once and identify
+affected profiles for each profile-specific change.
 
 Review the full commit range, the effective configs and the verified image
 reports. List all firmware and distribution changes, including service and
@@ -80,9 +90,10 @@ WR1200JS also supports Band Steering (off by default), WAN reassignment to a LAN
 
 1. Confirm that the label on the router says **YOUHUA WR1200JS**. Choose
    Standard, SQM or IoT from the [profile descriptions](#wr1200js-profiles).
-2. Get the [firmware from Releases](https://github.com/Andrzej1973/padavan-4.4.198/releases)
-   and extract the package. For the three-image ZIP, run
-   `sha256sum -c SHA256SUMS` from the extracted directory before choosing a TRX.
+2. Run the manual **Router firmware package bundle** from `main` and download
+   the `router-firmware-bundle` Actions artifact. Save it locally before the
+   three-day artifact retention expires. Extract the `wr1200js` board ZIP and
+   run `sha256sum -c SHA256SUMS` from that package before choosing a TRX.
 3. For an update from Padavan, back up your settings and use
    **Administration → Firmware Upgrade** to upload the selected TRX.
    Keep the router powered and wait for it to restart.
@@ -97,65 +108,57 @@ WR1200JS also supports Band Steering (off by default), WAN reassignment to a LAN
 ## Build in a fork
 
 Fork the repository. Open **Actions** in your fork and enable workflows if
-GitHub asks. Use a branch or tag that already contains the workflow you want.
-The three-image workflow must also be present on the fork's default branch
-for the **Run workflow** control to be available.
+GitHub asks. Use `main` for the shared package workflow. The manual
+**Router firmware package bundle** rebuilds all enabled boards by default and
+returns packager-created board ZIPs in a temporary `router-firmware-bundle`
+artifact. It never creates a firmware Release. The artifact is retained for
+three days, so download and store it locally after the run.
 
 Use a fresh checkout of the fork to inspect the build inputs. In
 `boards.json`, the board ID is `wr1200js` and its base configuration is
 `configs.build/wr1200js.config`. Switch the checkout to the commit you intend
 to build and record its full SHA with `git rev-parse HEAD`. Select a published
-branch or tag pointing to that commit when dispatching the workflow.
+commit on the fork's `main` branch when dispatching the workflow.
 
-- **All three profiles:** run **WR1200JS three-image bundle** on the selected
-  ref. The matrix selects Standard, SQM factory OFF and IoT. IoT is a
-  stable profile (accepted on the router, report 1704): the recipe input
-  `iot_profile` builds it from the peer82 MT7603 overlay, compiles and
-  verifies the module shipped in the TRX, and uploads `WR1200JS-IoT-TRX`.
-  The IoT driver archive is kept only when the IoT build or verification
-  fails. The three intermediate image artifacts
-  are retained for three days so the bundle job can assemble or retry the ZIP.
-  The user download is the single ZIP in GitHub Releases. CI uses the
-  verified compiler from the toolchain Release, the source dependency cache
-  and ccache to reuse build inputs and compilation results.
+- **All supported board packages:** manually run **Router firmware package
+  bundle** from `main`. The workflow invokes each board workflow and each board
+  packager creates its own ZIP from verified profiles. Download the single
+  `router-firmware-bundle` artifact to get all board ZIPs and the manifest.
+  No GitHub Release is created. The IoT profile is accepted on WR1200JS under
+  report 1704; image checks still apply to this new build. The compiler,
+  dependency cache and ccache are pinned by the workflows.
 - **Standard or SQM only:** run **Build selected router firmware**, select
   `wr1200js` and choose `excluded` for Standard or `profile` for SQM. Leave
   `verification_revision` blank. The workflow takes the revision from the ref.
 
-In the resulting run, confirm that the displayed commit matches the recorded
-SHA. Download the named firmware artifacts from the run. For Standard and
-SQM, `wr1200js-build-inputs.json` records the source SHA, toolchain,
-configuration inputs and TRX digest. For IoT, use
-`isolated-image-verification.json` and the matching build job evidence.
-Compare the TRX size and SHA-256 with the corresponding image report. For
-the combined ZIP, extract it and run `sha256sum -c SHA256SUMS` from its root.
-Compare the source and toolchain inputs before comparing outputs across runs.
-Open the **Summary** tab for the bundle filename, source revision and ZIP
-checksum. The build downloads shared public inputs, including the verified
-compiler from the upstream project Release. The bundle workflow uses the
-fork's standard GitHub Actions token with read permissions. A full run
-from a fresh fork is still pending verification.
+In the resulting run, confirm the displayed commit matches the selected main
+SHA. Download and save `router-firmware-bundle`, then extract the ZIP for the
+board you intend to use. Check `SHA256SUMS` before selecting a TRX. The bundle
+manifest records each board's source revision, build number, artifact files
+and hashes. Open the **Summary** tab for the build result. The workflow does
+not publish firmware Releases or Packages.
 
-## Preserved control and source-built candidate
+## Required firmware toolchain
 
-The control compiler remains GCC 10.5/uClibc 1.0.43. Its hash-pinned archive is
-preserved in this account's build-toolchains-v1 release and reused through the
-Actions cache/API asset path. The historical foreign download URL is
-provenance, not the intended normal source. K2P diagnostics use a distinct
-preserved compiler; their images are never WR1200JS acceptance evidence.
+Every current and future firmware profile uses the repository's pinned
+GCC 10.5.0/uClibc 1.0.48 MIPSel toolchain with stack-protection runtime
+support. The source-built archive is published in
+[toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
+Its archive SHA-256 is
+96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f.
+The pinned generator revision is b029270fd2c2e0eb00b770d34b4237ab76037cc4.
 
-[Toolchain recipes](../toolchains/) and [toolchain tools](../tools/toolchain/)
-produce an independent GCC 10.5/uClibc 1.0.48/Linux 4.4.198 candidate. Source
-build run 42467546674 succeeded; its publish job was skipped, so its Actions
-artifact must not be described as a published compiler release.
+The shared WR1200JS build, its three-profile package, additional-board
+workflows, and diagnostic target builds install this same toolchain through
+the checksum-verified SSP installer. Firmware build evidence records the
+toolchain selection and archive digest. The installer checks relocation,
+target linkage, runtime symbols, and QEMU user-mode probes before installation.
+These checks do not establish physical-device behavior.
 
-[Compiler A/B](../.github/workflows/compare-toolchain-firmware.yml) builds
-control and candidate at one source SHA and compares requested/effective
-config hashes, image metadata, ELF inclusion, architecture/ABI, interpreter
-and dependency metadata. File hash/size changes are reported separately.
-The comparison does not establish physical stability. Promote the development
-compiler only after software results and review; the owner deferred physical
-acceptance until IoT and the new WebUI are ready.
+The old byte-preserved toolchain releases are retired. Their tags and dated
+evidence remain in Git history. Active build configuration, documentation and
+release manifests point to the current SSP release. The reproducibility
+workflow compares two host builds using this same pinned compiler.
 
 ## Package inputs and failure diagnostics
 

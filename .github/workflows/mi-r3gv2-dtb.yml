@@ -50,6 +50,15 @@ on:
     paths:
       - '.github/workflows/mi-r3gv2-dtb.yml'
       - 'tools/prepare-mi-r3gv2.py'
+      - 'tools/check-recipient-config-parity.py'
+      - 'tools/prepare-classic-userspace.sh'
+      - 'tools/mt7612e-wnm.sh'
+      - 'tools/verify-wifi-5g-wnm-image.py'
+      - 'tools/verify-shared-service-versions.py'
+      - 'tools/check-shared-service-versions.py'
+      - 'tools/prepare-inadyn.py'
+      - 'tools/check-inadyn-prep.py'
+      - 'tools/services-nav/**'
       - 'configs.build/mi-r3gv2.config'
       - 'overlay/padavan-4.4/trunk/configs/boards/MI-R3Gv2/**'
       - 'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mi-r3gv2.dts'
@@ -72,6 +81,8 @@ jobs:
       SDK_SHA: c25283e915a2a00a763774dd255b14aff997285e
     steps:
       - uses: actions/checkout@v6
+      - name: Check Standard service parity with WR1200JS
+        run: python3 tools/check-recipient-config-parity.py --board MI-R3Gv2
       - name: Install device tree compiler
         run: |
           sudo apt-get update
@@ -119,6 +130,7 @@ jobs:
           python3 tools/wan-port/verify-runtime-patch.py sdk
           python3 tools/band-steering/prepare-source-integration.py sdk \
             --config configs.build/mi-r3gv2.config --compiler "${cross}gcc"
+          bash tools/mt7612e-wnm.sh prepare "$kernel"
           if [ "$CLASSIC_PROFILE" = SQM ]; then
             port=overlay/padavan-4.4/ports/sqm
             install -m 0644 configs.build/mi-r3gv2.config sdk/trunk/configs/templates/MI-R3Gv2.config
@@ -169,6 +181,8 @@ jobs:
             grep -Eq '[[:space:]]BndStrg_MsgHandle$' "$symbols"
             grep -Eq '[[:space:]]BndStrg_CheckConnectionReq$' "$symbols"
           done
+          bash tools/mt7612e-wnm.sh verify "${cross}nm" \
+            "$kernel/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko"
           cp sdk/band-steering-source-integration.json kernel-evidence/
           ccache --show-stats > kernel-evidence/ccache.txt
       - uses: actions/upload-artifact@v7
@@ -241,6 +255,8 @@ jobs:
           path.write_text(source)
           PY
           fi
+          python3 tools/services-nav/prepare-unified-nav.py sdk \
+            --config configs.build/mi-r3gv2.config --exclude-service watchdog_cpu
           make -C sdk/trunk HOST_NCPU=2 IMAGEDIR="$output" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install 2>&1 | tee evidence/firmware.log
           test "$(readlink "$PWD/toolchain/lib/ccache/mipsel-linux-uclibc-gcc")" = /usr/bin/ccache
           tcpdump_bin=sdk/trunk/romfs/usr/sbin/tcpdump
@@ -263,17 +279,25 @@ jobs:
           shopt -s nullglob
           images=("$output"/MI-R3Gv2_*.trx)
           test "${#images[@]}" -eq 1
+          python3 tools/verify-shared-service-versions.py sdk/trunk/romfs \
+            --config configs.build/mi-r3gv2.config --board MI-R3Gv2 \
+            --output "$output/shared-service-versions.json"
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" sdk/trunk/romfs --model MI-R3Gv2 \
             --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee "$output/image.json"
+          python3 tools/verify-wifi-5g-wnm-image.py sdk --model MI-R3Gv2 \
+            --nm "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" --output "$output/wifi-5g-wnm-image.json"
           python3 tools/band-steering/verify-status-image.py sdk/trunk/romfs --output "$output/steering-status.json"
           python3 tools/wan-port/verify-web-image.py sdk/trunk/romfs/www --output "$output/wan-web-image.json"
+          python3 tools/services-nav/prepare-unified-nav.py sdk/trunk/romfs --verify-image \
+            --config configs.build/mi-r3gv2.config --exclude-service watchdog_cpu
           if [ "$CLASSIC_PROFILE" = SQM ]; then
             python3 tools/verify-cake-image.py sdk --model MI-R3Gv2 --report "$output/cake-image.json"
           fi
           cp sdk/trunk/.config "$output/firmware.effective.config"
           cp sdk/trunk/linux-4.4.x/.config "$output/kernel.effective.config"
           cp evidence/build.txt "$output/"
-          sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > "$output/toolchain-sha256.txt"
+          cp toolchain-sha256.txt "$output/toolchain-sha256.txt"
+          sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > "$output/compiler-sha256.txt"
           (cd "$output" && sha256sum -- *.trx *.config > SHA256SUMS)
       - uses: actions/upload-artifact@v7
         if: inputs.build_standard || inputs.build_sqm || inputs.build_iot

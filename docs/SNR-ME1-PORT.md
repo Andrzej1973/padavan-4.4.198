@@ -1,8 +1,77 @@
 # SNR-CPE-ME1 — аудит порту Linux 4.4.198
 
-**Стан** — Standard і SQM пройшли CI, IoT перевіряється. **NOT TESTED ON HARDWARE**.
+**Стан** — Standard, SQM та IoT пройшли початкові програмні image gates у run #51446795653. Ручний bundle #43 на `e069f029` виявив нову помилку звірки manifest: BTM звіти всіх трьох профілів відхилені, бо capability manifest називає плату `SNR-CPE-ME1`, а verifier передає внутрішній board ID `SNR-ME1`. Перевірки BTM коду та лінкованих символів у звітах пройшли. Manifest виправлено на внутрішній ID, повторний image gate ще очікує нового запуску. **NOT TESTED ON HARDWARE**.
 Робоча гілка `codex/snr-me1-port` від `c81a09c720`. Порт розпочато
 після публікації трьох профілів ASUS RT-AC1200GU.
+
+## Shared update parity audit — 2026-12-23
+
+The current profile and build recipe stage the SSP toolchain, OpenSSL 3.5.10,
+curl 8.24.0 with QUIC, HTTP/3 libraries, PCRE2 10.50, Inadyn 2.13.0,
+Dropbear 2026.95, tcpdump 4.99.7 and the reviewed Zapret2 snapshot. A final-ROMFS
+service-version report now verifies package versions in each profile.
+
+The pinned MT7610E donor still has no WNM implementation. An original GPL-2.0-only
+BTM implementation is now staged separately for MT7610E. CI run #51446795653
+compiled Standard, SQM and IoT and passed the final-image WNM gate in all three.
+The shared packager requires those reports and rejects an image without them.
+On-router action-frame and client roaming behavior remain unverified.
+
+## Повторна перевірка Nilabsent та джерела WNM — 2026-12-23
+
+Запуск [Nilabsent upstream updates №51361469736](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51361469736)
+завершився успішно на SHA `d828f9ba23ef205d46ad9ad17b540b6a041b3d7e`;
+відкритих сповіщень Nilabsent не знайдено. Поточний upstream `master` має
+ревізію `a1004d9be44d1b663ba3116f5ca52120b2f40300`. У ній `mt7610_ap/Makefile`
+і дерево `mt7610` досі не містять WNM-модуля чи прапорців 802.11v. Це
+підтверджує, що відсутність реалізації збереглася після pinned ревізії
+`d2c5846`. Джерела: поточний [MT7610E AP Makefile](https://github.com/nilabsent/padavan-ng/blob/a1004d9be44d1b663ba3116f5ca52120b2f40300/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610_ap/Makefile) і [дерево MT7610](https://github.com/nilabsent/padavan-ng/tree/a1004d9be44d1b663ba3116f5ca52120b2f40300/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610).
+
+MT7612E WNM з upstream не переносився. Для MT7610E є окремий оригінальний
+BTM код за IEEE Std 802.11-2016 під GPL-2.0-only у `tools/mt7610-wnm/`.
+Підготовчий скрипт стадіює його в окремий `mt7610_ap` module та додає hooks.
+Run #51446795653 підтвердив компіляцію, лінкування й image gates у Standard,
+SQM та IoT. Band Steering MT7610E — окрема функція й окремий image gate.
+
+## Рішення власника — 2026-12-23
+
+SNR активний. Власна MT7610E BTM реалізація пройшла програмні image gates для
+всіх трьох профілів у run #51446795653. Ручний package workflow включає ZIP
+SNR, коли всі image gates успішні; GitHub Firmware Release не створюється.
+Фізичне тестування клієнтського BTM залишається окремим етапом.
+
+Pinned source: [MT7610E AP Makefile](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610_ap/Makefile) · [MT7610E AP Kconfig](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610_ap/Kconfig).
+
+## Власна реалізація 802.11v BTM для MT7610E — 2026-12-23
+
+На запит Дарії додано оригінальну реалізацію BSS Transition Management для
+MT7610E, написану за IEEE Std 802.11-2016, під GPL-2.0-only. Код MT76x2 WNM не
+копіювався й не переносився. Вендорні файли MT7610E отримують лише виклики
+нового коду, як і в наявних патчах Factory/proc та Band Steering. Це і є
+ліцензований шлях, якого вимагало рішення власника.
+
+Що реалізовано:
+- `WNMEnable=<main>;<guest>` із наявного RC; заводське значення 0;
+- біт 19 Extended Capabilities у Beacon, Probe Response та (Re)Association
+  Response увімкненого BSS;
+- BTM Query → BTM Request із тим самим dialog token;
+- розбір BTM Response;
+- команди `iwpriv`: `BtmReq`, `BtmNeighbor`, `BtmInfo`;
+- у WebUI перемикач 5 ГГц тепер підписаний «802.11v», бо 802.11k у MT7610E немає.
+
+Workflow SNR застосовує підготовку, перевіряє символи модуля та формує
+`wifi-5g-wnm-image.json` для кожного профілю. Результати CI та обмеження
+описано в [звіті](evidence/SNR-MT7610E-WNM-BTM-2026-12-23.md). Run
+[№51446795653](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51446795653)
+зібрав три профілі; звіти 802.11v — PASS. Реліз не публікувався. Робота на
+роутері не перевірялася. Capability manifest
+[`tools/wifi-capabilities/boards/snr-me1.json`](../tools/wifi-capabilities/boards/snr-me1.json)
+відмічає підтримку як build-verified, але runtime-unverified; його читає
+фінальний image gate.
+
+Окрема розбіжність: рядок 802.11r (`wl_HT_80211R`) на сторінці 5 ГГц SNR
+видимий, хоча MT7610E не має FT (`DOT11R_FT_SUPPORT` відсутній). Цю зміну
+не вносили, вона лишається відкритою.
 
 ## Плата та джерела
 
@@ -17,12 +86,11 @@
 `board.h` і `board.mk` із власним макросом `BOARD_SNRME1`. Розмір RAM
 і параметри драйвера визначатимуться окремими перевірками SDK.
 
-У Padavan 4.4.198 `c25283e915a2a00a763774dd255b14aff997285e` є старі
-визначення MT7610E у спільному дереві `mt76x2`. Активний Kbuild
-`mt76x2_ap` вибирає MT7620, MT7602E або MT7612E й не вмикає шлях MT7610E.
-Окремого модуля `mt7610_ap` у цьому SDK немає. Рецепт ASUS із MT7612E
-потребує окремої адаптації для 5 ГГц SNR. Кандидат для перевірки —
-драйвер `mt7610_ap` та його джерела `mt7610` з Padavan 3.4.
+У базовому Padavan 4.4.198 `c25283e915a2a00a763774dd255b14aff997285e`
+окремого `mt7610_ap` module не було. `tools/prepare-snr-me1-radio.py` тепер
+стадіює pinned MT7610E donor module, а `tools/prepare-mt7610-wnm.py` додає
+окремий BTM код та hooks. Run #51446795653 підтвердив target compile/link і
+image gates у всіх профілях; поведінка на роутері не тестувалася.
 [Джерела драйвера Nilabsent](https://github.com/nilabsent/padavan-ng/tree/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X)
 
 Донор із вимкненим GMAC2 задає WAN 4 і LAN1–4 як 3, 2, 1, 0. Це
@@ -48,14 +116,22 @@ Factory. У DTB присутня конфігурація GMAC1 і немає в
 1822 викликів, придатних для кешування (92,21%). Перевірка підтверджує
 компіляцію й лінкування. Калібрування і підключення клієнтів потребують
 окремої перевірки. Новий конфіг `configs.build/snr-me1.config` використовує
-набір служб ASUS як базу. Band Steering вимкнено до перевірки ABI MT7610E.
+набір служб ASUS як базу. На цій історичній ревізії Band Steering було
+вимкнено до перевірки ABI MT7610E; пізніший run #51446795653 пройшов
+MT7610E Band Steering та 802.11v image gates для всіх профілів.
 
 ## Реалізація та перевірки
 
-1. Створити окремі board.h, board.mk, DTS, Kconfig і конфіг збірки. Звірити джерела MAC і калібрування, обидва радіодрайвери, режим комутатора та USB.
-2. Зібрати Classic Standard, SQM із заводським OFF та ізольований IoT, якщо це підтверджують можливості драйвера MT7603E. Перевірити паритет служб WR1200JS. Підтвердити Band Steering на обох драйверах, включно з MT7610E, перш ніж додати його до образу.
-3. Підключити незалежний рецепт із `workflow_call` та окремим `ccache` для кожного профілю. Перевірити ідентичність моделі, розмітку, CRC, ROMFS, контрольні суми, спільну ревізію та ZIP у Router firmware bundle. [Правила для портів](PORT-BUILD-REGRESSION-RULES.md)
-4. Після програмної перевірки підготувати окремий pre-release із SHA-256 та позначкою **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**. Опублікувати його разом з іншими платами випуску, коли всі їхні пакети пройдуть перевірку на main. Приймання штатним завантажувачем і робота пристрою залишаються неперевіреними.
+- Окремий SNR-ME1 board/DTS/config і staged MT7610E module збережено в
+  `tools/prepare-snr-me1-radio.py` та SNR workflow.
+- Оригінальний BTM frame parser/builder і driver hooks містяться в
+  `tools/mt7610-wnm/` та `tools/prepare-mt7610-wnm.py`. Host test перевіряє
+  межі кадрів і поля протоколу; image gate перевіряє компіляцію та symbols.
+- Run #51446795653 пройшов Standard, SQM factory OFF та IoT і створив ZIP
+  пакувальником із SHA256SUMS та звітами. Firmware Release не створювався.
+- Кадри Beacon/Probe/Association і BTM exchange на реальному роутері не
+  перевірені. Firmware loader, RF калібрування, association, roam і client
+  behavior лишаються окремими runtime/physical checks.
 
 ## First verified Standard image
 
@@ -80,17 +156,11 @@ The pinned MT7610E donor implements the Band Steering ioctl handler and
 uses OID 0x0950. Its message declaration differs from the MT76X2 format
 used by the WR1200JS daemon. For example, the donor places OnOff directly
 after Action, whereas the current MT76X2 encoder puts the enable value at
-byte 3. This also prevents using the Mi Mini MT76X2 protocol unchanged.
-Band Steering is a release requirement for all three SNR Classic profiles.
-The current development images keep it disabled until the target MT7610E
-message layout, action codes, and daemon integration pass target checks.
-
-Implement an explicit MT7610E protocol in the daemon and verify message sizes,
-field offsets, request and event action codes, and the 5 GHz driver build.
-Use the WR1200JS implementation for MT7603E and verify the complete dual-radio
-service on this board. For IoT, revalidate the merge against the steering-enabled
-MT7603E sources. For each profile, verify both MIPS modules, the daemon, Classic
-controls, factory OFF, and start/stop integration before release.
+byte 3. This also prevents using the Mi Mini MT76X2 protocol unchanged. The
+SNR workflow contains the explicit `WR_MT7610` daemon protocol and target
+checks for the MT7610E handler. Run #51446795653 completed all three profile
+gates. Band Steering and 802.11v are separately gated; neither image report
+proves physical client behavior.
 [Donor declaration](https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtpci/3.0.X.X/mt7610/include/band_steering_def.h)
 · [Current encoder](../tools/band-steering/protocol.c)
 

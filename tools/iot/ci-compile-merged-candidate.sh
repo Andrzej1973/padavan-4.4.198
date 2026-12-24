@@ -40,12 +40,33 @@ if [ "$CANDIDATE_SCOPE" = iot ]; then
   mkdir -p "$root/trunk" "$results"
   cp -a "$sdk/trunk/linux-4.4.x" "$kernel"
   if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ]; then
-    # Match the release driver's expected pre-merge inputs in this isolated copy.
-    if [ "${IOT_PORT_BOARD:-MI-4}" = MI-4 ]; then
-      for layer in idle-aging grant-readback wps-guards channel-stats main-bss off-ack uninitialized-off; do
-        python3 "tools/band-steering/prepare-$layer.py" "$root"
-      done
-    fi
+    # The release workflow already prepares the shared steering and NVRAM
+    # sources in this SDK. Verify its receipt instead of running one-shot
+    # upstream transformations a second time on the copied tree.
+    receipt="$sdk/band-steering-source-integration.json"
+    test -s "$receipt"
+    python3 - "$receipt" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+required = {
+    "prepare-idle-aging.py",
+    "prepare-grant-readback.py",
+    "prepare-wps-guards.py",
+    "prepare-channel-stats.py",
+    "prepare-main-bss.py",
+    "prepare-off-ack.py",
+    "prepare-uninitialized-off.py",
+    "prepare-nvram-snapshot.py",
+    "prepare-nvram-commit-order.py",
+    "prepare-nvram-flash-readback.py",
+}
+if report.get("preparation_complete") is not True or not required.issubset(report.get("steps", [])):
+    raise SystemExit("R4 driver probe lacks the common prepared Band Steering/NVRAM sources")
+PY
+    cp "$receipt" "$root/"
     for layer in adapter identity decision removal query; do
       python3 "tools/connected-devices/prepare-rssi-$layer.py" "$root"
     done

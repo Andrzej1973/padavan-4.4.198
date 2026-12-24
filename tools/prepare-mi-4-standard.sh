@@ -22,5 +22,5 @@ if grep -Eq '^CONFIG_NETFILTER_XT_TARGET_FULLCONENAT=(y|m)$' "$board_config"; th
     bash "$kernel/scripts/config" --file "$board_config" --enable NF_CONNTRACK_EVENTS
 fi
 bash tools/mt7612e-wnm.sh prepare "$kernel"
-python3 tools/prepare-wifi-kvr-config.py "$sdk"
+# The shared userspace preparation applies the KVR source transform once.
 echo "Prepared the MI-4 Standard package profile and 5 GHz WNM sources"

@@ -1,26 +1,77 @@
 #!/usr/bin/env bash
-# Fetch the reviewed MIPS SSP compiler and its pinned verification report.
+# Fetch the current owned SSP compiler and its pinned verification report.
 set -euo pipefail
 
 destination=${1:?output directory required}
-base=https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+manifest=${SSP_TOOLCHAIN_MANIFEST:-$repo/configs/owned-ssp-toolchain.json}
 mkdir -p "$destination"
+
+mapfile -t manifest_rows < <(python3 - "$manifest" <<'PY'
+import json
+import re
+import sys
+from pathlib import Path
+
+manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+release = "https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1"
+download_root = "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1"
+revision = "b029270fd2c2e0eb00b770d34b4237ab76037cc4"
+expected = {"result.json", "mipsel-linux-uclibc-source-candidate.tar.xz"}
+if (manifest.get("schema") != 1 or manifest.get("release") != release
+        or manifest.get("generator_revision") != revision
+        or manifest.get("source_run") != 50747389422):
+    raise SystemExit("Unreviewed owned SSP toolchain manifest")
+files = manifest.get("files", [])
+if {item.get("filename") for item in files} != expected or len(files) != 2:
+    raise SystemExit("Unexpected owned SSP toolchain asset set")
+for item in files:
+    if (not re.fullmatch(r"https://api.github.com/repos/Andrzej1973/padavan-4\.4\.198/releases/assets/[0-9]+", item["url"])
+            or item.get("download_url") != download_root + "/" + item["filename"]
+            or not re.fullmatch(r"[a-f0-9]{64}", item["sha256"])
+            or type(item["bytes"]) is not int or item["bytes"] <= 0):
+        raise SystemExit("Invalid owned SSP toolchain asset pin")
+    print("\t".join((item["filename"], item["download_url"], item["sha256"], str(item["bytes"]))))
+PY
+)
+test "${#manifest_rows[@]}" -eq 2
 cd "$destination"
+cleanup_parts() {
+  for row in "${manifest_rows[@]}"; do
+    IFS=$'\t' read -r filename _ digest bytes <<< "$row"
+    rm -f -- "$filename.part"
+  done
+}
+trap cleanup_parts EXIT
 
 verify() {
-sha256sum --check --strict <<'EOF'
-06cfc5ba00ad0e6aaabb80713999c1b84ba360c366bc70ff33e4d3008711c323  result.json
-96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f  mipsel-linux-uclibc-source-candidate.tar.xz
-EOF
+  for row in "${manifest_rows[@]}"; do
+    IFS=$'\t' read -r filename _ digest bytes <<< "$row"
+    test -f "$filename"
+    test "$(stat -c %s -- "$filename")" = "$bytes"
+    printf '%s  %s\n' "$digest" "$filename" | sha256sum --check --status -
+  done
 }
 
 if verify >/dev/null 2>&1; then
-  verify
+  for row in "${manifest_rows[@]}"; do
+    IFS=$'\t' read -r filename _ digest bytes <<< "$row"
+    printf '%s  %s\n' "$digest" "$filename" | sha256sum --check -
+  done
   exit 0
 fi
 
-curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 \
-  --output result.json "$base/result.json"
-curl --fail --location --retry 3 --connect-timeout 20 --max-time 600 \
-  --output mipsel-linux-uclibc-source-candidate.tar.xz "$base/mipsel-linux-uclibc-source-candidate.tar.xz"
+for row in "${manifest_rows[@]}"; do
+  IFS=$'\t' read -r filename url digest bytes <<< "$row"
+  if [ -f "$filename" ] && [ "$(stat -c %s -- "$filename")" = "$bytes" ] &&
+     printf '%s  %s\n' "$digest" "$filename" | sha256sum --check --status -; then
+    continue
+  fi
+  rm -f -- "$filename.part"
+  curl --fail --location --retry 3 --connect-timeout 20 --max-time 600 \
+    --header 'Accept: application/octet-stream' --output "$filename.part" "$url"
+  test "$(stat -c %s -- "$filename.part")" = "$bytes"
+  printf '%s  %s\n' "$digest" "$filename.part" | sha256sum --check -
+  mv -- "$filename.part" "$filename"
+done
 verify

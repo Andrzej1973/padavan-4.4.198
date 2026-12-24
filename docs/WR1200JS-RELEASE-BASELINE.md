@@ -1,6 +1,15 @@
 # WR1200JS release baseline
 
-## Чинне рішення власника — 2026-12-15
+## Чинне рішення власника — 2026-12-24
+
+Попередні нижченаведені вказівки про GitHub firmware Release замінено:
+нові ZIP створюють пакувальники під час ручного `Router firmware package
+bundle` з `main`. Aggregate workflow видає тимчасовий Actions Artifact на три
+дні й не створює GitHub Release, Package або нові firmware tags. Цей документ
+залишається baseline для складу профілів та перевірок образів; він не є
+дозволом на публікацію прошивки.
+
+## Історичне рішення власника — 2026-12-15; superseded 2026-12-24
 
 Підготувати один GitHub Release WR1200JS Padavan Classic і один ZIP із трьома образами з однієї ревізії.
 
@@ -219,9 +228,11 @@ The production workflow still fetches the donor over Git, and the
 complete offline build has not been run.
 
 The local source compiler archive and its producer report match
-`configs/owned-source-toolchain.json`. The relocated GCC 10.5.0 toolchain
-passed the MIPS32r2 O32 C/C++ link and QEMU probes with uClibc 1.0.48 and
-Linux 4.4.198 headers. The local probe report is
+`configs/owned-ssp-toolchain.json`. Firmware builds now require the
+stack-protection toolchain from
+[toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
+The relocated GCC 10.5.0 toolchain passed the MIPS32r2 O32 C/C++ link and QEMU
+probes with uClibc 1.0.48 and Linux 4.4.198 headers. The local probe report is
 `.scratch/toolchain-audit-4381588/verification/verification.json`.
 The runner still provisions host packages through APT. Offline qualification
 needs a preprovisioned runner or a verified package bundle and a full run

@@ -7,6 +7,11 @@ on:
         type: string
         default: '100'
   workflow_dispatch:
+    inputs:
+      firmware_build_number:
+        description: Build number recorded in the R4 release
+        type: string
+        default: '103'
 
 permissions:
   contents: read
@@ -42,20 +47,32 @@ jobs:
             mv -- "staging/mi-4-$profile-verified-image" "staging/$profile"
           done
       - name: Audit and package three images
-        run: |
-          python3 tools/package-mi-4-three-images.py staging Xiaomi-R4-4.4.198-untested.zip "$GITHUB_SHA" --release-directory release-metadata
-          sha256sum Xiaomi-R4-4.4.198-untested.zip | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Record firmware build number
         env:
-          FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
+          FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '103' }}
         run: |
-          python3 -c 'import json, os; print(json.dumps({"build": os.environ["FIRMWARE_BUILD_NUMBER"], "revision": os.environ["GITHUB_SHA"]}))' > release.json
+          archive="Xiaomi-R4-4.4.198-build${FIRMWARE_BUILD_NUMBER}-untested.zip"
+          python3 tools/package-mi-4-three-images.py staging Xiaomi-R4-4.4.198-untested.zip "$GITHUB_SHA" \
+            --release-directory release-metadata --build-number "$FIRMWARE_BUILD_NUMBER"
+          mv Xiaomi-R4-4.4.198-untested.zip "$archive"
+          python3 - "$archive" release-metadata/release.json <<'PY'
+          import json, sys
+          from pathlib import Path
+          path=Path(sys.argv[2]); data=json.loads(path.read_text())
+          data['archive']=sys.argv[1]
+          path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+          PY
+          sha256sum -- "$archive" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Copy release metadata
+        run: |
+          cp release-metadata/release.json release.json
+          cp release-metadata/release-notes.md release-notes.md
       - uses: actions/upload-artifact@v7
         with:
           name: Xiaomi-R4-three-images
           path: |
-            Xiaomi-R4-4.4.198-untested.zip
+            Xiaomi-R4-4.4.198-build*-untested.zip
             release.json
+            release-notes.md
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:

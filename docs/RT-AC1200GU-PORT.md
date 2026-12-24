@@ -1,17 +1,30 @@
 # ASUS RT-AC1200GU — Linux 4.4.198 port
 
-**Status:** The Standard-only pre-release was withdrawn. The verified baseline was built from `6694a67abf`. The TRX is 11,466,769 bytes, has SHA-256 `aa7da2a9c3b815efb9009e3122810505a405e44e14c8e7010a891063bce0e8bc`, and passed the full 1,548-entry ROMFS comparison plus the Band Steering gates. Stock loader acceptance remains open.
+**Status (2026-12-24):** Manual main bundle run [#51606102163](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51606102163) at `e069f02921055d43da53232da66d9a07439858d1` passed the Standard, SQM and IoT ASUS image jobs and the board packager. All three profiles passed the Standard-selector, Band Steering, USB/IP, WAN reassignment, 5 GHz 802.11v, shared-service version and profile-specific image checks. The packager Artifact contains `ASUS-RT-AC1200GU-Classic-e069f029-untested.zip`, SHA-256 `46bdb64571cd851bad71175459f8ba1cabf37283d199796164406da54c4fa223`; independent verification matched all 39 SHA256SUMS rows and the three TRX hashes below. The overall all-board run failed on other board jobs, so no aggregate bundle Artifact was produced. Stock-loader acceptance, exact hardware revision and physical runtime remain unverified.
 **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
+
+## Current shared-update status — 2026-12-24
+
+Main bundle run #51606102163 built and packaged all three ASUS profiles from `e069f029`. The per-profile final-ROMFS service-version and 5 GHz WNM reports passed, as did the Standard-selector parity comparison. The separately downloaded ASUS ZIP was independently checked against all 39 SHA256SUMS entries. Earlier service-difference observations below are historical.
+
+The ASUS workflow also verified the retained WR1200JS service selectors and
+checked the final ROMFS for Band Steering, USB/IP modules and daemons, VPN and
+WG2 components, IPSet actions and page, WAN reassignment controls, and unified
+service navigation. Shared-version reports for Standard, SQM and IoT include
+Inadyn, curl/HTTP3, Dropbear, tcpdump, PCRE2 and OpenSSL. The images passed
+these software checks. Radio operation and hardware compatibility remain
+unverified.
 
 ## Provenance and hardware inputs
 
 - Exact Padavan SDK: `c25283e915a2a00a763774dd255b14aff997285e`. Its board catalog has no RT-AC1200GU entry. The existing WR1200JS Linux 4.4 kernel configuration supplies common MT7621 and radio selectors. The new model has its own firmware config, DTS and kernel config.
 - The [Nilabsent donor manifest](../reference/boards/nilabsent-padavan-ng/SOURCE.json) pins the original ASUS board header and documents the board definition's hashes. The donor declares one USB port and MT7603E/MT7612E. [OpenWrt RT-AC57U v1 support](https://lists.infradead.org/pipermail/openwrt-devel/2019-July/023648.html) documents 128 MiB of RAM and 16 MiB of SPI NOR. The [OpenWrt image recipe](https://github.com/openwrt/openwrt/blob/v24.10.5/target/linux/ramips/image/mt7621.mk) lists RT-AC1200GU as an alternate model.
 - The [OpenWrt DTS](https://github.com/openwrt/openwrt/blob/v24.10.5/target/linux/ramips/dts/mt7621_asus_rt-ac57u-v1.dts) supplies GPIO identities and polarities, WAN PHY 0, LAN switch ports 1–4 and Factory EEPROM offsets `0` and `0x8000`. The current Padavan DTS maps GPIO 48, 47, 41 and 43 to the power LED, USB LED, Reset and WPS. The separate Wi-Fi LED power control and actual port ordering still need verification.
-- The Padavan donor reserves the final 256 KiB for Storage. The candidate DTS keeps this layout and caps firmware at `0xf70000` bytes starting at `0x50000`. Bootloader and Factory partitions are marked read-only. The Factory MAC locations reported by OpenWrt are `0xe000` and `0xe006` within Factory. OpenWrt assigns the first to LAN and the second to WAN. The ASUS staging recipe selects those offsets in the pinned SDK RC. The existing startup path reads both Factory cells into temporary NVRAM as `il0macaddr` and `il1macaddr`, then applies them to LAN and WAN. Verification on a physical device remains open.
+- The pinned Padavan donor `partitions.config` reserves the final 256 KiB for Storage. The candidate DTS keeps this layout and caps firmware at `0xf70000` bytes starting at `0x50000`. OpenWrt v24.10.5 instead declares Firmware as `0xfb0000` bytes starting at `0x50000` and has no separate Storage partition. These descriptions disagree about the final `0x40000` bytes; neither source establishes which map the stock bootloader on the target hardware accepts. The candidate follows the pinned Padavan donor. Bootloader and Factory partitions are marked read-only in the DTS, and the image verifier checks the selected firmware cap. This is source-level containment evidence, not proof of stock-loader acceptance.
+- The Factory MAC locations reported by OpenWrt are `0xe000` and `0xe006` within Factory. OpenWrt assigns the first to LAN and the second to WAN. The ASUS staging recipe selects those offsets in the pinned SDK RC. The existing startup path reads both Factory cells into temporary NVRAM as `il0macaddr` and `il1macaddr`, then applies them to LAN and WAN. Mapping and MAC readback remain unverified on physical hardware.
 - The [ASUS stock firmware](https://www.asus.com/us/supportonly/rt-ac1200gu/helpdesk_bios/) version `3.0.0.4.380.10923` was inspected without installing it. Its 12,159,264-byte TRX matches the manufacturer’s MD5 `e2b0bc4da41db38018af3cf378a1d65b`; SHA-256 is `343fd8eb1af220b4d2a20c02eb9fd220268159166a4fbaec361d5a72ee41521b`. The stock header uses the uImage magic and includes the exact model string. The stock header and payload CRCs both pass. The stock load and entry addresses are `0x80001000` and `0x8000d1d0`. Header bytes 60–63 cannot be interpreted as a Padavan-style rootfs offset because that value exceeds the stock file size. The SDK Ralink packer instead uses load address `0x81001000` for MT7621 and the linked kernel entry. These are distinct image conventions. Stock loader acceptance and installation remain unverified.
 
-## Full release requirements
+## Image and ZIP acceptance
 
 Use the verified Standard image as the regression baseline for a new package containing three images from the same revision:
 
@@ -19,9 +32,9 @@ Use the verified Standard image as the regression baseline for a new package con
 - SQM (Classic with CAKE/SQM, factory OFF).
 - IoT (Classic with isolated 2.4 GHz ra2, following the WR1200JS profile).
 
-Compare the enabled services against the effective WR1200JS release configs and ROMFS. This ASUS has a physical USB port, so include USB/IP and USB printer integration in the parity audit alongside VPN, DNS, administration and network services. The existing ASUS pre-release excludes USB/IP. Confirm board-specific integration and firmware space in CI before release.
+Compare enabled services against the effective WR1200JS Standard, SQM and IoT configs and ROMFS. This ASUS has a physical USB port, so include USB/IP and USB printer integration in the parity audit alongside VPN, DNS, administration and network services. The older ASUS ZIP excluded USB/IP; that historical ZIP does not satisfy current parity. Confirm board-specific integration and firmware space in CI.
 
-Release only when each TRX passes board identity, protected flash boundaries, CRC, full ROMFS comparison and SHA-256 checks, and the package documents any hardware-specific limitations. Verify CAKE factory OFF, the IoT control and isolation paths, and retention of Band Steering. Carry the label **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**.
+For each three-profile ZIP, require the matching board identity, selected flash-size limit, CRC, complete ROMFS and service gates, profile checks, Band Steering checks, and SHA-256SUMS verification. Keep the hardware limitation and the flash-map discrepancy in the guide. Carry the label **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**. After the PR reaches `main`, create the board ZIP only through the manual Router firmware package bundle; its Actions Artifact expires after three days. Do not create a firmware Release, package, or tag.
 
 ## Build and verification
 
@@ -44,7 +57,7 @@ service catalog and IPSet pages. The comparison also found missing helper
 utilities, including resolveip, od, dbus and skipd. Restoring the SDK
 Shadowsocks selector is the first correction. Rebuild and compare the
 resulting ROMFS entries and their UI and backend integration before admitting
-the ASUS port to the common bundle or publishing a release.
+the ASUS port to the common bundle.
 
 [Run 50673710889](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50673710889)
 passed the kernel and radio gates in all three profiles. Userspace preparation
@@ -73,11 +86,19 @@ All listed hashes matched. Comparing executable and Advanced WebUI paths
 against WR1200JS build 39 found only `bin/tc` missing in Standard and IoT.
 The SQM variant includes it and passed the factory-OFF gate. The IoT variant
 passed the Classic activation/navigation and isolated-driver build gates.
-The [common bundle](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50685273616)
-passed on `main` at `aeac05c130f54a3343d46f8a2676eec7dc8feced`.
-The [three-profile pre-release](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/rt-ac1200gu-classic-aeac05c1) uses
-that build. Its ZIP matches the bundle manifest and the uploaded asset digest:
-`381a06a2837e698b536cd0e86cbac6e796cb4375890c3ef50fa097b6acceb268`.
+The [historical common bundle](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50685273616)
+passed on `main` at `aeac05c130f54a3343d46f8a2676eec7dc8feced`, before the current SSP
+toolchain version. Its ZIP is historical and is not the current delivery Artifact.
+
+The ASUS board ZIP from run #51606102163 is software-verified. SHA-256 values
+are recorded for the three profile TRX files:
+
+- Standard — `12,516,659` bytes, `2ddb1034a05a2d080d2c67538949e4802bac2cb9a41041e3f473c32faf527474`.
+- SQM — `12,689,947` bytes, `91fed975444fad113d34cb950ca201f01e30929ea79851259f5dd263b8e9e5bd`.
+- IoT — `12,859,177` bytes, `91a377a0e4fca59a317ee93a8198d0e58d9c5d9d818b77337c47de046683da15`.
+
+The overall bundle run failed on other board jobs, so the final combined
+Artifact is unavailable. Firmware Releases, Packages and tags are not created.
 
 ## Compiler cache
 
@@ -88,7 +109,7 @@ separate cache entries from run `50673441962` and subsequent access to all
 three entries during run `50673710889`. The branch cache is scoped to the
 branch. The first run on `main` can start cold, then populate caches for
 subsequent bundle runs. Compiler cache hits are reported separately from the
-release ZIP reuse in the common bundle manifest.
+board ZIP reuse in the common bundle manifest.
 
 ## Using the Classic profiles
 

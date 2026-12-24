@@ -20,6 +20,7 @@ PROFILES = ("Standard", "SQM", "IoT")
 BASE = "1dad304e7511953940d905499c555c296843368b"
 VERIFY_IMAGE = runpy.run_path(str(Path(__file__).with_name("verify-r4-image.py")))["verify"]
 NOTICE = "Не тестувалося на залізі"
+NOT_TESTED = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 
 
 def read_config(path, expected):
@@ -32,6 +33,10 @@ def read_config(path, expected):
 
 
 def profile_files(folder, profile, revision):
+    # upload-artifact preserves the shared evidence/firmware-image parent from
+    # the caller's path list. Read the verified image payload inside it.
+    if (folder / "firmware-image").is_dir():
+        folder = folder / "firmware-image"
     image, = folder.glob("MI-4_*.trx")
     image_report = json.loads((folder / "image.json").read_text())
     inputs = json.loads((folder / "build-inputs.json").read_text())
@@ -47,6 +52,10 @@ def profile_files(folder, profile, revision):
     for name, digest in PINNED_INPUTS.items():
         if inputs.get(name) != digest:
             raise ValueError(f"{profile}: unexpected or missing {name}")
+    service_versions_path = folder / "shared-service-versions.json"
+    service_versions = json.loads(service_versions_path.read_text(encoding="utf-8"))
+    if service_versions.get("board") != "MI-4" or service_versions.get("success") is not True:
+        raise ValueError(f"{profile}: shared service version gate did not pass for MI-4")
     firmware = folder / "firmware.effective.config"
     kernel = folder / "kernel.effective.config"
     for label, config in (("firmware", firmware), ("kernel", kernel)):
@@ -55,12 +64,25 @@ def profile_files(folder, profile, revision):
     read_config(firmware, {
         "CONFIG_FIRMWARE_PRODUCT_ID": '"MI-4"',
         "CONFIG_FIRMWARE_INCLUDE_SQM": "y" if profile == "SQM" else "n",
+        "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "y",
     })
     read_config(kernel, {
         "CONFIG_RALINK_BUILTIN_DTB_NAME": '"mi-4"',
+        "CONFIG_MT7603E_BAND_STEERING_7603": "y",
+        "CONFIG_RT_BAND_STEERING": "y",
         "CONFIG_MTD_NAND_MTK": "y",
         "CONFIG_NET_SCH_CAKE": "m" if profile == "SQM" else "n",
     })
+    steering = json.loads((folder / "steering-closure.json").read_text())
+    required_executables = {
+        "candidate:usr/sbin/wr-band-steering",
+        "candidate:usr/sbin/wr-band-steering-ctl",
+    }
+    if (steering.get("production_installed") is not True
+            or steering.get("dependency_closure_verified") is not True
+            or steering.get("errors")
+            or not required_executables.issubset(steering.get("elf_files", {}))):
+        raise ValueError(f"{profile}: Band Steering executables are absent or their image closure was not verified")
     wnm = json.loads((folder / "wifi-5g-wnm-image.json").read_text())
     if wnm.get("model") != "MI-4" or wnm.get("success") is not True:
         raise ValueError(f"{profile}: R4 5 GHz WNM audit is missing")
@@ -78,6 +100,7 @@ def profile_files(folder, profile, revision):
         "firmware.config": firmware,
         "kernel.config": kernel,
         guide.name: guide,
+        "shared-service-versions.json": service_versions_path,
     }
     if profile == "IoT":
         for language in ("UK", "EN"):
@@ -107,7 +130,7 @@ def package(root, output, revision):
                     checksums.append(f"{digest}  {target}")
         files["SHA256SUMS"] = ("\n".join(checksums) + "\n").encode()
         files["README.md"] = (
-            f"# Xiaomi Mi Router 4 (R4)\n\n**{NOTICE} / Not tested on hardware**\n\nBuild revision `{revision}`.\n"
+            f"# Xiaomi Mi Router 4 (R4)\n\n**{NOT_TESTED}**\n\nBuild revision `{revision}`.\n"
         ).encode()
         release_packer = Path(__file__).with_name("package-wr1200js-release.py")
         epoch = int(subprocess.check_output(
@@ -122,29 +145,46 @@ def package(root, output, revision):
     return {profile: digest for profile, (_, digest) in audited.items()}
 
 
-def release_metadata(output, revision, checksums):
+def release_metadata(output, revision, checksums, build_number):
+    if not re.fullmatch(r"[1-9][0-9]{0,5}", str(build_number)):
+        raise ValueError("Expected a numeric firmware build number")
     with output.open("rb") as stream:
         archive_sha = hashlib.file_digest(stream, "sha256").hexdigest()
     notes = [
-        "# Xiaomi Mi Router 4 (R4) — Padavan Classic",
+        f"# Xiaomi Mi Router 4 (R4) Padavan Classic build {build_number}",
         "",
-        f"**{NOTICE} / Not tested on hardware.**",
+        f"**{NOT_TESTED}**",
         "",
-        f"Ревізія збірки: `{revision}`. База: WR1200JS Classic №39.",
+        f"Build revision {revision}. Base profile WR1200JS Classic build 39.",
+        "Toolchain release toolchain-source-ssp-v1.",
+        f"Toolchain archive SHA-256 {PINNED_INPUTS['toolchain_sha256']}.",
+        f"Changes compared with [R4 build #102](https://github.com/Andrzej1973/padavan-4.4.198/compare/xiaomi-r4-classic-build102...{revision}).",
+        "- Rebuilt all three profiles with toolchain-source-ssp-v1.",
+        "- Updated OpenSSL to 3.5.10, curl to 8.24.0 with QUIC, the HTTP/3 libraries, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95 and tcpdump 4.99.7.",
+        "- Kept DoH linked to the stack-protection runtime from the new compiler and uClibc.",
+        "- Restored both Band Steering executables to every profile image.",
+        "- Verified both Band Steering radio selectors, service binaries and their dependency closure inside each final image.",
+        "- Required the 5 GHz MT7612E 802.11v WNM handler, Classic control and factory-off state in each final image.",
+        "- Included the final-ROMFS shared-service version report in each profile folder.",
+        "- Omitted USB/IP, USB printing and other USB-dependent functions because MI-4 has no USB port; supported services are checked against the WR1200JS baseline.",
         "",
-        "- **Standard** — основна й гостьова Wi-Fi.",
-        "- **SQM** — CAKE із заводським станом OFF.",
-        "- **IoT** — ізольована мережа 2,4 ГГц (ra2), інструкції українською й англійською.",
+        "- **Standard** provides main and guest Wi-Fi.",
+        "- **SQM** includes CAKE with the factory state OFF.",
+        "- **IoT** provides the isolated 2.4 GHz ra2 network, with Ukrainian and English guides.",
+        "- Band Steering is included in both radio drivers, the service and Classic WebUI.",
         "",
-        f"SHA-256 ZIP: `{archive_sha}`.",
+        f"ZIP SHA-256 {archive_sha}.",
         "",
-        *(f"- {profile}: `{digest}`" for profile, digest in checksums.items()),
+        *(f"- {profile} TRX SHA-256 {digest}." for profile, digest in checksums.items()),
     ]
     metadata = {
         "revision": revision, "archive": output.name, "archive_sha256": archive_sha,
         "trx_sha256": checksums, "prerelease": True, "hardware_tested": False,
-        "tag": f"xiaomi-r4-classic-{revision[:8]}",
-        "title": f"Xiaomi Mi Router 4 (R4) — Padavan Classic ({NOTICE})",
+        "build": str(build_number),
+        "tag": f"xiaomi-r4-classic-build{build_number}",
+        "toolchain_release": "toolchain-source-ssp-v1",
+        "toolchain_archive_sha256": PINNED_INPUTS["toolchain_sha256"],
+        "title": f"Xiaomi Mi Router 4 (R4) Padavan Classic build {build_number} ({NOT_TESTED})",
     }
     return "\n".join(notes) + "\n", metadata
 
@@ -155,11 +195,12 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("revision")
     parser.add_argument("--release-directory", type=Path)
+    parser.add_argument("--build-number", default="103")
     args = parser.parse_args()
     try:
         checksums = package(args.staging, args.output, args.revision)
         if args.release_directory:
-            notes, metadata = release_metadata(args.output, args.revision, checksums)
+            notes, metadata = release_metadata(args.output, args.revision, checksums, args.build_number)
             args.release_directory.mkdir(exist_ok=False)
             (args.release_directory / "release-notes.md").write_text(notes, encoding="utf-8")
             (args.release_directory / "release.json").write_text(

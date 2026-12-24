@@ -1,22 +1,15 @@
-name: Router firmware bundle
+name: Router firmware package bundle
 
-# One automatic build on main for every router with a ready port: each board
-# in boards.json with build_enabled and a bundle entry. Only boards whose files
-# changed since the revision of their ZIP in the previous bundle are rebuilt;
-# the others' release ZIPs are reused from the run that built them. The bundle
-# manifest records each board's revision, run and build number. A rebuilt board
-# with a release_tag_prefix gets the number after both its newest GitHub release
-# and its previous bundle, so bundle builds continue the release numbering.
-# Publishing a release stays a manual dispatch of the board's own workflow.
+# Manual package generation only. Each board workflow creates its ZIP with the
+# board packager; this workflow assembles the packager outputs and a manifest
+# into a short-lived Actions artifact. It never creates a GitHub Release.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       rebuild_all:
         description: Rebuild every board instead of only the changed ones
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -43,21 +36,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo 'Run the firmware package bundle from main.' >&2
+            exit 1
+          fi
           run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow router-firmware-bundle.yml \
             --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
           if [ -n "$run" ]; then
-            gh run download "$run" --repo "$GITHUB_REPOSITORY" -n router-firmware-bundle-manifest -D previous
-            test -s previous/manifest.json
+            manifest_artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" \
+              --jq '.artifacts[] | select(.name == "router-firmware-bundle-manifest" and .expired == false) | .id' \
+              | head -n 1)"
+            if [ -n "$manifest_artifact" ]; then
+              gh run download "$run" --repo "$GITHUB_REPOSITORY" -n router-firmware-bundle-manifest -D previous
+              test -s previous/manifest.json
+            else
+              echo 'Previous bundle manifest is absent or expired; selecting a fresh package build.'
+            fi
           fi
       - name: Select the boards to rebuild
         id: select
         env:
           GH_TOKEN: ${{ github.token }}
-          REBUILD_ALL: ${{ inputs.rebuild_all && '--rebuild-all' || '' }}
+          REBUILD_ALL: ${{ inputs.rebuild_all }}
         run: |
           set -euo pipefail
+          rebuild_args=()
+          if [[ "$REBUILD_ALL" == true ]]; then rebuild_args+=(--rebuild-all); fi
           python3 tools/repository/select-bundle-boards.py --head "$GITHUB_SHA" \
-            --previous previous/manifest.json --repo "$GITHUB_REPOSITORY" $REBUILD_ALL \
+            --previous previous/manifest.json --repo "$GITHUB_REPOSITORY" "${rebuild_args[@]}" \
             --output selection.json --github-output "$GITHUB_OUTPUT" | tee selection.txt
           { echo '## Boards'; echo; sed 's/^/- /' selection.txt; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
@@ -65,35 +71,36 @@ jobs:
           name: router-firmware-bundle-selection
           path: selection.json
           if-no-files-found: error
+          retention-days: 3
 
   # One job per bundled board; its workflow uploads the artifact named in boards.json.
   wr1200js:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'wr1200js') }}
     permissions:
-      contents: write  # declared by the called release job, which does not run here
+      contents: read
       actions: read
     uses: ./.github/workflows/build-wr1200js-three-images.yml
     with:
-      stack_protection: true
-      publish_release: false
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['wr1200js'] }}
 
   mi-mini:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-mini') }}
     permissions:
-      contents: write  # declared by the called release job, which does not run here
+      contents: read
       actions: read
     uses: ./.github/workflows/mi-mini-radio-probe.yml
     with:
       probe_romfs: true
-      publish_release: false
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}
 
   mi-4:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-4') }}
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/package-mi-4-three-images.yml
     with:
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-4'] }}
@@ -101,6 +108,9 @@ jobs:
   rt-ac1200gu:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'rt-ac1200gu') }}
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/rt-ac1200gu-kernel.yml
     with:
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['rt-ac1200gu'] }}
@@ -108,6 +118,9 @@ jobs:
   snr-me1:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'snr-me1') }}
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/snr-me1-kernel.yml
     with:
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['snr-me1'] }}
@@ -115,6 +128,9 @@ jobs:
   mi-r3gv2:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-r3gv2') }}
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/package-mi-r3gv2-three-images.yml
     with:
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-r3gv2'] }}
@@ -141,8 +157,10 @@ jobs:
           name: router-firmware-bundle
           path: bundle/
           if-no-files-found: error
+          retention-days: 3
       - uses: actions/upload-artifact@v7
         with:
           name: router-firmware-bundle-manifest
           path: bundle/manifest.json
           if-no-files-found: error
+          retention-days: 3

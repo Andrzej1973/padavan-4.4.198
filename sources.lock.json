@@ -49,13 +49,12 @@
       "kind": "archive",
       "origin": "https://github.com/vipshmily/padavan-4.4/releases/download/toolchain/mipsel-linux-uclibc.tar.xz",
       "sha256": "de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256",
-      "preservation_status": "owned-release-verified",
-      "owned_copy": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/build-toolchains-v1/mipsel-linux-uclibc.tar.xz",
+      "preservation_status": "retired-superseded-by-mipsel-linux-uclibc-ssp-toolchain",
       "license_inventory_status": "pending-component-inventory",
       "size_bytes": 28358192,
       "local_backup_relative_path": "sources/archives/mipsel-linux-uclibc.tar.xz",
       "checksum_evidence": "Successful run 37133812785, job 111234099261; independently matched local download on 2026-10-03; owned GitHub release round-trip verification 2026-11-08",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723466303"
+      "superseded_by_release": "https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1"
     },
     {
       "id": "pcre2",
@@ -137,11 +136,10 @@
       "origin": "https://github.com/hanwckf/padavan-toolchain/releases/download/linux-4.4-v1.0/mipsel-linux-uclibc.tar.xz",
       "sha256": "928db92fb2dd2d9f7cc540a40cbadaa2224b582e7b186f46c743d458ad768dc6",
       "size_bytes": 13925308,
-      "owned_copy": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/build-toolchains-v1/mipsel-linux-uclibc-control.tar.xz",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723466301",
-      "preservation_status": "owned-release-verified",
+      "preservation_status": "retired-superseded-by-mipsel-linux-uclibc-ssp-toolchain",
       "license_inventory_status": "pending-component-inventory",
-      "checksum_evidence": "Original upstream asset37588740 and owned release round-trip SHA256 verified 2026-11-08"
+      "checksum_evidence": "Original upstream asset37588740 and owned release round-trip SHA256 verified 2026-11-08",
+      "superseded_by_release": "https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1"
     },
     {
       "id": "mbedtls",
@@ -207,16 +205,35 @@
       "generator_revision": "5ef6a8577ae24be27d8d81b3fe44a587d8491a16",
       "sha256": "5a9254920f52954b2910ad968086135436e320bfb1360928cf96f4f0bf03870a",
       "size_bytes": 28505088,
-      "preservation_status": "owned-release-verified",
-      "owned_copy": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-candidate-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723985597",
+      "preservation_status": "retired-superseded-by-mipsel-linux-uclibc-ssp-toolchain",
       "license_inventory_status": "installed-license-files-and-source-archives-preserved; component-distribution-review-separate",
       "checksum_evidence": "Preservation run42483890602; all3 GitHub asset digests/sizes matched original reviewed reports; exact main candidate installed/linked in A/B runs",
       "source_archives": [
         "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723985602",
         "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723985600"
       ],
-      "selection": "WR1200JS development default after software A/B42482182188; original pinned control retained"
+      "selection": "retired; firmware workflows use toolchain-source-ssp-v1",
+      "superseded_by_release": "https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1"
+    },
+    {
+      "id": "mipsel-linux-uclibc-ssp-toolchain",
+      "kind": "archive",
+      "origin": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
+      "sha256": "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f",
+      "size_bytes": 28502524,
+      "owned_copy": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/916707571",
+      "download_url": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
+      "result_json_sha256": "06cfc5ba00ad0e6aaabb80713999c1b84ba360c366bc70ff33e4d3008711c323",
+      "result_json_bytes": 3369,
+      "source_run": 50747389422,
+      "generator_revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
+      "gcc": "10.5.0",
+      "libc": "1.0.48",
+      "linux_headers": "4.4.198",
+      "stack_protection_runtime_verified": true,
+      "preservation_status": "current-owned-SSP-release-pinned",
+      "license_inventory_status": "toolchain and package source archives published; component review remains separate"
     },
     {
       "id": "vlmcsd-svn1113-build-archive",

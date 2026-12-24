@@ -2,25 +2,10 @@ name: WR1200JS three-image bundle
 
 on:
   workflow_dispatch:
-    inputs:
-      publish_release:
-        description: Publish the release ZIP as a GitHub Release (main only)
-        type: boolean
-        default: false
-      stack_protection:
-        description: Validate all profiles with the verified MIPS stack-protection candidate
-        type: boolean
-        default: false
   # Called by router-firmware-bundle.yml after a push to main that changes a
   # file of the WR1200JS image (its paths are in boards.json).
   workflow_call:
     inputs:
-      stack_protection:
-        type: boolean
-        default: false
-      publish_release:
-        type: boolean
-        default: false
       firmware_build_number:
         description: Build number of all three images; the run number when empty
         type: string
@@ -41,7 +26,7 @@ jobs:
     uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
     with:
       verification_revision: ${{ github.sha }}
-      toolchain_variant: ${{ inputs.stack_protection && 'ssp' || 'source' }}
+      toolchain_variant: ssp
       bundle_intermediates: true
       firmware_build_number: ${{ inputs.firmware_build_number }}
       artifact_suffix: ${{ format('-{0}', matrix.profile) }}
@@ -64,6 +49,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: WR1200JS-IoT-TRX-iot
+          path: staging/iot
+      - uses: actions/download-artifact@v8
+        with:
+          name: wr1200js-verification-iot
           path: staging/iot
       - name: Verify and package three images
         run: python3 tools/package-wr1200js-three-images.py staging WR1200JS-three-images.zip "$GITHUB_SHA"
@@ -93,31 +82,3 @@ jobs:
             printf -- '- Release ZIP: `%s`, SHA-256 `%s` (artifact **WR1200JS-release**)\n' \
               "$(jq -r .archive release/release.json)" "$(jq -r .archive_sha256 release/release.json)"
           } >> "$GITHUB_STEP_SUMMARY"
-
-  release:
-    needs: bundle
-    if: ${{ inputs.publish_release && !inputs.stack_protection && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: WR1200JS-release
-          path: release
-      - name: Publish the GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          tag="$(jq -r .tag release/release.json)"
-          archive="release/$(jq -r .archive release/release.json)"
-          test "$(sha256sum "$archive" | cut -d ' ' -f 1)" = "$(jq -r .archive_sha256 release/release.json)"
-          test "$(jq -r .revision release/release.json)" = "$GITHUB_SHA"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists; not replacing it" >&2
-            exit 1
-          fi
-          gh release create "$tag" "$archive" --target "$GITHUB_SHA" --latest \
-            --title "$(jq -r .title release/release.json)" --notes-file release/release-notes.md

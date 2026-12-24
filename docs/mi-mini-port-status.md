@@ -13,6 +13,14 @@ Windows USB/IP compatibility research, compatible board features, and a verified
 R1CM-sized TRX with ROMFS and SHA-256. CI evidence and physical acceptance remain
 separate. No router was flashed or changed in this work.
 
+## Current shared-update status — 2026-12-24
+
+Build #92 is a historical image built before the pinned SSP toolchain. The current local workflow adds the shared OpenSSL, curl, Inadyn and Dropbear versions, Zapret2 1.0.9 and final-ROMFS service-version and 5 GHz WNM reports. The Mi Mini packager requires those reports and records the compiler receipt. No new full image has been built from these latest branch changes. Band Steering and per-radio 802.11k/v/r were already present in build #92 and are retained.
+
+## Manual bundle #43 finding — 2026-12-24
+
+The manual bundle on `main` at `e069f02921055d43da53232da66d9a07439858d1` selects all six configured boards. Mi Mini compiled its radio probe and saved ccache, then its diagnostic ROMFS job failed because `CONFIG_FIRMWARE_INCLUDE_IPSET=y` but `Advanced_Services_IPSet.asp` had not been staged before the unified-navigation image check. The fix stages the existing Classic IPSet integration before navigation and verifies the packaged IPSet binary, controls, handlers, startup hook and default-OFF state. This change is on `codex/mi-mini-ipset-romfs`; a fresh main image check is still required. No physical device was changed.
+
 CI #29 on `d6ad46210e8c5370fea68f90b6c72df5dee6afa6` compiled and staged the
 kernel successfully, then failed while building IPSET for the ROMFS. Its
 `mi-mini-radio-compile-probe` artifact confirms `CONFIG_NETFILTER=y` but no

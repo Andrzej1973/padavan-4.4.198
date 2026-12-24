@@ -6,8 +6,15 @@ on:
       firmware_build_number:
         type: string
         default: '100'
+      steering_probe:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
+      firmware_build_number:
+        description: Build number recorded in the SNR release
+        type: string
+        default: '103'
       steering_probe:
         description: Compile MT7610E Band Steering and check its target ABI without packaging
         type: boolean
@@ -16,6 +23,17 @@ on:
     branches: [codex/snr-me1-port]
     paths:
       - 'tools/prepare-snr-me1-radio.py'
+      - 'tools/prepare-mt7610-wnm.py'
+      - 'tools/mt7610-wnm/**'
+      - 'tools/wifi-capabilities/boards/snr-me1.json'
+      - 'tools/check-recipient-config-parity.py'
+      - 'tools/prepare-classic-userspace.sh'
+      - 'tools/verify-wifi-5g-wnm-image.py'
+      - 'tools/verify-shared-service-versions.py'
+      - 'tools/check-shared-service-versions.py'
+      - 'tools/prepare-inadyn.py'
+      - 'tools/check-inadyn-prep.py'
+      - 'tools/services-nav/**'
       - 'configs.build/snr-me1.config'
       - 'overlay/padavan-4.4/trunk/configs/boards/SNR-ME1/**'
       - 'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/snr-me1.dts'
@@ -43,6 +61,14 @@ jobs:
       CCACHE_MAXSIZE: 1G
     steps:
       - uses: actions/checkout@v6
+      - name: Check Standard service parity with WR1200JS
+        run: python3 tools/check-recipient-config-parity.py --board SNR-ME1
+      - name: Test the MT7610E 802.11v BTM frame helpers
+        run: |
+          gcc -std=gnu99 -O1 -g -Wall -Wextra -Werror -Wstrict-prototypes -fsanitize=address,undefined \
+            -fno-sanitize-recover=all tools/mt7610-wnm/mt7610_btm_frame.c tools/mt7610-wnm/test_mt7610_btm_frame.c \
+            -o "$RUNNER_TEMP/mt7610-btm-test"
+          "$RUNNER_TEMP/mt7610-btm-test"
       - name: Install kernel build prerequisites
         run: |
           sudo apt-get update
@@ -93,6 +119,8 @@ jobs:
           cp "$board"/board.{h,mk} sdk/trunk/configs/boards/SNR-ME1/
           cp configs.build/snr-me1.config sdk/trunk/.config
           python3 tools/prepare-snr-me1-radio.py sdk donor
+          # Original 802.11v BSS Transition Management for MT7610E (no vendor WNM code).
+          python3 tools/prepare-mt7610-wnm.py driver "$kernel/drivers/net/wireless/mediatek" | tee evidence/mt7610-wnm.log
           cp "$overlay/linux-4.4.x/arch/mips/boot/dts/ralink/snr-me1.dts" "$kernel/arch/mips/boot/dts/ralink/"
           python3 - "$kernel/.config" <<'PY'
           import re
@@ -155,6 +183,11 @@ jobs:
           if [ "$SNR_STEERING_PROBE" = true ]; then
             grep -Eq '[[:space:]]D_MsgHandle$' evidence/mt7610_ap.symbols
           fi
+          python3 tools/prepare-mt7610-wnm.py verify "$kernel/drivers/net/wireless/mediatek" | tee -a evidence/mt7610-wnm.log
+          for symbol in Mt7610BtmReadProfile Mt7610PeerWnmAction Mt7610BtmExtCap Mt7610BtmUpdateStation \
+            Set_Mt7610BtmReq_Proc Set_Mt7610BtmNeighbor_Proc Show_Mt7610Btm_Proc mt7610_btm_build_request mt7610_btm_parse; do
+            grep -Eq "[[:space:]][Tt][[:space:]]$symbol\$" evidence/mt7610_ap.symbols
+          done
       - name: Build and verify the SNR Classic profile
         if: ${{ !inputs.steering_probe }}
         run: |
@@ -191,6 +224,7 @@ jobs:
           # WPAD inserts a file handler before Privoxy rewrites the same branch.
           python3 "$scripts/integrate-wpad.py" sdk
           bash tools/prepare-classic-userspace.sh sdk package-donor SNR-ME1 2>&1 | tee evidence/userspace-preparation.log
+          python3 tools/prepare-mt7610-wnm.py web sdk
           python3 overlay/padavan-4.4/scripts/integrate-wan-port.py sdk
           python3 tools/wan-port/verify-service-integration.py sdk
           python3 tools/wan-port/prepare-web.py sdk
@@ -289,6 +323,9 @@ jobs:
           images=("$output"/SNR-ME1_*.trx)
           test "${#images[@]}" -eq 1
           romfs=sdk/trunk/romfs
+          python3 tools/verify-shared-service-versions.py "$romfs" \
+            --config configs.build/snr-me1.config --board SNR-ME1 \
+            --output evidence/shared-service-versions.json
           for radio in mt76x3_ap mt7610_ap; do
             module=$(find "$romfs/lib/modules" -name "$radio.ko")
             test -s "$module"
@@ -333,10 +370,12 @@ jobs:
           python3 tools/band-steering/verify-status-image.py "$romfs" --output evidence/steering-status.json
           python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model SNR-ME1 \
             --unsquashfs "$PWD/sdk/trunk/tools/mksquashfs_xz/unsquashfs" | tee evidence/image.json
+          python3 tools/verify-wifi-5g-wnm-image.py sdk --model SNR-ME1 \
+            --nm "$PWD/toolchain/bin/mipsel-linux-uclibc-nm" --output evidence/wifi-5g-wnm-image.json
           cp sdk/trunk/.config evidence/firmware.effective.config
           cp sdk/trunk/linux-4.4.x/.config evidence/kernel.effective.config
-          sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > toolchain-sha256.txt
-          cp evidence/{firmware.effective.config,kernel.effective.config,image.json,build.txt,steering-status.json,wan-web-image.json,usbip-settings.json,usbip-elf.json} toolchain-sha256.txt "$output/"
+          sha256sum toolchain/bin/mipsel-linux-uclibc-gcc > compiler-sha256.txt
+          cp evidence/{firmware.effective.config,kernel.effective.config,image.json,build.txt,steering-status.json,wan-web-image.json,usbip-settings.json,usbip-elf.json,shared-service-versions.json,wifi-5g-wnm-image.json} compiler-sha256.txt toolchain-sha256.txt "$output/"
           if [ "$SNR_PROFILE" = SQM ]; then cp evidence/cake-image.json "$output/"; fi
           (cd "$output" && sha256sum SNR-ME1_*.trx firmware.effective.config kernel.effective.config > SHA256SUMS)
       - uses: actions/upload-artifact@v7
@@ -384,16 +423,18 @@ jobs:
           for profile in Standard SQM IoT; do
             mv "staging/snr-me1-$profile-development-image" "staging/$profile"
           done
-          python3 tools/package-rt-ac1200gu-three-images.py staging             "SNR-CPE-ME1-Classic-${GITHUB_SHA:0:8}-untested.zip" "$GITHUB_SHA" --model SNR-ME1
-      - name: Record firmware build number
-        env:
-          FIRMWARE_BUILD_NUMBER: ${{ inputs.firmware_build_number || '100' }}
+          python3 tools/package-rt-ac1200gu-three-images.py staging \
+            "SNR-CPE-ME1-Classic-${GITHUB_SHA:0:8}-untested.zip" "$GITHUB_SHA" --model SNR-ME1 \
+            --release-directory release-metadata --build-number "${{ inputs.firmware_build_number || '103' }}"
+      - name: Copy release metadata
         run: |
-          python3 -c 'import json, os; print(json.dumps({"build": os.environ["FIRMWARE_BUILD_NUMBER"], "revision": os.environ["GITHUB_SHA"]}))' > release.json
+          cp release-metadata/release.json release.json
+          cp release-metadata/release-notes.md release-notes.md
       - uses: actions/upload-artifact@v7
         with:
           name: snr-me1-classic-three-images
           path: |
             SNR-CPE-ME1-Classic-*-untested.zip
             release.json
+            release-notes.md
           if-no-files-found: error
