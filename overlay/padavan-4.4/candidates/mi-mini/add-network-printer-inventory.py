@@ -15,7 +15,7 @@ import argparse
 from pathlib import Path
 
 HANDLER = r'''
-#if defined(BOARD_MIMINI)
+#if defined(CONFIG_RALINK_MT7620)
 #define MIMINI_LAN_PRINTERS "/tmp/mimini-lan-printers"
 /* Mi Mini: network printers from the mimini-printer-scan cache. */
 static int
@@ -55,7 +55,7 @@ ej_mimini_lan_printers(int eid, webs_t wp, int argc, char **argv)
 
 '''
 
-ENTRY = '''#if defined(BOARD_MIMINI)
+ENTRY = '''#if defined(CONFIG_RALINK_MT7620)
 	{ "mimini_lan_printers", ej_mimini_lan_printers},
 #endif
 '''
