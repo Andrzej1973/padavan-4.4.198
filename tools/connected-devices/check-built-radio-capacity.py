@@ -9,19 +9,20 @@ p = argparse.ArgumentParser()
 p.add_argument('source', type=Path)
 p.add_argument('--compiler', required=True, type=Path)
 p.add_argument('--output', required=True, type=Path)
+p.add_argument('--second-radio', choices=('mt76x2', 'mt7610'), default='mt76x2')
 a = p.parse_args()
 kernel = a.source / 'trunk/linux-4.4.x'
 config = (kernel / '.config').read_text(encoding='utf-8')
 selector = re.findall(r'^CONFIG_RT_MAX_CLIENTS=(\d+)$', config, re.M)
 if selector != ['64']:
     raise SystemExit('Unexpected WR kernel client selector')
-allowed = {'MT7603', 'MT76x2', 'BB_SOC', 'MT7603_FPGA', 'MT7628_FPGA',
+allowed = {'MT7603', 'MT76x2', 'MT7610', 'BB_SOC', 'MT7603_FPGA', 'MT7628_FPGA',
            'MT7636_FPGA', 'MAC_REPEATER_SUPPORT', 'MULTI_APCLI_SUPPORT',
            'ECONET_ALPHA_RELEASE', 'CONFIG_RT_MAX_CLIENTS'}
 result = {}
 work = a.output.parent
 work.mkdir(parents=True, exist_ok=True)
-for radio in ('mt76x2', 'mt76x3'):
+for radio in (a.second_radio, 'mt76x3'):
     directory = kernel / 'drivers/net/wireless/mediatek' / radio
     records = list(directory.rglob('.cmm_info.o.cmd'))
     if len(records) != 1:
@@ -37,12 +38,12 @@ for radio in ('mt76x2', 'mt76x3'):
     if radio == 'mt76x3' and '-DMT7603' not in flags:
         raise SystemExit('MT7603 chipset flag missing from actual object command')
     text = (directory / 'include/oid.h').read_text(encoding='utf-8')
-    anchor = '#ifdef CONFIG_RT_MAX_CLIENTS' if radio == 'mt76x2' else '#ifdef BB_SOC'
+    anchor = '#ifdef CONFIG_RT_MAX_CLIENTS' if radio == a.second_radio else '#ifdef BB_SOC'
     if text.count(anchor) != 1 or text.count('#define MAX_NUMBER_OF_ACL') != 1:
         raise SystemExit(f'{radio}: capacity anchors changed')
     block = text[text.index(anchor):text.index('#define MAX_NUMBER_OF_ACL')]
     probe = work / f'{radio}-actual-capacity.c'
-    assertion = 'MAX_NUMBER_OF_MAC == 64' if radio == 'mt76x2' else '(MAX_NUMBER_OF_MAC == 75 || MAX_NUMBER_OF_MAC == 58 || MAX_NUMBER_OF_MAC == 41)'
+    assertion = 'MAX_NUMBER_OF_MAC == 64' if radio == a.second_radio else '(MAX_NUMBER_OF_MAC == 75 || MAX_NUMBER_OF_MAC == 58 || MAX_NUMBER_OF_MAC == 41)'
     probe.write_text(block + '\n_Static_assert(' + assertion + ', "unsupported station export capacity");\nunsigned char wr_capacity[MAX_NUMBER_OF_MAC];\n', encoding='utf-8')
     subprocess.run([str(a.compiler.resolve()), '-std=c11', '-mips32r2', '-mabi=32',
                     '-msoft-float', *flags, '-c', str(probe.resolve()), '-o',

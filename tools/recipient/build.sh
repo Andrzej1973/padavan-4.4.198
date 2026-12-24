@@ -97,6 +97,9 @@ python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model "$boar
   --unsquashfs "$trunk/tools/mksquashfs_xz/unsquashfs" > "$output/image.json"
 python3 tools/wan-port/verify-web-image.py "$romfs/www" --output "$output/wan-web-image.json"
 python3 overlay/padavan-4.4/scripts/verify-wpad.py "$trunk" "$output/wpad-image.json"
+if [ "$(get radio_5g)" = MT7610E ]; then
+  python3 tools/prepare-mt7610-web.py verify "$sdk"
+fi
 if [ "$(get usb_ports)" != 0 ]; then
   python3 tools/usbip/verify-settings-image.py "$sdk" --output "$output/usbip-settings.json"
 fi

@@ -22,6 +22,9 @@ OPTION = re.compile(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$")
 DONOR_HARDWARE = re.compile(r"CONFIG_(USB(?!IP)|PHY_MTK_TPHY|SCSI|BLK_DEV_SD|RALINK_BUILTIN_DTB_NAME)")
 # Board wiring that the donor does not have to share.
 BOARD_WIRING = ("CONFIG_MTD", "CONFIG_SPI", "CONFIG_RAETH", "CONFIG_GE", "CONFIG_REGMAP", "CONFIG_LEDS", "CONFIG_GPIO")
+# Options of the donor's MT7612E driver; a board with another 5 GHz radio has its own.
+DONOR_RADIO = ("CONFIG_MT76X2_", "CONFIG_RT_SECOND_IF_MT7612E", "CONFIG_RT_SECOND_CARD",
+               "CONFIG_RT_DOT11R_FT", "CONFIG_RT_DOT11K_RRM")
 # The SDK turns these on and off from the firmware profile.
 PROFILE_OPTIONS = {"CONFIG_NET_SCH_CAKE", "CONFIG_SHORTCUT_FE", "CONFIG_WIREGUARD"}
 # Dictionary key of the shared footer credit; the image check reads it by name.
@@ -37,6 +40,11 @@ STATUS_ANCHOR = re.compile(r"#if defined\(BOARD_MIR3Gv2\)\n\t\tif \(physical >= 
 
 def fail(message):
     raise SystemExit("Recipient binding failed: " + message)
+
+
+def donor_only(key, target):
+    """Donor hardware that this board does not have to share."""
+    return bool(DONOR_HARDWARE.match(key)) or (target["radio_5g"] != "MT7612E" and key.startswith(DONOR_RADIO))
 
 
 def git(tree, *arguments):
@@ -109,7 +117,7 @@ def bind_kernel(tree, target, folder):
     before = options(git(tree, "show", "HEAD:" + relative).decode())
     after = options((tree / relative).read_text(encoding="utf-8"))
     changes = {key: after.get(key, "n") for key in {**before, **after}
-               if before.get(key, "n") != after.get(key, "n") and not DONOR_HARDWARE.match(key)}
+               if before.get(key, "n") != after.get(key, "n") and not donor_only(key, target)}
     path = folder / "kernel-4.4.x.config"
     original = path.read_text(encoding="utf-8")
     current = options(original)
@@ -120,7 +128,7 @@ def bind_kernel(tree, target, folder):
     # the only option that builds nf_conntrack_proto_gre, which rc loads to track GRE.
     inherited = {key: value for key, value in after.items()
                  if value in ("y", "m") and current.get(key, "n") == "n" and key not in PROFILE_OPTIONS
-                 and not DONOR_HARDWARE.match(key) and not key.startswith(BOARD_WIRING)
+                 and not donor_only(key, target) and not key.startswith(BOARD_WIRING)
                  and (target["usb_ports"] or not key.startswith("CONFIG_USB"))}
     values = {**inherited, **changes, **target.get("kernel", {})}
     # FULLCONENAT consumes the conntrack event notifier.
@@ -132,7 +140,7 @@ def bind_kernel(tree, target, folder):
     subprocess.run([sys.executable, str(ROOT / "overlay/padavan-4.4/scripts/set-nfs-kernel-options.py"),
                     str(ROOT / "configs.build/wr1200js.config"), str(path)], check=True)
     final = options(path.read_text(encoding="utf-8"))
-    for key, value in {"CONFIG_FIRST_IF_MT7603E": "y", "CONFIG_RT_SECOND_IF_MT7612E": "y",
+    for key, value in {"CONFIG_FIRST_IF_MT7603E": "y", "CONFIG_RT_SECOND_IF_" + target["radio_5g"]: "y",
                        "CONFIG_RT_FIRST_IF_RF_OFFSET": "0x0", "CONFIG_RT_SECOND_IF_RF_OFFSET": "0x8000",
                        "CONFIG_MT7603E_BAND_STEERING_7603": "y", "CONFIG_RT_BAND_STEERING": "y",
                        "CONFIG_MTD_NAND_MTK": "y" if target["nand"] else "n",

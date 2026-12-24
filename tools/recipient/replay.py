@@ -133,6 +133,9 @@ def bind_checks(step, target):
         script = replace(script, "python3 ../tools/wifi-capabilities/apply-board-capabilities.py . \\\n"
                          "  --manifest ../tools/wifi-capabilities/boards/wr1200js.json \\\n"
                          "  --verify-image --report ../wifi-capability-report.json\n", "")
+        if target["radio_5g"] == "MT7610E":
+            # The MT7610E driver has no RSSI thresholds, so it has no RSSI observer either.
+            script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in mt76x3; do")
         if not target["usb_ports"]:
             script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'")
             # The SDK installs filesystem tools only on boards with storage.
@@ -141,6 +144,9 @@ def bind_checks(step, target):
                              "  test ! -e \"trunk/romfs/sbin/$utility\"\n"
                              "done\n"
                              "if false; then\n")
+    elif name == "Verify station capacities from compiled radio flags" and target["radio_5g"] == "MT7610E":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --second-radio mt7610")
     elif name == "Verify every served WebUI file has an httpd route":
         script = replace(script, "BOARD_WR1200JS", target["macro"])
     if "WR1200JS" in script:

@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bind import BOARD_WIRING, DONOR, DONOR_HARDWARE, PROFILE_OPTIONS, options
+from bind import BOARD_WIRING, DONOR, PROFILE_OPTIONS, donor_only, options
 from registry import board
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -22,7 +22,7 @@ actual = options((trunk / "linux-4.4.x/.config").read_text(encoding="utf-8"))
 exempt = set(target.get("kernel", {}))
 missing = {}
 for key, value in expected.items():
-    if value not in ("y", "m") or key in exempt or key in PROFILE_OPTIONS or DONOR_HARDWARE.match(key):
+    if value not in ("y", "m") or key in exempt or key in PROFILE_OPTIONS or donor_only(key, target):
         continue
     if not target["usb_ports"] and key.startswith("CONFIG_USB"):
         continue
