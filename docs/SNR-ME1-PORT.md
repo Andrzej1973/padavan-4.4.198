@@ -1,6 +1,6 @@
 # SNR-CPE-ME1 — аудит порту Linux 4.4.198
 
-**Стан** — Standard, SQM та IoT пройшли початкові програмні image gates у run #51446795653. Ручний bundle #43 на `e069f029` виявив нову помилку звірки manifest: BTM звіти Standard і SQM відхилені, бо capability manifest називає плату `SNR-CPE-ME1`, а verifier передає внутрішній board ID `SNR-ME1`. Перевірки BTM коду та лінкованих символів у цих звітах пройшли. Manifest виправлено на внутрішній ID, повторний image gate ще очікує нового запуску. **NOT TESTED ON HARDWARE**.
+**Стан** — Standard, SQM та IoT пройшли початкові програмні image gates у run #51446795653. Ручний bundle #43 на `e069f029` виявив нову помилку звірки manifest: BTM звіти всіх трьох профілів відхилені, бо capability manifest називає плату `SNR-CPE-ME1`, а verifier передає внутрішній board ID `SNR-ME1`. Перевірки BTM коду та лінкованих символів у звітах пройшли. Manifest виправлено на внутрішній ID, повторний image gate ще очікує нового запуску. **NOT TESTED ON HARDWARE**.
 Робоча гілка `codex/snr-me1-port` від `c81a09c720`. Порт розпочато
 після публікації трьох профілів ASUS RT-AC1200GU.
 
