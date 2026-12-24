@@ -5,7 +5,7 @@
 
 ## Current shared-update status — 2026-12-24
 
-Main bundle run [#51329192536](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51329192536) completed all three ASUS profiles and packaging with the SSP toolchain, but its images still had Inadyn 2.12.0. The current recipe stages Inadyn 2.13.0 and requires final-ROMFS service-version and 5 GHz WNM reports; Standard selectors are checked against WR1200JS. These changes have no fresh image build yet, so the prior run does not verify them. A fresh image result must come from the manual bundle after its workflow changes reach `main`. Earlier service-difference observations below are historical.
+Main bundle run [#51329192536](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51329192536) completed all three ASUS profiles and packaging with the SSP toolchain, but its images still had Inadyn 2.12.0. The current recipe stages Inadyn 2.13.0 and requires final-ROMFS service-version and 5 GHz WNM reports. Local `python3 tools/check-recipient-config-parity.py --board RT-AC1200GU` passes the Standard-selector comparison; it does not replace the per-profile final-ROMFS gates. These changes have no fresh image build yet, so the prior run does not verify them. A fresh image result must come from the manual bundle after its workflow changes reach `main`. Earlier service-difference observations below are historical.
 
 ## Provenance and hardware inputs
 
