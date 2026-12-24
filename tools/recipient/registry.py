@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MT7621 boards that receive the WR1200JS recipe, and their C board macros."""
+"""Boards that receive the WR1200JS recipe, and their C board macros."""
 import argparse
 import json
 from pathlib import Path
@@ -16,6 +16,8 @@ def board(product):
     except KeyError:
         raise SystemExit(f"Unknown recipient board: {product}") from None
     entry["product"] = product
+    entry.setdefault("soc", "MT7621")
+    entry.setdefault("profiles", ["Standard", "SQM", "IoT"])
     entry.setdefault("radio_5g", "MT7612E")
     entry["limit"] = int(entry["firmware_limit"], 16)
     entry["config"] = ROOT / "configs.build" / (entry["id"] + ".config")

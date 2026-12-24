@@ -56,9 +56,9 @@
 
 ## Черга на базі Xiaomi Mi Mini (R1CM)
 
-7. **Xiaomi Mi Router 3 (MI-3 SPI)** — `XIAOMI/MI-3_SPI`.
-8. **Xiaomi Mi Router 3 (MI-3)** — `XIAOMI/MI-3`.
-9. **Lenovo Newifi-Mini** — `NEWIFI/NEWIFI-MINI`.
+7. **Xiaomi Mi Router 3 (MI-3 SPI)** — `XIAOMI/MI-3_SPI`. [Стан порту](MI-3-SPI-PORT.md).
+8. **Xiaomi Mi Router 3 (MI-3)** — `XIAOMI/MI-3`. [Стан порту](MI-3-PORT.md).
+9. **Lenovo Newifi-Mini** — `NEWIFI/NEWIFI-MINI`. [Стан порту](NEWIFI-MINI-PORT.md).
 
 Шляхи в списках відносні до [інвентарю плат Nilabsent](../reference/boards/nilabsent-padavan-ng/trunk/configs/boards). Альтернативні джерела звіряти з [описом донорів](../reference/boards/PADAVAN-NG-SOURCES.md).
 

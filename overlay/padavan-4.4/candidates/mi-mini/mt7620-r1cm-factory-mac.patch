@@ -14,7 +14,7 @@
  
 -	mac_addr = of_get_mac_address(priv->device->of_node);
 +	mac_addr = is_valid_ether_addr(dev->dev_addr) &&
-+		   of_machine_is_compatible("xiaomi,miwifi-mini") ? NULL :
++		   of_machine_is_compatible("padavan,mt7620a") ? NULL :
 +		   of_get_mac_address(priv->device->of_node);
  	if (mac_addr)
  		ether_addr_copy(dev->dev_addr, mac_addr);
@@ -72,7 +72,7 @@
  	struct clk *sysclk;
  	int err, napi_weight;
 +	u8 factory_mac[ETH_ALEN];
-+	bool r1cm = of_machine_is_compatible("xiaomi,miwifi-mini");
++	bool r1cm = of_machine_is_compatible("padavan,mt7620a");
 +
 +	if (r1cm) {
 +		err = r1cm_switch_ready(&pdev->dev);

@@ -6,7 +6,7 @@ calls the board recipes admitted in [boards.json](../boards.json).
 dispatches a single WR1200JS profile.
 
 - [`wr1200js.config`](wr1200js.config) is the Standard base for WR1200JS.
-- [`mi-mini.config`](mi-mini.config) feeds the dedicated R1CM recipe.
+- [`mi-mini.config`](mi-mini.config) is the Standard base for Xiaomi Mi Mini (R1CM).
 - [`mi-4.config`](mi-4.config) is the Standard base for the R4 three-profile
   recipe.
 - [Donor configurations](../reference/boards) provide comparison inputs.

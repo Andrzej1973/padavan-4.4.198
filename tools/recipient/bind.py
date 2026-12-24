@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bind a tree prepared by the WR1200JS recipe to another MT7621 board.
+"""Bind a tree prepared by the WR1200JS recipe to another board.
 
 Hardware facts come from the board's own SDK or overlay files. Service changes
 come from the prepared WR1200JS tree: kernel options are transferred as the
@@ -15,6 +15,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from registry import ROOT, board
+
+MT7620 = ROOT / "tools/mt7620"
 
 DONOR = "WR1200JS"
 OPTION = re.compile(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$")
@@ -167,6 +169,8 @@ def bind_firmware_config(tree, target):
     values = {"CONFIG_FIRMWARE_PRODUCT_ID": f'"{target["product"]}"', **target.get("firmware", {})}
     if text.splitlines().count(f'CONFIG_FIRMWARE_PRODUCT_ID="{DONOR}"') != 1:
         fail("the prepared WR1200JS template lost its product ID")
+    if target["soc"] == "MT7620":
+        values.update({"CONFIG_PRODUCT": "MT7620", "CONFIG_FIRMWARE_MT7621_OC": "n"})
     text = set_options(text, values)
     requested = options((ROOT / "configs.build/wr1200js.config").read_text(encoding="utf-8"))
     for name in ("CONFIG_FIRMWARE_ENABLE_USB", "CONFIG_FIRMWARE_INCLUDE_SQM"):
@@ -239,11 +243,17 @@ def main():
     steering = json.loads(receipt.read_text(encoding="utf-8"))
     if steering.get("product") != DONOR or steering.get("preparation_complete") is not True:
         fail("complete WR1200JS Band Steering preparation required")
-    folder = stage_board(tree, target)
-    kernel = bind_kernel(tree, target, folder)
+    if target["soc"] == "MT7620":
+        sys.path.insert(0, str(MT7620))
+        import stage
+        kernel = stage.stage(tree, target, DONOR)
+    else:
+        kernel = bind_kernel(tree, target, stage_board(tree, target))
     bind_firmware_config(tree, target)
     changed = rebind_identity(tree, target)
     bind_ports(tree, target)
+    if target["soc"] == "MT7620":
+        subprocess.run([sys.executable, "-B", str(MT7620 / "prepare-user.py"), str(tree)], check=True)
     steering.update(product=target["product"], prepared_from=DONOR)
     receipt.write_text(json.dumps(steering, indent=2) + "\n", encoding="utf-8")
     args.report.write_text(json.dumps({

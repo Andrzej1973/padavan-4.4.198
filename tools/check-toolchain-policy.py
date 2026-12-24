@@ -46,7 +46,7 @@ assert "  release:" not in router_bundle
 assert "publish-bundle-releases.py" not in router_bundle
 assert "retention-days: 3" in router_bundle
 bundle_boards = ("wr1200js", "mi-mini", "mi-4", "rt-ac1200gu", "snr-me1", "mi-r3gv2",
-                 "mi-r3g", "newifi", "newifi3", "a3004ns")
+                 "mi-r3g", "newifi", "newifi3", "a3004ns", "newifi-mini", "mi-3-spi", "mi-3")
 for index, board in enumerate(bundle_boards):
     job = router_bundle.split(f"  {board}:\n", 1)[1]
     if index + 1 < len(bundle_boards):
@@ -70,7 +70,6 @@ for path in (
     ".github/workflows/snr-me1-kernel.yml",
     ".github/workflows/mt7621-recipient-firmware.yml",
     ".github/workflows/package-mi-r3gv2-three-images.yml",
-    ".github/workflows/mi-mini-radio-probe.yml",
     ".github/workflows/build-wr1200js-three-images.yml",
 ):
     workflow = read(path)
@@ -93,7 +92,6 @@ direct_firmware_workflows = (
     ".github/workflows/mi-4-standard-kernel.yml",
     ".github/workflows/snr-me1-kernel.yml",
     ".github/workflows/mi-r3gv2-dtb.yml",
-    ".github/workflows/mi-mini-radio-probe.yml",
     ".github/workflows/zapret2-candidate.yml",
     ".github/workflows/band-steering-abi.yml",
     ".github/workflows/build-padavan-4.4-control.yml",
@@ -117,14 +115,12 @@ for path in (
     "tools/package-wr1200js-three-images.py",
     "tools/package-wr1200js-release.py",
     "tools/package-rt-ac1200gu-three-images.py",
-    "tools/package-mi-mini-release.py",
 ):
     packager = read(path)
     assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" in packager, path
 assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" in read(
     "tools/package-mi-4-three-images.py"
 ), "R4 packager must enforce the current SSP archive hash"
-assert "hardware_tested\": False" in read("tools/package-mi-mini-release.py")
 assert "publish-bundle-releases.py" not in read(".github/workflows/router-firmware-bundle.yml")
 snr_capability = json.loads(read("tools/wifi-capabilities/boards/snr-me1.json"))
 snr_roaming = snr_capability["features"]["roaming_5ghz"]
@@ -140,7 +136,6 @@ assert "tools/**" in snr_bundle["paths"]
 assert snr_bundle["workflow"] == ".github/workflows/mt7621-recipient-firmware.yml"
 service_gate_workflows = (
     ".github/workflows/build-padavan-4.4-wr1200js.yml",
-    ".github/workflows/mi-mini-radio-probe.yml",
     ".github/workflows/mi-4-standard-kernel.yml",
     ".github/workflows/rt-ac1200gu-kernel.yml",
     ".github/workflows/snr-me1-kernel.yml",
@@ -169,21 +164,6 @@ assert "check-owned-toolchains.py" not in source_retry[1].split("      - name:",
     "Recipient parity must not run after WR1200JS SQM config mutation"
 )
 
-mini_workflow = read(".github/workflows/mi-mini-radio-probe.yml")
-ipset_prepare = mini_workflow.find("python3 tools/ipset/prepare.py")
-navigation_prepare = mini_workflow.find("python3 tools/services-nav/prepare-unified-nav.py \"$PWD/kernel-source\"")
-assert ipset_prepare >= 0 and navigation_prepare > ipset_prepare, (
-    "Mi Mini must stage enabled IPSet UI and service before validating unified navigation"
-)
-for marker in (
-    'test -x "$romfs/sbin/ipset"',
-    'test -x "$romfs/usr/sbin/wr-classic-ipset-$action"',
-    'Advanced_Services_IPSet.asp',
-    'name="wr_classic_ipset_enable"',
-    'wr_classic_ipset_result();',
-    'wr-classic-ipset-watch',
-):
-    assert marker in mini_workflow, f"Mi Mini IPSet image gate is missing {marker}"
 # Every recipient that enables IPSet must stage its page before the navigation,
 # which rejects an enabled service route without a page.
 for path, config in (
@@ -208,7 +188,7 @@ for board in catalog["boards"]:
         f"{board['id']}: bundle inputs must track IPSet integration files"
     )
 mini_bundle = next(board["bundle"] for board in catalog["boards"] if board["id"] == "mi-mini")
-assert "tools/ipset/**" in mini_bundle["paths"], "Mi Mini bundle inputs must track IPSet integration files"
+assert mini_bundle["workflow"] == ".github/workflows/mt7621-recipient-firmware.yml", "Mi Mini must take the shared recipe"
 
 mi4_standard_prep = read("tools/prepare-mi-4-standard.sh")
 classic_userspace_prep = read("tools/prepare-classic-userspace.sh")
@@ -221,7 +201,6 @@ assert "prepare-wifi-kvr-config.py" in classic_userspace_prep, (
 
 for path in (
     ".github/workflows/build-padavan-4.4-wr1200js.yml",
-    ".github/workflows/mi-mini-radio-probe.yml",
     ".github/workflows/mi-4-standard-kernel.yml",
     ".github/workflows/rt-ac1200gu-kernel.yml",
     ".github/workflows/mi-r3gv2-dtb.yml",
@@ -242,7 +221,6 @@ assert 'evidence/firmware-image/*.trx' in read(".github/workflows/mi-4-standard-
 for path in (
     ".github/workflows/build-padavan-4.4-wr1200js.yml",
     "tools/prepare-classic-userspace.sh",
-    ".github/workflows/mi-mini-radio-probe.yml",
 ):
     assert "prepare-inadyn.py" in read(path), f"{path}: pinned Inadyn 2.13.0 preparation is missing"
 for path in (
@@ -250,7 +228,6 @@ for path in (
     ".github/workflows/rt-ac1200gu-kernel.yml",
     ".github/workflows/snr-me1-kernel.yml",
     ".github/workflows/mi-r3gv2-dtb.yml",
-    ".github/workflows/mi-mini-radio-probe.yml",
 ):
     assert "prepare-unified-nav.py" in read(path), f"{path}: shared Classic service navigation is missing"
 registry = json.loads(read("sources.lock.json"))
@@ -287,7 +264,6 @@ for path in (
     "tools/package-wr1200js-three-images.py",
     "tools/package-wr1200js-release.py",
     "tools/package-rt-ac1200gu-three-images.py",
-    "tools/package-mi-mini-release.py",
     "tools/package-mi-4-three-images.py",
 ):
     text = read(path)
