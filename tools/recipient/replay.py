@@ -154,7 +154,9 @@ def bind_checks(step, target):
     return {**step, "run": script}
 
 
-def execute(steps, environment):
+def execute(steps, environment, keep_going=False):
+    """Run the steps; image checks go on after a failure so that one build shows them all."""
+    failed = []
     for number, step in enumerate(steps, 1):
         print(f"::group::[{number}/{len(steps)}] {step['name']}", flush=True)
         with tempfile.TemporaryDirectory() as folder:
@@ -169,13 +171,17 @@ def execute(steps, environment):
         print("::endgroup::", flush=True)
         if result.returncode:
             print(f"::error::WR1200JS recipe step failed: {step['name']}", flush=True)
-            raise SystemExit(result.returncode)
+            if not keep_going:
+                raise SystemExit(result.returncode)
+            failed.append(step["name"])
         for line in exported.splitlines():
             name, value = line.split("=", 1)
             environment[name] = value
         if exported and os.environ.get("GITHUB_ENV"):
             with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
                 stream.write(exported)
+    if failed:
+        raise SystemExit("Failed WR1200JS image checks: " + "; ".join(failed))
 
 
 def request_config(target, profile):
@@ -208,4 +214,4 @@ if __name__ == "__main__":
             raise SystemExit("The recipe rewrites its checkout; run it in GitHub Actions")
         if args.phase == "prepare":
             request_config(selected_board, args.profile)
-        execute(plan, dict(os.environ))
+        execute(plan, dict(os.environ), keep_going=args.phase == "verify")

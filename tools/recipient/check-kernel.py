@@ -28,6 +28,12 @@ for key, value in expected.items():
         continue
     if actual.get(key, "n") == "n":
         missing[key] = value
+# Numbers and strings also decide behaviour, for example the station limit of the radios.
+for key, value in expected.items():
+    if value in ("y", "m", "n") or key in exempt or donor_only(key, target) or key.startswith(BOARD_WIRING):
+        continue
+    if actual.get(key) != value:
+        missing[key] = f"{value}, not {actual.get(key)}"
 differences = {key: value for key, value in missing.items() if not key.startswith(BOARD_WIRING)}
 report = {"board": args.board, "profile": args.profile, "missing_services": differences,
           "hardware_differences": sorted(set(missing) - set(differences)), "success": not differences}
