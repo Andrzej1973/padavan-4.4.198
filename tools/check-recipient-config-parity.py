@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIGS = {
     "MI-4": "configs.build/mi-4.config",
     "RT-AC1200GU": "configs.build/rt-ac1200gu.config",
+    "A3004NS": "configs.build/a3004ns.config",
     "SNR-ME1": "configs.build/snr-me1.config",
     "MI-R3Gv2": "configs.build/mi-r3gv2.config",
 }

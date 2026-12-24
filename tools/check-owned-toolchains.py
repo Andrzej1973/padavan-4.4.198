@@ -15,6 +15,7 @@ checks = (
     ("tools/check-mi-mini-release-toolchain.py",),
     ("tools/check-inadyn-prep.py",),
     ("tools/check-shared-service-versions.py",),
+    ("tools/check-recipient-config-parity.py", "--board", "A3004NS"),
     ("tools/check-recipient-config-parity.py", "--board", "MI-4"),
     ("tools/check-recipient-config-parity.py", "--board", "RT-AC1200GU"),
     ("tools/check-recipient-config-parity.py", "--board", "SNR-ME1"),

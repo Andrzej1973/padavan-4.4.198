@@ -5,6 +5,7 @@ on:
     branches: [codex/a3004ns-port]
     paths:
       - '.github/workflows/a3004ns-kernel.yml'
+      - 'configs.build/a3004ns.config'
       - 'overlay/padavan-4.4/trunk/configs/boards/A3004NS/**'
       - 'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/a3004ns.dts'
 permissions:
@@ -21,6 +22,8 @@ jobs:
       CCACHE_MAXSIZE: 1G
     steps:
       - uses: actions/checkout@v6
+      - name: Check Standard service parity with WR1200JS
+        run: python3 tools/check-recipient-config-parity.py --board A3004NS
       - name: Restore target compiler cache
         id: compiler-cache
         uses: actions/cache/restore@v6
@@ -44,7 +47,7 @@ jobs:
           kernel="$PWD/sdk/trunk/linux-4.4.x"
           cross="$PWD/toolchain/bin/mipsel-linux-uclibc-"
           python3 tools/band-steering/prepare-source-integration.py sdk \
-            --config configs.build/wr1200js.config --compiler "${cross}gcc"
+            --config configs.build/a3004ns.config --compiler "${cross}gcc"
           mkdir -p evidence/steering
           for image in mt76x3_ap/mt76x3_ap mt76x2_ap/mt76x2_ap; do
             module="$kernel/drivers/net/wireless/mediatek/$image.ko"
@@ -57,7 +60,7 @@ jobs:
           cp -a "$overlay/configs/boards/A3004NS" sdk/trunk/configs/boards/
           cp "$overlay/linux-4.4.x/arch/mips/boot/dts/ralink/a3004ns.dts" "$kernel/arch/mips/boot/dts/ralink/"
           cp sdk/trunk/configs/boards/A3004NS/kernel-4.4.x.config "$kernel/.config"
-          mkdir evidence
+          mkdir -p evidence
           printf 'revision=%s\nsdk=%s\nboard=A3004NS\n' "$GITHUB_SHA" "$SDK_SHA" > evidence/build.txt
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
           cp "$kernel/.config" evidence/kernel.effective.config
@@ -75,8 +78,14 @@ jobs:
           python3 - evidence/a3004ns.decoded.dts <<'PY'
           import re, sys
           text = open(sys.argv[1], encoding="utf-8").read()
-          match = re.search(r'partition@50000\s*\{[^}]*label\s*=\s*"firmware"\s*;[^}]*reg\s*=\s*<0x0*50000\s+0x0*f70000>', text, re.S)
+          match = re.search(r'partition@50000\s*\{([^}]*)\}', text, re.S)
           if not match:
+              raise SystemExit("A3004NS firmware partition node is missing")
+          block = match.group(1)
+          label = re.search(r'label\s*=\s*"([^"]+)"\s*;', block)
+          reg = re.search(r'\breg\s*=\s*<([^>]+)>', block)
+          cells = [int(value, 0) for value in reg.group(1).split()] if reg else []
+          if not label or label.group(1) != "firmware" or cells != [0x50000, 0xf70000]:
               raise SystemExit("A3004NS firmware partition is missing or has an unexpected layout")
           print("PASS A3004NS firmware partition offset and size")
           PY

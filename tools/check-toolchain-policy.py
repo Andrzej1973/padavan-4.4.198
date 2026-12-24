@@ -87,6 +87,7 @@ assert 'cross=${compiler%gcc}' in firmware_step, "R4 firmware step must reinitia
 assert "python3 tools/check-mi-4-iot-source-order.py" in r4
 
 direct_firmware_workflows = (
+    ".github/workflows/a3004ns-kernel.yml",
     ".github/workflows/rt-ac1200gu-kernel.yml",
     ".github/workflows/mi-4-standard-kernel.yml",
     ".github/workflows/snr-me1-kernel.yml",
@@ -147,6 +148,7 @@ for path in service_gate_workflows:
     assert "verify-shared-service-versions.py" in read(path), f"{path}: missing final-ROMFS service version gate"
 
 for path, board in (
+    (".github/workflows/a3004ns-kernel.yml", "A3004NS"),
     (".github/workflows/mi-4-standard-kernel.yml", "MI-4"),
     (".github/workflows/rt-ac1200gu-kernel.yml", "RT-AC1200GU"),
     (".github/workflows/snr-me1-kernel.yml", "SNR-ME1"),
