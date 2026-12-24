@@ -134,7 +134,7 @@ def audit(tree, nm, model="WR1200JS"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    parser.add_argument("--model", choices=("MI-MINI", *BOARD_MACROS), default="WR1200JS")
+    parser.add_argument("--model", choices=tuple(BOARD_MACROS), default="WR1200JS")
     parser.add_argument("--nm", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()

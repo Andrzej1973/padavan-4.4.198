@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay the WR1200JS workflow steps for another MT7621 board.
+"""Replay the WR1200JS workflow steps for another board.
 
 build-padavan-4.4-wr1200js.yml is the only recipe. Every preparation step
 between the source checkout and the compiler runs here unchanged, so a service
@@ -133,14 +133,32 @@ def bind_checks(step, target):
         script = replace(script, "python3 ../tools/wifi-capabilities/apply-board-capabilities.py . \\\n"
                          "  --manifest ../tools/wifi-capabilities/boards/wr1200js.json \\\n"
                          "  --verify-image --report ../wifi-capability-report.json\n", "")
+        if target["radio_5g"] == "MT7610E":
+            # The MT7610E driver has no RSSI thresholds, so it has no RSSI observer either.
+            script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in mt76x3; do")
+        if target["soc"] == "MT7620":
+            # 2.4 GHz is rt2860v2 in vmlinux; tools/mt7620/image.sh checks it.
+            script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in mt76x2; do")
+            # No USB 3.0 host and no hardware NAT either.
+            script = drop(script, "verify-wifi-kvr-image.py", "'CONFIG_MT7603E_BAND_STEERING_7603=y'",
+                          "'Enabled module, requested offload [WAN]<->[LAN]'",
+                          "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
         if not target["usb_ports"]:
-            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'")
+            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
+                          "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko",
+                          "for symbol in EXT4_FS=m VFAT_FS=m", "for module in ext4 vfat exfat;")
             # The SDK installs filesystem tools only on boards with storage.
             script = replace(script, "if grep -q '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
                              "for utility in e2fsck mke2fs dosfsck; do\n"
                              "  test ! -e \"trunk/romfs/sbin/$utility\"\n"
                              "done\n"
                              "if false; then\n")
+    elif name == "Verify station capacities from compiled radio flags" and target["radio_5g"] == "MT7610E":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --second-radio mt7610")
+    elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7620":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --first-radio mi-mini")
     elif name == "Verify every served WebUI file has an httpd route":
         script = replace(script, "BOARD_WR1200JS", target["macro"])
     if "WR1200JS" in script:
@@ -148,7 +166,9 @@ def bind_checks(step, target):
     return {**step, "run": script}
 
 
-def execute(steps, environment):
+def execute(steps, environment, keep_going=False):
+    """Run the steps; image checks go on after a failure so that one build shows them all."""
+    failed = []
     for number, step in enumerate(steps, 1):
         print(f"::group::[{number}/{len(steps)}] {step['name']}", flush=True)
         with tempfile.TemporaryDirectory() as folder:
@@ -163,13 +183,17 @@ def execute(steps, environment):
         print("::endgroup::", flush=True)
         if result.returncode:
             print(f"::error::WR1200JS recipe step failed: {step['name']}", flush=True)
-            raise SystemExit(result.returncode)
+            if not keep_going:
+                raise SystemExit(result.returncode)
+            failed.append(step["name"])
         for line in exported.splitlines():
             name, value = line.split("=", 1)
             environment[name] = value
         if exported and os.environ.get("GITHUB_ENV"):
             with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
                 stream.write(exported)
+    if failed:
+        raise SystemExit("Failed WR1200JS image checks: " + "; ".join(failed))
 
 
 def request_config(target, profile):
@@ -192,7 +216,9 @@ if __name__ == "__main__":
     recipe = load_steps(WORKFLOW.read_text(encoding="utf-8"))
     selected_board = board(args.board)
     if args.phase == "verify":
-        plan = [bind_checks(named(recipe, name), selected_board) for name in VERIFY]
+        # The switch topology record reads the MT7621 Ethernet driver.
+        skipped = {"Record effective WAN switch topology"} if selected_board["soc"] == "MT7620" else set()
+        plan = [bind_checks(named(recipe, name), selected_board) for name in VERIFY if name not in skipped]
     else:
         plan = preparation(recipe)
     if args.phase == "list":
@@ -202,4 +228,4 @@ if __name__ == "__main__":
             raise SystemExit("The recipe rewrites its checkout; run it in GitHub Actions")
         if args.phase == "prepare":
             request_config(selected_board, args.profile)
-        execute(plan, dict(os.environ))
+        execute(plan, dict(os.environ), keep_going=args.phase == "verify")

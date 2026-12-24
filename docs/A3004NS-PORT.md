@@ -1,5 +1,7 @@
 # TOTOLINK A3004NS port audit
 
+**Status (2026-12-24):** [Run #51631716220](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631716220) built Standard, SQM and IoT with the WR1200JS recipe at `75f7797bdd5788fdb9ebd6462bd744e554b1233c`. [Sizes, SHA-256 and limits of the checks](evidence/MT7621-RECIPIENTS-2026-12-24.md). Not tested on hardware.
+
 The pinned [Padavan 3.4 donor](../reference/boards/nilabsent-padavan-ng/SOURCE.json)
 selects MT7621, MT7603E for 2.4 GHz, MT7612E for 5 GHz, one USB port,
 GMAC2 on internal switch port P5, WAN PHY 0 and LAN PHYs 1 through 4.

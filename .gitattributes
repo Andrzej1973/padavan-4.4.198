@@ -17,6 +17,9 @@ sources/licenses/tcpdump-4.99.4-LICENSE -text !eol
 # inherited vendor whitespace; its manifest hashes the LF checkout bytes.
 tools/iot/candidates/aux-remove-close-v39/** text eol=lf whitespace=-trailing-space,-blank-at-eof,-space-before-tab
 
+# Upstream LEDE patches; their manifest hashes the original bytes.
+overlay/padavan-4.4/candidates/mi-mini/lede-ethernet/** text eol=lf -whitespace
+
 # Keep binary assets byte-for-byte.
 *.zip binary
 *.tar binary

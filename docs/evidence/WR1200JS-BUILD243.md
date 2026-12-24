@@ -1,6 +1,6 @@
 # WR1200JS test build 243
 
-[Run 38438228550](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/38438228550) completed successfully, including the corrected requested/effective disabled-SQM policy gate. Artifact `WR1200JS_4.4.198.9-243_8e785d96_TEST`, id `11835115651`, was downloaded to `C:\Users\ANDRZEJ\Documents\Codex\2026-09-29\build243-final`.
+[Run 38438228550](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/38438228550) completed successfully, including the corrected requested/effective disabled-SQM policy gate. Artifact `WR1200JS_4.4.198.9-243_8e785d96_TEST`, id `11835115651`, was downloaded to a local staging directory. Its machine-specific location is omitted.
 
 Independently computed SHA256:
 

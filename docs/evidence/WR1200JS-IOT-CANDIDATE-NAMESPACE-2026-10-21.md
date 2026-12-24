@@ -38,9 +38,9 @@ The snapshot fixture now selects Windows `NUL` under `_WIN32` and Linux
 path substitution. `git diff --check` passed for the three changed IoT C files.
 The fixture was **not rerun** after this edit: the Codex executor denied access
 inside newly created probe directories, both under the Windows temporary
-folder and the workspace parent, before compilation. The two empty directories
-are `C:\Users\ANDRZEJ\AppData\Local\Temp\wr-iot-snapshot-fd9j0p9d` and
-`C:\Users\ANDRZEJ\Documents\Codex\2026-09-29\wr-iot-snapshot-ub1y6vi7`.
+folder and the workspace parent, before compilation. Two empty directories in
+separate temporary locations were created. Their machine-specific paths are
+omitted.
 Removal of the latter was also denied. They contain no key, firmware or test
 output. A later authorized executor should remove these exact directories and
 rerun the snapshot fixture without changing the production source.

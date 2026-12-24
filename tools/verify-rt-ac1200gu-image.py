@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify Padavan MT7621 firmware images against board flash limits."""
+"""Verify Padavan firmware images against board flash limits."""
 
 import argparse
 import json
@@ -30,8 +30,9 @@ def verify(image, romfs, unsquashfs, model="RT-AC1200GU"):
     if header[28:32] != bytes([5, 5, 2, 3]):
         raise ValueError("Expected Linux/MIPS/LZMA kernel image")
     load, = struct.unpack_from(">I", header, 16)
-    if load != 0x81001000:
-        raise ValueError("Expected Padavan MT7621 load address")
+    soc = BOARDS.get(model, {}).get("soc", "MT7621")
+    if load != {"MT7621": 0x81001000, "MT7620": 0x80000000}[soc]:
+        raise ValueError(f"Expected the Padavan {soc} load address")
     offset, = struct.unpack_from(">I", header, 60)
     alignment = 128 * 1024 if BOARDS.get(model, {}).get("nand") else 16
     if not 64 < offset <= size - 96 or offset % alignment:

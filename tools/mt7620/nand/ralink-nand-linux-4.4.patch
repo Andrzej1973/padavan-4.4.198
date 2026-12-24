@@ -1,0 +1,474 @@
+diff --git a/ralink_nand.c b/ralink_nand.c
+index 1b1fd13..a6d5fb2 100644
+--- a/ralink_nand.c
++++ b/ralink_nand.c
+@@ -9,20 +9,24 @@
+ #include <linux/delay.h>
+ #include <linux/dma-mapping.h>
+ #include <linux/mtd/partitions.h>
+-#include "../mtdcore.h"
++#include <linux/of.h>
++#include <linux/platform_device.h>
+ #include <asm/io.h>
+ #include <linux/sched.h>
+ #if defined (RANDOM_GEN_BAD_BLOCK)
+ #include <linux/random.h>
+ #endif
+ 
+-#include <ralink/ralink_gpio.h>
+-
+-#include "ralink-flash.h"
+ #include "ralink_nand.h"
+ 
+-static const char *part_probes[] __initdata = { "mtdsplitter", NULL };
+-static struct mtd_partition *mtd_parts = NULL;
++/* Linux 4.4: the partitions come from the device tree. The driver needs them
++ * before MTD does, because it hides bad blocks inside each partition. */
++struct ra_nand_part {
++	int start_blk;
++	int end_blk;
++};
++
++static struct ra_nand_part ra_parts[16];
+ static int part_num;
+ 
+ #if defined (CONFIG_JFFS2_FS) || defined (CONFIG_JFFS2_FS_MODULE)
+@@ -41,15 +45,8 @@ static int part_num;
+ 
+ #define SKIP_BAD_BLOCK
+ 
+-// workround for bad blocks problem
+-static loff_t next_block_check = 0;
+-static int need_block_check = 1;
+ // rwfs info
+ static uint32_t rwfs_offset_begin = 0, rwfs_offset_end = 0;
+-static uint32_t firmware_offset_begin, firmware_size;
+-
+-static int8_t kernel_idx = -1, rootfs_idx = -1;
+-
+ #define NOT_SUPPORT_WP		// no WP signal for chip.
+ #if !defined (CONFIG_RALINK_MT7620)
+ #define NOT_SUPPORT_RB
+@@ -1125,13 +1122,11 @@ static void nand_release_device(struct ra_nand_chip *ra)
+ static int
+ nand_get_device(struct ra_nand_chip *ra, int new_state)
+ {
+-	int ret = 0;
+-
+-	ret = mutex_lock_interruptible(ra->controller);
+-	if (!ret)
+-		ra->state = new_state;
++	/* No caller checks for an interrupted wait. */
++	mutex_lock(ra->controller);
++	ra->state = new_state;
+ 
+-	return ret;
++	return 0;
+ }
+ 
+ /*************************************************************
+@@ -1244,22 +1239,14 @@ int nand_block_markbad(struct ra_nand_chip *ra, loff_t offs)
+ 
+ 	// new tag as bad
+ 	tag = BBT_TAG_BAD;
+-	ret = nfc_read_page(ra, ra->buffers, page, FLAG_NONE);
+-	if (ret != 0) {
+-		printk("%s: fail to read bad block tag \n", __func__);
+-		goto tag_bbt;
+-	}
+-
+-	ecc = &ra->buffers[(1<<ra->page_shift)+ra->badblockpos];
+-	if (*ecc == (char)0x0ff) {
+-		//tag into flash
+-		*ecc = (char)tag;
+-		ret = nfc_write_page(ra, ra->buffers, page, FLAG_USE_GDMA);
+-		if (ret)
+-			printk("%s: fail to write bad block tag \n", __func__);
+-	}
++	/* nfc_write_page() marks the block as good, so write the tag alone. */
++	ecc = &ra->buffers[1<<ra->page_shift];
++	memset(ecc, 0xff, CFG_PAGE_OOBSIZE);
++	ecc[ra->badblockpos] = 0x34;
++	ret = nfc_write_oob(ra, page, 0, ecc, CFG_PAGE_OOBSIZE, FLAG_NONE);
++	if (ret)
++		printk("%s: fail to write bad block tag \n", __func__);
+ 
+-tag_bbt:
+ 	//update bbt
+ 	nand_bbt_set(ra, block, tag);
+ 
+@@ -1420,7 +1407,7 @@ static int nand_write_oob_buf(struct ra_nand_chip *ra, uint8_t *buf, uint8_t *oo
+ 		struct nand_oobfree *free;
+ 		uint32_t woffs = ooboffs;
+ 
+-		if (ooboffs > ra->oob->oobavail) 
++		if (ooboffs > RA_OOBAVAIL) 
+ 			return -1;
+ 
+ 		/* OOB AUTO does not clear buffer */
+@@ -1479,10 +1466,10 @@ static int nand_read_oob_buf(struct ra_nand_chip *ra, uint8_t *oob, size_t size,
+ 		struct nand_oobfree *free;
+ 		uint32_t woffs = ooboffs;
+ 
+-		if (ooboffs > ra->oob->oobavail) 
++		if (ooboffs > RA_OOBAVAIL) 
+ 			return -1;
+ 		
+-		size = min(size, ra->oob->oobavail - ooboffs);
++		size = min(size, RA_OOBAVAIL - ooboffs);
+ 		for(free = ra->oob->oobfree; free->length && size; free++) {
+ 			int wlen = free->length - woffs;
+ 			int bytes = 0;
+@@ -1649,7 +1636,7 @@ static int nand_do_write_ops(struct ra_nand_chip *ra, loff_t to,
+ 
+ 	// oob sequential (burst) write
+ 	if (datalen == 0 && ooblen) {
+-		int len = ((ooblen + ops->ooboffs) + (ra->oob->oobavail - 1)) / ra->oob->oobavail * oobsize;
++		int len = ((ooblen + ops->ooboffs) + (RA_OOBAVAIL - 1)) / RA_OOBAVAIL * oobsize;
+ 
+ 		/* select chip, and check if it is write protected */
+ 		if (nfc_enable_chip(ra, addr, 0))
+@@ -1815,39 +1802,13 @@ static int nand_do_write_ops(struct ra_nand_chip *ra, loff_t to,
+  * All these actions because of rwfs. This partition contains UBIFS filesystem
+  * with internal bad block correction. Therefore we must skip checking this area.
+ */
+-static void nand_do_badscan(struct ra_nand_chip *ra, loff_t from, size_t count)
++static void nand_do_badscan(struct ra_nand_chip *ra)
+ {
+-	loff_t block_end;
+-	// check if scan process is not fully completed yet
+-	if (need_block_check) {
+-		// pass negative value for full bad scanning
+-		if (from != -1) {
+-			// get end block for reading. check bad must include this block.
+-			block_end = from + count;
+-			// make scan if end block next after last checked block
+-			if (block_end > next_block_check) {
+-				if (next_block_check != 0) {
+-					// start scan from last checked block
+-					from = next_block_check;
+-				}
+-				printk(KERN_INFO "ralink_nand: checking bads from addr:%llx to addr:%llx", from, block_end);
+-				// do bad block check until block_end or nand_block_checkbad is false
+-				while(from < block_end &&
+-					(need_block_check = nand_block_checkbad(ra, from)) == 1) {
+-					from += CFG_BLOCKSIZE;
+-				}
+-				// store next block for check
+-				next_block_check = from;
+-			}
+-			// now we ready for reading data
+-		} else {
+-			// finally scan whole flash
+-			printk(KERN_INFO "ralink_nand: complete checking bads from addr:%llx", next_block_check);
+-			while((need_block_check = nand_block_checkbad(ra, next_block_check)) == 1) {
+-				next_block_check += CFG_BLOCKSIZE;
+-			}
+-		}
+-	}
++	int block;
++
++	/* page_remap() counts bad blocks, so all of them must be known before the first read. */
++	for (block = 0; block < CFG_NUMBLOCK; block++)
++		nand_block_checkbad(ra, (loff_t)block << ra->erase_shift);
+ }
+ 
+ /**
+@@ -1880,9 +1841,6 @@ static int nand_do_read_ops(struct ra_nand_chip *ra, loff_t from,
+ 	if (data == 0)
+ 		datalen = 0;
+ 
+-	// make bad scan to avoid error while read
+-	nand_do_badscan(ra, from, ops->len);
+-
+ 	while(datalen || ooblen) {
+ 		int len;
+ 		int ret;
+@@ -2148,6 +2106,11 @@ static int ramtd_nand_block_isbad(struct mtd_info *mtd, loff_t offs)
+ 	if (offs > mtd->size)
+ 		return -EINVAL;
+ 
++	/* These partitions look free of bad blocks. Linux 4.4 skips the reported
++	 * ones itself, so a report would make it skip them twice. */
++	if (is_skip_bad_block(mtd->priv, offs >> ((struct ra_nand_chip *)mtd->priv)->page_shift))
++		return 0;
++
+ 	return nand_block_checkbad((struct ra_nand_chip *)mtd->priv, offs);
+ }
+ 
+@@ -2165,7 +2128,11 @@ static int ramtd_nand_block_markbad(struct mtd_info *mtd, loff_t ofs)
+ 
+ 	nand_get_device(ra, FL_WRITING);
+ 
+-	ret = nand_block_markbad(ra, ofs);
++	ret = page_remap(ra, ofs >> ra->page_shift);
++	if (ret >= 0)
++		ret = nand_block_markbad(ra, (loff_t)ret << ra->page_shift);
++	else
++		ret = -EIO;
+ 
+ 	nand_release_device(ra);
+ 
+@@ -2175,32 +2142,12 @@ static int ramtd_nand_block_markbad(struct mtd_info *mtd, loff_t ofs)
+ #if defined (SKIP_BAD_BLOCK)
+ static int get_start_end_block(struct ra_nand_chip *ra, int block, int *start_blk, int *end_blk)
+ {
+-        int i, end_blk_last, er_shift;
+-	er_shift = ra->erase_shift;
++	int i;
+ 
+ 	for (i = 0; i < part_num; i++) {
+-	        uint64_t off = mtd_parts[i].offset;
+-		uint64_t size = mtd_parts[i].size;
+-
+-		/* Skip partition with full flash */
+-		if (size == MTDPART_SIZ_FULL)
+-		    continue;
+-
+-		*start_blk = off >> er_shift;
+-		end_blk_last = *start_blk + (size >> er_shift);
+-
+-		if (end_blk_last > *start_blk)
+-			*end_blk = end_blk_last - 1;
+-		else
+-			*end_blk = end_blk_last;
+-		
+-		if (block >= *start_blk &&
+-		    block <= *end_blk) {
+-		        /* Use merged partition */
+-		        if (i == kernel_idx || i == rootfs_idx) {
+-			    *start_blk = firmware_offset_begin >> er_shift;
+-			    *end_blk = *start_blk + (firmware_size >> er_shift) - 1;
+-			}
++		if (block >= ra_parts[i].start_blk && block <= ra_parts[i].end_blk) {
++			*start_blk = ra_parts[i].start_blk;
++			*end_blk = ra_parts[i].end_blk;
+ 			return 0;
+ 		}
+ 	}
+@@ -2414,7 +2361,6 @@ static struct nand_ecclayout ra_oob_layout = {
+ 		 {.offset = 8, .length = 8},
+ 		 {.offset = 0, .length = 0}
+ 	 },
+-	.oobavail = 16 - (CONFIG_ECC_BYTES + 1),
+ };
+ 
+ static struct nand_ecclayout ra_oob_layout_2k = {
+@@ -2425,42 +2371,58 @@ static struct nand_ecclayout ra_oob_layout_2k = {
+ 		 {.offset = 9, .length = 7},
+ 		 {.offset = 0, .length = 0}
+ 	 },
+-	.oobavail = 16 - (CONFIG_ECC_BYTES + 1),
+ };
+ 
+-static struct mtd_partition *mtd_part_find_by_name(const char *name, int8_t *idx)
++static int ra_nand_read_parts(struct device_node *flash)
+ {
+-        int i;
++	struct device_node *parts, *pp;
++	const char *label;
++	u32 reg[2];
+ 
+-	for (i = 0; i < part_num; i++) {
+-	        struct mtd_partition *mp = mtd_parts + i;
++	parts = of_get_child_by_name(flash, "partitions");
++	if (!parts)
++		return -EINVAL;
+ 
+-		if (mp->name && !strcmp(name, mp->name)) {
+-		        if (idx)
+-			        *idx = i;
+-			return mp;
++	part_num = 0;
++	for_each_child_of_node(parts, pp) {
++		if (part_num == ARRAY_SIZE(ra_parts) ||
++		    of_property_read_u32_array(pp, "reg", reg, 2) ||
++		    of_property_read_string(pp, "label", &label) ||
++		    !reg[1] || BLOCK_ALIGNED(reg[0]) || BLOCK_ALIGNED(reg[1]) ||
++		    (u64)reg[0] + reg[1] > CFG_CHIPSIZE) {
++			printk(KERN_ERR "ralink_nand: wrong partition %s\n", pp->full_name);
++			of_node_put(pp);
++			of_node_put(parts);
++			return -EINVAL;
++		}
++		ra_parts[part_num].start_blk = reg[0] / CFG_BLOCKSIZE;
++		ra_parts[part_num].end_blk = (reg[0] + reg[1]) / CFG_BLOCKSIZE - 1;
++		part_num++;
++		/* UBI manages the bad blocks of this partition. */
++		if (!strcmp(label, "RWFS")) {
++			rwfs_offset_begin = reg[0];
++			rwfs_offset_end = reg[0] + reg[1] - 1;
+ 		}
+ 	}
++	of_node_put(parts);
+ 
+-	return NULL;
++	return part_num ? 0 : -EINVAL;
+ }
+ 
+-static int __init ra_nand_init(void)
++static int ra_nand_probe(struct platform_device *pdev)
+ {
++	static const char * const part_probes[] = { "ofpart", NULL };
++	struct mtd_part_parser_data ppdata = { .of_node = pdev->dev.of_node };
+ 	struct ra_nand_chip *ra;
+-	int err = 0;
++	int err;
+ 	int alloc_size, bbt_size, buffers_size;
+-	const char *s;
+-	char rootfs_name[] = "RootFS";
+-	char kernel_name[] = "Kernel";
+-	char fwstub_name[] = "Firmware_Stub";
+-	struct mtd_partition *mp;
+-
+-	if (ra_check_flash_type() != BOOT_FROM_NAND)
+-		return 0;
+ 
+ 	nfc_init();
+ 
++	err = ra_nand_read_parts(pdev->dev.of_node);
++	if (err)
++		return err;
++
+ #define ALIGNE_16(a) (((unsigned long)(a)+15) & ~15)
+ 	buffers_size = ALIGNE_16((1<<CONFIG_PAGE_SIZE_BIT) + (1<<CONFIG_OOBSIZE_PER_PAGE_BIT)); //ra->buffers
+ 	bbt_size = BBTTAG_BITS * (1<<(CONFIG_CHIP_SIZE_BIT - (CONFIG_PAGE_SIZE_BIT + CONFIG_NUMPAGE_PER_BLOCK_BIT))) / 8; //ra->bbt
+@@ -2507,8 +2469,8 @@ static int __init ra_nand_init(void)
+ 	ranfc_mtd->writesize	= CFG_PAGESIZE;
+ 	ranfc_mtd->writebufsize = CFG_PAGESIZE;
+ 	ranfc_mtd->oobsize	= CFG_PAGE_OOBSIZE;
+-	ranfc_mtd->oobavail	= ra->oob->oobavail;
+-	ranfc_mtd->ecclayout	= ra->oob;
++	ranfc_mtd->oobavail	= RA_OOBAVAIL;
++	mtd_set_ecclayout(ranfc_mtd, ra->oob);
+ 
+ 	ranfc_mtd->_erase	= ramtd_nand_erase;
+ 	ranfc_mtd->_read	= ramtd_nand_read;
+@@ -2525,79 +2487,36 @@ static int __init ra_nand_init(void)
+ 	ranfc_mtd->priv = ra;
+ 
+ 	ranfc_mtd->owner = THIS_MODULE;
++	ranfc_mtd->dev.parent = &pdev->dev;
+ 	ra->controller = &ra->hwcontrol;
+ 	mutex_init(ra->controller);
+ 
+-	// start parse partitions
+-	part_num = parse_mtd_partitions(ranfc_mtd, part_probes, &mtd_parts, 0);
+-	if (part_num > 0) {
+-	    err = add_mtd_partitions(ranfc_mtd, mtd_parts, part_num);
+-	} else {
+-	    // NOTE: if parse_mtd_partitions <= 0 then mtd_parts is not changed (see mtd_device_parse_register code). So do not free memory on it
+-	    err = -1;
+-	    printk("No partitions found on a flash.");
+-	}
+-	if (err)
+-	    goto out_err;
+-
+-	err = -ENXIO;
+-
+-	s = kernel_name;
+-	mp = mtd_part_find_by_name(s, &kernel_idx);
+-	if (mp == NULL)
+-	        goto out_err_part;
+-
+-	s = rootfs_name;
+-	mp = mtd_part_find_by_name(s, &rootfs_idx);
+-	if (mp == NULL)
+-	        goto out_err_part;
+-
+-	s = fwstub_name;
+-	mp = mtd_part_find_by_name(s, NULL);
+-	if (mp == NULL)
+-	        goto out_err_part;
+-
+-	firmware_offset_begin = mp->offset;
+-	firmware_size = mp->size;
++	nand_do_badscan(ra);
+ 
+-	/* Optional partition */
+-	mp = mtd_part_find_by_name("RWFS", NULL);
+-	if (mp) {
+-		rwfs_offset_begin = mp->offset;
+-		rwfs_offset_end = mp->offset + mp->size - 1;
+-	}
+-
+-	// scan remaining nand blocks
+-	nand_do_badscan(ra, -1, 0);
+-	return 0;
+-out_err_part:
+-	printk("Unable to find partition \"%s\"\n", s);
+-
+-out_err:
+-	printk(KERN_ERR "%s: [%s] failed, err = %d!\n", "Ralink NFC", __FUNCTION__, err);
+-
+-	if (mtd_parts != NULL)
+-	    kfree(mtd_parts);
+-	kfree(ra);
+-	ranfc_mtd = NULL;
+-	return err;
+-}
+-
+-static void __exit ra_nand_exit(void)
+-{
+-	struct ra_nand_chip *ra;
+-
+-	if (ranfc_mtd) {
+-		ra = (struct ra_nand_chip  *)ranfc_mtd->priv;
+-		if (mtd_parts != NULL)
+-		    kfree(mtd_parts);
++	err = mtd_device_parse_register(ranfc_mtd, part_probes, &ppdata, NULL, 0);
++	if (err) {
++		printk(KERN_ERR "%s: [%s] failed, err = %d!\n", "Ralink NFC", __FUNCTION__, err);
+ 		kfree(ra);
+ 		ranfc_mtd = NULL;
+ 	}
++	return err;
+ }
+ 
+-module_init(ra_nand_init);
+-module_exit(ra_nand_exit);
++static const struct of_device_id ra_nand_match[] = {
++	{ .compatible = "mtk,mt7620-nand" },
++	{ }
++};
++
++/* Built in: the root file system is on this flash. */
++static struct platform_driver ra_nand_driver = {
++	.probe = ra_nand_probe,
++	.driver = {
++		.name = "mt7620_nand",
++		.of_match_table = ra_nand_match,
++		.suppress_bind_attrs = true,
++	},
++};
++builtin_platform_driver(ra_nand_driver);
+ 
+ MODULE_LICENSE("GPL");
+ MODULE_DESCRIPTION("Ralink MTD NAND driver for flash chips");
+diff --git a/ralink_nand.h b/ralink_nand.h
+index be47f65..1b9c1e1 100644
+--- a/ralink_nand.h
++++ b/ralink_nand.h
+@@ -3,7 +3,12 @@
+ 
+ #include <linux/mtd/mtd.h>
+ 
+-#include <asm/rt2880/rt_mmap.h>
++/* Linux 4.4 has no Ralink memory map header. */
++#define CONFIG_RALINK_MT7620
++#define RALINK_SYSCTL_BASE		0xB0000000
++#define RALINK_REG_GPIOMODE		(RALINK_SYSCTL_BASE + 0x60)
++#define RALINK_PIO_BASE			0xB0000600
++#define RALINK_NAND_CTRL_BASE		0xB0000810
+ 
+ //#define RANDOM_GEN_BAD_BLOCK
+ 
+@@ -24,6 +29,8 @@ extern const unsigned int nand_size_map[2][3];
+ #define CONFIG_OOBSIZE_PER_PAGE_BIT	(is_nand_page_2048? 6 : 4)				//! byte number of oob a page.
+ #define CONFIG_BAD_BLOCK_POS		(is_nand_page_2048? 0 : 4)				//! offset of byte to denote bad block.
+ #define CONFIG_ECC_BYTES		3							//! ecc has 3 bytes
++/* Free OOB bytes of both layouts; the SDK's nand_ecclayout does not carry them. */
++#define RA_OOBAVAIL			(16U - (CONFIG_ECC_BYTES + 1))
+ #define CONFIG_ECC_OFFSET		(is_nand_page_2048? 6 : 5)				//! ecc starts from offset 5.
+ 
+ // this section should not be modified

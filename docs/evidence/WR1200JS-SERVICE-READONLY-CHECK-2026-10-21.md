@@ -140,8 +140,8 @@ changed.
 ## Managed-executor SSH retry — 2026-10-21 16:26 UTC
 
 The managed executor can reach TCP port 22 on `192.168.20.1`, but its command
-resolution selects `C:\Users\ANDRZEJ\.sbx-denybin\ssh.bat`/`ssh.cmd` before
-Windows OpenSSH. The stub returned `off\r\nexit /b 1`; no SSH handshake,
+resolution selects a sandbox SSH-deny shim before Windows OpenSSH. The stub
+returned `off\r\nexit /b 1`; no SSH handshake,
 authentication, or remote command occurred. The installed OpenSSH binary was
 not invoked directly. Therefore the successful 16:18 read-only snapshot above
 remains the latest router evidence. No router state changed.

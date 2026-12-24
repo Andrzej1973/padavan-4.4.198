@@ -104,7 +104,7 @@ jobs:
       - id: boards
         env:
           BOARD_SELECTION: ${{ inputs.boards || 'wr1200js' }}
-        # This workflow builds only the wr1200js recipe; Mi Mini uses mi-mini-radio-probe.yml.
+        # This workflow builds only the wr1200js recipe; the other boards use mt7621-recipient-firmware.yml.
         run: python3 tools/board-catalog.py "$BOARD_SELECTION" wr1200js
       - uses: actions/upload-artifact@v7
         with:

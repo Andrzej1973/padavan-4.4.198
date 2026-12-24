@@ -47,6 +47,7 @@ static int get_enabled_radio_wl(void) { return radio[1]; }
 static int get_mode_radio_rt(void) { return mode[0]; }
 static int get_mode_radio_wl(void) { return mode[1]; }
 static char *nvram_wlan_get(int is_5g, const char *k) { (void)k; return (char *)ssid[is_5g]; }
+#define wr_radio_wlan_get nvram_wlan_get  /* the WR1200JS recipe reads through this name */
 #define BOARD_HAS_5G_RADIO 1
 """
 

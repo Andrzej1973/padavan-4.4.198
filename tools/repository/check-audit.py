@@ -3,7 +3,7 @@
 import copy,json,shutil,sys,tempfile
 from pathlib import Path
 sys.dont_write_bytecode=True
-from board_catalog import load,select,MI_MINI_FILES,mi_mini_referenced_files
+from board_catalog import load,select,MT7620_TOOLS,mt7620_files
 from audit import links
 root=Path(__file__).resolve().parents[2]
 original=json.loads((root/'boards.json').read_text())
@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
  paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
  paths+=['tools/recipient/boards.json']
- paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+list(MI_MINI_FILES)+mi_mini_referenced_files(root)
+ paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+['tools/mt7620/'+n for n in MT7620_TOOLS]+['tools/mt7620/dts','tools/recipient/build.sh']+mt7620_files(root)
  paths+=['overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
  for name in paths:
   p=out/name;p.parent.mkdir(parents=True,exist_ok=True)
@@ -22,11 +22,11 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  wr,mini,r4=original['boards'][:3]
  snr=next(b for b in original['boards'] if b['id']=='snr-me1')
  asus=next(b for b in original['boards'] if b['id']=='rt-ac1200gu')
- assert select(boards,'all-supported')==original['boards'] and len(original['boards'])==10
- assert select(boards,'mi-4','mt7621-recipient')==[r4]
+ assert select(boards,'all-supported')==original['boards'] and len(original['boards'])==13
+ assert select(boards,'mi-4','recipient')==[r4]
  assert select(boards,'all-supported','wr1200js')==[wr]
  assert select(boards,'wr1200js,wr1200js','wr1200js')==[wr]
- assert select(boards,'mi-mini')==[mini] and select(boards,'mi-mini','mi-mini')==[mini]
+ assert select(boards,'mi-mini')==[mini] and select(boards,'mi-mini','recipient')==[mini]
  for selection,recipe in [('mi-4','wr1200js'),('rt-ac1200gu','wr1200js'),('future-board',None),('mi-mini','wr1200js'),('wr1200js,mi-mini','wr1200js')]:
   try:select(boards,selection,recipe)
   except ValueError:pass
@@ -34,8 +34,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  variants=[]
  data=copy.deepcopy(original);data['boards'].append(copy.deepcopy(data['boards'][0]));variants.append(data)
  data=copy.deepcopy(original);data['boards'][0]['config']='../outside.config';variants.append(data)
- data=copy.deepcopy(original);data['boards'][2]['bundle']['workflow']='.github/workflows/mi-mini-radio-probe.yml';variants.append(data)
- data=copy.deepcopy(original);data['boards'][2].update(build_enabled=True,recipe='mi-mini');variants.append(data)
+ data=copy.deepcopy(original);data['boards'][2]['bundle']['workflow']='.github/workflows/missing.yml';variants.append(data)
  data=copy.deepcopy(original);data['boards'][1]['recipe']='wr1200js';variants.append(data)
  data=copy.deepcopy(original);data['boards'][0]['build_enabled']='true';variants.append(data)
  for data in variants:
@@ -72,14 +71,14 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  mini_profile=out/original['boards'][1]['config'];mold=mini_profile.read_text()
  for name,old_value,new_value in [
   (original['boards'][1]['config'],'CONFIG_PRODUCT=MT7620','CONFIG_PRODUCT=MT7621'),
-  ('overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py','0xF70000','0xF80000'),
-  ('.github/workflows/mi-mini-radio-probe.yml','verify-band-steering-image.py','missing-image-gate.py')]:
+  ('tools/mt7620/dts/mt7620a-padavan.dtsi','0x50000 0xf70000','0x50000 0xf80000'),
+  ('tools/mt7620/image.sh','verify-band-steering-image.py','missing-image-gate.py')]:
   path=out/name;before=path.read_text();assert old_value in before;path.write_text(before.replace(old_value,new_value))
   try:load(out)
   except ValueError:pass
   else:raise AssertionError('Mi Mini drift accepted: '+name)
   path.write_text(before)
- for name in (MI_MINI_FILES[1],'overlay/padavan-4.4/candidates/mi-mini/mimini-repeater-plan.h'):
+ for name in ('tools/mt7620/stage.py','overlay/padavan-4.4/candidates/mi-mini/mimini-repeater-plan.h'):
   path=out/name;before=path.read_bytes();path.unlink()
   try:load(out)
   except ValueError:pass
@@ -103,8 +102,8 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  recipe=out/'.github/workflows/router-firmware-bundle.yml';rbefore=recipe.read_text()
  for name,old,new in (
   ('missing job','  mi-mini:\n','  mini-renamed:\n'),
-  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns]','needs: [select, wr1200js, mi-mini, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns]'),
-  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns]','needs: [select, wr1200js, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns]'),
+  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3]','needs: [select, wr1200js, mi-mini, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3]'),
+  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3]','needs: [select, wr1200js, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3]'),
   ('job builds another board','      board: NEWIFI\n','      board: NEWIFI3\n'),
   ('build number not passed',"      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}\n",'')):
   assert rbefore.count(old)==1;recipe.write_text(rbefore.replace(old,new))
@@ -112,7 +111,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   except ValueError:pass
   else:raise AssertionError('Bundle workflow drift accepted: '+name)
  recipe.write_text(rbefore)
- assert select(load(out),'rt-ac1200gu','mt7621-recipient')==[asus]
+ assert select(load(out),'rt-ac1200gu','recipient')==[asus]
  recipe.write_text(rbefore.replace(', rt-ac1200gu, snr-me1, ', ', snr-me1, '))
  try:load(out)
  except ValueError as error:assert 'does not wait for rt-ac1200gu' in str(error)

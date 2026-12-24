@@ -1,12 +1,19 @@
 --- a/drivers/net/ethernet/mediatek/mt7530.c
 +++ b/drivers/net/ethernet/mediatek/mt7530.c
-@@ -209,6 +209,13 @@
+@@ -209,6 +209,20 @@
  	u16	vids[MT7530_NUM_VLANS];
  } mt7530_defaults[] = {
  	{
 +		.name = "r1cm",
 +		.pvids = { 1, 1, 0, 0, 2, 0, 0 },
 +		.members = { 0, BIT(0) | BIT(1) | BIT(6), BIT(4) | BIT(6) },
++		.etags = { 0, BIT(6), BIT(6) },
++		.vids = { 0, 1, 2 },
++	},
++	{
++		.name = "mi3",
++		.pvids = { 2, 1, 0, 0, 1, 0, 0 },
++		.members = { 0, BIT(1) | BIT(4) | BIT(6), BIT(0) | BIT(6) },
 +		.etags = { 0, BIT(6), BIT(6) },
 +		.vids = { 0, 1, 2 },
 +	},

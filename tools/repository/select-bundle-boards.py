@@ -103,14 +103,14 @@ def select(boards, head, previous, rebuild_all, repo, tags=()):
     board_directories = {
         board_id: f'overlay/padavan-4.4/trunk/configs/boards/{model}/'
         for board_id, model in {
-            'wr1200js': 'WR1200JS', 'mi-mini': 'MI-MINI', 'snr-me1': 'SNR-ME1',
+            'wr1200js': 'WR1200JS', 'mi-mini': 'MI-MINI',
             **{entry['id']: product for product, entry in recipients.items()},
         }.items()
     }
     board_files.update({
         f'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/{model}.dts': owner
         for owner, model in {
-            'wr1200js': 'wr1200js', 'snr-me1': 'snr-me1',
+            'wr1200js': 'wr1200js',
             **{entry['id']: entry['dts'] for entry in recipients.values()},
         }.items()
     })

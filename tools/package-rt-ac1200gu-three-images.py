@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bundle the three verified Classic profiles of one MT7621 board from one CI revision."""
+"""Bundle the verified Classic profiles of one recipient board from one CI revision."""
 import argparse
 import hashlib
 import json
@@ -7,10 +7,20 @@ from pathlib import Path
 import re
 import runpy
 import subprocess
+import sys
 import time
 import zipfile
 
-PROFILES = ("Standard", "SQM", "IoT")
+sys.path.insert(0, str(Path(__file__).resolve().parent / "recipient"))
+from registry import board
+
+PROFILE_NOTES = {
+    "Standard": ("main and guest Wi-Fi", "- Standard includes main and guest Wi-Fi."),
+    "SQM": ("CAKE, factory OFF", "- SQM includes CAKE with the factory state OFF."),
+    "IoT": ("isolated 2.4 GHz ra2 with Ukrainian and English guides",
+            "- IoT includes the isolated 2.4 GHz ra2 network and English and Ukrainian ra2 guides."),
+}
+COUNTS = {2: "two", 3: "three"}
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
 RECIPIENT_REPORTS = ("steering-status.json", "wan-web-image.json", "shared-service-versions.json",
@@ -19,13 +29,26 @@ USB_RECIPIENT_REPORTS = (*RECIPIENT_REPORTS, "usbip-settings.json")
 MODELS = {
     "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", RECIPIENT_REPORTS, "xiaomi-mi-r3gv2-classic-build", "build #1"),
     "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md", USB_RECIPIENT_REPORTS, "rt-ac1200gu-classic-build", "build #102"),
-    "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "snr-me1-classic-build", "build #102"),
+    "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", USB_RECIPIENT_REPORTS, "snr-me1-classic-build", "build #102"),
     "MI-4": ("Xiaomi Mi Router 4 (R4)", "MI-4-PORT-STATUS.md", RECIPIENT_REPORTS, "xiaomi-r4-classic-build", "build #102"),
     "MI-R3G": ("Xiaomi Mi Router 3G", "MI-R3G-PORT.md", USB_RECIPIENT_REPORTS, "mi-r3g-classic-build", None),
     "NEWIFI": ("Lenovo Newifi D1", "NEWIFI-D1-PORT.md", USB_RECIPIENT_REPORTS, "newifi-classic-build", None),
     "NEWIFI3": ("Newifi D2", "NEWIFI-D2-PORT.md", USB_RECIPIENT_REPORTS, "newifi3-classic-build", None),
     "A3004NS": ("TOTOLINK A3004NS", "A3004NS-PORT.md", USB_RECIPIENT_REPORTS, "a3004ns-classic-build", None),
+    "MI-MINI": ("Xiaomi Mi WiFi Mini (R1CM)", "MI-MINI-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
+                "mi-mini-r1cm-build", "build #92"),
+    "NEWIFI-MINI": ("Lenovo Newifi Mini", "NEWIFI-MINI-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
+                    "newifi-mini-classic-build", None),
+    "MI3-SPI": ("Xiaomi Mi Router 3 with SPI flash", "MI-3-SPI-PORT.md",
+                (*USB_RECIPIENT_REPORTS, "band-steering-image.json"), "mi-3-spi-classic-build", None),
+    "MI-3": ("Xiaomi Mi Router 3", "MI-3-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
+             "mi-3-classic-build", None),
 }
+MT7620_NOTES = (
+    "Repeater: the router takes its Internet from 2.4 GHz or 5 GHz Wi-Fi, chosen by hand or automatically; every socket then serves the LAN.",
+    "USB printers work through RAW (port 9100), LPR and USB/IP, and the printer page lists the network printers on the LAN.",
+    "No IoT profile. The MT7620A radio has no 802.11k/v/r, and the switch driver has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping; the pages do not offer them.",
+)
 BOARD_RELEASE_NOTES = {
     "MI-R3Gv2": (
         "Xiaomi U-Boot SPI layout with Factory at 0x50000, Firmware at 0x180000 and the board-specific WAN/LAN PHY mapping.",
@@ -54,6 +77,23 @@ BOARD_RELEASE_NOTES = {
     ),
     "A3004NS": (
         "First build. 16 MiB Breed layout with firmware at 0x50000, WAN PHY 0, four LAN sockets, one USB port and the MT7603E + MT7612E radio pair.",
+    ),
+    "MI-MINI": (
+        "16 MiB Padavan layout with firmware at 0x50000, one WAN and two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",
+        *MT7620_NOTES,
+    ),
+    "NEWIFI-MINI": (
+        "First build. 16 MiB Padavan layout with firmware at 0x50000, one WAN and two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",
+        *MT7620_NOTES,
+    ),
+    "MI-3": (
+        "First build. For the factory 128 MiB NAND: firmware at 0x600000, the stock kernel at 0x200000 stays read-only, WAN on switch port 0, two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",
+        "The NAND driver of Padavan 3.4 was ported to Linux 4.4. Its bad block handling was tested only on a simulated chip.",
+        *MT7620_NOTES,
+    ),
+    "MI3-SPI": (
+        "First build. Only for routers whose NAND was replaced by 16 MiB SPI flash: Padavan layout with firmware at 0x50000, WAN on switch port 0, two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",
+        *MT7620_NOTES,
     ),
 }
 
@@ -122,6 +162,7 @@ def verified_files(folder, profile, revision, model):
 
 def package(root, output, revision, model='RT-AC1200GU', release_directory=None, build_number=None):
     title, document, _, release_tag_prefix, previous_build = MODELS[model]
+    profiles = board(model)["profiles"]
     if previous_build:
         previous_tag = release_tag_prefix + previous_build.rsplit("#", 1)[1]
         changes = (f"Changes compared with [{previous_build}](https://github.com/Andrzej1973/padavan-4.4.198/"
@@ -133,7 +174,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
         raise ValueError("Expected the complete build source Git SHA")
     files = {}
     seen = set()
-    for profile in PROFILES:
+    for profile in profiles:
         verified, digest = verified_files(root / profile, profile, revision, model)
         if digest in seen:
             raise ValueError(f"{profile}: duplicate image")
@@ -148,7 +189,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
                 files[f"IoT/RA2-{language}.md"] = guide_path.read_bytes()
     files["README.md"] = (
         f"# {title} Classic\n\n**{NOTICE}**\n\nBuild revision: `{revision}`.\n\n"
-        "Standard: main and guest Wi-Fi. SQM: CAKE, factory OFF. IoT: isolated 2.4 GHz ra2 with Ukrainian and English guides.\n\n"
+        + " ".join(f"{profile}: {PROFILE_NOTES[profile][0]}." for profile in profiles) + "\n\n"
         "Only software validation was performed. Stock loader acceptance and hardware operation remain unverified.\n"
     ).encode()
     guide = Path(__file__).resolve().parents[1] / "docs" / document
@@ -180,17 +221,15 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             f"Toolchain archive SHA-256 {TOOLCHAIN_SHA256}.",
             "",
             changes,
-            "All three profiles were rebuilt from this main revision with toolchain-source-ssp-v1.",
+            f"All {COUNTS[len(profiles)]} profiles were rebuilt from this main revision with toolchain-source-ssp-v1.",
             "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95, tcpdump 4.99.7 and c-ares 1.34.9.",
             "The DoH package is linked with the stack-protection runtime from the SSP toolchain.",
             "Every profile ZIP contains its service-version report generated from the final ROMFS.",
             "The ZIP records the toolchain receipt for each profile and includes SHA-256 for each TRX.",
             "Every profile folder contains the shared-service version report generated from its final ROMFS.",
-            "Standard, SQM and IoT profile functions remain included with the board-specific services verified by their image checks.",
+            f"{', '.join(profiles[:-1])} and {profiles[-1]} profile functions remain included with the board-specific services verified by their image checks.",
             "",
-            "- Standard includes main and guest Wi-Fi.",
-            "- SQM includes CAKE with the factory state OFF.",
-            "- IoT includes the isolated 2.4 GHz ra2 network and English and Ukrainian ra2 guides.",
+            *(PROFILE_NOTES[profile][1] for profile in profiles),
             "- Band Steering is included in both radio drivers, the service and Classic WebUI.",
             "- The 5 GHz 802.11v BSS Transition Management implementation and factory-off Classic control are verified by the per-profile image report.",
         ]
@@ -203,7 +242,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
         notes.extend(["", f"ZIP SHA-256 {archive_sha}.", ""])
         checksums = {}
         with zipfile.ZipFile(output) as package:
-            for profile in PROFILES:
+            for profile in profiles:
                 names = [name for name in package.namelist()
                          if name.startswith(profile + "/") and name.endswith(".trx")]
                 if len(names) != 1:
@@ -214,7 +253,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             "build": build_number, "revision": revision, "archive": output.name,
             "archive_sha256": archive_sha, "trx_sha256": checksums,
             "toolchain_release": "toolchain-source-ssp-v1", "toolchain_archive_sha256": TOOLCHAIN_SHA256,
-            "hardware_tested": False, "prerelease": True,
+            "hardware_tested": False, "prerelease": False,
             "tag": release_tag_prefix + build_number,
             "title": f"{title} Padavan Classic build {build_number} (NOT TESTED ON HARDWARE)",
         }

@@ -1,4 +1,4 @@
-name: MT7621 recipient firmware
+name: Recipient board firmware
 
 # Replays the WR1200JS recipe for the boards in tools/recipient/boards.json.
 on:
@@ -7,10 +7,10 @@ on:
       board:
         description: Product ID from tools/recipient/boards.json
         type: choice
-        options: [MI-4, MI-R3Gv2, RT-AC1200GU, MI-R3G, NEWIFI, NEWIFI3, A3004NS]
+        options: [MI-4, MI-R3Gv2, RT-AC1200GU, MI-R3G, NEWIFI, NEWIFI3, A3004NS, SNR-ME1, MI-MINI, NEWIFI-MINI, MI3-SPI, MI-3]
         required: true
       firmware_build_number:
-        description: Build number of all three images
+        description: Build number of all images
         type: string
         default: ''
   workflow_call:
@@ -24,11 +24,12 @@ on:
   push:
     # A branch push checks the preparation of every board. A line
     # "Firmware-Boards: MI-4 NEWIFI" in the head commit also builds images.
-    branches: ['feat/mt7621-**']
+    branches: ['feat/mt7621-**', 'feat/mimini-**']
     paths:
       - '.github/workflows/mt7621-recipient-firmware.yml'
       - '.github/workflows/build-padavan-4.4-wr1200js.yml'
       - 'tools/recipient/**'
+      - 'tools/mt7620/**'
       - 'configs.build/*.config'
       - 'overlay/padavan-4.4/**'
 
@@ -63,7 +64,7 @@ jobs:
           import sys
 
           sys.path.insert(0, "tools/recipient")
-          from registry import BOARDS
+          from registry import BOARDS, board
 
           requested = [os.environ["BOARD"]] if os.environ["BOARD"] else re.findall(
               r"\S+", " ".join(re.findall(r"^Firmware-Boards:(.*)$", os.environ["MESSAGE"], re.M)))
@@ -71,9 +72,19 @@ jobs:
           if unknown:
               raise SystemExit("Unknown recipient boards: " + ", ".join(sorted(unknown)))
           prepare = [] if os.environ["BOARD"] else [name for name in BOARDS if name not in requested]
-          print("prepare=" + json.dumps(prepare))
-          print("firmware=" + json.dumps(requested))
+          # The last profile of a board is the one with the most source changes.
+          print("prepare=" + json.dumps([{"board": name, "profile": board(name)["profiles"][-1]} for name in prepare]))
+          print("firmware=" + json.dumps([{"board": name, "profile": profile}
+                                          for name in requested for profile in board(name)["profiles"]]))
           PY
+      - name: Test the MT7610E 802.11v BTM frame helpers
+        run: |
+          gcc -std=gnu99 -O1 -g -Wall -Wextra -Werror -Wstrict-prototypes -fsanitize=address,undefined \
+            -fno-sanitize-recover=all tools/mt7610-wnm/mt7610_btm_frame.c tools/mt7610-wnm/test_mt7610_btm_frame.c \
+            -o "$RUNNER_TEMP/mt7610-btm-test"
+          "$RUNNER_TEMP/mt7610-btm-test"
+      - name: Test the MT7620 router programs
+        run: bash tools/mt7620/check-host.sh
       - name: Check service selectors against WR1200JS
         run: |
           for board in $(python3 tools/recipient/registry.py); do
@@ -88,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        board: ${{ fromJSON(needs.plan.outputs.prepare) }}
+        include: ${{ fromJSON(needs.plan.outputs.prepare) }}
     steps:
       - uses: actions/checkout@v6
       - name: Install build dependencies
@@ -101,15 +112,17 @@ jobs:
       - name: Replay the WR1200JS recipe and bind the board
         env:
           BOARD: ${{ matrix.board }}
+          PROFILE: ${{ matrix.profile }}
           RECIPIENT_PREPARE_ONLY: 'true'
         run: |
-          python3 tools/recipient/replay.py prepare --board "$BOARD" --profile IoT
+          python3 tools/recipient/replay.py prepare --board "$BOARD" --profile "$PROFILE"
           python3 tools/recipient/bind.py padavan-4.4 --board "$BOARD" --report recipient-binding.json
       - name: Check the bound sources, kernel options and device tree
         env:
           BOARD: ${{ matrix.board }}
+          PROFILE: ${{ matrix.profile }}
           RECIPIENT_PREPARE_ONLY: 'true'
-        run: bash tools/recipient/build.sh "$BOARD" IoT recipient-image
+        run: bash tools/recipient/build.sh "$BOARD" "$PROFILE" recipient-image
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -127,8 +140,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        board: ${{ fromJSON(needs.plan.outputs.firmware) }}
-        profile: [Standard, SQM, IoT]
+        include: ${{ fromJSON(needs.plan.outputs.firmware) }}
     env:
       BOARD: ${{ matrix.board }}
       PROFILE: ${{ matrix.profile }}
@@ -208,11 +220,12 @@ jobs:
         with:
           pattern: ${{ inputs.board }}-*-verified-image
           path: staging
-      - name: Verify and package the three profiles
+      - name: Verify and package the profiles
         id: package
         run: |
           set -euo pipefail
-          for profile in Standard SQM IoT; do
+          read -ra profiles <<< "$(python3 tools/recipient/registry.py --get "$BOARD" profiles | tr -d "[],'")"
+          for profile in "${profiles[@]}"; do
             mv -- "staging/$BOARD-$profile-verified-image" "staging/$profile"
             images=("staging/$profile/${BOARD}"_*-"$FIRMWARE_BUILD_NUMBER".trx)
             test -f "${images[0]}"
@@ -224,7 +237,8 @@ jobs:
           mkdir package
           mv -- "$archive" package-metadata/release.json package-metadata/release-notes.md package/
           sha256sum -- "package/$archive" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "artifact=$id-classic-three-images" >> "$GITHUB_OUTPUT"
+          counts=(no one two three)
+          echo "artifact=$id-classic-${counts[${#profiles[@]}]}-images" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.package.outputs.artifact }}

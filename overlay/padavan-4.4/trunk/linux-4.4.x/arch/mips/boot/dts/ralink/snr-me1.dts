@@ -28,6 +28,16 @@
 			linux,code = <KEY_RESTART>;
 		};
 	};
+
+	/* BOARD_GPIO_PWR_USB: the 4.4 user space does not switch the port power. */
+	reg_usb_vbus: regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "usb_vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpio = <&gpio0 17 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+	};
 };
 
 &state_default {
@@ -87,6 +97,7 @@
 };
 
 &xhci {
+	vbus-supply = <&reg_usb_vbus>;
 	status = "okay";
 };
 

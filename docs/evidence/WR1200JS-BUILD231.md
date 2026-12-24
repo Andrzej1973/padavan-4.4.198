@@ -2,7 +2,7 @@
 
 Observed 2026-10-13. [Run 38427208803](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/38427208803) completed successfully for commit `e1a0a26cd3652697d214222e9f37aa64d375d5d2`.
 
-Completed log: `C:\Users\ANDRZEJ\Documents\Codex\2026-09-29\build231-log.txt`.
+The completed log was downloaded locally. Its machine-specific location is omitted.
 
 - At 16:17:12 UTC, the handshake image verifier confirmed shipped UI, EN/UK/RU labels and linked observer/utility paths.
 - At 16:17:15 UTC, router guide checks passed. This commit adds explanations of handshake sampling and unavailable/stale status to the model-specific generated guide.
