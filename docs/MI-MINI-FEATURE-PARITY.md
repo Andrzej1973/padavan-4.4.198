@@ -1,5 +1,13 @@
 # Mi Mini R1CM feature parity
 
+Superseded on 24 December 2026. Mi Mini now takes the service list of WR1200JS;
+[configs.build/mi-mini.config](../configs.build/mi-mini.config) holds it and
+[tools/check-recipient-config-parity.py](../tools/check-recipient-config-parity.py)
+compares the two in CI. The remaining differences are in the
+[port description](MI-MINI-PORT.md#differences-from-wr1200js).
+
+The inventory below is the state before that change.
+
 Baseline is the supplied Mi Mini profile. This inventory compares explicit enabled source selectors. Implicit stock features still need recipe and image evidence.
 
 | Selector | Reference | Candidate |

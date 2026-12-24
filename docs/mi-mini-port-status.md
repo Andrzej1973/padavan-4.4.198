@@ -1,6 +1,12 @@
 # Mi Mini port status
 
-Current release and integration status are listed in [project status](PROJECT-STATUS.md). The dated sections below record development and test observations for their respective revisions.
+Since 24 December 2026 Mi Mini is built from the WR1200JS recipe. The
+[current port description](MI-MINI-PORT.md) lists the hardware support, the
+differences from WR1200JS and the installation notes; the
+[project status](PROJECT-STATUS.md) lists the builds.
+
+The dated sections below are history. They describe the separate Mi Mini
+workflows and packagers, which no longer exist.
 
 ## Active owner scope — resumed 2026-12-13
 
