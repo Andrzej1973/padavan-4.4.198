@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bind import BOARD_WIRING, DONOR, DONOR_HARDWARE, PROFILE_OPTIONS, options
+from bind import BOARD_WIRING, DONOR, DONOR_HARDWARE, PROFILE_OPTIONS, USB_ONLY, options
 from registry import board
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -24,7 +24,7 @@ missing = {}
 for key, value in expected.items():
     if value not in ("y", "m") or key in exempt or key in PROFILE_OPTIONS or DONOR_HARDWARE.match(key):
         continue
-    if not target["usb_ports"] and key.startswith("CONFIG_USB"):
+    if not target["usb_ports"] and USB_ONLY.match(key):
         continue
     if actual.get(key, "n") == "n":
         missing[key] = value

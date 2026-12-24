@@ -20,6 +20,8 @@ DONOR = "WR1200JS"
 OPTION = re.compile(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$")
 # Hardware selections of the donor board stay with the donor.
 DONOR_HARDWARE = re.compile(r"CONFIG_(USB(?!IP)|PHY_MTK_TPHY|SCSI|BLK_DEV_SD|RALINK_BUILTIN_DTB_NAME)")
+# Boards without a USB port have no use for these.
+USB_ONLY = re.compile(r"CONFIG_(USB|EXT[34]_|JBD2|FS_MBCACHE|FUSE_FS|CUSE|V?FAT_|EXFAT_)")
 # Board wiring that the donor does not have to share.
 BOARD_WIRING = ("CONFIG_MTD", "CONFIG_SPI", "CONFIG_RAETH", "CONFIG_GE", "CONFIG_REGMAP", "CONFIG_LEDS", "CONFIG_GPIO")
 # The SDK turns these on and off from the firmware profile.
@@ -109,7 +111,8 @@ def bind_kernel(tree, target, folder):
     before = options(git(tree, "show", "HEAD:" + relative).decode())
     after = options((tree / relative).read_text(encoding="utf-8"))
     changes = {key: after.get(key, "n") for key in {**before, **after}
-               if before.get(key, "n") != after.get(key, "n") and not DONOR_HARDWARE.match(key)}
+               if before.get(key, "n") != after.get(key, "n") and not DONOR_HARDWARE.match(key)
+               and (target["usb_ports"] or not USB_ONLY.match(key))}
     path = folder / "kernel-4.4.x.config"
     original = path.read_text(encoding="utf-8")
     current = options(original)
@@ -121,7 +124,7 @@ def bind_kernel(tree, target, folder):
     inherited = {key: value for key, value in after.items()
                  if value in ("y", "m") and current.get(key, "n") == "n" and key not in PROFILE_OPTIONS
                  and not DONOR_HARDWARE.match(key) and not key.startswith(BOARD_WIRING)
-                 and (target["usb_ports"] or not key.startswith("CONFIG_USB"))}
+                 and (target["usb_ports"] or not USB_ONLY.match(key))}
     values = {**inherited, **changes, **target.get("kernel", {})}
     # FULLCONENAT consumes the conntrack event notifier.
     if current.get("CONFIG_NETFILTER_XT_TARGET_FULLCONENAT") in ("y", "m"):
