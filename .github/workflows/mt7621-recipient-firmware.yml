@@ -194,3 +194,40 @@ jobs:
           name: ${{ matrix.board }}-${{ matrix.profile }}-evidence
           path: recipient-evidence/
           if-no-files-found: warn
+
+  # One board per call: a push build only leaves the verified images.
+  package:
+    needs: [plan, firmware]
+    if: ${{ inputs.board && needs.firmware.result == 'success' }}
+    runs-on: ubuntu-24.04
+    env:
+      BOARD: ${{ inputs.board }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ inputs.board }}-*-verified-image
+          path: staging
+      - name: Verify and package the three profiles
+        id: package
+        run: |
+          set -euo pipefail
+          for profile in Standard SQM IoT; do
+            mv -- "staging/$BOARD-$profile-verified-image" "staging/$profile"
+            images=("staging/$profile/${BOARD}"_*-"$FIRMWARE_BUILD_NUMBER".trx)
+            test -f "${images[0]}"
+          done
+          id=$(python3 tools/recipient/registry.py --get "$BOARD" id)
+          archive="$BOARD-Classic-build$FIRMWARE_BUILD_NUMBER-untested.zip"
+          python3 tools/package-rt-ac1200gu-three-images.py staging "$archive" "$GITHUB_SHA" --model "$BOARD" \
+            --release-directory package-metadata --build-number "$FIRMWARE_BUILD_NUMBER"
+          mkdir package
+          mv -- "$archive" package-metadata/release.json package-metadata/release-notes.md package/
+          sha256sum -- "package/$archive" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "artifact=$id-classic-three-images" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.artifact }}
+          path: package/
+          if-no-files-found: error
+          retention-days: 3

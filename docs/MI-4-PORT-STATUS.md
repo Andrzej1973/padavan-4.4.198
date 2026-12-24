@@ -23,3 +23,19 @@ In main bundle run [#51329192536](https://github.com/Andrzej1973/padavan-4.4.198
 - **Release:** The historical [three-profile CI run #3](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50610327770) passed target, image and packaging audits for revision `82a0455b2ae336e351f2c838f5f439ce2a95d9bc`. Its pre-release page has been removed. No current R4 GitHub Release exists. A fresh main bundle run must confirm Band Steering executables in every TRX with the pinned SSP toolchain before publication.
 
 The board catalog routes MI-4 through the dedicated R4 three-profile workflow in the shared router bundle. The WR1200JS single-image workflow retains its own recipe filter.
+
+## Using the Classic profiles
+
+**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
+
+These images target the Xiaomi Mi Router 4 with 128 MiB NAND flash. Confirm the
+board and ensure you have a working recovery path before installing any image.
+
+- Standard provides the main and guest Wi-Fi networks.
+- SQM adds CAKE, which starts disabled by default.
+- IoT adds the isolated 2.4 GHz network. Apply changes and save the profile to
+  storage. Reboot after IoT profile changes before changing the main or guest
+  settings on the same radio.
+
+[IoT instructions in English](WR1200JS-RA2-USER-GUIDE-EN.md) ·
+[IoT instructions in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md).

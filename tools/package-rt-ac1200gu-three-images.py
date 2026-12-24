@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bundle the three verified ASUS Classic profiles from one CI revision."""
+"""Bundle the three verified Classic profiles of one MT7621 board from one CI revision."""
 import argparse
 import hashlib
 import json
@@ -13,11 +13,19 @@ import zipfile
 PROFILES = ("Standard", "SQM", "IoT")
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
+RECIPIENT_REPORTS = ("steering-status.json", "wan-web-image.json", "shared-service-versions.json",
+                     "wifi-5g-wnm-image.json", "kernel-parity.json", "recipient-binding.json")
+USB_RECIPIENT_REPORTS = (*RECIPIENT_REPORTS, "usbip-settings.json")
 MODELS = {
     "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", ("steering-status.json", "wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "xiaomi-mi-r3gv2-classic-build", "build #1"),
     "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md",
                    ("usbip-settings.json", "steering-status.json", "wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "rt-ac1200gu-classic-build", "build #102"),
     "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", ("steering-status.json", "wan-web-image.json", "usbip-settings.json", "usbip-elf.json", "shared-service-versions.json", "wifi-5g-wnm-image.json"), "snr-me1-classic-build", "build #102"),
+    "MI-4": ("Xiaomi Mi Router 4 (R4)", "MI-4-PORT-STATUS.md", RECIPIENT_REPORTS, "xiaomi-r4-classic-build", "build #102"),
+    "MI-R3G": ("Xiaomi Mi Router 3G", "MI-R3G-PORT.md", USB_RECIPIENT_REPORTS, "mi-r3g-classic-build", None),
+    "NEWIFI": ("Lenovo Newifi D1", "NEWIFI-D1-PORT.md", USB_RECIPIENT_REPORTS, "newifi-classic-build", None),
+    "NEWIFI3": ("Newifi D2", "NEWIFI-D2-PORT.md", USB_RECIPIENT_REPORTS, "newifi3-classic-build", None),
+    "A3004NS": ("TOTOLINK A3004NS", "A3004NS-PORT.md", USB_RECIPIENT_REPORTS, "a3004ns-classic-build", None),
 }
 BOARD_RELEASE_NOTES = {
     "MI-R3Gv2": (
@@ -31,6 +39,22 @@ BOARD_RELEASE_NOTES = {
     "SNR-ME1": (
         "SNR Factory/flash layout, WAN PHY mapping, one USB port and the MT7603E + MT7610E radio pair.",
         "Packaging requires a successful MT7610E 5 GHz WNM/802.11v report for every profile.",
+    ),
+    "MI-4": (
+        "Xiaomi NAND layout, WAN PHY 4, two LAN sockets and the MT7603E + MT7612E radio pair.",
+        "USB/IP and USB printer services are excluded because this board has no USB port.",
+    ),
+    "MI-R3G": (
+        "First build. Xiaomi NAND layout, WAN PHY 1, two LAN sockets, one USB port and the MT7603E + MT7612E radio pair.",
+    ),
+    "NEWIFI": (
+        "First build. 32 MiB SPI layout, WAN PHY 4, four LAN sockets, two USB ports and the MT7603E + MT7612E radio pair.",
+    ),
+    "NEWIFI3": (
+        "First build. 32 MiB SPI layout, WAN PHY 4, four LAN sockets, one USB port and the MT7603E + MT7612E radio pair.",
+    ),
+    "A3004NS": (
+        "First build. 16 MiB Breed layout with firmware at 0x50000, WAN PHY 0, four LAN sockets, one USB port and the MT7603E + MT7612E radio pair.",
     ),
 }
 
@@ -68,17 +92,21 @@ def verified_files(folder, profile, revision, model):
     versions = json.loads(files["shared-service-versions.json"])
     if versions.get("board") != model or versions.get("success") is not True:
         raise ValueError(f"{profile}: shared service version report failed for {model}")
-    if model in ("RT-AC1200GU", "SNR-ME1", "MI-R3Gv2"):
-        wnm_report = json.loads(files["wifi-5g-wnm-image.json"])
-        if wnm_report.get("model") != model or wnm_report.get("success") is not True:
-            raise ValueError(f"{profile}: board 5 GHz 802.11v image gate did not pass for {model}")
+    wnm_report = json.loads(files["wifi-5g-wnm-image.json"])
+    if wnm_report.get("model") != model or wnm_report.get("success") is not True:
+        raise ValueError(f"{profile}: board 5 GHz 802.11v image gate did not pass for {model}")
+    if "recipient-binding.json" in files:
+        binding = json.loads(files["recipient-binding.json"])
+        parity = json.loads(files["kernel-parity.json"])
+        if binding.get("board") != model or parity.get("board") != model or parity.get("success") is not True:
+            raise ValueError(f"{profile}: WR1200JS recipe parity report failed for {model}")
     wan_audit = json.loads(files["wan-web-image.json"])
     if wan_audit.get("schema") != 1 or wan_audit.get("success") is not True:
         raise ValueError(f"{profile}: WAN WebUI image verification failed")
     if profile != "Standard":
         report = "cake-image.json" if profile == "SQM" else "iot-classic.json"
         files[report] = (folder / report).read_bytes()
-        if model in ("SNR-ME1", "MI-R3Gv2"):
+        if model != "RT-AC1200GU":
             report_data = json.loads(files[report])
             if report_data.get("board") != model:
                 raise ValueError(f"{profile}: profile report belongs to another board")
@@ -95,7 +123,13 @@ def verified_files(folder, profile, revision, model):
 
 def package(root, output, revision, model='RT-AC1200GU', release_directory=None, build_number=None):
     title, document, _, release_tag_prefix, previous_build = MODELS[model]
-    previous_tag = release_tag_prefix + previous_build.rsplit("#", 1)[1]
+    if previous_build:
+        previous_tag = release_tag_prefix + previous_build.rsplit("#", 1)[1]
+        changes = (f"Changes compared with [{previous_build}](https://github.com/Andrzej1973/padavan-4.4.198/"
+                   f"compare/{previous_tag}...{revision}).")
+    else:
+        changes = ("First build for this board. The baseline is the board definition of SDK "
+                   "c25283e915a2a00a763774dd255b14aff997285e or its repository overlay.")
     if not re.fullmatch(r"[a-f0-9]{40}", revision):
         raise ValueError("Expected the complete build source Git SHA")
     files = {}
@@ -146,7 +180,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             "Toolchain release toolchain-source-ssp-v1.",
             f"Toolchain archive SHA-256 {TOOLCHAIN_SHA256}.",
             "",
-            f"Changes compared with [{previous_build}](https://github.com/Andrzej1973/padavan-4.4.198/compare/{previous_tag}...{revision}).",
+            changes,
             "All three profiles were rebuilt from this main revision with toolchain-source-ssp-v1.",
             "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95 and tcpdump 4.99.7.",
             "The DoH package is linked with the stack-protection runtime from the SSP toolchain.",
@@ -161,6 +195,9 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             "- Band Steering is included in both radio drivers, the service and Classic WebUI.",
             "- The 5 GHz 802.11v BSS Transition Management implementation and factory-off Classic control are verified by the per-profile image report.",
         ]
+        if "recipient-binding.json" in MODELS[model][2]:
+            notes.append("- Services, drivers and Classic WebUI come from the WR1200JS recipe of the same revision; "
+                         "the profile folders list the kernel options and source files bound to this board.")
         notes.extend(f"- Board-specific: {item}" for item in BOARD_RELEASE_NOTES[model])
         notes.extend(["", f"ZIP SHA-256 {archive_sha}.", ""])
         checksums = {}
