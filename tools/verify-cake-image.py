@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import runpy
+import sys;sys.path.insert(0,str(Path(__file__).resolve().parent/'recipient'));from registry import BOARD_MACROS, BOARDS
 
 HERE=Path(__file__).resolve().parent
 read_config=runpy.run_path(str(HERE/'verify-wr1200js-config.py'))['read_config']
@@ -18,18 +19,10 @@ def check(tree, model='WR1200JS'):
       'kernel_components':all(kernel.get(k)==v for k,v in manifest['kernel_required'].items()),
       'not_default_qdisc':kernel.get('CONFIG_DEFAULT_NET_SCH')!='"cake"' and kernel.get('CONFIG_DEFAULT_CAKE')!='y',
       'factory_off':all(re.search(r'\{\s*"'+re.escape(k)+r'"\s*,\s*"'+re.escape(v)+r'"\s*\}',defaults) for k,v in manifest['factory_default'].items())}
-    if model == 'MI-4':
-        checks['mi4_product_selected'] = config.get('CONFIG_FIRMWARE_PRODUCT_ID') == '"MI-4"'
-        checks['mi4_dtb_selected'] = kernel.get('CONFIG_RALINK_BUILTIN_DTB_NAME') == '"mi-4"'
-    elif model == 'RT-AC1200GU':
-        checks['asus_product_selected'] = config.get('CONFIG_FIRMWARE_PRODUCT_ID') == '"RT-AC1200GU"'
-        checks['asus_dtb_selected'] = kernel.get('CONFIG_RALINK_BUILTIN_DTB_NAME') == '"rt-ac1200gu"'
-    elif model == 'MI-R3Gv2':
-        checks['xiaomi_product_selected'] = config.get('CONFIG_FIRMWARE_PRODUCT_ID') == '"MI-R3Gv2"'
-        checks['xiaomi_dtb_selected'] = kernel.get('CONFIG_RALINK_BUILTIN_DTB_NAME') == '"mi-r3gv2"'
-    elif model == 'SNR-ME1':
-        checks['snr_product_selected'] = config.get('CONFIG_FIRMWARE_PRODUCT_ID') == '"SNR-ME1"'
-        checks['snr_dtb_selected'] = kernel.get('CONFIG_RALINK_BUILTIN_DTB_NAME') == '"snr-me1"'
+    if model != 'WR1200JS':
+        dtb = BOARDS[model]['dts'] if model in BOARDS else model.lower()
+        checks['product_selected'] = config.get('CONFIG_FIRMWARE_PRODUCT_ID') == f'"{model}"'
+        checks['dtb_selected'] = kernel.get('CONFIG_RALINK_BUILTIN_DTB_NAME') == f'"{dtb}"'
     for name in manifest['modules']:
         matches=list((romfs/'lib/modules').rglob(name))
         checks[name]=len(matches)==1 and matches[0].is_file() and matches[0].stat().st_size>0
@@ -50,7 +43,7 @@ def check(tree, model='WR1200JS'):
             'status':manifest['status'],'checks':checks,'manifest_sha256':hashlib.sha256((HERE/'board-capabilities/wr1200js-cake.json').read_bytes()).hexdigest(),'runtime_verified':False}
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('tree',type=Path);parser.add_argument('--report',type=Path,required=True);parser.add_argument('--model',choices=('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1','MI-R3Gv2'),default='WR1200JS');args=parser.parse_args()
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('tree',type=Path);parser.add_argument('--report',type=Path,required=True);parser.add_argument('--model',choices=tuple(BOARD_MACROS),default='WR1200JS');args=parser.parse_args()
     report=check(args.tree, args.model);args.report.write_text(json.dumps(report,indent=2)+'\n')
     failed=[k for k,v in report['checks'].items() if not v]
     if failed:raise SystemExit('CAKE inclusion/default gate failed: '+', '.join(failed))

@@ -2,11 +2,12 @@ import hashlib
 import json
 import runpy
 from pathlib import Path
+import sys;sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'recipient'));from registry import BOARD_MACROS
 here=Path(__file__).resolve().parent
 snapshot=runpy.run_path(str(here/'stage-candidate-romfs.py'))['snapshot']
 
 def stage(romfs,metadata, board='WR1200JS'):
-    if board not in ('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1','MI-R3Gv2'):
+    if board not in BOARD_MACROS:
         raise ValueError('Unsupported Classic IoT board')
     romfs=Path(romfs)
     required=('edit_startup_attempt_prepared','view_startup_attempt_prepared','native_capabilities_verified','http_view_bound','http_edit_bound','http_runtime_toggle_bound','http_bound')
@@ -82,7 +83,7 @@ window.wrIotBannerStatus = true;
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser();parser.add_argument('romfs',type=Path);parser.add_argument('metadata',type=Path)
-    parser.add_argument('--report',type=Path,required=True);parser.add_argument('--board',choices=('WR1200JS','MI-4','RT-AC1200GU','SNR-ME1','MI-R3Gv2'),default='WR1200JS');args=parser.parse_args()
+    parser.add_argument('--report',type=Path,required=True);parser.add_argument('--board',choices=tuple(BOARD_MACROS),default='WR1200JS');args=parser.parse_args()
     if args.report.exists():raise SystemExit('Report exists')
     result=stage(args.romfs,json.loads(args.metadata.read_text()),args.board)
     args.report.write_text(json.dumps(result,indent=2)+'\n')

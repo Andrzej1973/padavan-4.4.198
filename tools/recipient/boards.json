@@ -1,0 +1,104 @@
+{
+  "MI-4": {
+    "id": "mi-4",
+    "title": "Xiaomi Mi Router 4",
+    "macro": "BOARD_MI_4",
+    "dts": "mi-4",
+    "model": "Xiaomi 4",
+    "source": "sdk",
+    "firmware_limit": "0x1400000",
+    "nand": true,
+    "usb_ports": 0,
+    "ports": [4, 2, 1],
+    "evidence": "SDK configs/boards/MI-4 and mi-4.dts; OpenWrt mt7621_xiaomi_mi-router-4.dts"
+  },
+  "MI-R3Gv2": {
+    "id": "mi-r3gv2",
+    "title": "Xiaomi Mi Router 3G v2",
+    "macro": "BOARD_MIR3Gv2",
+    "dts": "mi-r3gv2",
+    "model": "Xiaomi Mi Router 3G v2",
+    "source": "overlay",
+    "stage": "tools/prepare-mi-r3gv2.py",
+    "firmware_limit": "0xe80000",
+    "nand": false,
+    "usb_ports": 0,
+    "ports": [4, 3, 2],
+    "evidence": "docs/MI-R3GV2-PORT.md"
+  },
+  "RT-AC1200GU": {
+    "id": "rt-ac1200gu",
+    "title": "ASUS RT-AC1200GU",
+    "macro": "BOARD_AC1200GU",
+    "dts": "rt-ac1200gu",
+    "source": "overlay",
+    "stage": "tools/prepare-rt-ac1200gu.py",
+    "nand": false,
+    "usb_ports": 1,
+    "ports": [0, 1, 2, 3, 4],
+    "evidence": "docs/RT-AC1200GU-PORT.md",
+    "model": "ASUS RT-AC1200GU",
+    "firmware_limit": "0xf70000"
+  },
+  "MI-R3G": {
+    "id": "mi-r3g",
+    "title": "Xiaomi Mi Router 3G",
+    "macro": "BOARD_MI_R3G",
+    "dts": "mi-r3g",
+    "model": "Xiaomi R3G",
+    "source": "sdk",
+    "firmware_limit": "0x1400000",
+    "nand": true,
+    "usb_ports": 1,
+    "ports": [1, 3, 2],
+    "evidence": "SDK configs/boards/MI-R3G and mi-r3g.dts; OpenWrt mt7621_xiaomi_mi-router-3g.dts"
+  },
+  "NEWIFI": {
+    "id": "newifi",
+    "title": "Lenovo Newifi D1",
+    "macro": "BOARD_NEWIFI",
+    "dts": "newifi",
+    "model": "Newifi",
+    "source": "sdk",
+    "firmware_limit": "0x1f30000",
+    "nand": false,
+    "usb_ports": 2,
+    "ports": [4, 2, 1, 3, 0],
+    "evidence": "SDK configs/boards/NEWIFI and newifi.dts; OpenWrt mt7621_lenovo_newifi-d1.dts"
+  },
+  "NEWIFI3": {
+    "id": "newifi3",
+    "title": "D-Team Newifi D2",
+    "macro": "BOARD_NEWIFI3",
+    "dts": "newifi3",
+    "model": "NEWIFI3",
+    "source": "sdk",
+    "firmware_limit": "0x17b0000",
+    "nand": false,
+    "usb_ports": 1,
+    "ports": [4, 3, 2, 1, 0],
+    "kernel": {
+      "CONFIG_MACVLAN": "y",
+      "CONFIG_WIREGUARD": "y",
+      "CONFIG_RT_FIRST_IF_RF_OFFSET": "0x0",
+      "CONFIG_RT_SECOND_IF_RF_OFFSET": "0x8000"
+    },
+    "firmware": {
+      "CONFIG_32M_REBOOT_FIXUP": "y"
+    },
+    "evidence": "SDK configs/boards/NEWIFI3 and newifi3.dts; OpenWrt mt7621_d-team_newifi-d2.dts (radio EEPROM at Factory+0x0 and Factory+0x8000)"
+  },
+  "A3004NS": {
+    "id": "a3004ns",
+    "title": "TOTOLINK A3004NS",
+    "macro": "BOARD_A3004NS",
+    "dts": "a3004ns",
+    "source": "overlay",
+    "firmware_limit": "0xf70000",
+    "nand": false,
+    "usb_ports": 1,
+    "ports": [0, 1, 2, 3, 4],
+    "evidence": "docs/A3004NS-PORT.md",
+    "model": "TOTOLINK A3004NS"
+  }
+}

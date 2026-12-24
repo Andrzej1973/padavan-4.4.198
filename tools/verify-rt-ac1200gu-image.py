@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Verify Padavan MT7621 SPI-NOR firmware images against board limits."""
+"""Verify Padavan MT7621 firmware images against board flash limits."""
 
 import argparse
 import json
 import runpy
 import struct
+import sys
 from pathlib import Path
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "recipient"))
+from registry import BOARDS
+
 FIRMWARE_BYTES_BY_MODEL = {
-    "RT-AC1200GU": 0xF70000,
     "SNR-ME1": 0xF70000,
-    "MI-R3Gv2": 0xE80000,
+    **{model: int(board["firmware_limit"], 16) for model, board in BOARDS.items()},
 }
 
 
@@ -30,8 +33,9 @@ def verify(image, romfs, unsquashfs, model="RT-AC1200GU"):
     if load != 0x81001000:
         raise ValueError("Expected Padavan MT7621 load address")
     offset, = struct.unpack_from(">I", header, 60)
-    if not 64 < offset <= size - 96 or offset % 16:
-        raise ValueError("Rootfs offset is outside the image or unaligned for SPI NOR")
+    alignment = 128 * 1024 if BOARDS.get(model, {}).get("nand") else 16
+    if not 64 < offset <= size - 96 or offset % alignment:
+        raise ValueError("Rootfs offset is outside the image or unaligned for the board flash")
 
     gate = Path(__file__).with_name("iot") / "verify-isolated-trx.py"
     evidence = runpy.run_path(str(gate))["verify"](image, romfs, unsquashfs)

@@ -2,16 +2,17 @@
 """Check recipient Standard service selectors against the WR1200JS baseline."""
 import argparse
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIGS = {
-    "MI-4": "configs.build/mi-4.config",
-    "RT-AC1200GU": "configs.build/rt-ac1200gu.config",
-    "SNR-ME1": "configs.build/snr-me1.config",
-    "MI-R3Gv2": "configs.build/mi-r3gv2.config",
-}
-USBLESS = {"MI-4", "MI-R3Gv2"}
+sys.path.insert(0, str(Path(__file__).resolve().parent / "recipient"))
+from registry import BOARDS
+
+CONFIGS = {"SNR-ME1": "configs.build/snr-me1.config",
+           **{name: f"configs.build/{board['id']}.config" for name, board in BOARDS.items()}}
+USBLESS = {name for name, board in BOARDS.items() if not board["usb_ports"]}
+# These profiles name the package selector that the WR1200JS recipe derives.
 SHADOWSOCKS_ADDITIVE = {"RT-AC1200GU", "SNR-ME1", "MI-R3Gv2"}
 USB_EXCEPTIONS = {
     "CONFIG_FIRMWARE_ENABLE_USB",

@@ -16,14 +16,14 @@ if [ "${IOT_R4_DRIVER_ONLY:-false}" = true ]; then
   test "$IOT_CANDIDATE_VARIANT" = peer82
   case "${IOT_PORT_BOARD:-MI-4}" in
     MI-4) python3 tools/check-mi-4-board.py "$sdk" --iot-kernel-config "$sdk/trunk/linux-4.4.x/.config" ;;
-    RT-AC1200GU|SNR-ME1|MI-R3Gv2)
+    *)
+      python3 tools/recipient/registry.py --has "$IOT_PORT_BOARD"
       dtb=${IOT_PORT_BOARD,,}
       grep -Fxq "CONFIG_FIRMWARE_PRODUCT_ID=\"${IOT_PORT_BOARD}\"" "$sdk/trunk/.config"
       for setting in "CONFIG_RALINK_BUILTIN_DTB_NAME=\"$dtb\"" CONFIG_MT7603E_MBSS_SUPPORT=y CONFIG_MT7603E_DOT11R_FT_SUPPORT=y CONFIG_BRIDGE=y; do
         grep -Fxq "$setting" "$sdk/trunk/linux-4.4.x/.config"
       done
       ;;
-    *) exit 2 ;;
   esac
 fi
 root="$RUNNER_TEMP/wr1200js-steering-driver-probe"
@@ -67,11 +67,14 @@ if report.get("preparation_complete") is not True or not required.issubset(repor
     raise SystemExit("R4 driver probe lacks the common prepared Band Steering/NVRAM sources")
 PY
     cp "$receipt" "$root/"
-    for layer in adapter identity decision removal query; do
-      python3 "tools/connected-devices/prepare-rssi-$layer.py" "$root"
-    done
-    python3 tools/iot/prepare-wifi-stats-ratio.py "$driver"
-    python3 tools/prepare-mt7603-wnm-category.py "$root"
+    # The replayed WR1200JS recipe already contains these driver layers.
+    if [ "${IOT_SOURCES_PREPARED:-false}" != true ]; then
+      for layer in adapter identity decision removal query; do
+        python3 "tools/connected-devices/prepare-rssi-$layer.py" "$root"
+      done
+      python3 tools/iot/prepare-wifi-stats-ratio.py "$driver"
+      python3 tools/prepare-mt7603-wnm-category.py "$root"
+    fi
   else
     python3 tools/band-steering/configure-driver-probe.py "$kernel"
   fi

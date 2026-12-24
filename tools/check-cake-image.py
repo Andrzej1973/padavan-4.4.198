@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='wr-cake-image-gate-') as tmp:
  script=root/'trunk/romfs/usr/lib/sqm/run.sh';script.parent.mkdir(parents=True)
  script.write_bytes((here.parent/'overlay/padavan-4.4/ports/sqm/run.sh').read_bytes())
  assert all(m.check(root)['checks'].values())
- assert not m.check(root, 'MI-4')['checks']['mi4_product_selected']
+ assert not m.check(root, 'MI-4')['checks']['product_selected']
  write('trunk/.config', 'CONFIG_FIRMWARE_INCLUDE_SQM=y\nCONFIG_FIRMWARE_PRODUCT_ID="MI-4"\n')
  kernel.write_text(kernel.read_text()+'\nCONFIG_RALINK_BUILTIN_DTB_NAME="mi-4"\n')
  assert all(m.check(root, 'MI-4')['checks'].values())
