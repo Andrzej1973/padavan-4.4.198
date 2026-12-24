@@ -185,6 +185,7 @@ jobs:
           python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py sdk sources/archives/dropbear-2026.95.tar.bz2 --config configs.build/mi-4.config
           python3 overlay/padavan-4.4/ports/tcpdump/prepare.py sdk sources/archives/tcpdump-4.99.7.tar.gz
           printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' "$PWD/toolchain" >> sdk/trunk/.config
+          python3 tools/ipset/prepare.py sdk --config configs.build/mi-4.config
           if [ "$R4_PROFILE" = IoT ]; then
             bash tools/prepare-mi-4-iot-source.sh sdk 2>&1 | tee evidence/iot-source.log
           fi

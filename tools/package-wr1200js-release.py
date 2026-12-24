@@ -108,10 +108,12 @@ def collect(staging, revision):
     iot_services = json.loads(iot_services_path.read_text(encoding="utf-8"))
     if iot_services.get("board") != "WR1200JS" or iot_services.get("success") is not True:
         raise ValueError("IoT: shared service version gate did not pass for WR1200JS")
+    # The build inputs describe the base image; the isolated TRX was checked above.
+    iot_base = json.loads(one(iot, "firmware-image-checks.json").read_text(encoding="utf-8"))
     if (iot_inputs.get("source_sha"), iot_inputs.get("image_sha256"), iot_inputs.get("sqm_profile")) != (
-        revision, sha256(data), "excluded"
+        revision, iot_base["sha256"], "excluded"
     ):
-        raise ValueError("IoT: toolchain build inputs differ from the revision or TRX")
+        raise ValueError("IoT: build inputs differ from the revision, base image or SQM profile")
     if str(iot_inputs.get("firmware_build_number")) != next(iter(builds)):
         raise ValueError("IoT build number differs from Standard and SQM")
     iot_receipt = verify_toolchain(iot, iot_inputs, "IoT")
