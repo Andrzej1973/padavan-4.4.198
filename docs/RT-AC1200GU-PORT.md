@@ -1,11 +1,19 @@
 # ASUS RT-AC1200GU — Linux 4.4.198 port
 
-**Status (2026-12-24):** Prior CI runs built and inspected ASUS images, but they do not validate the current dependency pins and shared-service image gates. The latest relevant main bundle run is #51329192536; it built all three ASUS profiles and packaged them, but its images still contained Inadyn 2.12.0 while the current recipe requires 2.13.0. A fresh main bundle Artifact is still required. No firmware Release is to be created. Stock-loader acceptance, hardware revision, and physical runtime remain unverified.
+**Status (2026-12-24):** Manual main bundle run [#51606102163](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51606102163) at `e069f02921055d43da53232da66d9a07439858d1` passed the Standard, SQM and IoT ASUS image jobs and the board packager. All three profiles passed the Standard-selector, Band Steering, USB/IP, WAN reassignment, 5 GHz 802.11v, shared-service version and profile-specific image checks. The packager Artifact contains `ASUS-RT-AC1200GU-Classic-e069f029-untested.zip`, SHA-256 `46bdb64571cd851bad71175459f8ba1cabf37283d199796164406da54c4fa223`; independent verification matched all 39 SHA256SUMS rows and the three TRX hashes below. The overall all-board run failed on other board jobs, so no aggregate bundle Artifact was produced. Stock-loader acceptance, exact hardware revision and physical runtime remain unverified.
 **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
 
 ## Current shared-update status — 2026-12-24
 
-Main bundle run [#51329192536](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51329192536) completed all three ASUS profiles and packaging with the SSP toolchain, but its images still had Inadyn 2.12.0. The current recipe stages Inadyn 2.13.0 and requires final-ROMFS service-version and 5 GHz WNM reports. Local `python3 tools/check-recipient-config-parity.py --board RT-AC1200GU` passes the Standard-selector comparison; it does not replace the per-profile final-ROMFS gates. These changes have no fresh image build yet, so the prior run does not verify them. A fresh image result must come from the manual bundle after its workflow changes reach `main`. Earlier service-difference observations below are historical.
+Main bundle run #51606102163 built and packaged all three ASUS profiles from `e069f029`. The per-profile final-ROMFS service-version and 5 GHz WNM reports passed, as did the Standard-selector parity comparison. The separately downloaded ASUS ZIP was independently checked against all 39 SHA256SUMS entries. Earlier service-difference observations below are historical.
+
+The ASUS workflow also verified the retained WR1200JS service selectors and
+checked the final ROMFS for Band Steering, USB/IP modules and daemons, VPN and
+WG2 components, IPSet actions and page, WAN reassignment controls, and unified
+service navigation. Shared-version reports for Standard, SQM and IoT include
+Inadyn, curl/HTTP3, Dropbear, tcpdump, PCRE2 and OpenSSL. The images passed
+these software checks. Radio operation and hardware compatibility remain
+unverified.
 
 ## Provenance and hardware inputs
 
@@ -80,15 +88,17 @@ The SQM variant includes it and passed the factory-OFF gate. The IoT variant
 passed the Classic activation/navigation and isolated-driver build gates.
 The [historical common bundle](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50685273616)
 passed on `main` at `aeac05c130f54a3343d46f8a2676eec7dc8feced`, before the current SSP
-toolchain version. Its unpublished ZIP is historical and is not the current delivery Artifact.
+toolchain version. Its ZIP is historical and is not the current delivery Artifact.
 
-No current manual bundle Artifact proves the latest ASUS dependency pins. The
-latest [three-profile main build](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51297136563)
-passed using the SSP toolchain, and later main bundle run #51329192536 also
-completed ASUS packaging, but both precede the current Inadyn 2.13.0 image
-gate. Once the current changes are merged, run the manual bundle on `main`
-and record that ZIP Artifact's manifest, image hashes and run link. Firmware
-Releases and tags are not part of this process.
+The ASUS board ZIP from run #51606102163 is software-verified. SHA-256 values
+are recorded for the three profile TRX files:
+
+- Standard — `12,516,659` bytes, `2ddb1034a05a2d080d2c67538949e4802bac2cb9a41041e3f473c32faf527474`.
+- SQM — `12,689,947` bytes, `91fed975444fad113d34cb950ca201f01e30929ea79851259f5dd263b8e9e5bd`.
+- IoT — `12,859,177` bytes, `91a377a0e4fca59a317ee93a8198d0e58d9c5d9d818b77337c47de046683da15`.
+
+The overall bundle run failed on other board jobs, so the final combined
+Artifact is unavailable. Firmware Releases, Packages and tags are not created.
 
 ## Compiler cache
 
@@ -99,7 +109,7 @@ separate cache entries from run `50673441962` and subsequent access to all
 three entries during run `50673710889`. The branch cache is scoped to the
 branch. The first run on `main` can start cold, then populate caches for
 subsequent bundle runs. Compiler cache hits are reported separately from the
-release ZIP reuse in the common bundle manifest.
+board ZIP reuse in the common bundle manifest.
 
 ## Using the Classic profiles
 

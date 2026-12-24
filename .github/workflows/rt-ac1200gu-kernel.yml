@@ -413,7 +413,7 @@ jobs:
                   profiles[profile]=hashlib.sha256(package.read(names[0])).hexdigest()
           lines=['# ASUS RT-AC1200GU Padavan Classic','',
                  '**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**','',
-                 'First public ASUS RT-AC1200GU Classic release. The ZIP contains Standard, SQM and isolated IoT profiles from one main revision.','',
+                 'Software-verified ASUS RT-AC1200GU Classic package from one main revision. The ZIP contains Standard, SQM and isolated IoT profiles.','',
                  'Changes since [ASUS build #102](https://github.com/Andrzej1973/padavan-4.4.198/compare/rt-ac1200gu-classic-build102...'+os.environ['GITHUB_SHA']+').','',
                  '- Standard provides main and guest Wi-Fi.','- SQM includes CAKE with factory state OFF.','- IoT provides the isolated 2.4 GHz ra2 network.','- Band Steering is included for both radio bands.','- The board-specific USB/IP and WAN port reassignment integrations are included.','',
                  'All three images were built with toolchain-source-ssp-v1. The archive SHA-256 is '+sha+'.','',

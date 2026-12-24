@@ -306,6 +306,7 @@
           "tools/mt7612e-wnm.sh",
           "tools/prepare-inadyn.py",
           "tools/verify-shared-service-versions.py",
+          "tools/ipset/**",
           "tools/package-mi-mini-release.py",
           "tools/check-mi-mini-release-toolchain.py",
           "tools/prepare-target-busybox.py",
@@ -331,7 +332,7 @@
       "config": "configs.build/mi-4.config",
       "build_enabled": true,
       "recipe": "mi-4",
-      "status": "three-profile-prerelease; not-tested-on-hardware",
+      "status": "three-profile-candidate; not-tested-on-hardware",
       "bundle": {
         "workflow": ".github/workflows/package-mi-4-three-images.yml",
         "artifact": "Xiaomi-R4-three-images",
@@ -380,7 +381,7 @@
       "config": "configs.build/rt-ac1200gu.config",
       "build_enabled": true,
       "recipe": "rt-ac1200gu",
-      "status": "three-profile-prerelease; not-tested-on-hardware",
+      "status": "three-profile-artifact-verified; not-tested-on-hardware",
       "bundle": {
         "workflow": ".github/workflows/rt-ac1200gu-kernel.yml",
         "artifact": "rt-ac1200gu-classic-three-images",
@@ -448,7 +449,7 @@
       "config": "configs.build/mi-r3gv2.config",
       "build_enabled": true,
       "recipe": "mi-r3gv2",
-      "status": "three-profile-candidate; not-tested-on-hardware",
+      "status": "three-profile-artifact-verified; not-tested-on-hardware",
       "bundle": {
         "workflow": ".github/workflows/package-mi-r3gv2-three-images.yml",
         "artifact": "mi-r3gv2-classic-three-images",

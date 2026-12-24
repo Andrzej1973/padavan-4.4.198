@@ -126,7 +126,7 @@ assert "hardware_tested\": False" in read("tools/package-mi-mini-release.py")
 assert "publish-bundle-releases.py" not in read(".github/workflows/router-firmware-bundle.yml")
 snr_capability = json.loads(read("tools/wifi-capabilities/boards/snr-me1.json"))
 snr_roaming = snr_capability["features"]["roaming_5ghz"]
-assert snr_capability["board"] == "SNR-CPE-ME1"
+assert snr_capability["board"] == "SNR-ME1"
 assert snr_roaming["radio"] == "MT7610E" and snr_roaming["build_verified"] is True
 assert snr_roaming["runtime_verified"] is False and snr_roaming["extended_capabilities_bit"] == 19
 wnm_verifier = read("tools/verify-wifi-5g-wnm-image.py")
@@ -154,6 +154,44 @@ for path, board in (
 ):
     workflow = read(path)
     assert "check-recipient-config-parity.py --board " + board in workflow, f"{path}: service config parity gate is missing"
+
+profile_selector = wr.split("      - name: Select WR1200JS SQM configuration", 1)
+assert len(profile_selector) == 2, "WR1200JS profile selector step is missing"
+assert "check-owned-toolchains.py" in profile_selector[0], (
+    "Recipient parity must read the WR1200JS Standard selectors before SQM mutates the config"
+)
+source_retry = profile_selector[1].split("      - name: Check source retry timeout and lock regressions", 1)
+assert len(source_retry) == 2, "WR1200JS source retry regression step is missing"
+assert "check-owned-toolchains.py" not in source_retry[1].split("      - name:", 1)[0], (
+    "Recipient parity must not run after WR1200JS SQM config mutation"
+)
+
+mini_workflow = read(".github/workflows/mi-mini-radio-probe.yml")
+ipset_prepare = mini_workflow.find("python3 tools/ipset/prepare.py")
+navigation_prepare = mini_workflow.find("python3 tools/services-nav/prepare-unified-nav.py \"$PWD/kernel-source\"")
+assert ipset_prepare >= 0 and navigation_prepare > ipset_prepare, (
+    "Mi Mini must stage enabled IPSet UI and service before validating unified navigation"
+)
+for marker in (
+    'test -x "$romfs/sbin/ipset"',
+    'test -x "$romfs/usr/sbin/wr-classic-ipset-$action"',
+    'Advanced_Services_IPSet.asp',
+    'name="wr_classic_ipset_enable"',
+    'wr_classic_ipset_result();',
+    'wr-classic-ipset-watch',
+):
+    assert marker in mini_workflow, f"Mi Mini IPSet image gate is missing {marker}"
+mini_bundle = next(board["bundle"] for board in catalog["boards"] if board["id"] == "mi-mini")
+assert "tools/ipset/**" in mini_bundle["paths"], "Mi Mini bundle inputs must track IPSet integration files"
+
+mi4_standard_prep = read("tools/prepare-mi-4-standard.sh")
+classic_userspace_prep = read("tools/prepare-classic-userspace.sh")
+assert "prepare-wifi-kvr-config.py" not in mi4_standard_prep, (
+    "MI-4 must not apply the shared KVR source transform before its common userspace preparation"
+)
+assert "prepare-wifi-kvr-config.py" in classic_userspace_prep, (
+    "Common userspace preparation must apply the KVR source transform once"
+)
 
 for path in (
     ".github/workflows/build-padavan-4.4-wr1200js.yml",
