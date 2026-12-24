@@ -38,7 +38,13 @@ assert "toolchain_variant == 'pinned'" not in wr
 assert "toolchain_variant: ssp" in three, "Three-profile WR bundle must always use SSP"
 assert "inputs.stack_protection" not in three
 assert "stack_protection:" not in router_bundle
-assert "publish_releases:" in router_bundle
+bundle_triggers = router_bundle.split("permissions:", 1)[0]
+assert "workflow_dispatch:" in bundle_triggers and "push:" not in bundle_triggers
+assert "publish_releases:" not in router_bundle
+assert "default: true" in router_bundle.split("rebuild_all:", 1)[1].split("permissions:", 1)[0]
+assert "  release:" not in router_bundle
+assert "publish-bundle-releases.py" not in router_bundle
+assert "retention-days: 3" in router_bundle
 bundle_boards = ("wr1200js", "mi-mini", "mi-4", "rt-ac1200gu", "snr-me1", "mi-r3gv2")
 for index, board in enumerate(bundle_boards):
     job = router_bundle.split(f"  {board}:\n", 1)[1]
@@ -48,13 +54,11 @@ for index, board in enumerate(bundle_boards):
         job = job.split("\n  bundle:\n", 1)[0]
     assert "publish_release:" not in job, f"{board}: child build must not publish independently"
     assert "contents: read" in job and "contents: write" not in job, f"{board}: build job has excess permission"
-aggregate_release = router_bundle.split("\n  release:\n", 1)[1]
-assert "needs: bundle" in aggregate_release
-assert "inputs.publish_releases" in aggregate_release and "refs/heads/main" in aggregate_release
-assert "publish-bundle-releases.py" in aggregate_release
-assert "contents: write" in aggregate_release, "Only the aggregate release job should write GitHub releases"
-assert "if [[ \"$PUBLISH_RELEASES\" == true ]]" in router_bundle
-assert "Use rebuild_all=true if the previous successful bundle is older." in router_bundle
+assert "name: router-firmware-bundle" in router_bundle
+assert "name: router-firmware-bundle-manifest" in router_bundle
+assert "board packager" in router_bundle
+assert not (root / "tools/repository/publish-bundle-releases.py").exists()
+assert not (root / "tools/repository/check-bundle-release-publish.py").exists()
 asus_bundle_job = router_bundle.split("  rt-ac1200gu:", 1)[1].split("\n  snr-me1:", 1)[0]
 assert "contents: read" in asus_bundle_job and "actions: read" in asus_bundle_job
 assert "publish_release:" not in asus_workflow and "  release:" not in asus_workflow
@@ -117,7 +121,7 @@ assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" in rea
     "tools/package-mi-4-three-images.py"
 ), "R4 packager must enforce the current SSP archive hash"
 assert "hardware_tested\": False" in read("tools/package-mi-mini-release.py")
-assert "publish-bundle-releases.py" in read(".github/workflows/router-firmware-bundle.yml")
+assert "publish-bundle-releases.py" not in read(".github/workflows/router-firmware-bundle.yml")
 service_gate_workflows = (
     ".github/workflows/build-padavan-4.4-wr1200js.yml",
     ".github/workflows/mi-mini-radio-probe.yml",

@@ -6,16 +6,24 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 
 All firmware workflows now use the pinned
 [MIPS SSP toolchain](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
-Previously published firmware packages that predate this toolchain are listed
-as earlier builds until their replacements pass the main bundle.
+Previously published firmware packages are historical. Replacement packages
+are generated only by the manual bundle workflow; no new firmware Releases are
+published.
 
-- **YOUHUA WR1200JS** — [Stable release, build #39](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39). Replacement build #50 uses the current toolchain and will be marked not tested on hardware until its updated software is accepted on the router. · [Profiles and installation](docs/BUILD-SYSTEM.md#wr1200js-profiles) · [Setup guide](docs/setup/WR1200JS.md).
-- **Xiaomi Mi WiFi Mini (R1CM)** — [Earlier prerelease, build #92](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build92), built before the current toolchain. Replacement build pending. Not tested on hardware.
-- **Xiaomi Mi Router 4 (R4)** — Three-profile release package pending. Band Steering image checks are in place. Not tested on hardware.
-- **ASUS RT-AC1200GU** — No public release yet. All three profiles and the package passed in [main bundle run #51329192536](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51329192536) with the current SSP toolchain. Publication waits for the full board bundle. [Port status](docs/RT-AC1200GU-PORT.md). Not tested on hardware.
-- **SNR-CPE-ME1** — No public release yet. [Port status](docs/SNR-ME1-PORT.md). Not tested on hardware.
-- **Xiaomi Mi Router 3G v2** — No public release yet. [Port requirements](docs/MI-R3GV2-PORT.md). Not tested on hardware.
+New firmware packages are generated only by a manual run of the
+[Router firmware package bundle](.github/workflows/router-firmware-bundle.yml)
+from `main`. Board-specific packagers create each ZIP; the workflow returns
+them in the temporary `router-firmware-bundle` Actions artifact (three-day
+retention). No firmware GitHub Release or automatic publication is created.
+Save the artifact locally before it expires.
+
+- **YOUHUA WR1200JS** — [Historical build #39](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39) predates the current toolchain. New ZIPs come from the manual package workflow; there is no replacement Release. · [Profiles and installation](docs/BUILD-SYSTEM.md#wr1200js-profiles) · [Setup guide](docs/setup/WR1200JS.md).
+- **Xiaomi Mi WiFi Mini (R1CM)** — [Historical build #92](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build92) predates the current toolchain. The replacement is produced by its packager in a manual bundle run. Not tested on hardware.
+- **Xiaomi Mi Router 4 (R4)** — Three-profile packager ZIP is part of the manual bundle. Band Steering and 802.11v image gates are in place. Not tested on hardware.
+- **ASUS RT-AC1200GU** — Three profiles and packaging passed in [main bundle run #51329192536](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51329192536); current dependency updates still need a fresh bundle run. [Port status](docs/RT-AC1200GU-PORT.md). Not tested on hardware.
+- **SNR-CPE-ME1** — [Standard, SQM and IoT packager output](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51446795653) passed software image gates. Physical radio behavior is unverified. [Port status](docs/SNR-ME1-PORT.md).
+- **Xiaomi Mi Router 3G v2** — Packaged by the manual bundle workflow after its image gates pass. [Port status](docs/MI-R3GV2-PORT.md). Not tested on hardware.
 
 ## Documentation
 
-[Build in a fork](docs/BUILD-SYSTEM.md#build-in-a-fork) · [Prepare package archives offline](docs/BUILD-SYSTEM.md#prepare-package-archives-offline) · [Documentation index](docs/README.md) · [Project status](docs/PROJECT-STATUS.md) · [Board catalog](boards.json) · [Changelog](CHANGELOG.md)
+[Build in a fork](docs/BUILD-SYSTEM.md#build-in-a-fork) · [Firmware development and porting policy](docs/FIRMWARE-DEVELOPMENT-AND-PORTING.md) · [Prepare package archives offline](docs/BUILD-SYSTEM.md#prepare-package-archives-offline) · [Documentation index](docs/README.md) · [Project status](docs/PROJECT-STATUS.md) · [Board catalog](boards.json) · [Changelog](CHANGELOG.md)
