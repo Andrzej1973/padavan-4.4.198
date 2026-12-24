@@ -11,7 +11,7 @@
 
 **Ручне пакування без firmware Releases.** `router-firmware-bundle.yml` запускається лише вручну з `main`; `rebuild_all` за замовчуванням перебудовує всі шість плат. Пакувальники створюють board ZIP-и, агрегатор додає manifest і контрольні суми, а Actions artifact зберігається три дні. GitHub Release, release tags і Packages не створюються. SNR входить до ZIP після успішних MT7610E WNM image gates.
 
-**Nilabsent upstream updates.** Останній watcher [№51361469736](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51361469736) завершився успішно 23 грудня 2026 року на SHA `d828f9ba`. Нових відкритих issue-сповіщень із позначкою Nilabsent на час перевірки немає.
+**Nilabsent upstream updates.** Останній watcher [№51549078950](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51549078950) завершився успішно 24 грудня 2026 року на `main` SHA `d828f9ba23ef205d46ad9ad17b540b6a041b3d7e`. Пошук відкритих issues за `Nilabsent` не повернув сповіщень. CI-check пройшов; звітного артефакту run не створив.
 
 **Звірка WR1200JS і реципієнтів.** Локальні workflow-перевірки відстежують версії служб у final ROMFS, HTTP/3/PCRE2 за активною конфігурацією та 802.11v для відповідних радіодрайверів. Усі три SNR профілі пройшли WNM image gate в run №51446795653; runtime/roaming на фізичному роутері не підтверджено. Останні зміни інших плат ще потребують нового спільного пакувального запуску з точним SHA. [Детальний аудит](WR1200JS-RECIPIENT-UPDATE-AUDIT-2026-12-23.md).
 
