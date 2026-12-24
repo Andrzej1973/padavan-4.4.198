@@ -1,14 +1,19 @@
 # Журнал змін Padavan 4.4.198
 
+## 2026-12-24 — USB на WR1200JS і видалення старих релізів
+
+- **WR1200JS: порт USB.** Рецепт вимикав драйвер xHCI, а це єдиний USB-контролер MT7621, тому порт не працював у жодному образі на ядрі 4.4. Тепер драйвер, PHY і вузли device tree увімкнено, а перевірка образу вимагає модулі `xhci-hcd.ko` і `xhci-mtk.ko`. На роутері не перевірено.
+- **Видалено релізи** WR1200JS №39 та Mi Mini №68 і №92: у першому не працював USB, у двох інших не було NAT і живлення USB. Теги залишено для порівняння версій.
+
 ## 2026-12-20 — Xiaomi Mi Router 4 (R4) і Xiaomi Mi WiFi Mini (R1CM)
 
 - **Xiaomi R4, build #102 (historical).** Its prerelease page was removed. The current SSP-based three-profile package and Band Steering image checks are being rebuilt through the main router bundle. Not tested on hardware.
-- [Mi Mini №92](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build92): автоматичний вибір діапазону репітера, Band Steering, USB/IP і WireGuard/AmneziaWG. На обладнанні не тестувався.
+- Mi Mini №92 (реліз видалено 24 грудня 2026 року): автоматичний вибір діапазону репітера, Band Steering, USB/IP і WireGuard/AmneziaWG. На обладнанні не тестувався.
 
 ## 2026-12-19 — Xiaomi Mi Mini (R1CM), збірка №68: попередній реліз
 
 **Не перевірено на фізичному роутері.** Образ пройшов лише збірку й автоматичні перевірки CI. Встановлення з Padavan 3.4 і відновлення не перевірені.
-[Попередній реліз](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build68) · [Збірка №68](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50501070872)
+Реліз видалено 24 грудня 2026 року. · [Збірка №68](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50501070872)
 
 - Classic, режими роутер, точка доступу й репітер 2,4 ↔ 5 ГГц, вибір WAN-порту, друк RAW і LPR.
 - 802.11k/v/r лише на 5 ГГц, заводський стан — вимкнено. Драйвер 2,4 ГГц їх не підтримує.
@@ -17,7 +22,7 @@
 ## 2026-12-19 — WR1200JS Classic, збірка №39: 802.11v на 5 ГГц
 
 Опубліковано Standard, SQM та IoT з ревізії `1dad304e75` в одному ZIP. Структура пакета та сама, що в збірці №37.
-[Реліз і завантаження](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39) · [Збірка №39](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50498842548)
+Реліз видалено 24 грудня 2026 року: у ньому не працював USB. · [Збірка №39](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50498842548)
 
 - **802.11v (BTM) на 5 ГГц** у всіх трьох образах. Драйвер MT7612E тепер містить код 802.11v. Його вмикає наявний перемикач Classic «Увімкнути 802.11KV» на сторінці 5 ГГц, заводський стан — вимкнено. [PR #25](https://github.com/Andrzej1973/padavan-4.4.198/pull/25)
 - **Перевірки.** Збірка й перевірки образу 5 ГГц пройшли для кожного профілю. Обмін кадрами BTM на роутері не перевірено.
@@ -26,7 +31,7 @@
 ## 2026-12-18 — WR1200JS Classic на базі №1704
 
 Опубліковано Standard, SQM та IoT з ревізії `ff5ff54961` в одному ZIP. У папці кожного профілю поруч лежать TRX, конфігурація збірки та інструкція.
-Реліз замінено [збіркою №39](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build39) і видалено. · [Збірка №37](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50348976104)
+Реліз замінено збіркою №39 і видалено. · [Збірка №37](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50348976104)
 
 ### Прошивка та інтерфейс
 
