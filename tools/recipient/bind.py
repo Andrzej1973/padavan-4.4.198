@@ -26,6 +26,8 @@ BOARD_WIRING = ("CONFIG_MTD", "CONFIG_SPI", "CONFIG_RAETH", "CONFIG_GE", "CONFIG
 PROFILE_OPTIONS = {"CONFIG_NET_SCH_CAKE", "CONFIG_SHORTCUT_FE", "CONFIG_WIREGUARD"}
 # Dictionary key of the shared footer credit; the image check reads it by name.
 SHARED_NAME = "WR1200JS_Credit"
+# The image check compares this script with the reviewed copy; it names the donor only in a comment.
+SHARED_FILES = {"trunk/user/sqm-qos/scripts/run.sh"}
 BOARD_FILES = ("board.h", "board.mk", "kernel-4.4.x.config")
 SWITCH_ANCHOR = re.compile(r"#if defined\(BOARD_MIR3Gv2\)\n\t/\* Only WAN, LAN1 and LAN2 are wired on this board\. \*/\n"
                            r".*?#endif\n", re.S)
@@ -165,7 +167,8 @@ def rebind_identity(tree, target):
     names = set(git(tree, "grep", "-lz", "--untracked", "--no-exclude-standard", DONOR, "--", "trunk").decode().split("\0")) - {""}
     changed = []
     for name in sorted(names):
-        if name.startswith((f"trunk/configs/boards/{DONOR}/", f"trunk/configs/templates/{DONOR}.config")):
+        if name in SHARED_FILES or name.startswith(
+                (f"trunk/configs/boards/{DONOR}/", f"trunk/configs/templates/{DONOR}.config")):
             continue
         path = tree / name
         data = path.read_bytes()
