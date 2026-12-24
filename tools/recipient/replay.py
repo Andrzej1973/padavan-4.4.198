@@ -137,7 +137,9 @@ def bind_checks(step, target):
             # The MT7610E driver has no RSSI thresholds, so it has no RSSI observer either.
             script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in mt76x3; do")
         if not target["usb_ports"]:
-            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'")
+            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
+                          "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko",
+                          "for symbol in EXT4_FS=m VFAT_FS=m", "for module in ext4 vfat exfat;")
             # The SDK installs filesystem tools only on boards with storage.
             script = replace(script, "if grep -q '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
                              "for utility in e2fsck mke2fs dosfsck; do\n"

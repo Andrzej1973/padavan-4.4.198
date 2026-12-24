@@ -24,8 +24,6 @@ missing = {}
 for key, value in expected.items():
     if value not in ("y", "m") or key in exempt or key in PROFILE_OPTIONS or donor_only(key, target):
         continue
-    if not target["usb_ports"] and key.startswith("CONFIG_USB"):
-        continue
     if actual.get(key, "n") == "n":
         missing[key] = value
 # Numbers and strings also decide behaviour, for example the station limit of the radios.

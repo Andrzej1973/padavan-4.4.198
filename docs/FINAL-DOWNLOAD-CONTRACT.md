@@ -2,10 +2,9 @@
 
 ## Єдиний пакет релізу
 
-Опублікований пакет WR1200JS — збірка №39 на базі №1704 з ревізії
-`1dad304e75`. Він містить три TRX. SHA-256 зовнішнього ZIP —
-`6869b1b9dabcb1d49b5fea80fea57a5d2dd36e2d6936fa29af816739bdc59d7a`.
-[Завантажити ZIP](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/wr1200js-classic-build39/WR1200JS-Classic-4.4.198-build39.zip)
+Опублікованого пакета зараз немає. Збірку №39 на базі №1704 з ревізії
+`1dad304e75` видалено 24 грудня 2026 року, бо її ядро не мало драйвера USB.
+Образи створює ручний `Router firmware package bundle`. Склад ZIP:
 
 - `Standard/` — Classic без ізольованої IoT і CAKE/SQM.
 - `SQM/` — Classic із CAKE/SQM, заводський стан OFF.

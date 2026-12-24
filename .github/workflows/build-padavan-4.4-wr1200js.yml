@@ -490,7 +490,7 @@ jobs:
               < overlay/padavan-4.4/patches/linux-4.4-imq.diff; then
             python3 overlay/padavan-4.4/scripts/apply-imq-vendor.py
           fi
-          # Merge only USB/PHY configuration from the one-USB reference board,
+          # Merge only USB/PHY and disk filesystem configuration from the one-USB reference board,
           # retaining the complete WR1200JS radio and board-specific kernel config.
           python3 - <<'PY'
           from pathlib import Path
@@ -503,6 +503,7 @@ jobs:
               match = re.match(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$", line)
               if match and (match.group(1).startswith("CONFIG_USB")
                             or match.group(1) == "CONFIG_PHY_MTK_TPHY"
+                            or re.match(r"CONFIG_(EXT[34]_|JBD2|FS_MBCACHE|FUSE_FS|CUSE|V?FAT_|EXFAT_)", match.group(1))
                             or match.group(1) in {
                                 "CONFIG_SCSI", "CONFIG_SCSI_DMA",
                                 "CONFIG_SCSI_PROC_FS", "CONFIG_BLK_DEV_SD",
@@ -521,11 +522,6 @@ jobs:
                   merged.append(line)
           for key in sorted(keys - seen):
               merged.append(source_values[key])
-          for key in ("CONFIG_USB_XHCI_MTK", "CONFIG_USB_XHCI_HCD"):
-              merged = [line for line in merged
-                        if not line.startswith(key + "=")
-                        and line != "# " + key + " is not set"]
-              merged.append("# " + key + " is not set")
           target_path.write_text("\n".join(merged) + "\n")
           PY
           grep -q '^CONFIG_RALINK_BUILTIN_DTB_NAME="wr1200js"$' \
@@ -643,20 +639,31 @@ jobs:
             padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
           grep -q '^CONFIG_USB_SUPPORT=y$' \
             padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
-          grep -q '^# CONFIG_USB_XHCI_MTK is not set$' \
-            padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
+          # MT7621 serves USB 2.0 and USB 3.0 ports through xHCI, as in the 3.4 firmware.
+          for option in USB_XHCI_HCD=m USB_XHCI_MTK=m PHY_MTK_TPHY=y; do
+            grep -q "^CONFIG_$option$" \
+              padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
+          done
           grep -q '^CONFIG_USB_EHCI_HCD=m$' \
             padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
           grep -q '^CONFIG_USB_STORAGE=m$' \
             padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
           grep -q '^CONFIG_BLK_DEV_SD=y$' \
             padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
+          for option in EXT4_FS=m VFAT_FS=m EXFAT_FS=m FUSE_FS=y; do
+            grep -q "^CONFIG_$option$" \
+              padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
+          done
           grep -q '{ "sqm_enable", "0" }' padavan-4.4/trunk/user/shared/defaults.c
           mkdir -p padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink
           cp -a overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts \
             padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/
           cp -a overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7621-spi-16m-wr1200js-layout.dtsi \
             padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/
+          for node in xhci u3phy1; do
+            grep -A1 "^&$node {" \
+              padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts | grep -q 'status = "okay"'
+          done
           grep -q 'mt7621-spi-16m-wr1200js-layout.dtsi' \
             padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts \
             || sed -i 's/#include "mt7621-spi-16m-layout.dtsi"/#include "mt7621-spi-16m-wr1200js-layout.dtsi"/' \
@@ -1124,6 +1131,12 @@ jobs:
           fi
           grep -q '^CONFIG_IP_SET=m$' trunk/linux-4.4.x/.config
           grep -q '^CONFIG_USB_STORAGE=m$' trunk/linux-4.4.x/.config
+          grep -q '^CONFIG_USB_XHCI_MTK=m$' trunk/linux-4.4.x/.config
+          test -n "$(find trunk/romfs/lib/modules -name xhci-hcd.ko -print -quit)"
+          test -n "$(find trunk/romfs/lib/modules -name xhci-mtk.ko -print -quit)"
+          # automount.sh loads these; ntfs-3g needs FUSE.
+          for symbol in EXT4_FS=m VFAT_FS=m EXFAT_FS=m FUSE_FS=y; do grep -q "^CONFIG_$symbol$" trunk/linux-4.4.x/.config; done
+          for module in ext4 vfat exfat; do test -n "$(find trunk/romfs/lib/modules -name "$module.ko" -print -quit)"; done
           grep -q '^CONFIG_OD=y$' trunk/user/busybox/busybox-1.24.x/.config
           grep -q '^# CONFIG_DESKTOP is not set$' trunk/user/busybox/busybox-1.24.x/.config
           test -L trunk/romfs/usr/bin/od

@@ -20,6 +20,8 @@ DONOR = "WR1200JS"
 OPTION = re.compile(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$")
 # Hardware selections of the donor board stay with the donor.
 DONOR_HARDWARE = re.compile(r"CONFIG_(USB(?!IP)|PHY_MTK_TPHY|SCSI|BLK_DEV_SD|RALINK_BUILTIN_DTB_NAME)")
+# Boards without a USB port have no use for these.
+USB_ONLY = re.compile(r"CONFIG_(USB|EXT[34]_|JBD2|FS_MBCACHE|FUSE_FS|CUSE|V?FAT_|EXFAT_)")
 # Board wiring that the donor does not have to share.
 BOARD_WIRING = ("CONFIG_MTD", "CONFIG_SPI", "CONFIG_RAETH", "CONFIG_GE", "CONFIG_REGMAP", "CONFIG_LEDS", "CONFIG_GPIO")
 # Options of the donor's MT7612E driver; a board with another 5 GHz radio has its own.
@@ -46,7 +48,8 @@ def fail(message):
 
 def donor_only(key, target):
     """Donor hardware that this board does not have to share."""
-    return bool(DONOR_HARDWARE.match(key)) or (target["radio_5g"] != "MT7612E" and key.startswith(DONOR_RADIO))
+    return (bool(DONOR_HARDWARE.match(key)) or (not target["usb_ports"] and bool(USB_ONLY.match(key)))
+            or (target["radio_5g"] != "MT7612E" and key.startswith(DONOR_RADIO)))
 
 
 def git(tree, *arguments):
@@ -134,8 +137,7 @@ def bind_kernel(tree, target, folder):
     # the only option that builds nf_conntrack_proto_gre, which rc loads to track GRE.
     inherited = {key: value for key, value in after.items()
                  if value in ("y", "m") and current.get(key, "n") == "n" and key not in PROFILE_OPTIONS
-                 and not donor_only(key, target) and not key.startswith(BOARD_WIRING)
-                 and (target["usb_ports"] or not key.startswith("CONFIG_USB"))}
+                 and not donor_only(key, target) and not key.startswith(BOARD_WIRING)}
     values = {**inherited, **changes, **target.get("kernel", {})}
     # FULLCONENAT consumes the conntrack event notifier.
     if current.get("CONFIG_NETFILTER_XT_TARGET_FULLCONENAT") in ("y", "m"):
