@@ -20,6 +20,10 @@ DONOR = "WR1200JS"
 OPTION = re.compile(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$")
 # Hardware selections of the donor board stay with the donor.
 DONOR_HARDWARE = re.compile(r"CONFIG_(USB(?!IP)|PHY_MTK_TPHY|SCSI|BLK_DEV_SD|RALINK_BUILTIN_DTB_NAME)")
+# Board wiring that the donor does not have to share.
+BOARD_WIRING = ("CONFIG_MTD", "CONFIG_SPI", "CONFIG_RAETH", "CONFIG_GE", "CONFIG_REGMAP", "CONFIG_LEDS", "CONFIG_GPIO")
+# The SDK turns these on and off from the firmware profile.
+PROFILE_OPTIONS = {"CONFIG_NET_SCH_CAKE", "CONFIG_SHORTCUT_FE", "CONFIG_WIREGUARD"}
 # Dictionary key of the shared footer credit; the image check reads it by name.
 SHARED_NAME = "WR1200JS_Credit"
 BOARD_FILES = ("board.h", "board.mk", "kernel-4.4.x.config")
@@ -109,7 +113,12 @@ def bind_kernel(tree, target, folder):
     current = options(original)
     if current.get("CONFIG_RALINK_BUILTIN_DTB_NAME") != f'"{target["dts"]}"':
         fail("kernel device tree selection differs from the registry")
-    values = {**changes, **target.get("kernel", {})}
+    # Overlay configurations can lack service options that WR1200JS inherits from the SDK.
+    inherited = {key: value for key, value in after.items()
+                 if value in ("y", "m") and current.get(key, "n") == "n" and key not in PROFILE_OPTIONS
+                 and not DONOR_HARDWARE.match(key) and not key.startswith(BOARD_WIRING)
+                 and (target["usb_ports"] or not key.startswith("CONFIG_USB"))}
+    values = {**inherited, **changes, **target.get("kernel", {})}
     # FULLCONENAT consumes the conntrack event notifier.
     if current.get("CONFIG_NETFILTER_XT_TARGET_FULLCONENAT") in ("y", "m"):
         values["CONFIG_NF_CONNTRACK_EVENTS"] = "y"

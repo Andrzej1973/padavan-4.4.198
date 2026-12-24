@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bind import DONOR, DONOR_HARDWARE, options
+from bind import BOARD_WIRING, DONOR, DONOR_HARDWARE, PROFILE_OPTIONS, options
 from registry import board
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -20,19 +20,15 @@ trunk = args.tree / "trunk"
 expected = options((trunk / f"configs/boards/{DONOR}/kernel-4.4.x.config").read_text(encoding="utf-8"))
 actual = options((trunk / "linux-4.4.x/.config").read_text(encoding="utf-8"))
 exempt = set(target.get("kernel", {}))
-# The SDK turns these off and on from the firmware profile.
-profile_options = {"CONFIG_NET_SCH_CAKE", "CONFIG_SHORTCUT_FE", "CONFIG_WIREGUARD"}
 missing = {}
 for key, value in expected.items():
-    if value not in ("y", "m") or key in exempt or key in profile_options or DONOR_HARDWARE.match(key):
+    if value not in ("y", "m") or key in exempt or key in PROFILE_OPTIONS or DONOR_HARDWARE.match(key):
         continue
     if not target["usb_ports"] and key.startswith("CONFIG_USB"):
         continue
     if actual.get(key, "n") == "n":
         missing[key] = value
-# Board wiring that the donor does not have to share.
-hardware = ("CONFIG_MTD", "CONFIG_SPI", "CONFIG_RAETH", "CONFIG_GE", "CONFIG_REGMAP", "CONFIG_LEDS", "CONFIG_GPIO")
-differences = {key: value for key, value in missing.items() if not key.startswith(hardware)}
+differences = {key: value for key, value in missing.items() if not key.startswith(BOARD_WIRING)}
 report = {"board": args.board, "profile": args.profile, "missing_services": differences,
           "hardware_differences": sorted(set(missing) - set(differences)), "success": not differences}
 args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
