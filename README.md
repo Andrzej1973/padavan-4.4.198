@@ -6,10 +6,11 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 
 All firmware workflows now use the pinned
 [MIPS SSP toolchain](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
-The published package is
-[WR1200JS build #55](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build55):
-Standard, SQM and IoT images, not tested on hardware. Mi Mini images are
-published once the known defects of the board are fixed.
+The published packages are
+[WR1200JS build #55](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build55)
+with Standard, SQM and IoT images and
+[Mi Mini build #100](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build100)
+with Standard and SQM images. Neither is tested on hardware.
 
 New firmware packages are generated only by a manual run of the
 [Router firmware package bundle](.github/workflows/router-firmware-bundle.yml)
@@ -41,7 +42,9 @@ build process has not been verified. Full firmware builds currently run in
 GitHub Actions.
 
 - **YOUHUA WR1200JS** — Standard, SQM and IoT images come from the manual package workflow. Release #39 was removed on 2026-12-24: its kernel had no USB host driver, so the USB port did not work. The kernel now has the USB host drivers and the FAT, exFAT, ext4 and FUSE file systems. · [Profiles and installation](docs/BUILD-SYSTEM.md#wr1200js-profiles) · [Setup guide](docs/setup/WR1200JS.md).
-- **Xiaomi Mi WiFi Mini (R1CM)** — Pre-releases #68 and #92 were removed on 2026-12-24: their kernel had no NAT and no USB power control, so router mode and the USB port did not work. The kernel is being repaired. [Port status](docs/mi-mini-port-status.md). Not tested on hardware.
+- **Xiaomi Mi WiFi Mini (R1CM)** — [Release build 100](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build100) with Standard and SQM images, built from the WR1200JS recipe. Works as a Wi-Fi repeater or as a router. [Port status and limits](docs/MI-MINI-PORT.md). Not tested on hardware.
+- **Newifi Mini, Xiaomi Mi Router 3 (SPI) and Xiaomi Mi Router 3 (NAND)** — Standard and SQM images passed all image checks. [Newifi Mini](docs/NEWIFI-MINI-PORT.md) · [Mi Router 3 SPI](docs/MI-3-SPI-PORT.md) · [Mi Router 3 NAND](docs/MI-3-PORT.md). Not tested on hardware.
+- **Xiaomi Mi Router 3G, Lenovo Newifi D1, D-Team Newifi D2 and TOTOLINK A3004NS** — Standard, SQM and IoT images passed all image checks. [Image list](docs/evidence/RECIPIENT-BOARDS-2026-12-25.md). Not tested on hardware.
 - **Xiaomi Mi Router 4 (R4)** — Three-profile packager ZIP is part of the manual bundle. Band Steering and 802.11v image gates are in place. Not tested on hardware.
 - **ASUS RT-AC1200GU** — Standard, SQM and IoT images and the board packager passed in [manual bundle run #43](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51606102163). Band Steering, USB/IP, WAN reassignment, 5 GHz 802.11v and shared-service image checks passed in all profiles. ZIP SHA-256 `46bdb64571cd851bad71175459f8ba1cabf37283d199796164406da54c4fa223`. The shared all-board artifact was withheld because other board jobs failed. [Port status](docs/RT-AC1200GU-PORT.md). Not tested on hardware.
 - **SNR-CPE-ME1** — Standard, SQM and IoT images built from the WR1200JS recipe passed all image checks in [run #51646961856](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51646961856). [Port status](docs/SNR-ME1-PORT.md). Not tested on hardware.
