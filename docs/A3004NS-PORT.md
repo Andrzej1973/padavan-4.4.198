@@ -46,3 +46,21 @@ partition map. The donor identifies Reset as GPIO 18 and WPS as GPIO 15.
 Both inputs use the active-low convention in this candidate. Confirm their
 polarity and USB LED behavior before claiming hardware validation. No LED
 polarity is assumed in the DTS.
+
+## Using the Classic profiles
+
+**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
+
+These images target the TOTOLINK A3004NS with the 16 MiB Breed flash layout and
+firmware at `0x50000`. They do not fit the ipTIME A3004NS-dual.
+Confirm the loader layout and ensure you have a working recovery path before
+installing any image.
+
+- Standard provides the main and guest Wi-Fi networks.
+- SQM adds CAKE, which starts disabled by default.
+- IoT adds the isolated 2.4 GHz network. Apply changes and save the profile to
+  storage. Reboot after IoT profile changes before changing the main or guest
+  settings on the same radio.
+
+[IoT instructions in English](WR1200JS-RA2-USER-GUIDE-EN.md) ·
+[IoT instructions in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md).
