@@ -529,6 +529,66 @@
           "docs/A3004NS-PORT.md"
         ]
       }
+    },
+    {
+      "id": "newifi-mini",
+      "name": "Lenovo Newifi Mini",
+      "config": "configs.build/newifi-mini.config",
+      "build_enabled": true,
+      "recipe": "recipient",
+      "status": "two-profile-candidate; not-tested-on-hardware",
+      "bundle": {
+        "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
+        "artifact": "newifi-mini-classic-two-images",
+        "release_tag_prefix": "newifi-mini-classic-build",
+        "paths": [
+          ".github/workflows/mt7621-recipient-firmware.yml",
+          ".github/workflows/build-padavan-4.4-wr1200js.yml",
+          "configs.build/newifi-mini.config",
+          "configs.build/wr1200js.config",
+          "configs/owned-*.json",
+          "sources.lock.json",
+          "configs/wr1200js-nested-source-archives.json",
+          "sources/archives/**",
+          "sources/licenses/**",
+          "overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/setup/**",
+          "docs/NEWIFI-MINI-PORT.md",
+          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/NEWIFI/NEWIFI-MINI/**",
+          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
+        ]
+      }
+    },
+    {
+      "id": "mi-3-spi",
+      "name": "Xiaomi Mi Router 3 (SPI)",
+      "config": "configs.build/mi-3-spi.config",
+      "build_enabled": true,
+      "recipe": "recipient",
+      "status": "two-profile-candidate; not-tested-on-hardware",
+      "bundle": {
+        "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
+        "artifact": "mi-3-spi-classic-two-images",
+        "release_tag_prefix": "mi-3-spi-classic-build",
+        "paths": [
+          ".github/workflows/mt7621-recipient-firmware.yml",
+          ".github/workflows/build-padavan-4.4-wr1200js.yml",
+          "configs.build/mi-3-spi.config",
+          "configs.build/wr1200js.config",
+          "configs/owned-*.json",
+          "sources.lock.json",
+          "configs/wr1200js-nested-source-archives.json",
+          "sources/archives/**",
+          "sources/licenses/**",
+          "overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/setup/**",
+          "docs/MI-3-SPI-PORT.md",
+          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-3_SPI/**",
+          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
+        ]
+      }
     }
   ]
 }

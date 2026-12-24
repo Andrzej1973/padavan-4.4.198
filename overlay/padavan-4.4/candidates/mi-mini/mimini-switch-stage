@@ -18,8 +18,9 @@ if [ "${1:-}" = --set ]; then
         [ "$old" != "$2" ] || exit 0
         exec "$0" --change "$old" "$2"
     done
-    printf '%s\n' 'Mi Mini switch: the applied topology is unknown' >&2
-    exit 1
+    # The driver starts with a layout that none of the modes has.
+    apply_topology "$2"
+    exit
 fi
 
 if [ "${1:-}" = --change ]; then

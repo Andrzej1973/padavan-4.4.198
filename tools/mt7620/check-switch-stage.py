@@ -23,12 +23,12 @@ if [ "$action" = set ]; then printf '%s ' "$1" > "$state/staged/$key"; else cat 
 '''
 
 
-def main():
+def check(sockets):
     with tempfile.TemporaryDirectory() as temporary:
         work = Path(temporary)
         for folder in ("state/staged", "state/applied"):
             (work / folder).mkdir(parents=True)
-        subprocess.run(["gcc", "-std=gnu99", "-Wall", "-Wextra", "-Werror", str(PORT / "mimini-switch-plan.c"),
+        subprocess.run(["gcc", "-std=gnu99", "-Wall", "-Wextra", "-Werror", f"-DSOCKET_PORTS={sockets}", str(PORT / "mimini-switch-plan.c"),
                         "-o", str(work / "mimini-switch-plan")], check=True)
         source = (PORT / "mimini-switch-stage").read_text(encoding="utf-8")
         for old, new in (("/usr/bin/", f"{work}/"), ("/var/run/", f"{work}/")):
@@ -50,7 +50,16 @@ def main():
             assert run("--set", new) == 0 and run("--verify", new) == 0, (old, new)
             assert not any(run("--verify", other) == 0 for other in modes if other != new), (old, new)
         (work / "state/applied/vlan-1-ports").write_text("9 ")
-        assert run("--set", "0") != 0, "an unknown topology was accepted"
+        assert run("--change", "0", "1") != 0, "a change from a topology that is not applied"
+        assert run("--set", "0") == 0 and run("--verify", "0") == 0, "an unknown topology was not replaced"
+        (work / "state/broken").touch()
+        assert run("--set", "1") != 0, "a failed change was reported as applied"
+
+
+def main():
+    # Socket orders of the registered boards.
+    for sockets in ("4,1,0", "0,4,1"):
+        check(sockets)
     print("PASS the switch script moves the WAN socket between all modes")
 
 

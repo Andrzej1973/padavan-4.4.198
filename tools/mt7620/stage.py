@@ -103,8 +103,6 @@ def board_files(tree, target):
         fail("board.h product ID differs from the registry")
     (folder / "board.h").write_text(header, encoding="utf-8", newline="\n")
     shutil.copyfile(REFERENCE / target.get("partitions", "pt_ralink_16m.config"), folder / "partitions.config")
-    for extra in reference.glob("SingleSKU*"):
-        shutil.copyfile(extra, folder / extra.name)
 
     destination = tree / "trunk/linux-4.4.x/arch/mips/boot/dts/ralink"
     source = ROOT / "tools/mt7620/dts"
@@ -115,6 +113,11 @@ def board_files(tree, target):
         fail("device tree model differs from the registry")
     if f"padavan,ports = <{' '.join(map(str, target['ports']))}>;" not in text:
         fail("device tree sockets differ from the registry")
+    # Padavan 3.4 switched the USB power pin in rc; the 4.4 SDK leaves it to the device tree.
+    for pin in map(int, re.findall(r"^#define\s+BOARD_GPIO_PWR_USB2?\s+(\d+)", header, re.M)):
+        bank, first = next((bank, first) for bank, first in ((3, 72), (2, 40), (1, 24), (0, 0)) if pin >= first)
+        if f"gpio = <&gpio{bank} {pin - first} 0>;\n\t\tenable-active-high;" not in text:
+            fail(f"the device tree does not switch USB power on GPIO {pin}")
     return folder
 
 
@@ -127,7 +130,7 @@ def stage(tree, target, donor):
         ethernet(kernel, work)
         radio(kernel, work)
     before = (tree / f"trunk/configs/boards/{donor}/kernel-4.4.x.config").read_text(encoding="utf-8")
-    after = kernel_options.bind(before, target["dts"])
+    after = kernel_options.bind(before, target)
     path = folder / "kernel-4.4.x.config"
     path.write_text(after, encoding="utf-8", newline="\n")
     script(ROOT / "overlay/padavan-4.4/scripts/set-nfs-kernel-options.py", ROOT / "configs.build/wr1200js.config", path)

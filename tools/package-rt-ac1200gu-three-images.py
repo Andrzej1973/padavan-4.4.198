@@ -37,7 +37,16 @@ MODELS = {
     "A3004NS": ("TOTOLINK A3004NS", "A3004NS-PORT.md", USB_RECIPIENT_REPORTS, "a3004ns-classic-build", None),
     "MI-MINI": ("Xiaomi Mi WiFi Mini (R1CM)", "MI-MINI-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
                 "mi-mini-r1cm-build", "build #92"),
+    "NEWIFI-MINI": ("Lenovo Newifi Mini", "NEWIFI-MINI-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
+                    "newifi-mini-classic-build", None),
+    "MI3-SPI": ("Xiaomi Mi Router 3 with SPI flash", "MI-3-SPI-PORT.md",
+                (*USB_RECIPIENT_REPORTS, "band-steering-image.json"), "mi-3-spi-classic-build", None),
 }
+MT7620_NOTES = (
+    "Repeater: the router takes its Internet from 2.4 GHz or 5 GHz Wi-Fi, chosen by hand or automatically; every socket then serves the LAN.",
+    "USB printers work through RAW (port 9100), LPR and USB/IP, and the printer page lists the network printers on the LAN.",
+    "No IoT profile. The MT7620A radio has no 802.11k/v/r, and the switch driver has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping; the pages do not offer them.",
+)
 BOARD_RELEASE_NOTES = {
     "MI-R3Gv2": (
         "Xiaomi U-Boot SPI layout with Factory at 0x50000, Firmware at 0x180000 and the board-specific WAN/LAN PHY mapping.",
@@ -69,9 +78,15 @@ BOARD_RELEASE_NOTES = {
     ),
     "MI-MINI": (
         "16 MiB Padavan layout with firmware at 0x50000, one WAN and two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",
-        "Repeater: the router takes its Internet from 2.4 GHz or 5 GHz Wi-Fi, chosen by hand or automatically; every socket then serves the LAN.",
-        "USB printers work through RAW (port 9100), LPR and USB/IP, and the printer page lists the network printers on the LAN.",
-        "No IoT profile. The MT7620A radio has no 802.11k/v/r, and the switch driver has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping; the pages do not offer them.",
+        *MT7620_NOTES,
+    ),
+    "NEWIFI-MINI": (
+        "First build. 16 MiB Padavan layout with firmware at 0x50000, one WAN and two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",
+        *MT7620_NOTES,
+    ),
+    "MI3-SPI": (
+        "First build. Only for routers whose NAND was replaced by 16 MiB SPI flash: Padavan layout with firmware at 0x50000, WAN on switch port 0, two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",
+        *MT7620_NOTES,
     ),
 }
 

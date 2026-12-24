@@ -9,7 +9,11 @@ kernel option that WR1200JS gains reaches the MT7620 boards as well.
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "recipient"))
+from registry import board
 
 OPTION = re.compile(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$")
 HARDWARE = {
@@ -82,12 +86,17 @@ def set_options(text, values):
     return "\n".join(lines) + "\n"
 
 
-def bind(text, dts):
+def choices(target):
+    """Every option that the hardware of this board sets."""
+    return {**HARDWARE, **RADIO, **SERVICES, **{key[7:]: value for key, value in target.get("kernel", {}).items()}}
+
+
+def bind(text, target):
     """Return the board configuration for the prepared WR1200JS configuration."""
-    return set_options(text, {**HARDWARE, **RADIO, **SERVICES, "RALINK_BUILTIN_DTB_NAME": f'"{dts}"'})
+    return set_options(text, {**choices(target), "RALINK_BUILTIN_DTB_NAME": f'"{target["dts"]}"'})
 
 
-def check(expected, actual, profile=None):
+def check(expected, actual, target, profile):
     explained = {key for keys in EXPLAINED.values() for key in keys.split()}
     lost = {}
     for key, value in expected.items():
@@ -99,13 +108,13 @@ def check(expected, actual, profile=None):
     if lost:
         raise SystemExit("Kernel options lost against WR1200JS:\n" +
                          "\n".join(f"  {key}: {value}" for key, value in sorted(lost.items())))
-    wanted = {**HARDWARE, **RADIO, **SERVICES}
+    wanted = choices(target)
     wrong = {key for key, value in wanted.items() if actual.get(key, "n") != value}
     wrong |= {key for key in REQUIRED if actual.get(key, "n") == "n"}
     # The SDK sets these from the firmware profile.
-    if profile and (actual.get("NET_SCH_CAKE", "n") == "m") != (profile == "SQM"):
+    if (actual.get("NET_SCH_CAKE", "n") == "m") != (profile == "SQM"):
         wrong.add("NET_SCH_CAKE")
-    if profile and actual.get("SHORTCUT_FE", "n") == "n":
+    if actual.get("SHORTCUT_FE", "n") == "n":
         wrong.add("SHORTCUT_FE")
     if wrong:
         raise SystemExit("MT7620 options did not survive Kconfig: " + ", ".join(sorted(wrong)))
@@ -120,7 +129,8 @@ def main():
     parser.add_argument("--profile", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    check(*(options(path.read_text(encoding="utf-8")) for path in (args.donor, args.effective)), args.profile)
+    check(*(options(path.read_text(encoding="utf-8")) for path in (args.donor, args.effective)),
+          board(args.board), args.profile)
     args.output.write_text(json.dumps({"board": args.board, "profile": args.profile, "success": True,
                                        "explained_by_hardware": EXPLAINED}, indent=2) + "\n", encoding="utf-8")
     print("PASS: every WR1200JS kernel option is present or explained by the MT7620 hardware")

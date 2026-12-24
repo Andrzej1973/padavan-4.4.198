@@ -1,0 +1,72 @@
+/include/ "mt7620a-padavan.dtsi"
+
+/* Pins: Padavan 3.4 NEWIFI-MINI board.h, the same as OpenWrt mt7620a_lenovo_newifi-y1. */
+/ {
+	model = "Lenovo Newifi Mini";
+	compatible = "lenovo,newifi-y1", "padavan,mt7620a", "ralink,mt7620a-soc";
+
+	pinctrl {
+		board {
+			leds-mux {
+				mtk,group = "uartf", "wled", "nd_sd";
+				mtk,function = "gpio";
+			};
+		};
+	};
+
+	/* Labels are the names that rc looks up. 1 = active low. */
+	leds {
+		compatible = "gpio-leds";
+
+		power {
+			label = "power";
+			gpios = <&gpio0 9 1>;
+		};
+
+		lan {
+			label = "lan";
+			gpios = <&gpio2 15 1>;
+		};
+
+		wan {
+			label = "wan";
+			gpios = <&gpio2 11 1>;
+		};
+
+		usb {
+			label = "usb";
+			gpios = <&gpio2 12 1>;
+		};
+
+		wifi {
+			label = "wifi";
+			gpios = <&gpio3 0 1>;
+		};
+
+		sw5g {
+			label = "sw5g";
+			gpios = <&gpio2 10 1>;
+		};
+	};
+
+	/* The only button; Padavan uses it as WPS. */
+	gpio-keys-polled {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		wps {
+			label = "wps";
+			gpios = <&gpio0 11 1>;
+			linux,code = <529>;
+		};
+	};
+
+	ethernet@10100000 {
+		mediatek,portmap = "r1cm";
+	};
+
+	/* Switch ports of the WAN, LAN1 and LAN2 sockets. */
+	gsw@10110000 {
+		padavan,ports = <4 1 0>;
+	};
+};
