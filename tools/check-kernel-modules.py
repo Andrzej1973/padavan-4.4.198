@@ -43,7 +43,9 @@ def main():
         errors.append(f"Different vermagic strings: {sorted(vermagics)}")
     result = run("depmod", "-n", "-e", "-F", args.trunk / "linux-4.4.x/System.map",
                  "-b", romfs.resolve(), args.release)
-    errors += [line for line in result.stderr.splitlines() if line.strip()]
+    # The SDK does not install the module order lists; they do not affect symbols.
+    lists = re.compile(r"depmod: WARNING: could not open modules\.(order|builtin|builtin\.modinfo) at ")
+    errors += [line for line in result.stderr.splitlines() if line.strip() and not lists.match(line)]
     if args.report:
         args.report.write_text(json.dumps({"release": args.release, "modules": [m.name for m in modules],
                                            "vermagic": sorted(vermagics), "errors": errors}, indent=2) + "\n")
