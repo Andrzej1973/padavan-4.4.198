@@ -25,11 +25,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [standard, sqm]
+        profile: [standard, sqm, iot]
     uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
     with:
       verification_revision: ${{ github.sha }}
       toolchain_variant: ssp
       artifact_suffix: ${{ format('-{0}', matrix.profile) }}
       sqm_profile: ${{ matrix.profile == 'sqm' && 'profile' || 'excluded' }}
+      evidence_only: ${{ matrix.profile == 'iot' }}
+      iot_package_only: ${{ matrix.profile == 'iot' }}
+      run_candidate_checks: ${{ matrix.profile == 'iot' }}
+      iot_profile: ${{ matrix.profile == 'iot' }}
+      iot_candidate_variant: ${{ matrix.profile == 'iot' && 'peer82' || 'legacy' }}
       linux_update: true

@@ -44,7 +44,7 @@ python3 tools/band-steering/verify-package-closure.py "$probe/romfs" "$probe/rom
 # Inspect the exact staged module's modinfo using the selected toolchain.
 module="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["module_destination"])' "$results/isolated-romfs-stage.json")"
 "${cross}readelf" -p .modinfo "$probe/romfs/$module" > "$results/isolated-romfs-module-info.txt"
-grep -Eq 'vermagic=4\.4\.198([[:space:]]|$)' "$results/isolated-romfs-module-info.txt"
+grep -Fq "vermagic=$(cut -d/ -f3 <<< "$module") " "$results/isolated-romfs-module-info.txt"
 "${cross}readelf" -sW "$probe/romfs/$module" > "$results/isolated-romfs-radio-symbols.txt"
 grep -aFq 'MT7603 Main recovery admission refused:' "$probe/romfs/$module" || {
   echo 'The staged MT7603 module is missing the Main recovery admission diagnostic' >&2
