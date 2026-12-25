@@ -436,6 +436,7 @@ jobs:
           python3 overlay/padavan-4.4/scripts/add-logo-ddns-selectors.py padavan-4.4 amnezia-source
           python3 tools/prepare-inadyn.py padavan-4.4 --source-lock sources.lock.json
           python3 tools/prepare-security-sources.py padavan-4.4
+          python3 tools/prepare-miniupnpd.py padavan-4.4
           python3 overlay/padavan-4.4/scripts/integrate-eoip.py padavan-4.4
           python3 tools/eoip/prepare-defaults.py padavan-4.4 --config configs.build/wr1200js.config
           python3 overlay/padavan-4.4/scripts/integrate-dnsmasq-regex.py padavan-4.4 amnezia-source

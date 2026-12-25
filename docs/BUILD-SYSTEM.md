@@ -11,7 +11,9 @@ The [Router firmware package bundle](../.github/workflows/router-firmware-bundle
 runs only after a manual dispatch from `main`. It does not run on push and has
 no GitHub Release or Packages job. `rebuild_all` defaults to true, so the
 manual run invokes the enabled board workflows and their board-specific
-packagers.
+packagers. Each new firmware takes the next build number. To replace the ZIP of a
+published release instead, list its board in `keep_number`, for example
+`wr1200js,mi-mini`: the board is rebuilt under its highest tagged number.
 
 Each board ZIP is created by its packager after the TRX, source revision,
 service report, toolchain receipt and SHA-256 checks pass. The aggregate job
@@ -19,8 +21,8 @@ collects the packager-created ZIPs and writes `manifest.json` and `SHA256SUMS`;
 it does not create a firmware Release or release tag. The
 `router-firmware-bundle` Actions artifact contains all board ZIPs and is kept
 for three days. Download it from the manual run and save it locally before
-expiry. The bundle runs Standard, SQM and IoT profiles for all six enabled
-boards, including SNR-ME1 under its MT7610E 802.11v image gate.
+expiry. The bundle covers all thirteen enabled boards: Standard, SQM and IoT on
+MT7621, Standard and SQM on MT7620A. SNR-ME1 passes its MT7610E 802.11v image gate.
 
 Current full firmware/kernel compilation runs on the GitHub Actions runner,
 consistent with the repository build policy. The user downloads and stores the

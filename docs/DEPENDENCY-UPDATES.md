@@ -36,17 +36,31 @@ that binary in all three images. This is image and archive evidence. The release
 and includes the distribution notices from the exact Standard and SQM build
 artifacts, inherited by the IoT image.
 
-## MiniUPnPd 2.3.14 compatibility check
+## MiniUPnPd 2.3.14
 
 The [upstream release archive](https://github.com/miniupnp/miniupnp/releases/tag/miniupnpd_2_3_14)
-matched SHA-256 `8f17c6a4ac9044dd50c7e37b402d8bcebeba00e6097bfa7912de0148b2f2d7de`.
-A disposable source tree exposed rejected hunks in the SDK patch series
-`001`, `102`, `103` and `104`. Patch `105` applied with context offsets
-and fuzz. The rejects affect the cross-build and netfilter rules,
-interface discovery, SSDP, NAT-PMP, SOAP and double-NAT handling.
-Keep 2.3.6 in the build until those changes are reconciled on the new
-source and the UPnP, NAT-PMP, PCP and port-mapping behavior passes the
-corresponding profile checks.
+has SHA-256 `8f17c6a4ac9044dd50c7e37b402d8bcebeba00e6097bfa7912de0148b2f2d7de`.
+[One patch](../overlay/padavan-4.4/ports/miniupnpd/padavan.patch) replaces the five
+SDK patches of 2.3.6:
+
+- Port mappings still work behind a provider NAT. Upstream turned this into the
+  `ext_allow_private_ipv4` option, which rc now writes.
+- Rules still carry no interface name, so a mapping also works from the LAN
+  through the external address.
+- The lease file is still reloaded on `SIGUSR1` after a firewall restart.
+- The interface watcher, port-in-use check, IGDv2 and IPv6 stay disabled, as in
+  the 2.3.6 build.
+- The daemon is compiled with stack protection, which the SDK patch had removed.
+
+[The behaviour test](../tools/check-miniupnpd-runtime.py) runs UPnP, NAT-PMP and
+PCP requests against a host build in network namespaces, with a private and a
+public WAN address. All 34 checks passed in
+[run 51631445181](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631445181).
+It does not cover the MIPS binary on a device: port mapping on a physical router
+is NOT TESTED. On 2026-12-25 Daria decided to merge the update and ship it before
+that test; the release notes say so.
+
+CVE-2026-107159 affects builds with `--strict`, which this firmware does not use.
 
 ## PCRE2 10.50 local validation
 
@@ -102,10 +116,7 @@ Mi Mini retains its own feature profile with QUIC and tcpdump disabled. Its
 current workflow stages the common OpenSSL, curl, Inadyn and Dropbear versions
 and verifies the final image.
 
-MiniUPnPd remains at 2.3.6. In the 2.3.14 compatibility check, the SDK patch
-series had rejects affecting the cross-build and netfilter rules, interface
-discovery, SSDP, NAT-PMP, SOAP and double-NAT handling. Updating it needs a
-separate patch reconciliation and profile validation.
+MiniUPnPd 2.3.14 is part of the recipe of all boards; see [its section](#miniupnpd-2314).
 
 The older WR1200JS #39 and Mi Mini #92 public images were built before the
 current compiler. The previous R4 #102, ASUS #102, SNR #102 and Xiaomi 3G v2 #1

@@ -175,4 +175,22 @@ finally:
     selector_subprocess.run = original_run
 assert all_tags == ['rt-ac1200gu-classic-build101', 'rt-ac1200gu-classic-build102']
 assert selector['next_build']('rt-ac1200gu-classic-build', all_tags, None, 100) == '103'
+
+# Updating a published release rebuilds the board under its tagged number.
+context['git'] = lambda *args: SimpleNamespace(returncode=0, stdout='')
+context['artifact_available'] = lambda *_: True
+tags = ['wr1200js-classic-build39', 'wr1200js-classic-build55', 'mi-mini-r1cm-build100', 'snr-me1-classic-build102']
+fresh = select_bundle(original['boards'], 'next', None, True, 'example/repo', tags, ['wr1200js', 'mi-mini'])
+assert {b: fresh['numbers'][b] for b in ('wr1200js', 'mi-mini', 'snr-me1')} == {
+    'wr1200js': '55', 'mi-mini': '100', 'snr-me1': '103'}, fresh
+kept = select_bundle(original['boards'], 'next', previous, False, 'example/repo', tags, ['wr1200js'])
+assert kept['rebuild'] == ['wr1200js'] and kept['numbers'] == {'wr1200js': '55'}, kept
+for bad in ('no-such-board', 'a3004ns'):
+    try:
+        select_bundle(original['boards'], 'next', previous, False, 'example/repo', tags, [bad])
+    except SystemExit as error:
+        assert bad in str(error)
+    else:
+        raise AssertionError('Kept a number that was never tagged: ' + bad)
+print('PASS a published release keeps its number when its board is updated')
 print('PASS deleted Releases retain monotonically increasing firmware build numbers through Git tags')
