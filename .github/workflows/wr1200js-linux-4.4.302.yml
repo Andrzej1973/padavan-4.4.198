@@ -1,0 +1,31 @@
+name: WR1200JS · Linux 4.4.302
+
+# Test images with the updated kernel. The release bundle does not use it.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/wr1200js-linux-4.4.302]
+    paths:
+      - '.github/workflows/wr1200js-linux-4.4.302.yml'
+      - '.github/workflows/build-padavan-4.4-wr1200js.yml'
+      - 'overlay/padavan-4.4/ports/linux-4.4.302/**'
+      - 'tools/prepare-linux-4.4.302.py'
+      - 'tools/check-kernel-modules.py'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: wr1200js-linux-update-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  standard:
+    uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
+    with:
+      verification_revision: ${{ github.sha }}
+      toolchain_variant: ssp
+      artifact_suffix: -standard
+      sqm_profile: excluded
+      linux_update: true

@@ -67,6 +67,10 @@ on:
         description: Isolated MT7603 source overlay selected for candidate compilation
         type: string
         default: legacy
+      linux_update:
+        description: Build with Linux 4.4.302 instead of the SDK kernel 4.4.198
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -304,6 +308,10 @@ jobs:
           python3 tools/retry-source-command.py git -C padavan-4.4 fetch --depth=1 origin "$PADAVAN_COMMIT"
           python3 tools/retry-source-command.py git -C padavan-4.4 checkout --detach FETCH_HEAD
           test "$(git -C padavan-4.4 rev-parse HEAD)" = "$PADAVAN_COMMIT"
+
+      - name: Update the WR1200JS kernel to Linux 4.4.302
+        if: ${{ inputs.linux_update }}
+        run: python3 tools/prepare-linux-4.4.302.py padavan-4.4
 
       - name: Fetch pinned AmneziaWG module source
         env:
@@ -1005,6 +1013,8 @@ jobs:
         id: firmware_build
         run: |
           cd padavan-4.4
+          kernel_release="$(awk '/^(VERSION|PATCHLEVEL|SUBLEVEL) =/ { v = v s $3; s = "." } END { print v }' trunk/linux-4.4.x/Makefile)"
+          test -d "trunk/romfs/lib/modules/$kernel_release"
           python3 ../tools/prepare-autostart-log.py --check trunk/romfs/usr/bin/autostart.sh
           python3 ../tools/prepare-remove-chinese-text.py . --verify-image
           python3 ../tools/prepare-quiet-kernel-log.py . --check
@@ -1151,7 +1161,7 @@ jobs:
               test -n "$(find trunk/romfs/lib/modules -name "$module.ko" -print -quit)"
             done
             usbip_dir=kernel/drivers/usb/usbip
-            modules_dep=trunk/romfs/lib/modules/4.4.198/modules.dep
+            modules_dep="trunk/romfs/lib/modules/$kernel_release/modules.dep"
             for module in usbip-host vhci-hcd; do
               awk -v module="$usbip_dir/$module.ko:" -v core="$usbip_dir/usbip-core.ko" '
                 $1 == module { for (i = 2; i <= NF; i++) if ($i == core) found = 1 }
@@ -1275,7 +1285,7 @@ jobs:
             grep -q '^CONFIG_NETFILTER_XT_TARGET_TPROXY=m$' trunk/linux-4.4.x/.config
             tproxy_module="$(find trunk/romfs/lib/modules -name xt_TPROXY.ko -print -quit)"
             test -n "$tproxy_module"
-            modinfo -F vermagic "$tproxy_module" | grep -q '^4.4.198'
+            modinfo -F vermagic "$tproxy_module" | grep -q "^$kernel_release"
             readelf -h "$tproxy_module" | grep -q 'Machine:.*MIPS'
             test -x trunk/romfs/bin/xtables-multi
             grep -a -q TPROXY trunk/romfs/bin/xtables-multi
@@ -1410,6 +1420,10 @@ jobs:
             fi
             sha256sum "$image"
           done
+
+      - name: Check every module against the updated kernel
+        if: ${{ inputs.linux_update }}
+        run: python3 tools/check-kernel-modules.py padavan-4.4/trunk 4.4.302 --report kernel-modules.json
 
       - name: Record generated HTTP library compile and link provenance
         if: always()

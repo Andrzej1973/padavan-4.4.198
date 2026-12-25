@@ -21,8 +21,8 @@ WORKFLOW = ROOT / ".github/workflows/build-padavan-4.4-wr1200js.yml"
 FIRST = "Fetch pinned Padavan 4.4.198 source"
 COMPILE = "Build WR1200JS firmware"
 COMPILER_ANCHOR = 'if [[ "${{ inputs.evidence_only }}" == true ]]; then\n'
-# The caller restores this cache itself.
-SKIPPED = {"Restore verified source dependency cache"}
+# The caller restores this cache itself. The kernel update is for WR1200JS only.
+SKIPPED = {"Restore verified source dependency cache", "Update the WR1200JS kernel to Linux 4.4.302"}
 VERIFY = (
     "Verify the tcpdump executable and SSP runtime in ROMFS",
     "Verify compiled WR1200JS firmware",
