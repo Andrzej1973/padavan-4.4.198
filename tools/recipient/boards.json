@@ -119,6 +119,7 @@
   "MI-MINI": {
     "id": "mi-mini",
     "title": "Xiaomi Mi Mini",
+    "linux": "4.4.302",
     "macro": "BOARD_MIMINI",
     "soc": "MT7620",
     "profiles": ["Standard", "SQM"],

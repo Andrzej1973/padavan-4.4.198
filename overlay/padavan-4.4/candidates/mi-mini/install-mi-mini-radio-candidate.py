@@ -19,9 +19,9 @@ def main():
     if kernel == candidate or candidate in kernel.parents or kernel in candidate.parents:
         parser.error('Kernel and driver candidate must be separate trees')
     version = (kernel / 'Makefile').read_text(encoding='utf-8')
-    for key, value in [('VERSION', '4'), ('PATCHLEVEL', '4'), ('SUBLEVEL', '198')]:
+    for key, value in [('VERSION', '4'), ('PATCHLEVEL', '4'), ('SUBLEVEL', '(198|302)')]:
         if not re.search(r'^' + key + r'\s*=\s*' + value + r'\s*$', version, re.M):
-            parser.error('Expected kernel 4.4.198')
+            parser.error('Expected kernel 4.4.198 or 4.4.302')
     parent = kernel / 'drivers/net/wireless/mediatek'
     destination = parent / 'mi-mini'
     if destination.exists():

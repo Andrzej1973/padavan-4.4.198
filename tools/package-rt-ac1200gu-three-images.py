@@ -21,6 +21,20 @@ PROFILE_NOTES = {
             "- IoT includes the isolated 2.4 GHz ra2 network and English and Ukrainian ra2 guides."),
 }
 COUNTS = {2: "two", 3: "three"}
+# Revision of a published ZIP whose tag names an older one.
+PUBLISHED_REVISIONS = {"mi-mini-r1cm-build100": "c57390cd7ebfd5ed16f1b757cb25526b19d084d2"}
+SHARED_CHANGES = (
+    "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95, tcpdump 4.99.7 and c-ares 1.34.9.",
+    "MiniUPnPd (UPnP, NAT-PMP and PCP port mapping) is updated from 2.3.6 to 2.3.14 and compiled with stack protection. Port mapping has not been tried on a router.",
+)
+# Boards whose previous release already has the shared updates.
+BOARD_CHANGES = {
+    "MI-MINI": (
+        "Linux kernel updated from 4.4.198 (2019) to 4.4.302 (February 2022), the last 4.4 release of kernel.org, with its bug and security fixes. The Wi-Fi and Ethernet drivers and all services are the same as in build #100.",
+        "The build checks that every kernel module matches the new kernel. No image with this kernel has been started on a router. Build #100 with the older kernel stays available if this one causes problems.",
+        "MiniUPnPd 2.3.14: port mapping has not been tried on a router.",
+    ),
+}
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
 RECIPIENT_REPORTS = ("steering-status.json", "wan-web-image.json", "shared-service-versions.json",
@@ -36,7 +50,7 @@ MODELS = {
     "NEWIFI3": ("Newifi D2", "NEWIFI-D2-PORT.md", USB_RECIPIENT_REPORTS, "newifi3-classic-build", None),
     "A3004NS": ("TOTOLINK A3004NS", "A3004NS-PORT.md", USB_RECIPIENT_REPORTS, "a3004ns-classic-build", None),
     "MI-MINI": ("Xiaomi Mi WiFi Mini (R1CM)", "MI-MINI-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
-                "mi-mini-r1cm-build", "build #92"),
+                "mi-mini-r1cm-build", "build #100"),
     "NEWIFI-MINI": ("Lenovo Newifi Mini", "NEWIFI-MINI-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
                     "newifi-mini-classic-build", None),
     "MI3-SPI": ("Xiaomi Mi Router 3 with SPI flash", "MI-3-SPI-PORT.md",
@@ -165,6 +179,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
     profiles = board(model)["profiles"]
     if previous_build:
         previous_tag = release_tag_prefix + previous_build.rsplit("#", 1)[1]
+        previous_tag = PUBLISHED_REVISIONS.get(previous_tag, previous_tag)
         changes = (f"Changes compared with [{previous_build}](https://github.com/Andrzej1973/padavan-4.4.198/"
                    f"compare/{previous_tag}...{revision}).")
     else:
@@ -222,8 +237,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             "",
             changes,
             f"All {COUNTS[len(profiles)]} profiles were rebuilt from this main revision with toolchain-source-ssp-v1.",
-            "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95, tcpdump 4.99.7 and c-ares 1.34.9.",
-            "MiniUPnPd (UPnP, NAT-PMP and PCP port mapping) is updated from 2.3.6 to 2.3.14 and compiled with stack protection. Port mapping has not been tried on a router.",
+            *BOARD_CHANGES.get(model, SHARED_CHANGES),
             "The DoH package is linked with the stack-protection runtime from the SSP toolchain.",
             "Every profile ZIP contains its service-version report generated from the final ROMFS.",
             "The ZIP records the toolchain receipt for each profile and includes SHA-256 for each TRX.",
@@ -237,7 +251,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
         if "recipient-binding.json" in MODELS[model][2]:
             notes.append("- Services, drivers and Classic WebUI come from the WR1200JS recipe of the same revision; "
                          "the profile folders list the kernel options and source files bound to this board.")
-        if "usbip-settings.json" in MODELS[model][2]:
+        if "usbip-settings.json" in MODELS[model][2] and model not in BOARD_CHANGES:
             notes.append("- NTFS-3G is updated to 2026.11.30.")
         notes.extend(f"- Board-specific: {item}" for item in BOARD_RELEASE_NOTES[model])
         notes.extend(["", f"ZIP SHA-256 {archive_sha}.", ""])
