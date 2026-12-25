@@ -309,7 +309,7 @@ jobs:
           python3 tools/retry-source-command.py git -C padavan-4.4 checkout --detach FETCH_HEAD
           test "$(git -C padavan-4.4 rev-parse HEAD)" = "$PADAVAN_COMMIT"
 
-      - name: Update the WR1200JS kernel to Linux 4.4.302
+      - name: Update the kernel to Linux 4.4.302
         if: ${{ inputs.linux_update }}
         run: python3 tools/prepare-linux-4.4.302.py padavan-4.4
 

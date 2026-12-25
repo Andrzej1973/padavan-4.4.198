@@ -105,6 +105,10 @@ if [ "$soc" = MT7620 ]; then
 fi
 make -C "$trunk" "${make_options[@]}" romfs.post image 2>&1 | tee "$output/image.log"
 
+if [ "$(get linux)" = 4.4.302 ]; then
+  python3 tools/check-kernel-modules.py "$trunk" 4.4.302 --report "$output/kernel-modules.json"
+fi
+
 # The same image checks that WR1200JS passes, bound to this board.
 TOOLCHAIN_VARIANT=ssp python3 tools/recipient/replay.py verify --board "$board" --profile "$profile"
 if [ "$soc" = MT7620 ]; then

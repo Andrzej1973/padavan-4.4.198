@@ -1,7 +1,13 @@
-# Linux 4.4.302 for WR1200JS
+# Linux 4.4.302 for WR1200JS and Xiaomi Mi Mini
 
-NOT TESTED ON HARDWARE. The update is off by default: only a build with
-`linux_update: true` uses it, and only WR1200JS has that input.
+NOT TESTED ON HARDWARE. The release images of WR1200JS and Xiaomi Mi Mini use
+this kernel; the other boards stay on 4.4.198. WR1200JS turns it on with
+`linux_update: true` in the three-image workflow. A recipient board turns it on
+with `"linux": "4.4.302"` in `tools/recipient/boards.json`.
+
+The image header stores each version number in one byte, so 302 appears there as
+46. The upgrade page compares the model, size and checksums, not this number.
+The file name and the firmware version page show 4.4.302.
 
 Linux 4.4.302 is the last 4.4 release of kernel.org (3 February 2022).
 `update.patch.xz` is the difference between the pinned SDK kernel (4.4.198 with
@@ -10,7 +16,7 @@ is the unmodified 4.4.198. [The preparation script](../../../../tools/prepare-li
 checks the SHA-256 and applies the patch to the untouched SDK checkout.
 
 Left as in the SDK: `Documentation/` and `arch/` other than MIPS, `drivers/android`,
-`drivers/rtc/rtc-mt6397.c` and `include/linux/arm-smccc.h`. This router does not
+`drivers/rtc/rtc-mt6397.c` and `include/linux/arm-smccc.h`. These routers do not
 build them. The MediaTek MT7603E and MT7612E drivers and the `raeth` Ethernet
 driver are unchanged by the merge.
 

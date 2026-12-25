@@ -21,8 +21,10 @@ WORKFLOW = ROOT / ".github/workflows/build-padavan-4.4-wr1200js.yml"
 FIRST = "Fetch pinned Padavan 4.4.198 source"
 COMPILE = "Build WR1200JS firmware"
 COMPILER_ANCHOR = 'if [[ "${{ inputs.evidence_only }}" == true ]]; then\n'
-# The caller restores this cache itself. The kernel update is for WR1200JS only.
-SKIPPED = {"Restore verified source dependency cache", "Update the WR1200JS kernel to Linux 4.4.302"}
+# The caller restores this cache itself.
+SKIPPED = {"Restore verified source dependency cache"}
+# Only for boards with "linux": "4.4.302" in boards.json.
+KERNEL_UPDATE = "Update the kernel to Linux 4.4.302"
 VERIFY = (
     "Verify the tcpdump executable and SSP runtime in ROMFS",
     "Verify compiled WR1200JS firmware",
@@ -75,13 +77,15 @@ def named(steps, name):
     return found[0]
 
 
-def preparation(steps):
+def preparation(steps, linux):
     names = [step.get("name") for step in steps]
     selected = []
     for step in steps[names.index(FIRST):names.index(COMPILE)]:
         name = step.get("name")
-        if name in SKIPPED:
+        if name in SKIPPED or (name == KERNEL_UPDATE and linux != "4.4.302"):
             continue
+        if name == KERNEL_UPDATE:
+            step = {key: value for key, value in step.items() if key != "if"}
         if "run" not in step or "if" in step:
             raise SystemExit(f"Classify the new WR1200JS recipe step for recipient boards: {name}")
         selected.append(step)
@@ -220,7 +224,7 @@ if __name__ == "__main__":
         skipped = {"Record effective WAN switch topology"} if selected_board["soc"] == "MT7620" else set()
         plan = [bind_checks(named(recipe, name), selected_board) for name in VERIFY if name not in skipped]
     else:
-        plan = preparation(recipe)
+        plan = preparation(recipe, selected_board["linux"])
     if args.phase == "list":
         print("\n".join(step["name"] for step in plan))
     else:

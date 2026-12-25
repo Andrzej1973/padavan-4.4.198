@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -58,6 +59,9 @@ for field, value in (
 
 
 
+header = bytes(32) + bytes([4, 4, 302 & 255, 9])
+
+
 def write_staging(staging, revision):
     """Lay out both artifact sets as the three-image workflow downloads them."""
     toolchain = {
@@ -65,7 +69,7 @@ def write_staging(staging, revision):
         "toolchain_archive_sha256": namespace["expected_archive_sha"],
         "toolchain_generator_revision": namespace["expected_toolchain_revision"],
     }
-    base_images = {"standard": b"standard image", "sqm": b"sqm image", "iot": b"iot base image"}
+    base_images = {"standard": header + b"standard image", "sqm": header + b"sqm image", "iot": b"iot base image"}
     for profile, base_image in base_images.items():
         folder = staging / ("iot" if profile == "iot" else f"padavan-linux-4.4.198-wr1200js-{profile}")
         folder.mkdir(parents=True)
@@ -86,7 +90,7 @@ def write_staging(staging, revision):
               namespace["expected_archive_sha"] + "  mipsel-linux-uclibc-source-candidate.tar.xz\n")
         write("toolchain-loader-revision.txt", namespace["expected_toolchain_revision"] + "\n")
         if profile == "iot":
-            isolated = b"isolated ra2 image"
+            isolated = header + b"isolated ra2 image"
             (folder / "WR1200JS-IoT-CANDIDATE.trx").write_bytes(isolated)
             write("isolated-image-verification.json", {
                 "source_revision": revision, "bytes": len(isolated),
@@ -110,10 +114,10 @@ with tempfile.TemporaryDirectory() as temporary:
         assert sum(name.endswith(".trx") for name in archive.namelist()) == 3
     collect = runpy.run_path(str(root / "tools/package-wr1200js-release.py"))["collect"]
     build, _, images = collect(staging, revision)
-    assert build == "50" and images["IoT"]["trx"] == b"isolated ra2 image"
+    assert build == "50" and images["IoT"]["trx"] == header + b"isolated ra2 image"
     inputs = staging / "iot/wr1200js-build-inputs.json"
     tampered = json.loads(inputs.read_text(encoding="utf-8"))
-    tampered["image_sha256"] = hashlib.sha256(b"isolated ra2 image").hexdigest()
+    tampered["image_sha256"] = hashlib.sha256(header + b"isolated ra2 image").hexdigest()
     inputs.write_text(json.dumps(tampered), encoding="utf-8")
     try:
         collect(staging, revision)
@@ -121,6 +125,17 @@ with tempfile.TemporaryDirectory() as temporary:
         pass
     else:
         raise AssertionError("Accepted IoT build inputs that do not describe the base image")
+
+    shutil.rmtree(staging)
+    good, header = header, bytes(32) + bytes([4, 4, 198, 9])
+    write_staging(staging, revision)
+    header = good
+    try:
+        collect(staging, revision)
+    except ValueError as error:
+        assert "Linux 4.4.302" in str(error)
+    else:
+        raise AssertionError("Accepted images with the previous kernel")
 
 print("PASS: both WR1200JS packagers accept the complete three-profile artifact layout")
 print("PASS: isolated IoT TRX has its own digest while the same revision, build profile and SSP receipt stay enforced")

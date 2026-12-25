@@ -6,6 +6,9 @@ replays the WR1200JS recipe, and [tools/mt7620](../tools/mt7620) exchanges the
 hardware. Earlier development records are in the
 [port status](mi-mini-port-status.md).
 
+The kernel is [Linux 4.4.302](../overlay/padavan-4.4/ports/linux-4.4.302/README.md),
+as in the WR1200JS release images. It has not been started on this router.
+
 ## Hardware
 
 | Part | Source in this port |

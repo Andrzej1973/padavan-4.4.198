@@ -264,7 +264,9 @@
           "tools/package-wr1200js-release.py",
           "tools/check-inadyn-prep.py",
           "tools/check-shared-service-versions.py",
-          "tools/verify-wifi-5g-wnm-image.py"
+          "tools/verify-wifi-5g-wnm-image.py",
+          "tools/prepare-linux-4.4.302.py",
+          "tools/check-kernel-modules.py"
         ]
       }
     },
