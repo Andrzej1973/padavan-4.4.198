@@ -2,8 +2,8 @@
 
 ## Єдиний пакет релізу
 
-Опубліковано [реліз №55](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build55) з ревізії `c57390cd7e`. Файл `WR1200JS-Classic-4.4.198-build55.zip`,
-SHA-256 `2b96da3bfd54458214ea344bea23ed58374e3572543837b04f1bbdce65ea9f42`. На роутері ці образи не перевірено.
+Опубліковано [реліз №56](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build56) з ревізії `59dd5c7e48`. Файл `WR1200JS-Classic-4.4.302-build56.zip`,
+SHA-256 `ded44e0f67eea03ac49f829cdd835933302ed7b24f86e700aa8e1de2029df68b`. На роутері ці образи не перевірено.
 Образи створює ручний `Router firmware package bundle`. Склад ZIP:
 
 - `Standard/` — Classic без ізольованої IoT і CAKE/SQM.

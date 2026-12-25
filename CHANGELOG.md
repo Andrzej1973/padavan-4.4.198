@@ -1,5 +1,9 @@
 # Журнал змін Padavan 4.4.198
 
+## 2026-12-25 — Linux 4.4.302: YOUHUA WR1200JS №56 і Xiaomi Mi WiFi Mini №101
+
+- **[WR1200JS №56](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build56) і [Mi Mini №101](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build101).** Ядро оновлено з 4.4.198 до 4.4.302, останнього випуску гілки 4.4. Драйвери Wi-Fi й Ethernet та служби ті самі, що в №55 і №100. На роутері не перевірено. [Докази](docs/evidence/LINUX-4.4.302-2026-12-25.md).
+
 ## 2026-12-25 — Xiaomi Mi WiFi Mini (R1CM), збірка №100, і нові плати MT7620A
 
 - **[Реліз Mi Mini №100](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build100).** Плата збирається за рецептом WR1200JS і має його служби. Виправлено ядро: NAT, кнопки, індикатори, живлення USB, стан портів. Репітер працює через 2,4 або 5 ГГц із ручним чи автоматичним вибором діапазону; після вибору кабелю це звичайний роутер. Немає профілю IoT, 802.11k/v/r на 2,4 ГГц, апаратного NAT і порту IPTV. На роутері не перевірено.
