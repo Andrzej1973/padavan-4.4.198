@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 PATCH = Path(__file__).resolve().parents[1] / "overlay/padavan-4.4/ports/linux-4.4.302/update.patch.xz"
-SHA256 = "1674c3d2f26870340fd2f7873707c8c35d627658517d106c08d8979aa6b3587e"
+SHA256 = "5fecf2ff6d86c4b1f1fb5f0f8b47b645ee0897c3e0af792ea07d26f9933d4163"
 
 
 def replace_once(path, old, new):

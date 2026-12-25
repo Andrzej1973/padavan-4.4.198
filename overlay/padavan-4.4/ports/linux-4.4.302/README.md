@@ -19,6 +19,10 @@ driver are unchanged by the merge.
 Git merged all other files without conflicts. That does not prove that the merged
 code behaves correctly.
 
+One clean merge needed a fix: `arch/mips/ralink/of.c` exported `rt_sysc_membase`
+twice, because the SDK already had that change on another line. The other 340
+files changed on both sides were searched for symbols and lines added twice.
+
 | File | Resolution |
 |---|---|
 | `arch/mips/kernel/setup.c` | The SDK calls `device_tree_init()` later; that stays. Added the 4.4.302 top-down allocation for `sparse_init()`. |
