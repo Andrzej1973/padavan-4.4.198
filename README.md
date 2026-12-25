@@ -7,10 +7,10 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 All firmware workflows now use the pinned
 [MIPS SSP toolchain](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
 The published packages are
-[WR1200JS build #55](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build55)
+[WR1200JS build #56](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build56)
 with Standard, SQM and IoT images and
-[Mi Mini build #100](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build100)
-with Standard and SQM images. Neither is tested on hardware.
+[Mi Mini build #101](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build101)
+with Standard and SQM images. Both use Linux 4.4.302. Neither is tested on hardware.
 
 New firmware packages are generated only by a manual run of the
 [Router firmware package bundle](.github/workflows/router-firmware-bundle.yml)
