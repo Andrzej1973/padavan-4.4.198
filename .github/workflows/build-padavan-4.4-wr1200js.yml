@@ -1214,7 +1214,7 @@ jobs:
             grep -q '^CONFIG_AMNEZIAWG=m$' trunk/linux-4.4.x/.config
             awg_module="$(find trunk/romfs/lib/modules -name amneziawg.ko -print -quit)"
             test -n "$awg_module"
-            modinfo -F vermagic "$awg_module" | grep -q '^4\.4\.198'
+            modinfo -F vermagic "$awg_module" | grep -q "^$kernel_release"
             test -x trunk/romfs/usr/bin/awg
             grep -q 'name="vpnc_wg_protocol"' trunk/romfs/www/vpncli.asp
             grep -q 'name="vpns_wg_protocol"' trunk/romfs/www/vpnsrv.asp
@@ -1319,7 +1319,7 @@ jobs:
             grep -q '{ "sqm_enable", "0" }' trunk/user/shared/defaults.c
             cake_module="$(find trunk/romfs/lib/modules -name sch_cake.ko -print -quit)"
             test -n "$cake_module"
-            modinfo -F vermagic "$cake_module" | grep -q '^4\.4\.198'
+            modinfo -F vermagic "$cake_module" | grep -q "^$kernel_release"
             test -x trunk/romfs/bin/tc
             readelf -h trunk/romfs/bin/tc | grep -q 'Machine:.*MIPS'
             grep -a -q 'ack-filter' trunk/romfs/bin/tc
@@ -1354,7 +1354,7 @@ jobs:
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_EOIP=y$' trunk/.config; then
             eoip_module="$(find trunk/romfs/lib/modules -name eoip.ko -print -quit)"
             test -n "$eoip_module"
-            modinfo -F vermagic "$eoip_module" | grep -q '^4\.4\.198'
+            modinfo -F vermagic "$eoip_module" | grep -q "^$kernel_release"
             test -x trunk/romfs/usr/bin/eoip-ctl
             readelf -h trunk/romfs/usr/bin/eoip-ctl | grep -q 'Machine:.*MIPS'
             grep -a -q 'remove name' trunk/romfs/usr/bin/eoip-ctl
