@@ -57,7 +57,8 @@ PCP requests against a host build in network namespaces, with a private and a
 public WAN address. All 34 checks passed in
 [run 51631445181](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631445181).
 It does not cover the MIPS binary on a device: port mapping on a physical router
-is NOT TESTED and must pass before this update is merged.
+is NOT TESTED. On 2026-12-25 Daria decided to merge the update and ship it before
+that test; the release notes say so.
 
 CVE-2026-107159 affects builds with `--strict`, which this firmware does not use.
 
@@ -115,7 +116,7 @@ Mi Mini retains its own feature profile with QUIC and tcpdump disabled. Its
 current workflow stages the common OpenSSL, curl, Inadyn and Dropbear versions
 and verifies the final image.
 
-MiniUPnPd 2.3.14 is prepared for all boards; see [its section](#miniupnpd-2314).
+MiniUPnPd 2.3.14 is part of the recipe of all boards; see [its section](#miniupnpd-2314).
 
 The older WR1200JS #39 and Mi Mini #92 public images were built before the
 current compiler. The previous R4 #102, ASUS #102, SNR #102 and Xiaomi 3G v2 #1

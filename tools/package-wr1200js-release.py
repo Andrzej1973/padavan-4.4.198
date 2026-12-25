@@ -200,6 +200,8 @@ Compare source history with [WR1200JS build #39](https://github.com/Andrzej1973/
 - Updated OpenSSL to 3.5.10, curl to 8.24.0 with QUIC support, nghttp2 to 1.71.0, nghttp3 to 1.20.0 and ngtcp2 to 1.27.0.
 - Updated PCRE2 to 10.50, Inadyn to 2.13.0 and Zapret2 to the reviewed upstream snapshot.
 - Updated Dropbear to 2026.95 and tcpdump to 4.99.7.
+- Updated c-ares to 1.34.9 and NTFS-3G to 2026.11.30.
+- Updated MiniUPnPd (UPnP, NAT-PMP and PCP port mapping) from 2.3.6 to 2.3.14 and compiled it with stack protection. Port mapping has not been tried on a router.
 - Kept DoH linked to the uClibc stack-protection runtime supplied by the new toolchain.
 - Added each profile's build-input report and toolchain receipt to the release ZIP.
 - Added each profile's final-ROMFS shared-service version report to the release ZIP.
