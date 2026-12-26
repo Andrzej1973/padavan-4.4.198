@@ -34,9 +34,36 @@ enabled MiniUPnPd binary checked against 2.3.14. Those reports cover
 the 12 recipient boards. Mi Mini, Mi Router 3 NAND, Mi Router 3 SPI
 and Newifi Mini each have Standard and SQM reports. The other eight
 recipients each have Standard, SQM and IoT reports. All 32 reports
-also record OpenSSL 3.5.10. WR1200JS uses separate artifacts, and its
-three images are not part of this count. Hardware port mapping
-remains unverified.
+also record OpenSSL 3.5.10. The separate WR1200JS build 55 ZIP matched
+the recorded SHA-256 `2b96da3bfd54458214ea344bea23ed58374e3572543837b04f1bbdce65ea9f42`.
+Its Standard, SQM and IoT reports also passed for both components.
+This accounts for all 35 profile reports for that run. Hardware port
+mapping remains unverified.
+
+## Distribution notice gap
+
+The verified WR1200JS build 55 ZIP contains three files under
+`Notices/`: the Dropbear license, the tcpdump license and the project
+component notice. Neither the MiniUPnPd license nor the OpenSSL
+license is a separate entry, and the corresponding repository
+component notice has no MiniUPnPd or OpenSSL entry. The WR1200JS
+packager uses the fixed notice inventory in `tools/wr1200js-notices.py`,
+which explains why the upstream license files retained inside source
+archives do not appear in this ZIP.
+
+The WR1200JS packager now selects notices from the profile service
+reports and reads the license texts from SHA-256 verified source
+archives. It refuses an enabled version without a matching notice.
+The historical notice validator is unchanged. Local checks covered
+the three expected license texts and rejection of a mismatched
+OpenSSL version. Local repackaging from the original [build 56
+artifacts](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51812155108)
+produced ZIP SHA-256
+`811e50546292e42ba09e0b792239149a976e2cfb4d6cae1e5529b69d4c9cbf6d`.
+All three TRX digests matched the published build 56 report. The ZIP
+contained all three new notice files. This control ZIP stayed local.
+This inspection covers ZIP entries only and is not a legal
+compliance determination.
 
 Next, map remaining archive consumers and effective versions for each build lane.
 Check additional advisories against that inventory and verify license
