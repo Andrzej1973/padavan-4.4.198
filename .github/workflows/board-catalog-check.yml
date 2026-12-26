@@ -1,0 +1,21 @@
+name: Board catalogue and bundle selection
+
+on:
+  pull_request:
+    paths:
+      - boards.json
+      - 'configs.build/**'
+      - 'tools/repository/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check board admission and bundle selection
+        run: python3 -B tools/repository/check-audit.py
