@@ -105,6 +105,7 @@
   },
   "SNR-ME1": {
     "id": "snr-me1",
+    "linux": "4.4.302",
     "title": "SNR-CPE-ME1",
     "macro": "BOARD_SNRME1",
     "dts": "snr-me1",
