@@ -3,7 +3,7 @@
 The published WR1200JS and Xiaomi Mi Mini images use this kernel. WR1200JS
 selects it with `linux_update: true` in the three-image workflow. The
 recipient recipe selects it with `"linux": "4.4.302"` in
-`tools/recipient/boards.json`. ASUS RT-AC1200GU is the next candidate.
+`tools/recipient/boards.json`. ASUS RT-AC1200GU passed the three-profile image checks.
 The table below lists the kernel selected by each recipient recipe.
 
 The image header stores each version number in one byte, so 302 appears there as
@@ -30,7 +30,7 @@ SHA-256 and module vermagic must come from each candidate build.
 |---|---|---|---:|---:|---|
 | MI-4 | MT7621 | NAND | 0 | 20,971,520 | 4.4.198 |
 | MI-R3Gv2 | MT7621 | SPI | 0 | 15,204,352 | 4.4.198 |
-| RT-AC1200GU | MT7621 | SPI | 1 | 16,187,392 | 4.4.302 (candidate) |
+| RT-AC1200GU | MT7621 | SPI | 1 | 16,187,392 | 4.4.302 |
 | MI-R3G | MT7621 | NAND | 1 | 20,971,520 | 4.4.198 |
 | NEWIFI | MT7621 | SPI | 2 | 32,702,464 | 4.4.198 |
 | NEWIFI3 | MT7621 | SPI | 1 | 24,838,144 | 4.4.198 |
@@ -51,6 +51,22 @@ Record the TRX size and SHA-256 for each profile before promotion.
 Extend validation from the ASUS SPI candidate to MT7621 NAND (MI-R3G),
 then cover USB-less and MT7610E boards. Check MT7620 SPI and NAND
 separately because they use a different Wi-Fi and storage path.
+
+### ASUS RT-AC1200GU image evidence
+
+[Run 52003419550](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52003419550)
+built revision `a9076fb80d0c3a10a7846a9fa158290e5301174c`.
+All three module reports identify Linux 4.4.302. The downloaded TRX files
+and configurations passed their checksum manifests.
+
+| Profile | TRX bytes | SHA-256 |
+|---|---:|---|
+| Standard | 13,607,152 | `1c64de2e3905c3c12034515e1bcda19b1506811ce361a88c37743b14cfcd22c7` |
+| SQM | 13,639,266 | `9a1636de82a0787c4cab553a413405124754be00f1a9cbaad2ab3323c689c654` |
+| IoT | 13,963,146 | `a419e54d7d1e20d4da3cb6cf117a35617919bd0fed255ca1bf4e076b958736c5` |
+
+The TRX ceiling is 16,187,392 bytes. This run skipped ZIP packaging.
+Physical validation remains pending.
 
 ## Conflicts
 
