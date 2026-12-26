@@ -28,6 +28,7 @@
   },
   "RT-AC1200GU": {
     "id": "rt-ac1200gu",
+    "linux": "4.4.302",
     "title": "ASUS RT-AC1200GU",
     "macro": "BOARD_AC1200GU",
     "dts": "rt-ac1200gu",
