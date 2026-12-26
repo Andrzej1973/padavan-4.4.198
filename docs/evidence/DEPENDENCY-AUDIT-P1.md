@@ -62,6 +62,13 @@ produced ZIP SHA-256
 `811e50546292e42ba09e0b792239149a976e2cfb4d6cae1e5529b69d4c9cbf6d`.
 All three TRX digests matched the published build 56 report. The ZIP
 contained all three new notice files. This control ZIP stayed local.
+
+The shared recipient packager uses the same notice selector and adds
+the notice digests to its package checksum manifest. Local repackaging
+of the three Mi Router 3G v2 profiles from run 51794147813 preserved
+all three TRX digests and passed all 45 checksum entries, including
+the three new notices. Control ZIP SHA-256:
+`b4ed0288beb6586e03aae3f452b95b80e5baf4f20b40d62e49bded2ca18d6b45`.
 This inspection covers ZIP entries only and is not a legal
 compliance determination.
 
