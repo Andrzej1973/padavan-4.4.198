@@ -1,9 +1,10 @@
-# Linux 4.4.302 for WR1200JS and Xiaomi Mi Mini
+# Linux 4.4.302 for Padavan Classic
 
-NOT TESTED ON HARDWARE. The release images of WR1200JS and Xiaomi Mi Mini use
-this kernel; the other boards stay on 4.4.198. WR1200JS turns it on with
-`linux_update: true` in the three-image workflow. A recipient board turns it on
-with `"linux": "4.4.302"` in `tools/recipient/boards.json`.
+The published WR1200JS and Xiaomi Mi Mini images use this kernel. WR1200JS
+selects it with `linux_update: true` in the three-image workflow. The
+recipient recipe selects it with `"linux": "4.4.302"` in
+`tools/recipient/boards.json`. ASUS RT-AC1200GU passed the three-profile image checks.
+The table below lists the kernel selected by each recipient recipe.
 
 The image header stores each version number in one byte, so 302 appears there as
 46. The upgrade page compares the model, size and checksums, not this number.
@@ -19,6 +20,83 @@ Left as in the SDK: `Documentation/` and `arch/` other than MIPS, `drivers/andro
 `drivers/rtc/rtc-mt6397.c` and `include/linux/arm-smccc.h`. These routers do not
 build them. The MediaTek MT7603E and MT7612E drivers and the `raeth` Ethernet
 driver are unchanged by the merge.
+
+## Recipient validation
+
+The table records recipe inputs. The TRX ceiling is in bytes. Actual size,
+SHA-256 and module vermagic must come from each candidate build.
+
+| Board | SoC | Flash | USB ports | TRX ceiling | Kernel selection |
+|---|---|---|---:|---:|---|
+| MI-4 | MT7621 | NAND | 0 | 20,971,520 | 4.4.198 |
+| MI-R3Gv2 | MT7621 | SPI | 0 | 15,204,352 | 4.4.198 |
+| RT-AC1200GU | MT7621 | SPI | 1 | 16,187,392 | 4.4.302 |
+| MI-R3G | MT7621 | NAND | 1 | 20,971,520 | 4.4.302 |
+| NEWIFI | MT7621 | SPI | 2 | 32,702,464 | 4.4.198 |
+| NEWIFI3 | MT7621 | SPI | 1 | 24,838,144 | 4.4.198 |
+| A3004NS | MT7621 | SPI | 1 | 16,187,392 | 4.4.198 |
+| SNR-ME1 | MT7621 | SPI | 1 | 16,187,392 | 4.4.198 |
+| MI-MINI | MT7620 | SPI | 1 | 16,187,392 | 4.4.302 |
+| NEWIFI-MINI | MT7620 | SPI | 1 | 16,187,392 | 4.4.198 |
+| MI3-SPI | MT7620 | SPI | 1 | 16,187,392 | 4.4.198 |
+| MI-3 | MT7620 | NAND | 1 | 16,777,216 | 4.4.198 |
+
+Check the DTB model, active storage controller and partition layout.
+Compare the effective kernel configuration and module vermagic, and
+verify USB host and power configuration where the board has USB.
+For NAND, also check image alignment and the board-specific NAND driver.
+For SNR-ME1, retain the MT7610E WNM image check in every profile.
+Record the TRX size and SHA-256 for each profile before promotion.
+
+Extend validation from the ASUS SPI candidate to MT7621 NAND (MI-R3G),
+then cover USB-less and MT7610E boards. Check MT7620 SPI and NAND
+separately because they use a different Wi-Fi and storage path.
+
+### ASUS RT-AC1200GU image evidence
+
+[Run 52003419550](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52003419550)
+built revision `a9076fb80d0c3a10a7846a9fa158290e5301174c`.
+All three module reports identify Linux 4.4.302. The downloaded TRX files
+and configurations passed their checksum manifests.
+
+| Profile | TRX bytes | SHA-256 |
+|---|---:|---|
+| Standard | 13,607,152 | `1c64de2e3905c3c12034515e1bcda19b1506811ce361a88c37743b14cfcd22c7` |
+| SQM | 13,639,266 | `9a1636de82a0787c4cab553a413405124754be00f1a9cbaad2ab3323c689c654` |
+| IoT | 13,963,146 | `a419e54d7d1e20d4da3cb6cf117a35617919bd0fed255ca1bf4e076b958736c5` |
+
+The TRX ceiling is 16,187,392 bytes. This run skipped ZIP packaging.
+Physical validation remains pending.
+
+### Xiaomi Mi Router 3G NAND image evidence
+
+[Run 52009142184](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52009142184)
+built revision `52758d6a70f882cc458e4ad1b86a0ac3cb656e64`.
+All three module reports identify Linux 4.4.302. The downloaded TRX files
+matched their checksum manifests.
+
+| Profile | TRX bytes | SHA-256 |
+|---|---:|---|
+| Standard | 13,933,602 | `57442b29c7394012b262f1a71afed0793aedbe92356b217d0663f068cc833903` |
+| SQM | 13,968,624 | `4780cc4b839dd8c13dd901ad5a18db6e40ae1e8bdfacb5da60c68b29e0add317` |
+| IoT | 14,288,492 | `92f9b4e30261bde2016ad20c4d687f8abb2e155e1be283028f02427f627c9acd` |
+
+The TRX ceiling is 20,971,520 bytes. Physical validation remains pending.
+
+### Xiaomi Mi Router 3G v2 SPI image evidence
+
+[Run 52013135380](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52013135380)
+built candidate revision `f51967917682d84f3a4c39b028df5d3eb99582e5`.
+All three module reports identify Linux 4.4.302. The downloaded TRX files
+matched their checksum manifests.
+
+| Profile | TRX bytes | SHA-256 |
+|---|---:|---|
+| Standard | 12,022,969 | `c2ff04e2809c359b621045c463a183fab75cb78333b14e2d931425781caeee3a` |
+| SQM | 12,062,707 | `e9b1e0187bc1671420f607897eeb38d91d4054d8db8fe319f068d96fca45c7b3` |
+| IoT | 12,406,875 | `84c9b40a1bf85293c4da145039e62f75655cb12ec13291007392d4cfbddafaf7` |
+
+The TRX ceiling is 15,204,352 bytes. Physical validation remains pending.
 
 ## Conflicts
 
