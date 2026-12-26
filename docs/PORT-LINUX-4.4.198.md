@@ -95,7 +95,7 @@
 ### Наступні кроки
 
 1. Після push змін запустити WR1200JS workflow; виправити конкретні помилки збірки до успішного image.
-2. Приймати перший CI-образ лише якщо job підтвердить: commit `c25283e`, застосування IMQ patch, DTB `wr1200js`, MT7603E/MT7612E offsets, USB2 без XHCI, IMQ/IFB/IPSet, TRX та межу `0xF70000`.
+2. Приймати перший CI-образ лише якщо job підтвердить: commit `c25283e`, застосування IMQ patch, DTB `wr1200js`, MT7603E/MT7612E offsets, USB через xHCI (початкове припущення «USB2 без XHCI» було хибним, виправлено 2026-12-24), IMQ/IFB/IPSet, TRX та межу `0xF70000`.
 3. Переносити активні пакети з `configs.build/wr1200js.config` групами: kernel/network+USB, VPN/security, DNS/proxy, інші сервіси. Для відсутніх функцій спочатку портити package/build hooks; на кожну — статус у матриці.
 4. Лише після чистого image та плану recovery переходити до апаратної перевірки; окремо перевірити USB2, LAN/WAN, Wi-Fi калібрування та сервіси.
 

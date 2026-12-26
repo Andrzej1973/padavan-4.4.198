@@ -1,0 +1,38 @@
+name: MiniUPnPd behaviour
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/mt7621-**']
+    paths:
+      - '.github/workflows/miniupnpd-runtime.yml'
+      - 'overlay/padavan-4.4/ports/miniupnpd/**'
+      - 'sources/archives/miniupnpd-2.3.14.tar.gz'
+      - 'tools/check-miniupnpd-runtime.py'
+
+permissions:
+  contents: read
+
+jobs:
+  protocols:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install the host library and protocol clients
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libiptc-dev libip4tc-dev libxtables-dev iptables miniupnpc
+      - name: Build the patched daemon for the host
+        run: |
+          set -euo pipefail
+          mkdir build
+          tar xzf sources/archives/miniupnpd-2.3.14.tar.gz -C build
+          cd build/miniupnpd-2.3.14
+          patch -p1 -i "$GITHUB_WORKSPACE/overlay/padavan-4.4/ports/miniupnpd/padavan.patch"
+          ./configure --firewall=iptables --vendorcfg --leasefile --disable-pppconn
+          ! grep -q '^#define USE_IFNAME_IN_RULES' config.h || exit 1
+          make -s -j"$(nproc)" miniupnpd testupnppermissions
+          ./testupnppermissions.sh
+      - name: Map ports with UPnP, NAT-PMP and PCP
+        run: sudo python3 -B tools/check-miniupnpd-runtime.py build/miniupnpd-2.3.14/miniupnpd

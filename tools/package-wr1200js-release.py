@@ -2,7 +2,7 @@
 """Build the published WR1200JS release ZIP and its release notes from CI artifacts.
 
 Layout (as in the published build37 release):
-  Standard/, SQM/, IoT/  each with WR1200JS-Classic-<Profile>-4.4.198-build<N>.trx,
+  Standard/, SQM/, IoT/  each with WR1200JS-Classic-<Profile>-4.4.302-build<N>.trx,
                          the matching .config and Інструкція.md
   IoT/                   also the ra2 guides in Ukrainian and English
   SHA256SUMS             checksums of the three TRX
@@ -26,6 +26,9 @@ TOOLCHAIN_RELEASE = "toolchain-source-ssp-v1"
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
 TOOLCHAIN_REVISION = "b029270fd2c2e0eb00b770d34b4237ab76037cc4"
 PROFILES = ("Standard", "SQM", "IoT")
+KERNEL = "4.4.302"
+# Revision of the published build 55 ZIP; its tag names an older one.
+PREVIOUS = "c57390cd7ebfd5ed16f1b757cb25526b19d084d2"
 HEADER = """# WR1200JS Classic {profile}
 
 Збірка №{build} на базі №1704. Ревізія: {revision}.
@@ -55,6 +58,12 @@ def one(folder, name):
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def verify_kernel(data, profile):
+    # The image header keeps the low byte of each version number and the 9 of 4.4.302.9.
+    if data[32:36] != bytes([int(part) & 255 for part in KERNEL.split(".")] + [9]):
+        raise ValueError(f"{profile}: the image was not built with Linux {KERNEL}")
 
 
 def verify_toolchain(folder, inputs, profile):
@@ -87,6 +96,7 @@ def collect(staging, revision):
             raise ValueError(f"{profile}: shared service version gate did not pass for WR1200JS")
         if (sha256(data), len(data)) != (report["sha256"], report["bytes"]):
             raise ValueError(f"{profile}: TRX differs from the CI verification report")
+        verify_kernel(data, profile)
         if (inputs["source_sha"], inputs["image_sha256"], inputs["sqm_profile"]) != (revision, sha256(data), sqm):
             raise ValueError(f"{profile}: build inputs differ from the revision, TRX or SQM profile")
         toolchain_receipt = verify_toolchain(folder, inputs, profile)
@@ -102,6 +112,7 @@ def collect(staging, revision):
     report = json.loads(one(iot, "isolated-image-verification.json").read_text(encoding="utf-8"))
     if (sha256(data), len(data), report["source_revision"]) != (report["sha256"], report["bytes"], revision):
         raise ValueError("IoT: TRX differs from the CI verification report or revision")
+    verify_kernel(data, "IoT")
     iot_inputs_path = one(iot, "wr1200js-build-inputs.json")
     iot_inputs = json.loads(iot_inputs_path.read_text(encoding="utf-8"))
     iot_services_path = one(iot, "shared-service-versions.json")
@@ -142,7 +153,7 @@ def package(staging, output_dir, revision):
     stamp = time.gmtime(epoch)[:6]
     files, sums = {}, []
     for profile in PROFILES:
-        base = f"WR1200JS-Classic-{profile}-4.4.198-build{build}"
+        base = f"WR1200JS-Classic-{profile}-{KERNEL}-build{build}"
         image = images[profile]
         digest = sha256(image["trx"])
         files[f"{profile}/{base}.config"] = image["config"]
@@ -179,7 +190,7 @@ def package(staging, output_dir, revision):
     files["SHA256SUMS"] = ("\n".join(sums) + "\n").encode()
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    archive_path = output_dir / f"WR1200JS-Classic-4.4.198-build{build}.zip"
+    archive_path = output_dir / f"WR1200JS-Classic-{KERNEL}-build{build}.zip"
     order = [name for profile in PROFILES for name in sorted(files) if name.startswith(profile + "/")]
     write_release_zip(archive_path, files, order + sorted(name for name in files if name.startswith("Notices/")) + ["SHA256SUMS"], stamp)
     archive_sha = sha256(archive_path.read_bytes())
@@ -191,18 +202,17 @@ def package(staging, output_dir, revision):
 This package was rebuilt from revision `{revision}` with toolchain `{TOOLCHAIN_RELEASE}`.
 Toolchain archive SHA-256: `{TOOLCHAIN_SHA256}`.
 
-### Changes since build #39
+### Changes since build #55
 
-Compare source history with [WR1200JS build #39](https://github.com/Andrzej1973/padavan-4.4.198/compare/wr1200js-classic-build39...{revision}).
+- Linux kernel updated from 4.4.198 (2019) to 4.4.302 (February 2022), the last 4.4 release of kernel.org, with its bug and security fixes. The MediaTek Wi-Fi and Ethernet drivers and all services are the same as in build #55.
+- The build checks that every kernel module matches the new kernel. No image with this kernel has been started on a router. Build #55 with the older kernel stays available if this one causes problems.
 
-- Rebuilt Standard, SQM and IoT from one main revision with the pinned MIPS SSP compiler. The previous #1704 physical acceptance covers the older compiler and firmware.
-- Updated OpenSSL to 3.5.10, curl to 8.24.0 with QUIC support, nghttp2 to 1.71.0, nghttp3 to 1.20.0 and ngtcp2 to 1.27.0.
-- Updated PCRE2 to 10.50, Inadyn to 2.13.0 and Zapret2 to the reviewed upstream snapshot.
-- Updated Dropbear to 2026.95 and tcpdump to 4.99.7.
-- Kept DoH linked to the uClibc stack-protection runtime supplied by the new toolchain.
-- Added each profile's build-input report and toolchain receipt to the release ZIP.
-- Added each profile's final-ROMFS shared-service version report to the release ZIP.
-- Preserved the existing 5 GHz 802.11v support, main and guest Wi-Fi, CAKE factory OFF and isolated ra2 profile.
+[Source changes]({REPO_URL}/compare/{PREVIOUS}...{revision}) · [Merged kernel conflicts]({REPO_URL}/blob/{revision}/overlay/padavan-4.4/ports/linux-4.4.302/README.md)
+
+### Contents
+
+- USB port with FAT, exFAT, ext4 and FUSE; main and guest Wi-Fi; 5 GHz 802.11v; CAKE starts switched off; isolated ra2 in the IoT profile.
+- MiniUPnPd 2.3.14: port mapping has not been tried on a router.
 
 The ZIP contains **Standard**, **SQM** and **IoT** folders. Each folder includes the profile-named `.trx` image, its build `.config`, build-input report, toolchain receipt and instructions. The IoT folder includes Ukrainian and English ra2 guides. `SHA256SUMS` lists all three TRX hashes. Outer ZIP SHA-256: `{archive_sha}`.
 
@@ -214,7 +224,7 @@ The ZIP contains **Standard**, **SQM** and **IoT** folders. Each folder includes
         "build": build, "revision": revision, "archive": archive_path.name, "archive_sha256": archive_sha,
         "tag": f"wr1200js-classic-build{build}",
         "title": f"WR1200JS Padavan Classic — build #{build} (NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE)",
-        "prerelease": True,
+        "prerelease": False,
         "hardware_tested": False,
         "trx_sha256": {profile: line.split()[0] for profile, line in zip(PROFILES, sums)},
         "toolchain_release": TOOLCHAIN_RELEASE,

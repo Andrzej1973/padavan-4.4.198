@@ -2,10 +2,9 @@
 
 ## Єдиний пакет релізу
 
-Опублікований пакет WR1200JS — збірка №39 на базі №1704 з ревізії
-`1dad304e75`. Він містить три TRX. SHA-256 зовнішнього ZIP —
-`6869b1b9dabcb1d49b5fea80fea57a5d2dd36e2d6936fa29af816739bdc59d7a`.
-[Завантажити ZIP](https://github.com/Andrzej1973/padavan-4.4.198/releases/download/wr1200js-classic-build39/WR1200JS-Classic-4.4.198-build39.zip)
+Опубліковано [реліз №56](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build56) з ревізії `59dd5c7e48`. Файл `WR1200JS-Classic-4.4.302-build56.zip`,
+SHA-256 `ded44e0f67eea03ac49f829cdd835933302ed7b24f86e700aa8e1de2029df68b`. На роутері ці образи не перевірено.
+Образи створює ручний `Router firmware package bundle`. Склад ZIP:
 
 - `Standard/` — Classic без ізольованої IoT і CAKE/SQM.
 - `SQM/` — Classic із CAKE/SQM, заводський стан OFF.
@@ -21,7 +20,7 @@
 - готує текст релізу;
 - фіксує час записів у ZIP, тож повторне пакування дає той самий SHA-256.
 
-Ручний запуск з опцією `publish_release` на `main` публікує реліз `wr1200js-classic-build<N>`. Наявний реліз з тим самим тегом не замінюється. [Пакувальник](../tools/package-wr1200js-three-images.py) звіряє розмір і SHA-256 кожного TRX зі звітом його завдання та перевіряє спільну повну Git-ревізію. Для Standard і SQM він також звіряє профіль CAKE/SQM зі звітом про параметри збірки. GitHub Actions також зберігає проміжні артефакти для перевірок.
+Реліз `wr1200js-classic-build<N>` публікують вручну: workflow цього не робить. [Пакувальник](../tools/package-wr1200js-three-images.py) звіряє розмір і SHA-256 кожного TRX зі звітом його завдання та перевіряє спільну повну Git-ревізію. Для Standard і SQM він також звіряє профіль CAKE/SQM зі звітом про параметри збірки. GitHub Actions також зберігає проміжні артефакти для перевірок.
 
 [Ручний workflow](../.github/workflows/build-multiple-boards.yml) зберігає власний шлях завантаження окремого профілю.
 

@@ -8,7 +8,8 @@ struct mimini_ethernet_plan {
 };
 
 /* Logical order: original WAN, LAN1, LAN2. Physical IDs must come from
- * the verified board mapping. CPU membership is resolved by the driver. */
+ * the verified board mapping. CPU membership is resolved by the driver.
+ * A replaced WAN socket is isolated, as on WR1200JS; a repeater uses all three. */
 static inline int mimini_ethernet_plan(const unsigned ports[3], unsigned wan,
                                       int repeater, struct mimini_ethernet_plan *out)
 {
@@ -31,15 +32,21 @@ static inline int mimini_ethernet_plan(const unsigned ports[3], unsigned wan,
     }
     out->wan = repeater ? 0 : UINT32_C(1) << ports[wan];
     out->lan = all & ~out->wan;
+    if (!repeater)
+        out->lan &= ~(UINT32_C(1) << ports[0]);
     return 1;
 }
 
-/* R1CM switch0 mapping, corroborated by the Padavan 3.4 board profile
- * and OpenWrt v24.10 ramips/mt7620 board.d/02_network. CPU port is 6. */
+/* Switch ports of WAN, LAN1 and LAN2; the build passes the board's own list.
+ * R1CM: Padavan 3.4 board profile and OpenWrt v24.10 ramips/mt7620
+ * board.d/02_network. The CPU port is 6. */
+#ifndef SOCKET_PORTS
+#define SOCKET_PORTS 4, 1, 0
+#endif
 static inline int r1cm_ethernet_plan(unsigned wan, int repeater,
                                      struct mimini_ethernet_plan *out)
 {
-    static const unsigned ports[] = {4, 1, 0};
+    static const unsigned ports[3] = {SOCKET_PORTS};
 
     return mimini_ethernet_plan(ports, wan, repeater, out);
 }

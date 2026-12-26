@@ -12,7 +12,7 @@ checks = (
     ("tools/toolchain/check-extraction.py",),
     ("tools/toolchain/check-comparison.py",),
     ("tools/check-wr1200js-release-toolchain.py",),
-    ("tools/check-mi-mini-release-toolchain.py",),
+    ("tools/check-recipient-config-parity.py", "--board", "MI-MINI"),
     ("tools/check-inadyn-prep.py",),
     ("tools/check-shared-service-versions.py",),
     ("tools/check-recipient-config-parity.py", "--board", "MI-4"),

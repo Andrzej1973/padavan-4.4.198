@@ -35,19 +35,9 @@ def load(root):
   config=read_config(local_file(root,b['config']))
   expected=recipients[b['id']][0] if b['id'] in recipients else b['id'].upper()
   if config.get('CONFIG_FIRMWARE_PRODUCT_ID','').strip('"')!=expected:raise ValueError('Board product ID/config mismatch: '+b['id'])
-  if b['build_enabled'] and b['recipe']=='mi-mini':
-   if b['id']!='mi-mini':raise ValueError('Mi Mini recipe is restricted to the mi-mini board')
-   validate_mi_mini(root,config)
-  elif b['build_enabled'] and b['recipe']=='mt7621-recipient':
-   if b['id'] not in recipients:raise ValueError('Board is not in the MT7621 recipient registry: '+b['id'])
+  if b['build_enabled'] and b['recipe']=='recipient':
+   if b['id'] not in recipients:raise ValueError('Board is not in the recipient registry: '+b['id'])
    validate_recipient(root,b,config,*recipients[b['id']])
-  elif b['build_enabled'] and b['recipe']=='snr-me1':
-   if b['id']!='snr-me1':
-    raise ValueError('SNR-ME1 recipe is restricted to the snr-me1 board')
-   if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':
-    raise ValueError('SNR-ME1 SoC/kernel drift')
-   if config.get('CONFIG_FIRMWARE_INCLUDE_SQM')!='n':
-    raise ValueError('Standard SNR-ME1 profile must exclude CAKE/SQM')
   elif b['build_enabled']:
    if b['recipe']!='wr1200js' or b['id']!='wr1200js':raise ValueError('No verified reusable recipe for admitted board')
    if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError('WR1200JS SoC/kernel drift')
@@ -65,7 +55,8 @@ def load(root):
 
 def validate_recipient(root,b,config,product,entry):
  """Boards that replay the WR1200JS recipe; the registry holds their hardware facts."""
- if config.get('CONFIG_PRODUCT')!='MT7621' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError(product+' SoC/kernel drift')
+ if config.get('CONFIG_PRODUCT')!=entry.get('soc','MT7621') or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError(product+' SoC/kernel drift')
+ if entry.get('soc')=='MT7620':validate_mt7620(root,product,entry)
  usb='y' if entry['usb_ports'] else 'n'
  for k in ('ENABLE_USB','INCLUDE_USBIP'):
   if config.get('CONFIG_FIRMWARE_'+k)!=usb:raise ValueError('Selector does not match the USB ports of '+product+': '+k)
@@ -103,7 +94,7 @@ def select(boards,selection,recipe=None):
  selected=[b for b in boards if b['id'] in requested and b['build_enabled']]
  if selection!='all-supported' and len(selected)!=len(requested):raise ValueError('Requested board port is not enabled for firmware builds')
  if recipe is not None:
-  # Each workflow builds only its own recipe; Mi Mini uses mi-mini-radio-probe.yml.
+  # Each workflow builds only its own recipe.
   other=sorted(b['id'] for b in selected if b['recipe']!=recipe)
   if selection!='all-supported' and other:raise ValueError('Board is built by another workflow: '+','.join(other))
   selected=[b for b in selected if b['recipe']==recipe]
@@ -124,40 +115,38 @@ def validate_wr_layout(root):
  if defaults!=[expected['firmware'][1]]:raise ValueError('Image gate/partition size mismatch')
  return partitions
 
-MI_MINI_FILES=('.github/workflows/mi-mini-radio-probe.yml',
- 'overlay/padavan-4.4/candidates/mi-mini/configure-mi-mini-radio-probe.sh',
- 'overlay/padavan-4.4/candidates/mi-mini/stage-mi-mini-board.py',
- 'overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py',
- 'overlay/padavan-4.4/candidates/mi-mini/verify-band-steering-image.py',
- 'overlay/padavan-4.4/candidates/mi-mini/hide-unsupported-2g-roaming.py',
- 'overlay/padavan-4.4/candidates/mi-mini/mi-mini-port-bundle/manifest.json',
- 'tools/mt7612e-wnm.sh','tools/prepare-wifi-kvr-config.py')
+MT7620_PORT='overlay/padavan-4.4/candidates/mi-mini/'
+MT7620_TOOLS=('stage.py','kernel.py','prepare-user.py','prepare-button.py','prepare-switch.py','mt7620_esw.c','image.sh','check-host.sh','check-switch-stage.py')
 
-MI_MINI_OVERLAY='overlay/padavan-4.4/candidates/mi-mini/'
-
-def mi_mini_referenced_files(root):
- """Board overlay files the Mi Mini workflow uses, with their local #include files."""
- workflow=(root/MI_MINI_FILES[0]).read_text()
- names=set(re.findall(re.escape(MI_MINI_OVERLAY)+r'[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*',workflow))
- names|={MI_MINI_OVERLAY+n for n in re.findall(r'\$(?:port|board_overlay)/([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*)',workflow)}
- names={n.rstrip('.') for n in names}
- pending=[n for n in names if n.endswith(('.c','.h'))]
+def mt7620_files(root):
+ """Port files that the MT7620 tools name, with their local #include files."""
+ names=set()
+ for tool in MT7620_TOOLS:
+  source=local_file(root,'tools/mt7620/'+tool).read_text(encoding='utf-8')
+  names|={MT7620_PORT+n for n in re.findall(r'(?:PORT / "|\$port/)([A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*)',source)}
+ names={n for n in names if not n.endswith(('/mimini-','/check-mimini-'))}
+ pending=[n for n in names if n.endswith(('.c','.h'))]+[MT7620_PORT+'mimini-'+n+'.c' for n in ('apcli-status','uplink','printer-scan','switch-plan')]
+ names|=set(pending)
  while pending:
   source=root/pending.pop()
   if not source.is_file():continue
-  for include in re.findall(r'^#include "([^"/]+)"',source.read_text(),re.M):
-   name=MI_MINI_OVERLAY+include
+  for include in re.findall(r'^#include "([^"/]+)"',source.read_text(encoding='utf-8'),re.M):
+   name=MT7620_PORT+include
    if name not in names:names.add(name);pending.append(name)
  return sorted(names)
 
-def validate_mi_mini(root,config):
- if config.get('CONFIG_PRODUCT')!='MT7620' or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError('Mi Mini SoC/kernel drift')
- for name in MI_MINI_FILES:local_file(root,name)
- checker=(root/MI_MINI_FILES[3]).read_text()
- # The TRX must fit the Padavan Firmware partition of the R1CM SPI16M layout.
- if not re.search(r'"padavan-firmware":\s*0xF70000\b',checker):raise ValueError('Mi Mini image gate/partition size mismatch')
- workflow=(root/MI_MINI_FILES[0]).read_text()
- for name in mi_mini_referenced_files(root):
+def validate_mt7620(root,product,entry):
+ """MT7620 boards take the WR1200JS recipe with the hardware files of tools/mt7620."""
+ for name in mt7620_files(root):
   if not (root/name).is_dir():local_file(root,name)
- for step in ('verify-band-steering-image.py','hide-unsupported-2g-roaming.py','prepare-wifi-kvr-config.py','--layout padavan-firmware --verify-romfs'):
-  if step not in workflow:raise ValueError('Mi Mini image gate missing from workflow: '+step)
+ source=local_file(root,'tools/mt7620/dts/'+entry['dts']+'.dts').read_text(encoding='utf-8')
+ layout=local_file(root,'tools/mt7620/dts/mt7620a-padavan.dtsi').read_text(encoding='utf-8')
+ # NAND boards describe their flash in their own file.
+ start,flash=('0x600000',source) if entry['nand'] else ('0x50000',layout)
+ firmware=re.search(r'label\s*=\s*"firmware";\s*reg\s*=\s*<'+start+r' (0x[0-9a-f]+)>',flash,re.I)
+ if '/include/ "mt7620a-padavan.dtsi"' not in source or 'model = "'+entry['model']+'";' not in source:raise ValueError(product+' device tree model/include drift')
+ # The TRX must fit the Padavan Firmware partition.
+ if not firmware or int(firmware[1],16)!=int(entry['firmware_limit'],16):raise ValueError(product+' image gate/partition size mismatch')
+ build=local_file(root,'tools/recipient/build.sh').read_text(encoding='utf-8');image=(root/'tools/mt7620/image.sh').read_text(encoding='utf-8')
+ for step,text in (('tools/mt7620/image.sh verify',build),('tools/mt7620/kernel.py check',build),('verify-band-steering-image.py',image),('hide-unsupported-2g-roaming.py',image)):
+  if step not in text:raise ValueError(product+' image gate missing: '+step)

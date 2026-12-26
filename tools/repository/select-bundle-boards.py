@@ -2,7 +2,7 @@
 """Choose which boards router-firmware-bundle.yml rebuilds and which ZIPs it reuses.
 
     select-bundle-boards.py --head SHA [--previous manifest.json] [--rebuild-all]
-                            [--repo OWNER/NAME] --output selection.json [--github-output FILE]
+                            [--keep-number BOARD_IDS] [--repo OWNER/NAME] --output selection.json [--github-output FILE]
 
 Every board in boards.json with build_enabled and a bundle entry is in the
 bundle. A board is rebuilt when:
@@ -16,6 +16,8 @@ A firmware input change advances only its board's build number. The previous
 bundle and released tags establish the numbering baseline. Reuse, a forced
 rebuild with identical inputs, or replacement of an expired artifact keeps the
 same number. Documentation changes can regenerate the package at that number.
+A board in --keep-number is rebuilt under its highest tagged number, to replace
+the ZIP of the release that is already published under that tag.
 Without --repo no releases are read (local tests). Comparing
 against the revision of the ZIP in use, not the previous push, means a push
 whose run was skipped, cancelled or failed is still covered by the next run.
@@ -84,16 +86,29 @@ def release_numbers(repo):
     })
 
 
-def next_build(prefix, tags, entry, floor=0):
+def tagged_builds(prefix, tags):
     pattern = re.compile(re.escape(prefix) + r'([1-9][0-9]*)\Z')
-    found = [int(m.group(1)) for m in map(pattern.match, tags) if m]
+    return [int(m.group(1)) for m in map(pattern.match, tags) if m]
+
+
+def latest_build(prefix, tags):
+    return max(tagged_builds(prefix, tags), default=None)
+
+
+def next_build(prefix, tags, entry, floor=0):
+    found = tagged_builds(prefix, tags)
     recorded = (entry or {}).get('build')
     if isinstance(recorded, str) and recorded.isdigit():
         found.append(int(recorded))
     return str(max([floor, *found]) + 1)
 
 
-def select(boards, head, previous, rebuild_all, repo, tags=()):
+def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
+    prefixes = {b['id']: b['bundle'].get('release_tag_prefix') for b in boards
+                if b['build_enabled'] and 'bundle' in b}
+    for board_id in keep_number:
+        if not prefixes.get(board_id) or latest_build(prefixes[board_id], tags) is None:
+            raise SystemExit(f'No tagged build number to keep for board: {board_id}')
     entries = (previous or {}).get('boards', {})
     selection = {'head': head, 'rebuild': [], 'reuse': {}, 'reasons': {}, 'numbers': {}}
     recipients = json.loads((ROOT / 'tools/recipient/boards.json').read_text(encoding='utf-8'))
@@ -103,14 +118,14 @@ def select(boards, head, previous, rebuild_all, repo, tags=()):
     board_directories = {
         board_id: f'overlay/padavan-4.4/trunk/configs/boards/{model}/'
         for board_id, model in {
-            'wr1200js': 'WR1200JS', 'mi-mini': 'MI-MINI', 'snr-me1': 'SNR-ME1',
+            'wr1200js': 'WR1200JS', 'mi-mini': 'MI-MINI',
             **{entry['id']: product for product, entry in recipients.items()},
         }.items()
     }
     board_files.update({
         f'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/{model}.dts': owner
         for owner, model in {
-            'wr1200js': 'wr1200js', 'snr-me1': 'snr-me1',
+            'wr1200js': 'wr1200js',
             **{entry['id']: entry['dts'] for entry in recipients.values()},
         }.items()
     })
@@ -128,7 +143,9 @@ def select(boards, head, previous, rebuild_all, repo, tags=()):
         previous_number = (entry or {}).get('build')
         numbered = 'release_tag_prefix' in bundle
         same_artifact = entry and entry.get('artifact') == bundle['artifact']
-        if not same_artifact:
+        if board_id in keep_number:
+            reason = 'updating the published release'
+        elif not same_artifact:
             reason = 'not in the previous bundle'
         elif git('merge-base', '--is-ancestor', entry['revision'], head).returncode:
             reason = f"revision {entry['revision'][:8]} is not an ancestor of {head[:8]}"
@@ -166,7 +183,8 @@ def select(boards, head, previous, rebuild_all, repo, tags=()):
                     f"artifact {entry['artifact']} of run {entry['run_id']} is no longer available",
                 )
                 selection['numbers'][board_id] = (
-                    str(previous_number or floor) if reuse_number and (previous_number or floor)
+                    str(latest_build(bundle['release_tag_prefix'], tags)) if board_id in keep_number
+                    else str(previous_number or floor) if reuse_number and (previous_number or floor)
                     else next_build(bundle['release_tag_prefix'], tags, entry, floor)
                 )
                 reason += f", build {selection['numbers'][board_id]}"
@@ -184,6 +202,7 @@ def main():
     parser.add_argument('--head', required=True)
     parser.add_argument('--previous', type=Path)
     parser.add_argument('--rebuild-all', action='store_true')
+    parser.add_argument('--keep-number', default='', help='Comma-separated board IDs whose published release is updated')
     parser.add_argument('--repo', help='Check reused artifacts with gh; omit to skip the check')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--github-output', type=Path)
@@ -194,7 +213,8 @@ def main():
     previous = None
     if args.previous and args.previous.is_file():
         previous = json.loads(args.previous.read_text(encoding='utf-8'))
-    selection = select(boards, args.head, previous, args.rebuild_all, args.repo, release_numbers(args.repo))
+    selection = select(boards, args.head, previous, args.rebuild_all, args.repo, release_numbers(args.repo),
+                       [x.strip() for x in args.keep_number.split(',') if x.strip()])
     args.output.write_text(json.dumps(selection, indent=2) + '\n', encoding='utf-8')
     if args.github_output:
         with args.github_output.open('a', encoding='utf-8') as out:

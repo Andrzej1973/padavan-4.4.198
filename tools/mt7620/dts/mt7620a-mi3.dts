@@ -1,0 +1,150 @@
+/include/ "mt7620a-padavan.dtsi"
+
+/ {
+	model = "Xiaomi Mi Router 3";
+	compatible = "xiaomi,miwifi-r3", "padavan,mt7620a", "ralink,mt7620a-soc";
+
+	/* Labels are the names that rc looks up. 1 = active low. */
+	leds {
+		compatible = "gpio-leds";
+
+		power {
+			label = "power";
+			gpios = <&gpio1 0 1>;
+		};
+
+		usb {
+			label = "usb";
+			gpios = <&gpio1 2 1>;
+		};
+
+		red {
+			label = "red";
+			gpios = <&gpio1 5 1>;
+		};
+	};
+
+	/* Sources disagree about the Reset level: Padavan 3.4 reads 0 as pressed,
+	 * OpenWrt declares active high. The driver takes the level at boot as released. */
+	gpio-keys-polled {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+		padavan,idle-is-released;
+
+		reset {
+			label = "reset";
+			gpios = <&gpio1 6 1>;
+			linux,code = <408>;
+		};
+	};
+
+	/* 5 V of the USB port, GPIO 65 active high (Padavan 3.4 BOARD_GPIO_PWR_USB). */
+	usb-power {
+		compatible = "regulator-fixed";
+		regulator-name = "usb_vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpio = <&gpio2 25 0>;
+		enable-active-high;
+		regulator-always-on;
+	};
+
+	ethernet@10100000 {
+		mediatek,portmap = "mi3";
+		mtd-mac-address = <&nand_factory 0x28>;
+	};
+
+	/* Switch ports of the WAN, LAN1 and LAN2 sockets. */
+	gsw@10110000 {
+		padavan,ports = <0 4 1>;
+	};
+
+	pinctrl {
+		nand_pins: nand {
+			nand-mux {
+				mtk,group = "nd_sd";
+				mtk,function = "nand";
+			};
+		};
+	};
+
+	palmbus@10000000 {
+		spi@b00 {
+			status = "disabled";
+		};
+
+		/* Layout: Padavan 3.4 pt_xiaomi_128m_smalluboot.config. */
+		nand@810 {
+			compatible = "mtk,mt7620-nand";
+			reg = <0x810 0x60>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&nand_pins>;
+			status = "okay";
+
+			partitions {
+				compatible = "fixed-partitions";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				partition@0 {
+					label = "Bootloader";
+					reg = <0x0 0x40000>;
+					read-only;
+				};
+
+				partition@40000 {
+					label = "BootEnv";
+					reg = <0x40000 0x80000>;
+				};
+
+				nand_factory: partition@c0000 {
+					label = "Factory";
+					reg = <0xc0000 0x40000>;
+					read-only;
+				};
+
+				partition@100000 {
+					label = "crash";
+					reg = <0x100000 0x40000>;
+				};
+
+				partition@140000 {
+					label = "crash_syslog";
+					reg = <0x140000 0x40000>;
+				};
+
+				partition@180000 {
+					label = "reserved0";
+					reg = <0x180000 0x20000>;
+				};
+
+				/* The stock kernel, needed for recovery. */
+				partition@200000 {
+					label = "kernel0";
+					reg = <0x200000 0x400000>;
+					read-only;
+				};
+
+				partition@600000 {
+					label = "firmware";
+					reg = <0x600000 0x1000000>;
+				};
+
+				partition@1600000 {
+					label = "Config";
+					reg = <0x1600000 0x80000>;
+				};
+
+				partition@1680000 {
+					label = "Storage";
+					reg = <0x1680000 0x80000>;
+				};
+
+				partition@1700000 {
+					label = "RWFS";
+					reg = <0x1700000 0x6900000>;
+				};
+			};
+		};
+	};
+};

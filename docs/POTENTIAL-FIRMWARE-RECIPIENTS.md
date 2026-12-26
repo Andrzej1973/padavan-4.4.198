@@ -19,7 +19,7 @@
 
 ### Межі апаратних джерел та образів
 
-Пошук у Git охопив інструкції збірки, toolchain, DTS/GPIO, флеш і калібрування, формати образів, журнали CI, звіти про пристрої та індексовані Markdown-записи. Поточні точки перевірки — [WR1200JS TRX](../overlay/padavan-4.4/scripts/verify-wr1200js-image.py), [R4 NAND image](../tools/verify-r4-image.py), [Mi Mini OS1](MI-MINI-FIRMWARE-IMAGE-ANALYSIS.md) та [опис Breed](../bootloaders/breed/README.md). Назва розширення `.trx` не означає спільного формату або одного способу встановлення для різних плат. Рецепти й тести чинних плат залишаються модельними.
+Пошук у Git охопив інструкції збірки, toolchain, DTS/GPIO, флеш і калібрування, формати образів, журнали CI, звіти про пристрої та індексовані Markdown-записи. Поточні точки перевірки — [WR1200JS TRX](../overlay/padavan-4.4/scripts/verify-wr1200js-image.py), [образи плат-реципієнтів](../tools/verify-rt-ac1200gu-image.py), [Mi Mini OS1](MI-MINI-FIRMWARE-IMAGE-ANALYSIS.md) та [опис Breed](../bootloaders/breed/README.md). Назва розширення `.trx` не означає спільного формату або одного способу встановлення для різних плат. Рецепти й тести чинних плат залишаються модельними.
 
 Для дев’яти моделей і додаткової U-Boot-альтернативи R3G v2 звірено з [маніфестом донорського знімка](../reference/boards/nilabsent-padavan-ng/SOURCE.json) SHA-256 усіх 40 файлів `board.h`, `board.mk`, конфігів ядра та покажчиків розділів. Покажчики ведуть до п’яти різних шаблонів, чиї SHA-256 також збігаються:
 
@@ -56,9 +56,9 @@
 
 ## Черга на базі Xiaomi Mi Mini (R1CM)
 
-7. **Xiaomi Mi Router 3 (MI-3 SPI)** — `XIAOMI/MI-3_SPI`.
-8. **Xiaomi Mi Router 3 (MI-3)** — `XIAOMI/MI-3`.
-9. **Lenovo Newifi-Mini** — `NEWIFI/NEWIFI-MINI`.
+7. **Xiaomi Mi Router 3 (MI-3 SPI)** — `XIAOMI/MI-3_SPI`. [Стан порту](MI-3-SPI-PORT.md).
+8. **Xiaomi Mi Router 3 (MI-3)** — `XIAOMI/MI-3`. [Стан порту](MI-3-PORT.md).
+9. **Lenovo Newifi-Mini** — `NEWIFI/NEWIFI-MINI`. [Стан порту](NEWIFI-MINI-PORT.md).
 
 Шляхи в списках відносні до [інвентарю плат Nilabsent](../reference/boards/nilabsent-padavan-ng/trunk/configs/boards). Альтернативні джерела звіряти з [описом донорів](../reference/boards/PADAVAN-NG-SOURCES.md).
 

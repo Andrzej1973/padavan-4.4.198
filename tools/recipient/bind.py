@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bind a tree prepared by the WR1200JS recipe to another MT7621 board.
+"""Bind a tree prepared by the WR1200JS recipe to another board.
 
 Hardware facts come from the board's own SDK or overlay files. Service changes
 come from the prepared WR1200JS tree: kernel options are transferred as the
@@ -16,12 +16,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from registry import ROOT, board
 
+MT7620 = ROOT / "tools/mt7620"
+
 DONOR = "WR1200JS"
 OPTION = re.compile(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$")
 # Hardware selections of the donor board stay with the donor.
 DONOR_HARDWARE = re.compile(r"CONFIG_(USB(?!IP)|PHY_MTK_TPHY|SCSI|BLK_DEV_SD|RALINK_BUILTIN_DTB_NAME)")
+# Boards without a USB port have no use for these.
+USB_ONLY = re.compile(r"CONFIG_(USB|EXT[34]_|JBD2|FS_MBCACHE|FUSE_FS|CUSE|V?FAT_|EXFAT_)")
 # Board wiring that the donor does not have to share.
 BOARD_WIRING = ("CONFIG_MTD", "CONFIG_SPI", "CONFIG_RAETH", "CONFIG_GE", "CONFIG_REGMAP", "CONFIG_LEDS", "CONFIG_GPIO")
+# Options of the donor's MT7612E driver; a board with another 5 GHz radio has its own.
+# RT_80211N_DRAFT3 is 20/40 MHz coexistence: the MT7610 driver scans for it only on
+# channels 1-14, and MT7610E serves 5 GHz only.
+DONOR_RADIO = ("CONFIG_MT76X2_", "CONFIG_RT_SECOND_IF_MT7612E", "CONFIG_RT_SECOND_CARD",
+               "CONFIG_RT_DOT11R_FT", "CONFIG_RT_DOT11K_RRM", "CONFIG_RT_80211N_DRAFT3")
 # The SDK turns these on and off from the firmware profile.
 PROFILE_OPTIONS = {"CONFIG_NET_SCH_CAKE", "CONFIG_SHORTCUT_FE", "CONFIG_WIREGUARD"}
 # Dictionary key of the shared footer credit; the image check reads it by name.
@@ -37,6 +46,12 @@ STATUS_ANCHOR = re.compile(r"#if defined\(BOARD_MIR3Gv2\)\n\t\tif \(physical >= 
 
 def fail(message):
     raise SystemExit("Recipient binding failed: " + message)
+
+
+def donor_only(key, target):
+    """Donor hardware that this board does not have to share."""
+    return (bool(DONOR_HARDWARE.match(key)) or (not target["usb_ports"] and bool(USB_ONLY.match(key)))
+            or (target["radio_5g"] != "MT7612E" and key.startswith(DONOR_RADIO)))
 
 
 def git(tree, *arguments):
@@ -101,6 +116,10 @@ def stage_board(tree, target):
     if target["usb_ports"] and not all(
             re.search(r"^&" + node + r" \{[^}]*status = \"okay\";", source, re.M) for node in ("xhci", "u3phy1")):
         fail("the device tree leaves the MT7621 USB host disabled")
+    # Padavan 3.4 switched the USB power pin in rc; the 4.4 SDK leaves it to the device tree.
+    for pin in map(int, re.findall(r"^#define\s+BOARD_GPIO_PWR_USB2?\s+(\d+)", header, re.M)):
+        if not re.search(rf"\bgpios? = <&gpio{pin // 32} {pin % 32} GPIO_ACTIVE_HIGH>", source):
+            fail(f"the device tree does not switch USB power on GPIO {pin}")
     return folder
 
 
@@ -109,7 +128,7 @@ def bind_kernel(tree, target, folder):
     before = options(git(tree, "show", "HEAD:" + relative).decode())
     after = options((tree / relative).read_text(encoding="utf-8"))
     changes = {key: after.get(key, "n") for key in {**before, **after}
-               if before.get(key, "n") != after.get(key, "n") and not DONOR_HARDWARE.match(key)}
+               if before.get(key, "n") != after.get(key, "n") and not donor_only(key, target)}
     path = folder / "kernel-4.4.x.config"
     original = path.read_text(encoding="utf-8")
     current = options(original)
@@ -120,8 +139,7 @@ def bind_kernel(tree, target, folder):
     # the only option that builds nf_conntrack_proto_gre, which rc loads to track GRE.
     inherited = {key: value for key, value in after.items()
                  if value in ("y", "m") and current.get(key, "n") == "n" and key not in PROFILE_OPTIONS
-                 and not DONOR_HARDWARE.match(key) and not key.startswith(BOARD_WIRING)
-                 and (target["usb_ports"] or not key.startswith("CONFIG_USB"))}
+                 and not donor_only(key, target) and not key.startswith(BOARD_WIRING)}
     values = {**inherited, **changes, **target.get("kernel", {})}
     # FULLCONENAT consumes the conntrack event notifier.
     if current.get("CONFIG_NETFILTER_XT_TARGET_FULLCONENAT") in ("y", "m"):
@@ -132,7 +150,7 @@ def bind_kernel(tree, target, folder):
     subprocess.run([sys.executable, str(ROOT / "overlay/padavan-4.4/scripts/set-nfs-kernel-options.py"),
                     str(ROOT / "configs.build/wr1200js.config"), str(path)], check=True)
     final = options(path.read_text(encoding="utf-8"))
-    for key, value in {"CONFIG_FIRST_IF_MT7603E": "y", "CONFIG_RT_SECOND_IF_MT7612E": "y",
+    for key, value in {"CONFIG_FIRST_IF_MT7603E": "y", "CONFIG_RT_SECOND_IF_" + target["radio_5g"]: "y",
                        "CONFIG_RT_FIRST_IF_RF_OFFSET": "0x0", "CONFIG_RT_SECOND_IF_RF_OFFSET": "0x8000",
                        "CONFIG_MT7603E_BAND_STEERING_7603": "y", "CONFIG_RT_BAND_STEERING": "y",
                        "CONFIG_MTD_NAND_MTK": "y" if target["nand"] else "n",
@@ -151,6 +169,8 @@ def bind_firmware_config(tree, target):
     values = {"CONFIG_FIRMWARE_PRODUCT_ID": f'"{target["product"]}"', **target.get("firmware", {})}
     if text.splitlines().count(f'CONFIG_FIRMWARE_PRODUCT_ID="{DONOR}"') != 1:
         fail("the prepared WR1200JS template lost its product ID")
+    if target["soc"] == "MT7620":
+        values.update({"CONFIG_PRODUCT": "MT7620", "CONFIG_FIRMWARE_MT7621_OC": "n"})
     text = set_options(text, values)
     requested = options((ROOT / "configs.build/wr1200js.config").read_text(encoding="utf-8"))
     for name in ("CONFIG_FIRMWARE_ENABLE_USB", "CONFIG_FIRMWARE_INCLUDE_SQM"):
@@ -223,11 +243,17 @@ def main():
     steering = json.loads(receipt.read_text(encoding="utf-8"))
     if steering.get("product") != DONOR or steering.get("preparation_complete") is not True:
         fail("complete WR1200JS Band Steering preparation required")
-    folder = stage_board(tree, target)
-    kernel = bind_kernel(tree, target, folder)
+    if target["soc"] == "MT7620":
+        sys.path.insert(0, str(MT7620))
+        import stage
+        kernel = stage.stage(tree, target, DONOR)
+    else:
+        kernel = bind_kernel(tree, target, stage_board(tree, target))
     bind_firmware_config(tree, target)
     changed = rebind_identity(tree, target)
     bind_ports(tree, target)
+    if target["soc"] == "MT7620":
+        subprocess.run([sys.executable, "-B", str(MT7620 / "prepare-user.py"), str(tree)], check=True)
     steering.update(product=target["product"], prepared_from=DONOR)
     receipt.write_text(json.dumps(steering, indent=2) + "\n", encoding="utf-8")
     args.report.write_text(json.dumps({

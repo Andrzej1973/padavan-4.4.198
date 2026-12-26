@@ -9,11 +9,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent / "recipient"))
 from registry import BOARDS
 
-CONFIGS = {"SNR-ME1": "configs.build/snr-me1.config",
-           **{name: f"configs.build/{board['id']}.config" for name, board in BOARDS.items()}}
+CONFIGS = {name: f"configs.build/{board['id']}.config" for name, board in BOARDS.items()}
 USBLESS = {name for name, board in BOARDS.items() if not board["usb_ports"]}
 # These profiles name the package selector that the WR1200JS recipe derives.
 SHADOWSOCKS_ADDITIVE = {"RT-AC1200GU", "SNR-ME1", "MI-R3Gv2"}
+# LPR printing of the MT7620 boards, by the owner's request of 2026-11-07.
+LPR = {name for name, board in BOARDS.items() if board.get("soc") == "MT7620"}
 USB_EXCEPTIONS = {
     "CONFIG_FIRMWARE_ENABLE_USB",
     "CONFIG_FIRMWARE_INCLUDE_HID",
@@ -45,6 +46,8 @@ def compare(board, candidate):
     allowed = {"CONFIG_FIRMWARE_PRODUCT_ID"}
     if board in SHADOWSOCKS_ADDITIVE:
         allowed.add("CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS")
+    if board in LPR:
+        allowed.add("CONFIG_FIRMWARE_INCLUDE_LPRD")
     if board in USBLESS:
         allowed.update(USB_EXCEPTIONS)
 

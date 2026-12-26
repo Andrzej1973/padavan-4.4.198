@@ -100,5 +100,107 @@
     "ports": [0, 1, 2, 3, 4],
     "evidence": "docs/A3004NS-PORT.md",
     "model": "TOTOLINK A3004NS"
+  },
+  "SNR-ME1": {
+    "id": "snr-me1",
+    "title": "SNR-CPE-ME1",
+    "macro": "BOARD_SNRME1",
+    "dts": "snr-me1",
+    "model": "SNR-CPE-ME1",
+    "source": "overlay",
+    "stage": "tools/prepare-snr-me1.py",
+    "radio_5g": "MT7610E",
+    "firmware_limit": "0xf70000",
+    "nand": false,
+    "usb_ports": 1,
+    "ports": [4, 3, 2, 1, 0],
+    "evidence": "docs/SNR-ME1-PORT.md"
+  },
+  "MI-MINI": {
+    "id": "mi-mini",
+    "title": "Xiaomi Mi Mini",
+    "linux": "4.4.302",
+    "macro": "BOARD_MIMINI",
+    "soc": "MT7620",
+    "profiles": ["Standard", "SQM"],
+    "reference": "XIAOMI/MI-MINI",
+    "dts": "mt7620a-mi-mini",
+    "model": "Xiaomi Mi WiFi Mini R1CM",
+    "source": "reference",
+    "firmware_limit": "0xf70000",
+    "nand": false,
+    "usb_ports": 1,
+    "ports": [4, 1, 0],
+    "firmware": {
+      "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
+    },
+    "evidence": "docs/MI-MINI-PORT.md"
+  },
+  "NEWIFI-MINI": {
+    "id": "newifi-mini",
+    "title": "Lenovo Newifi Mini",
+    "macro": "BOARD_NEWIFIMINI",
+    "soc": "MT7620",
+    "profiles": ["Standard", "SQM"],
+    "reference": "NEWIFI/NEWIFI-MINI",
+    "dts": "mt7620a-newifi-mini",
+    "model": "Lenovo Newifi Mini",
+    "source": "reference",
+    "firmware_limit": "0xf70000",
+    "nand": false,
+    "usb_ports": 1,
+    "ports": [4, 1, 0],
+    "kernel": {
+      "CONFIG_RT2860V2_AP_MBSS_NEW_MBSSID_MODE": "n",
+      "CONFIG_RT2860V2_AP_RTMP_INTERNAL_TX_ALC": "y"
+    },
+    "firmware": {
+      "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
+    },
+    "evidence": "docs/NEWIFI-MINI-PORT.md"
+  },
+  "MI3-SPI": {
+    "id": "mi-3-spi",
+    "title": "Xiaomi Mi Router 3 with SPI flash",
+    "macro": "BOARD_MI3SPI",
+    "soc": "MT7620",
+    "profiles": ["Standard", "SQM"],
+    "reference": "XIAOMI/MI-3_SPI",
+    "dts": "mt7620a-mi3-spi",
+    "model": "Xiaomi Mi Router 3 SPI",
+    "source": "reference",
+    "firmware_limit": "0xf70000",
+    "nand": false,
+    "usb_ports": 1,
+    "ports": [0, 4, 1],
+    "firmware": {
+      "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
+    },
+    "evidence": "docs/MI-3-SPI-PORT.md"
+  },
+  "MI-3": {
+    "id": "mi-3",
+    "title": "Xiaomi Mi Router 3",
+    "macro": "BOARD_MI3",
+    "soc": "MT7620",
+    "profiles": ["Standard", "SQM"],
+    "reference": "XIAOMI/MI-3",
+    "dts": "mt7620a-mi3",
+    "model": "Xiaomi Mi Router 3",
+    "source": "reference",
+    "firmware_limit": "0x1000000",
+    "nand": true,
+    "partitions": "XIAOMI/pt_xiaomi_128m_smalluboot.config",
+    "usb_ports": 1,
+    "ports": [0, 4, 1],
+    "kernel": {
+      "CONFIG_MTD_NAND_RALINK": "y",
+      "CONFIG_MTD_UBI": "y",
+      "CONFIG_UBIFS_FS": "y"
+    },
+    "firmware": {
+      "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
+    },
+    "evidence": "docs/MI-3-PORT.md"
   }
 }

@@ -2,6 +2,11 @@ name: WR1200JS three-image bundle
 
 on:
   workflow_dispatch:
+    inputs:
+      firmware_build_number:
+        description: Build number of all three images; the run number when empty
+        type: string
+        default: ''
   # Called by router-firmware-bundle.yml after a push to main that changes a
   # file of the WR1200JS image (its paths are in boards.json).
   workflow_call:
@@ -28,6 +33,7 @@ jobs:
       verification_revision: ${{ github.sha }}
       toolchain_variant: ssp
       bundle_intermediates: true
+      linux_update: true
       firmware_build_number: ${{ inputs.firmware_build_number }}
       artifact_suffix: ${{ format('-{0}', matrix.profile) }}
       sqm_profile: ${{ matrix.profile == 'sqm' && 'profile' || 'excluded' }}

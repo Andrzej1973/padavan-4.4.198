@@ -26,6 +26,7 @@
 - [Розробка, портування та пакування firmware](FIRMWARE-DEVELOPMENT-AND-PORTING.md)
 - [Черга дев’яти портів і статуси](POTENTIAL-FIRMWARE-RECIPIENTS.md)
 - [Аудит джерел TOTOLINK A3004NS](A3004NS-PORT.md)
+- [Порт Xiaomi Mi Mini](MI-MINI-PORT.md) і плати з тим самим чипом MT7620: [Lenovo Newifi Mini](NEWIFI-MINI-PORT.md), [Xiaomi Mi Router 3](MI-3-PORT.md), [Xiaomi Mi Router 3 з SPI-пам'яттю](MI-3-SPI-PORT.md)
 - [Погоджений обсяг і порядок робіт](PROJECT-DELIVERY-SCOPE.md)
 - [Контракт завантаження образу](FINAL-DOWNLOAD-CONTRACT.md)
 - [Зафіксовані джерела](../sources.lock.json)

@@ -35,6 +35,7 @@ with tempfile.TemporaryDirectory(prefix="service-version-check-") as temporary:
     put(root, "romfs/usr/bin/curl", b"curl/8.24.0 MIPS build\n")
     put(root, "romfs/usr/bin/dropbearmulti", b"SSH-2.0-dropbear_2026.95\n")
     put(root, "romfs/usr/sbin/tcpdump", b"%s version 4.99.7\n\0")
+    put(root, "romfs/usr/bin/miniupnpd", b"2.3.14\0")
     put(root, "romfs/lib/libcares.so.2", b"1.34.9\0")
     put(root, "romfs/sbin/ntfs-3g", b"ntfs-3g 2026.11.30\0")
     put(root, "romfs/lib/libssl.so.3", b"OpenSSL 3.5.10")
@@ -77,4 +78,4 @@ with tempfile.TemporaryDirectory(prefix="service-version-check-") as temporary:
     report = module.inspect(root / "romfs", config)
     assert report["success"] is True and report["services"]["tcpdump"]["enabled"] is False
 
-print("PASS pinned Inadyn, curl, Dropbear, tcpdump, c-ares, NTFS-3G and OpenSSL ROMFS version gates")
+print("PASS pinned Inadyn, curl, Dropbear, tcpdump, MiniUPnPd, c-ares, NTFS-3G and OpenSSL ROMFS version gates")

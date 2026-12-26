@@ -10,9 +10,10 @@ int main(void)
     struct r1cm_switch_vlan vlan[2];
 
     for (selection = 0; selection < 3; ++selection) {
+        unsigned used = selection ? 3U : 19U; /* a replaced WAN socket (port 4) is isolated */
         assert(r1cm_ethernet_plan(selection, 0, &plan));
         assert(plan.wan == (UINT32_C(1) << ports[selection]));
-        assert(plan.lan == (UINT32_C(19) & ~plan.wan));
+        assert(plan.lan == (used & ~plan.wan));
         assert(r1cm_switch_plan(selection, 0, vlan));
         assert(vlan[0].untagged == plan.lan);
         assert(vlan[1].untagged == plan.wan);
@@ -22,7 +23,7 @@ int main(void)
                    ((plan.wan & bit) ? 2 : (plan.lan & bit) ? 1 : 0));
         }
         assert((vlan[0].members & vlan[1].members) == (1U << 6));
-        assert((vlan[0].members | vlan[1].members) == (19U | (1U << 6)));
+        assert((vlan[0].members | vlan[1].members) == (used | (1U << 6)));
         assert(r1cm_ethernet_plan(selection, 1, &plan));
         assert(plan.wan == 0 && plan.lan == 19);
         assert(r1cm_switch_plan(selection, 1, vlan));

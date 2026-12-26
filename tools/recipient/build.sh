@@ -16,6 +16,10 @@ toolchain="$sdk/toolchain/toolchain-mipsel"
 cross="$toolchain/bin/mipsel-linux-uclibc-"
 test -x "${cross}gcc"
 mkdir -- "$output"
+soc=$(get soc)
+make_options=()
+# The switch code of rc and httpd; the MT7620 kernel serves it without the RAETH driver.
+if [ "$soc" = MT7620 ]; then make_options+=(CONFIG_RAETH_ESW=y); fi
 
 cp "$trunk/configs/templates/$board.config" "$trunk/.config"
 printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' \
@@ -59,14 +63,25 @@ fi
 
 export SOURCE_DATE_EPOCH="${WR_FIRMWARE_EPOCH:?The WR1200JS recipe sets the source epoch}"
 if [ "${RECIPIENT_PREPARE_ONLY:-false}" != true ]; then
-  make -C "$trunk" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install \
+  make -C "$trunk" "${make_options[@]}" dep tools linux libc_only libs_only user_only romfs.subdirs modules_install \
     2>&1 | tee "$output/build.log"
 fi
 dtb="$kernel/arch/mips/boot/dts/ralink/$(get dts).dtb"
 test "$(fdtget "$dtb" / model)" = "$(get model)"
 dtc -q -I dtb -O dts "$dtb" > "$output/board.decoded.dts"
-python3 tools/recipient/check-kernel.py "$sdk" --board "$board" --profile "$profile" \
-  --output "$output/kernel-parity.json"
+if [ "$soc" = MT7620 ]; then
+  python3 tools/mt7620/kernel.py check "$trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$kernel/.config" \
+    --board "$board" --profile "$profile" --output "$output/kernel-parity.json"
+  flash=spi@b00
+  if [ "$(get nand)" = True ]; then flash=nand@810; fi
+  for node in "palmbus@10000000/$flash" ethernet@10100000 gsw@10110000 wmac@10180000 pcie@10140000 \
+    usb@101c0000 usb@101c1000; do
+    test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
+  done
+else
+  python3 tools/recipient/check-kernel.py "$sdk" --board "$board" --profile "$profile" \
+    --output "$output/kernel-parity.json"
+fi
 if [ "${RECIPIENT_PREPARE_ONLY:-false}" = true ]; then
   exit 0
 fi
@@ -85,10 +100,20 @@ if [ "$profile" = IoT ]; then
   install -m "$(stat -c %a "$target")" "$radio/mt76x3_ap-ra2-no-host.ko" "$target"
   bash tools/stage-mi-4-iot-romfs.sh "$sdk" "${cross}nm" "$output/iot-classic.json" "$radio" "$board"
 fi
-make -C "$trunk" romfs.post image 2>&1 | tee "$output/image.log"
+if [ "$soc" = MT7620 ]; then
+  bash tools/mt7620/image.sh install "$board" "$sdk" "$cross"
+fi
+make -C "$trunk" "${make_options[@]}" romfs.post image 2>&1 | tee "$output/image.log"
+
+if [ "$(get linux)" = 4.4.302 ]; then
+  python3 tools/check-kernel-modules.py "$trunk" 4.4.302 --report "$output/kernel-modules.json"
+fi
 
 # The same image checks that WR1200JS passes, bound to this board.
 TOOLCHAIN_VARIANT=ssp python3 tools/recipient/replay.py verify --board "$board" --profile "$profile"
+if [ "$soc" = MT7620 ]; then
+  bash tools/mt7620/image.sh verify "$board" "$sdk" "$cross" "$output"
+fi
 
 shopt -s nullglob
 images=("$trunk/images/${board}"_*.trx)
@@ -97,11 +122,16 @@ python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model "$boar
   --unsquashfs "$trunk/tools/mksquashfs_xz/unsquashfs" > "$output/image.json"
 python3 tools/wan-port/verify-web-image.py "$romfs/www" --output "$output/wan-web-image.json"
 python3 overlay/padavan-4.4/scripts/verify-wpad.py "$trunk" "$output/wpad-image.json"
+if [ "$(get radio_5g)" = MT7610E ]; then
+  python3 tools/prepare-mt7610-web.py verify "$sdk"
+fi
 if [ "$(get usb_ports)" != 0 ]; then
   python3 tools/usbip/verify-settings-image.py "$sdk" --output "$output/usbip-settings.json"
 fi
 cp firmware-steering-status-image.json "$output/steering-status.json"
-cp wifi-5g-wnm-image.json wifi-kvr-image.json "$output/"
+cp wifi-5g-wnm-image.json "$output/"
+# The MT7620 2.4 GHz driver has no 802.11k/v/r.
+if [ "$soc" != MT7620 ]; then cp wifi-kvr-image.json "$output/"; fi
 cp "$sdk/shared-service-versions.json" "$output/"
 if [ "$profile" = SQM ]; then
   cp cake-image-checks.json "$output/cake-image.json"

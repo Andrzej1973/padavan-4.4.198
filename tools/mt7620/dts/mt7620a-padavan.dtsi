@@ -1,0 +1,253 @@
+/* What every Padavan MT7620A board uses. A board file adds the model, the
+ * sockets, the buttons, the LEDs and the USB power pin.
+ *
+ * Ethernet, GPIO and watchdog: LEDE 17.01 mt7620a.dtsi. The SDK pin controller
+ * finds the GPIO banks by their mtk names, the GPIO driver by the ralink names.
+ * Bank numbers follow Padavan: gpio1 starts at 24, gpio2 at 40, gpio3 at 72. */
+/dts-v1/;
+
+/include/ "mt7620a.dtsi"
+
+/ {
+	chosen {
+		bootargs = "console=ttyS0,115200";
+	};
+
+	resetc: reset-controller {
+		compatible = "ralink,rt2880-reset";
+		#reset-cells = <1>;
+	};
+
+	pinctrl {
+		compatible = "mtk,mtkmips-pinmux";
+		pinctrl-names = "default";
+		pinctrl-0 = <&board_pins>;
+
+		board_pins: board {
+			gpio-mux {
+				mtk,group = "i2c", "rgmii1", "rgmii2";
+				mtk,function = "gpio";
+			};
+
+			pa-mux {
+				mtk,group = "pa";
+				mtk,function = "pa";
+			};
+		};
+
+		ephy_pins: ephy {
+			ephy-mux {
+				mtk,group = "ephy";
+				mtk,function = "ephy";
+			};
+		};
+
+		pcie_pins: pcie {
+			pcie-mux {
+				mtk,group = "pcie";
+				mtk,function = "pcie rst";
+			};
+		};
+
+		spi_pins: spi {
+			spi-mux {
+				mtk,group = "spi";
+				mtk,function = "spi";
+			};
+		};
+	};
+
+	palmbus@10000000 {
+		watchdog@120 {
+			compatible = "ralink,rt2880-wdt";
+			reg = <0x120 0x10>;
+			resets = <&resetc 8>;
+			reset-names = "wdt";
+		};
+
+		gpio0: gpio@600 {
+			compatible = "ralink,rt2880-gpio", "mtk,mtkmips-gpio";
+			reg = <0x600 0x34>;
+			interrupt-parent = <&intc>;
+			interrupts = <6>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			ralink,gpio-base = <0>;
+			ralink,num-gpios = <24>;
+			mtk,gpio-base = <0>;
+			mtk,num-gpios = <24>;
+			ralink,register-map = [00 04 08 0c 20 24 28 2c 30 34];
+		};
+
+		gpio1: gpio@638 {
+			compatible = "ralink,rt2880-gpio", "mtk,mtkmips-gpio";
+			reg = <0x638 0x24>;
+			interrupt-parent = <&intc>;
+			interrupts = <6>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			ralink,gpio-base = <24>;
+			ralink,num-gpios = <16>;
+			mtk,gpio-base = <24>;
+			mtk,num-gpios = <16>;
+			ralink,register-map = [00 04 08 0c 10 14 18 1c 20 24];
+		};
+
+		gpio2: gpio@660 {
+			compatible = "ralink,rt2880-gpio", "mtk,mtkmips-gpio";
+			reg = <0x660 0x24>;
+			interrupt-parent = <&intc>;
+			interrupts = <6>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			ralink,gpio-base = <40>;
+			ralink,num-gpios = <32>;
+			mtk,gpio-base = <40>;
+			mtk,num-gpios = <32>;
+			ralink,register-map = [00 04 08 0c 10 14 18 1c 20 24];
+		};
+
+		gpio3: gpio@688 {
+			compatible = "ralink,rt2880-gpio", "mtk,mtkmips-gpio";
+			reg = <0x688 0x24>;
+			interrupt-parent = <&intc>;
+			interrupts = <6>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			ralink,gpio-base = <72>;
+			ralink,num-gpios = <1>;
+			mtk,gpio-base = <72>;
+			mtk,num-gpios = <1>;
+			ralink,register-map = [00 04 08 0c 10 14 18 1c 20 24];
+		};
+
+		spi@b00 {
+			compatible = "ralink,rt2880-spi";
+			reg = <0xb00 0x40>;
+			resets = <&resetc 18>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&spi_pins>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "okay";
+
+			/* Padavan layout of the 16 MiB SPI boards. */
+			flash@0 {
+				compatible = "jedec,spi-nor";
+				reg = <0>;
+				spi-max-frequency = <25000000>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				partition@0 {
+					label = "Bootloader";
+					reg = <0x0 0x30000>;
+					read-only;
+				};
+
+				partition@30000 {
+					label = "Config";
+					reg = <0x30000 0x10000>;
+				};
+
+				factory: partition@40000 {
+					label = "Factory";
+					reg = <0x40000 0x10000>;
+					read-only;
+				};
+
+				partition@50000 {
+					label = "firmware";
+					reg = <0x50000 0xf70000>;
+				};
+
+				partition@fc0000 {
+					label = "Storage";
+					reg = <0xfc0000 0x40000>;
+				};
+			};
+		};
+	};
+
+	ethernet@10100000 {
+		compatible = "mediatek,mt7620-eth";
+		reg = <0x10100000 0x10000>;
+		interrupt-parent = <&cpuintc>;
+		interrupts = <5>;
+		resets = <&resetc 21 &resetc 23>;
+		reset-names = "fe", "esw";
+		mediatek,switch = <&gsw>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&ephy_pins>;
+		mtd-mac-address = <&factory 0x28>;
+		status = "okay";
+
+		mdio-bus {
+			status = "disabled";
+		};
+	};
+
+	gsw: gsw@10110000 {
+		compatible = "mediatek,mt7620-gsw";
+		reg = <0x10110000 0x8000>;
+		interrupt-parent = <&intc>;
+		interrupts = <17>;
+		resets = <&resetc 23>;
+		reset-names = "esw";
+		status = "okay";
+	};
+
+	wmac@10180000 {
+		compatible = "xiaomi,mi-mini-mt7620-radio";
+		reg = <0x10180000 0x40000>;
+		interrupt-parent = <&cpuintc>;
+		interrupts = <6>;
+		status = "okay";
+	};
+
+	usbphy: usbphy {
+		compatible = "mediatek,mt7620-usbphy";
+		#phy-cells = <0>;
+		resets = <&resetc 22 &resetc 25>;
+		reset-names = "host", "device";
+	};
+
+	usb@101c0000 {
+		compatible = "generic-ehci";
+		reg = <0x101c0000 0x1000>;
+		interrupt-parent = <&intc>;
+		interrupts = <18>;
+		phys = <&usbphy>;
+		phy-names = "usb";
+		status = "okay";
+	};
+
+	usb@101c1000 {
+		compatible = "generic-ohci";
+		reg = <0x101c1000 0x1000>;
+		interrupt-parent = <&intc>;
+		interrupts = <18>;
+		phys = <&usbphy>;
+		phy-names = "usb";
+		status = "okay";
+	};
+
+	/* MT7612E binds by PCI ID. Its vendor driver owns EEPROM reads. */
+	pcie@10140000 {
+		compatible = "mediatek,mt7620-pci";
+		reg = <0x10140000 0x100>, <0x10142000 0x100>;
+		#address-cells = <3>;
+		#size-cells = <2>;
+		device_type = "pci";
+		bus-range = <0 255>;
+		resets = <&resetc 26>;
+		reset-names = "pcie0";
+		interrupt-parent = <&cpuintc>;
+		interrupts = <4>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&pcie_pins>;
+		ranges = <0x02000000 0 0 0x20000000 0 0x10000000>,
+			 <0x01000000 0 0 0x10160000 0 0x00010000>;
+		status = "okay";
+	};
+};
