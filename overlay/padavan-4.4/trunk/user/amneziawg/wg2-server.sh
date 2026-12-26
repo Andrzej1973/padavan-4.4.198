@@ -8,10 +8,20 @@ owner=wr1200js-wireguard-server
 config=/etc/storage/wg2.conf
 
 exec 9>/var/run/wg2-server.lock
-if ! flock -x -n 9; then
-    echo "wg2 lifecycle operation already in progress" >&2
-    exit 3
-fi
+# The firewall builder needs the settled interface state. A busy
+# lifecycle lock must not immediately look like a disabled tunnel.
+case "${1:-}" in
+    active-ipv4|listen-port|dns-firewall-rules) set_lock_wait=5 ;;
+    *) set_lock_wait=0 ;;
+esac
+while ! flock -x -n 9; do
+    if [ "$set_lock_wait" -eq 0 ]; then
+        echo "wg2 lifecycle operation already in progress" >&2
+        exit 3
+    fi
+    sleep 1
+    set_lock_wait=$((set_lock_wait - 1))
+done
 
 owned()
 {
@@ -302,6 +312,15 @@ active_ipv4()
     printf '%s\n' "$cidr"
 }
 
+dns_firewall_rules()
+{
+    local proto
+    [ "$(nvram get wg2_router_dns)" = 1 ] || return 0
+    for proto in udp tcp; do
+        printf -- '-A WR_WG2_INPUT -i wg2 -d %s/32 -p %s --dport 53 -j ACCEPT\n' "${1%/*}" "$proto"
+    done
+}
+
 refresh_firewall()
 {
     local access internet=0 web_proto web_port web_key
@@ -327,7 +346,7 @@ refresh_firewall()
         if [ -n "$port" ]; then
             printf -- '-A WR_WG2_INPUT -p udp --dport %s -j ACCEPT\n' "$port"
             printf '%s\n' '-A WR_WG2_INPUT -i wg2 -p icmp --icmp-type echo-request -j ACCEPT'
-
+            dns_firewall_rules "$source_cidr"
         fi
         if [ -n "$port" ] && [ "$internet" = 1 ]; then
             printf '%s\n' '-A WR_WG2_FORWARD -i wg2 -m conntrack --ctstate NEW -j ACCEPT'
@@ -379,7 +398,7 @@ valid_client_dns()
 set_server_settings()
 {
     local key failed=0
-    for key in wg2_enable wg2_address wg2_port wg2_mtu wg2_endpoint wg2_access wg2_client_dns; do
+    for key in wg2_enable wg2_address wg2_port wg2_mtu wg2_endpoint wg2_access wg2_client_dns wg2_router_dns; do
         nvram set-checked "$key=$1" || failed=1
         shift
     done
@@ -390,6 +409,7 @@ apply_settings()
 {
     local enabled="$1" address="$2" new_port="$3" new_mtu="$4"
     local endpoint="$5" access="$6" dns="${7:-}"
+    local router_dns="${8:-}" old_router_dns
     local old_enabled old_address old_port old_mtu old_endpoint old_access old_dns
     local was_active=0 commit_attempted=0 restore_failed=0
     local save_policy
@@ -415,7 +435,10 @@ apply_settings()
     old_endpoint=$(nvram get wg2_endpoint) || return 1
     old_access=$(nvram get wg2_access) || return 1
     old_dns=$(nvram get wg2_client_dns) || return 1
-    [ "$#" -eq 7 ] || dns=$old_dns
+    old_router_dns=$(nvram get wg2_router_dns) || return 1
+    [ "$#" -ge 7 ] || dns=$old_dns
+    [ "$#" -ge 8 ] || router_dns=${old_router_dns:-0}
+    case "$router_dns" in 0|1) ;; *) return 2 ;; esac
     if [ -e /sys/class/net/wg2 ]; then
         active || return 1
         actual_port=$port
@@ -431,7 +454,7 @@ apply_settings()
     fi
     stop_server || return 1
 
-    if set_server_settings "$enabled" "$address" "$new_port" "$new_mtu" "$endpoint" "$access" "$dns" &&
+    if set_server_settings "$enabled" "$address" "$new_port" "$new_mtu" "$endpoint" "$access" "$dns" "$router_dns" &&
        { [ "$enabled" = 0 ] || (start_server "$address"); } &&
        (refresh_firewall); then
         if [ "$save_policy" = 1 ]; then
@@ -446,7 +469,7 @@ apply_settings()
     fi
 
     stop_server || restore_failed=1
-    set_server_settings "$old_enabled" "$old_address" "$old_port" "$old_mtu" "$old_endpoint" "$old_access" "$old_dns" ||
+    set_server_settings "$old_enabled" "$old_address" "$old_port" "$old_mtu" "$old_endpoint" "$old_access" "$old_dns" "$old_router_dns" ||
         restore_failed=1
     if [ "$was_active" = 1 ] && [ "$restore_failed" = 0 ]; then
         (start_server "$old_address") || restore_failed=1
@@ -462,7 +485,7 @@ apply_settings()
 
 case "${1:-}" in
     apply-settings)
-        [ "$#" -eq 7 ] || [ "$#" -eq 8 ] || exit 2
+        [ "$#" -ge 7 ] && [ "$#" -le 9 ] || exit 2
         shift
         apply_settings "$@"
         ;;
@@ -730,6 +753,12 @@ case "${1:-}" in
         [ "$#" -eq 1 ] || exit 2
         active || exit 1
         active_ipv4
+        ;;
+    dns-firewall-rules)
+        [ "$#" -eq 1 ] || exit 2
+        active || exit 1
+        cidr=$(active_ipv4) || exit 1
+        dns_firewall_rules "$cidr"
         ;;
     configured-port)
         [ "$#" -eq 1 ] || exit 2

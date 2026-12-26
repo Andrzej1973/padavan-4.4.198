@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as directory:
     )
     mocks = {
         "stat": "echo 600:0",
-        "nvram": 'case "$*" in "get wan_nat_x") printf "%s\n" "${WG2_NAT:-1}";; "get vpns_wg_port") printf "%s\n" "$WG1_PORT";; "get wg2_access") printf "%s\n" "${WG2_ACCESS:-internet}";; "get wg2_port") printf "%s\n" "${WG2_PORT:-}";; "get sshd_enable") printf "%s\n" "${WG2_SSHD:-2}";; "get http_proto") printf "%s\n" "${WG2_HTTP_PROTO:-0}";; "get http_lanport") printf "%s\n" "${WG2_HTTP_PORT:-8080}";; "get https_lport") printf "%s\n" "${WG2_HTTPS_PORT:-8443}";; "get wg2_mtu") printf "%s\n" "${WG2_MTU:-}";; esac',
+        "nvram": 'case "$*" in "get wan_nat_x") printf "%s\n" "${WG2_NAT:-1}";; "get vpns_wg_port") printf "%s\n" "$WG1_PORT";; "get wg2_router_dns") echo "${WG2_ROUTER_DNS:-0}";; "get wg2_access") printf "%s\n" "${WG2_ACCESS:-internet}";; "get wg2_port") printf "%s\n" "${WG2_PORT:-}";; "get sshd_enable") printf "%s\n" "${WG2_SSHD:-2}";; "get http_proto") printf "%s\n" "${WG2_HTTP_PROTO:-0}";; "get http_lanport") printf "%s\n" "${WG2_HTTP_PORT:-8080}";; "get https_lport") printf "%s\n" "${WG2_HTTPS_PORT:-8443}";; "get wg2_mtu") printf "%s\n" "${WG2_MTU:-}";; esac',
         "iptables-restore": '''
 [ "$*" = "-n" ] && cat > "$ROOT/firewall" || exit 1
 if [ "$CHECK_REFRESH_LOCK" = 1 ]; then
@@ -233,6 +233,20 @@ exit "$result"
     assert set(queries) == {"-o -4 addr show", "-4 route show table all", "show wg2 listen-port"}
     run("status")
     assert run("listen-port").stdout == "51821\n"
+    with (root / "wg2-server.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        probe = subprocess.Popen([*shell, script, "listen-port"], env=env,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            probe.communicate(timeout=0.2)
+        except subprocess.TimeoutExpired:
+            pass
+        else:
+            raise AssertionError("Firewall probe returned while the lifecycle lock was held")
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+        assert probe.communicate(timeout=5) == ("51821\n", "")
+        assert probe.returncode == 0
     run("refresh-firewall")
     assert (root / "firewall").read_text().splitlines() == [
         "*nat", "-F WR_WG2_DMZ", "-F WR_WG2_SNAT", "-A WR_WG2_DMZ -p udp --dport 51821 -j ACCEPT",
@@ -244,6 +258,13 @@ exit "$result"
     ]
     run("refresh-firewall", WG2_ACCESS="full")
     rules = (root / "firewall").read_text().splitlines()
+    dns_rules = {f"-A WR_WG2_INPUT -i wg2 -d 192.168.31.1/32 -p {proto} --dport 53 -j ACCEPT"
+                 for proto in ("udp", "tcp")}
+    assert not dns_rules.intersection(rules)
+    run("refresh-firewall", WG2_ROUTER_DNS="1")
+    assert dns_rules.issubset((root / "firewall").read_text().splitlines())
+    assert set(run("dns-firewall-rules", WG2_ROUTER_DNS="1").stdout.splitlines()) == dns_rules
+    assert run("dns-firewall-rules", WG2_ROUTER_DNS="0").stdout == ""
     assert rules.index("-A WR_WG2_LAN -j ACCEPT") < rules.index("-A WR_WG2_LAN -j DROP")
     assert "-A WR_WG2_INPUT -i wg2 -p tcp --dport 22 -j ACCEPT" in rules
     for access, lan, internet in (

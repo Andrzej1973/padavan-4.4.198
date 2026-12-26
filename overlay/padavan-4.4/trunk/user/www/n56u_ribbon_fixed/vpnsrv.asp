@@ -144,6 +144,7 @@ function toggleWg2Option(button){
 }
 
 var wg2SavedClientDns = '';
+var wg2SavedRouterDns = false;
 function validWg2ClientDns(dns){
     if (!dns) return true;
     var servers = dns.split(',');
@@ -256,6 +257,8 @@ function refreshWg2Status(){
 			document.getElementById('wg2_endpoint').value = typeof value.endpoint === 'string' ? value.endpoint : '';
 			wg2SavedClientDns = typeof value.dns === 'string' && validWg2ClientDns(value.dns) ? value.dns : '';
 			document.getElementById('wg2_dns').value = wg2SavedClientDns;
+			wg2SavedRouterDns = value.router_dns === 1;
+			document.getElementById('wg2_router_dns').checked = wg2SavedRouterDns;
 			var accessInput = document.getElementById('wg2_access');
 			accessInput.value = ['full', 'lan', 'internet', 'none'].indexOf(value.access) >= 0 ? value.access : 'none';
 			accessInput.disabled = false;
@@ -307,7 +310,8 @@ function applyWg2Settings(){
 		data:{action_mode:' ApplyWG2Server ',
 			wg2_enable:enabled ? '1' : '0',
 			wg2_address:address, wg2_port:document.getElementById('wg2_port').value.trim(), wg2_mtu:document.getElementById('wg2_mtu').value,
-			wg2_endpoint:document.getElementById('wg2_endpoint').value.trim(), wg2_access:document.getElementById('wg2_access').value, wg2_client_dns:dns}})
+			wg2_endpoint:document.getElementById('wg2_endpoint').value.trim(), wg2_access:document.getElementById('wg2_access').value, wg2_client_dns:dns,
+			wg2_router_dns:document.getElementById('wg2_router_dns').checked ? '1' : '0'}})
 	.done(function(value){
 		reload = value === 'applied' || value === 'restored' || value === 'restore_failed';
 		result.textContent = value === 'applied' ? '<#WG2Applied#>' :
@@ -590,7 +594,7 @@ function exportWg2Client(showQr){
 		    !/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}\/32$/.test(fields[3]))
 			throw new Error('invalid profile');
 		var payload = '[Interface]\nPrivateKey = ' + privateKey + '\nAddress = ' + fields[0] +
-			(dns ? '\nDNS = ' + dns : '') +
+			(fullTunnel && wg2SavedRouterDns ? '\nDNS = ' + fields[3].split('/')[0] : dns ? '\nDNS = ' + dns : '') +
 			'\n\n[Peer]\nPublicKey = ' + fields[1] + '\nEndpoint = ' + host + ':' + fields[2] +
 			'\nAllowedIPs = ' + (fullTunnel ? '0.0.0.0/0' : fields[3] +
 				(/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(lan_ipaddr_x) &&
@@ -1696,6 +1700,7 @@ function getHash(){
                                 <tr><th width="50%" scope="row"><label for="wg2_port"><#OVPN_Port#> (UDP)</label></th><td><input id="wg2_port" type="text" inputmode="numeric" maxlength="5" value="51821"> <span class="vpn-field-hint">[ 1..65535 ]</span> <button id="wg2_init" type="button" class="btn"
                                         onclick="initWg2Profile();"><#WG2Init#></button></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_dns"><#WG2ClientExportDns#></label></th><td><input id="wg2_dns" type="text" maxlength="66" placeholder="8.8.8.8, 1.1.1.1" oninput="clearWg2Export();"></td></tr>
+                                <tr><th scope="row"><label for="wg2_router_dns"><#WG2RouterDns#></label></th><td><input id="wg2_router_dns" type="checkbox" onchange="clearWg2Export();"></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_private_key_indicator"><#WG_Private_key#></label></th><td><div class="wg2-key-controls"><input id="wg2_private_key_indicator" type="text" readonly> <button id="wg2_rotate_key" type="button" class="btn btn-mini" onclick="rotateWg2Key();"><#CTL_refresh#></button></div></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_public_key"><#WG_Public_key#></label></th><td><div class="wg2-key-controls"><input id="wg2_public_key" type="text" class="input" readonly> <button id="wg2_copy_key" type="button" class="btn btn-mini" disabled onclick="copyWg2PublicKey();"><#CTL_copy#></button></div><span id="wg2_public_key_status" role="status"></span></td></tr>
                                 <tr><th width="50%" scope="row"><label for="wg2_mtu">MTU</label></th><td><input id="wg2_mtu" type="number" min="1000" max="1420" value="1420"> <span class="vpn-field-hint">[ 1000..1420 ]</span></td></tr>
