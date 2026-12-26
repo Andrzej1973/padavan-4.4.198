@@ -1,5 +1,9 @@
 # Стан проєкту
 
+**Обов’язково для наступної прошивки WR1200JS.** Додати до налаштувань
+сервера WG2 перемикач доступу до DNS роутера. Вимога й критерії приймання
+описані в [чеклісті VPN](VPN-PROFILES-ACCEPTANCE.md#dns-у-повному-тунелі-wg2).
+
 ## Прошивки та перевірки
 
 - **Загальне правило toolchain.** Усі firmware workflow та пакувальники тепер вимагають архів із [toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1), SHA-256 `96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f`. Старі Release сторінки toolchain видалені. Їхні Git-теги та датовані докази залишені в історії.
