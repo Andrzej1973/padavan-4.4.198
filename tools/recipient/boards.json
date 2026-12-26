@@ -43,6 +43,7 @@
   },
   "MI-R3G": {
     "id": "mi-r3g",
+    "linux": "4.4.302",
     "title": "Xiaomi Mi Router 3G",
     "macro": "BOARD_MI_R3G",
     "dts": "mi-r3g",
