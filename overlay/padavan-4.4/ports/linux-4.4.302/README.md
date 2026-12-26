@@ -1,9 +1,10 @@
-# Linux 4.4.302 for WR1200JS and Xiaomi Mi Mini
+# Linux 4.4.302 for Padavan Classic
 
-NOT TESTED ON HARDWARE. The release images of WR1200JS and Xiaomi Mi Mini use
-this kernel; the other boards stay on 4.4.198. WR1200JS turns it on with
-`linux_update: true` in the three-image workflow. A recipient board turns it on
-with `"linux": "4.4.302"` in `tools/recipient/boards.json`.
+The published WR1200JS and Xiaomi Mi Mini images use this kernel. WR1200JS
+selects it with `linux_update: true` in the three-image workflow. The
+recipient recipe selects it with `"linux": "4.4.302"` in
+`tools/recipient/boards.json`. ASUS RT-AC1200GU is the next candidate.
+The table below lists the kernel selected by each recipient recipe.
 
 The image header stores each version number in one byte, so 302 appears there as
 46. The upgrade page compares the model, size and checksums, not this number.
