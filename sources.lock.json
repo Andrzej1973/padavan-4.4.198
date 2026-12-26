@@ -357,7 +357,8 @@
       "preservation_status": "repository-archive-verified",
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
-        "openssl-3.5.10/LICENSE.txt"
+        "openssl-3.5.10/LICENSE.txt",
+        "openssl-3.5.10/external/perl/Text-Template-1.56/LICENSE"
       ]
     },
     {

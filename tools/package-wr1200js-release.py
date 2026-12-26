@@ -153,6 +153,10 @@ def dependency_notices(root, reports):
     for service, version, archive_name, members in (
         ("curl", "8.24.0", "curl-8.24.0.tar.xz",
          {"curl-8.24.0/COPYING": "curl-8.24.0-COPYING"}),
+        ("dropbear", "2026.95", "dropbear-2026.95.tar.bz2",
+         {"dropbear-2026.95/LICENSE": "dropbear-2026.95-LICENSE",
+          "dropbear-2026.95/libtomcrypt/LICENSE": "dropbear-2026.95-libtomcrypt-LICENSE",
+          "dropbear-2026.95/libtommath/LICENSE": "dropbear-2026.95-libtommath-LICENSE"}),
         ("miniupnpd", "2.3.14", "miniupnpd-2.3.14.tar.gz",
          {"miniupnpd-2.3.14/LICENSE": "miniupnpd-2.3.14-LICENSE"}),
         ("openssl", "3.5.10", "openssl-3.5.10.tar.gz",

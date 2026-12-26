@@ -85,3 +85,11 @@ Local WR1200JS #56 repackaging verified that entry (1,088 bytes).
 The [Dropbear release notes](https://github.com/mkj/dropbear/releases/tag/DROPBEAR_2026.95)
 describe a security fix with a dependency on the selected LibTomCrypt
 implementation. The version marker alone does not verify this dependency.
+
+The WR1200JS and shared recipient packagers now use the pinned Dropbear
+2026.95 archive for the Dropbear, LibTomCrypt and LibTomMath notices.
+The existing WR1200JS Dropbear notice is byte-identical to the archive
+member. A local ZIP fixture verified all seven dependency notice payloads
+and confirmed that an unrecognized Dropbear version blocks packaging.
+A fresh full firmware bundle is still needed to verify the updated ZIP
+contents across the board matrix.
