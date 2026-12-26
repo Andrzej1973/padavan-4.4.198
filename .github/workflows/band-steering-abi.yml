@@ -37,6 +37,8 @@ jobs:
             trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x2
             trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x3
             trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt76x3_ap
+      - name: Exercise CI negative checks
+        run: bash tools/check-ci-negative-checks.sh
       - name: Verify experimental physical-stop host contracts
         run: python3 tools/iot/check-physical-stop-suite.py
       - name: Verify IoT configuration edit and private view contracts

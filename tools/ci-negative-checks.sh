@@ -12,3 +12,18 @@ require_exit_status() {
         return 1
     fi
 }
+
+# For a workflow conditional, 1 means no match; any other error stops the step.
+ci_grep() {
+    local status
+    if grep "$@"; then
+        return 0
+    else
+        status=$?
+    fi
+    if [ "$status" -ne 1 ]; then
+        printf 'Cannot evaluate CI feature check (grep exit %s): %s\n' "$status" "$*" >&2
+        exit "$status"
+    fi
+    return 1
+}

@@ -22,4 +22,16 @@ for file in "$fixture/config" "$fixture/missing"; do
         exit 1
     fi
 done
+if ! ci_grep -q '^CONFIG_ALLOWED=y$' "$fixture/config"; then
+    exit 1
+fi
+if ci_grep -q '^CONFIG_FORBIDDEN=y$' "$fixture/config"; then
+    exit 1
+fi
+require_exit_status 2 bash -c '
+    source "$1"
+    if ! ci_grep -q "^CONFIG_ALLOWED=y$" "$2"; then
+        exit 0
+    fi
+' bash "$(dirname "$0")/ci-negative-checks.sh" "$fixture/missing"
 echo 'PASS: negative CI checks distinguish absence, presence, and command errors'
