@@ -243,11 +243,16 @@ jobs:
           include_flags=(-I"$PWD/source/trunk/user/shared" -I"$PWD/tools/iot" -I"$PWD/abi-results/rc-header-includes")
           gcc -std=gnu11 -Wall -Wextra -Werror -O2 "${include_flags[@]}" -c abi-results/rc-header-includes/positive.c -o abi-results/rc-header-positive-native.o
           "$compiler" -std=gnu11 -Wall -Wextra -Werror -O2 -mips32r2 -mabi=32 -msoft-float "${include_flags[@]}" -c abi-results/rc-header-includes/positive.c -o abi-results/rc-header-positive-mips.o
-          if "$compiler" -std=gnu11 "${include_flags[@]}" -c abi-results/rc-header-includes/negative.c -o abi-results/rc-header-negative.o >abi-results/rc-header-negative.txt 2>&1; then
-            echo 'Expected the original Padavan isblank/ctype collision to fail'
+          status=0
+          LC_ALL=C "$compiler" -fdiagnostics-color=never -std=gnu11 -mips32r2 -mabi=32 -msoft-float "${include_flags[@]}" -c abi-results/rc-header-includes/negative.c -o abi-results/rc-header-negative.o >abi-results/rc-header-negative.txt 2>&1 || status=$?
+          if [ "$status" -ne 1 ] ||
+             ! grep -E 'shutils\.h:[0-9]+(:[0-9]+)?: error:.*expected' abi-results/rc-header-negative.txt ||
+             ! grep -E 'ctype\.h:[0-9]+(:[0-9]+)?: (error:.*expected|note:.*expansion of macro.*\bisblank\b)' abi-results/rc-header-negative.txt ||
+             ! grep -Eq '\bisblank\b' abi-results/rc-header-negative.txt; then
+            cat abi-results/rc-header-negative.txt
+            echo "Expected a compiler declaration error for isblank, got exit status $status"
             exit 1
           fi
-          grep -q isblank abi-results/rc-header-negative.txt
           echo 'PASS actual shared-header order; original collision reproduced and corrected headers compile' | tee abi-results/rc-header-regression.txt
 
       - name: Verify manually selectable Wi-Fi HNAT modes
