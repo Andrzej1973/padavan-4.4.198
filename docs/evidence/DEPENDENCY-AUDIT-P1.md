@@ -21,6 +21,23 @@ A reused image can predate the update, so verify its provenance and
 effective version separately. The standalone MiniUPnPd runtime job also
 selects 2.3.14. Its host result does not identify the binary in a TRX.
 
+The [25 December bundle evidence](BUNDLE-2026-12-25.md) records
+MiniUPnPd 2.3.14 for WR1200JS build 55, Xiaomi Mi WiFi Mini build 100
+and SNR-CPE-ME1 build 103. The bundle was built at
+`c57390cd7ebfd5ed16f1b757cb25526b19d084d2`. The Actions artifact list
+identifies Mi Mini as a two-image package.
+
+A follow-up inspection downloaded all 32 artifacts matching
+`*-evidence` from the same run. Each contained a
+`shared-service-versions.json` report with `success: true` and an
+enabled MiniUPnPd binary checked against 2.3.14. Those reports cover
+the 12 recipient boards. Mi Mini, Mi Router 3 NAND, Mi Router 3 SPI
+and Newifi Mini each have Standard and SQM reports. The other eight
+recipients each have Standard, SQM and IoT reports. All 32 reports
+also record OpenSSL 3.5.10. WR1200JS uses separate artifacts, and its
+three images are not part of this count. Hardware port mapping
+remains unverified.
+
 Next, map remaining archive consumers and effective versions for each build lane.
 Check additional advisories against that inventory and verify license
 texts and notices in the distribution package. This checkpoint has not
