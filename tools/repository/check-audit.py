@@ -153,6 +153,19 @@ for changed, available, force, expected in (
     assert all(entry['build'] == '105' for entry in result['reuse'].values())
 print('PASS independent board numbering and stable numbers for unchanged firmware')
 
+for dependency_input in (
+    'tools/prepare-miniupnpd.py',
+    'tools/prepare-inadyn.py',
+    'tools/prepare-security-sources.py',
+):
+    context['git'] = lambda *args: SimpleNamespace(
+        returncode=0, stdout=dependency_input if args[0] == 'diff' else '',
+    )
+    result = select_bundle(original['boards'], 'next', previous, False, 'example/repo')
+    assert set(result['rebuild']) == set(previous['boards']), (dependency_input, result)
+    assert not result['reuse'], (dependency_input, result)
+print('PASS shared dependency preparation changes rebuild all bundled boards')
+
 # Deleted GitHub Release pages must not make previously used Git tags available
 # for reuse. The owner deliberately retains those tags as historical records.
 release_numbers = selector['release_numbers']
