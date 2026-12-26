@@ -83,6 +83,21 @@ matched their checksum manifests.
 
 The TRX ceiling is 20,971,520 bytes. Physical validation remains pending.
 
+### Xiaomi Mi Router 3G v2 SPI image evidence
+
+[Run 52013135380](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52013135380)
+built candidate revision `f51967917682d84f3a4c39b028df5d3eb99582e5`.
+All three module reports identify Linux 4.4.302. The downloaded TRX files
+matched their checksum manifests.
+
+| Profile | TRX bytes | SHA-256 |
+|---|---:|---|
+| Standard | 12,022,969 | `c2ff04e2809c359b621045c463a183fab75cb78333b14e2d931425781caeee3a` |
+| SQM | 12,062,707 | `e9b1e0187bc1671420f607897eeb38d91d4054d8db8fe319f068d96fca45c7b3` |
+| IoT | 12,406,875 | `84c9b40a1bf85293c4da145039e62f75655cb12ec13291007392d4cfbddafaf7` |
+
+The TRX ceiling is 15,204,352 bytes. Physical validation remains pending.
+
 ## Conflicts
 
 Git merged all other files without conflicts. That does not prove that the merged
