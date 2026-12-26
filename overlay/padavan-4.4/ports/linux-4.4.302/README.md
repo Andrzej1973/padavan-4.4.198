@@ -31,7 +31,7 @@ SHA-256 and module vermagic must come from each candidate build.
 | MI-4 | MT7621 | NAND | 0 | 20,971,520 | 4.4.198 |
 | MI-R3Gv2 | MT7621 | SPI | 0 | 15,204,352 | 4.4.198 |
 | RT-AC1200GU | MT7621 | SPI | 1 | 16,187,392 | 4.4.302 |
-| MI-R3G | MT7621 | NAND | 1 | 20,971,520 | 4.4.198 |
+| MI-R3G | MT7621 | NAND | 1 | 20,971,520 | 4.4.302 |
 | NEWIFI | MT7621 | SPI | 2 | 32,702,464 | 4.4.198 |
 | NEWIFI3 | MT7621 | SPI | 1 | 24,838,144 | 4.4.198 |
 | A3004NS | MT7621 | SPI | 1 | 16,187,392 | 4.4.198 |
@@ -67,6 +67,21 @@ and configurations passed their checksum manifests.
 
 The TRX ceiling is 16,187,392 bytes. This run skipped ZIP packaging.
 Physical validation remains pending.
+
+### Xiaomi Mi Router 3G NAND image evidence
+
+[Run 52009142184](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52009142184)
+built revision `52758d6a70f882cc458e4ad1b86a0ac3cb656e64`.
+All three module reports identify Linux 4.4.302. The downloaded TRX files
+matched their checksum manifests.
+
+| Profile | TRX bytes | SHA-256 |
+|---|---:|---|
+| Standard | 13,933,602 | `57442b29c7394012b262f1a71afed0793aedbe92356b217d0663f068cc833903` |
+| SQM | 13,968,624 | `4780cc4b839dd8c13dd901ad5a18db6e40ae1e8bdfacb5da60c68b29e0add317` |
+| IoT | 14,288,492 | `92f9b4e30261bde2016ad20c4d687f8abb2e155e1be283028f02427f627c9acd` |
+
+The TRX ceiling is 20,971,520 bytes. Physical validation remains pending.
 
 ## Conflicts
 
