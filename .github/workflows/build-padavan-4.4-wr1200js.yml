@@ -1062,6 +1062,8 @@ jobs:
             test ! -e trunk/romfs/usr/sbin/wr-band-steering
             test ! -e trunk/romfs/usr/sbin/wr-band-steering-ctl
           fi
+          bash ../tools/check-ci-negative-checks.sh
+          source ../tools/ci-negative-checks.sh
           python3 ../tools/shared-wifi/verify-ui-image.py trunk/romfs
           python3 ../tools/connected-devices/verify-ui-image.py trunk/romfs
           python3 ../tools/vpn-status/verify-image.py trunk/romfs
@@ -1087,7 +1089,7 @@ jobs:
             grep -q "^CONFIG_FIRMWARE_INCLUDE_${option}=y$" trunk/.config
           done
           for option in OPENVPN RPL2TP EOIP SSWAN; do
-            ! grep -Eq "^CONFIG_FIRMWARE_INCLUDE_${option}=(y|m)$" trunk/.config
+            require_exit_status 1 grep -Eq "^CONFIG_FIRMWARE_INCLUDE_${option}=(y|m)$" trunk/.config
           done
           for path in usr/sbin/pptpd usr/sbin/xl2tpd usr/sbin/openvpn usr/lib/pppd/pptp.so usr/lib/pppd/pppol2tp.so; do
             test ! -e "trunk/romfs/$path"
@@ -1110,7 +1112,7 @@ jobs:
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' ../configs.build/wr1200js.config; then
             grep -q '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' trunk/.config
           else
-            ! grep -Eq '^CONFIG_FIRMWARE_INCLUDE_SSWAN=(y|m)$' trunk/.config
+            require_exit_status 1 grep -Eq '^CONFIG_FIRMWARE_INCLUDE_SSWAN=(y|m)$' trunk/.config
             for binary in usr/sbin/ipsec usr/libexec/ipsec/charon usr/libexec/ipsec/starter usr/libexec/ipsec/stroke; do
               test ! -e "trunk/romfs/$binary"
             done
@@ -1128,7 +1130,7 @@ jobs:
           fi
           grep -q '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' trunk/.config
           for symbol in PPTP PPPOL2TP PPPOLAC L2TP L2TP_V3 NF_CONNTRACK_PPTP NF_NAT_PPTP NETFILTER_XT_MATCH_L2TP; do
-            ! grep -Eq "^CONFIG_${symbol}=(y|m)$" trunk/linux-4.4.x/.config
+            require_exit_status 1 grep -Eq "^CONFIG_${symbol}=(y|m)$" trunk/linux-4.4.x/.config
           done
           grep -Eq '^CONFIG_PPPOE=(y|m)$' trunk/linux-4.4.x/.config
           grep -q '^CONFIG_IMQ=m$' trunk/linux-4.4.x/.config
@@ -1238,7 +1240,7 @@ jobs:
             python3 ../tools/vpn-profiles/prepare-storage-permissions.py . --verify-image
             python3 ../tools/prepare-service-toggle-colors.py . --verify-image
             grep -q '/wifi-qrcode-renderer.js' trunk/romfs/www/vpnsrv.asp
-            ! grep -q '/qrcode.min.js' trunk/romfs/www/vpnsrv.asp
+            require_exit_status 1 grep -q '/qrcode.min.js' trunk/romfs/www/vpnsrv.asp
             grep -q 'wrVPNQrPayload' trunk/romfs/www/vpnsrv.asp
             grep -q 'name="vpns_awg_jc"' trunk/romfs/www/vpnsrv.asp
             for field in jc jmin jmax s1 s2 h1 h2 h3 h4; do
@@ -1249,7 +1251,7 @@ jobs:
             test -x trunk/romfs/usr/bin/wg-standard
             test -x trunk/romfs/usr/bin/awg
             readelf -h trunk/romfs/usr/bin/wg-standard | grep -q 'Machine:.*MIPS'
-            ! cmp -s trunk/romfs/usr/bin/wg-standard trunk/romfs/usr/bin/awg
+            require_exit_status 1 cmp -s trunk/romfs/usr/bin/wg-standard trunk/romfs/usr/bin/awg
             test -x trunk/romfs/usr/bin/wgc.sh
             test -x trunk/romfs/usr/bin/wgs.sh
             test -x trunk/romfs/usr/bin/wg2-server.sh
@@ -1263,8 +1265,8 @@ jobs:
               grep -aq "$marker" trunk/romfs/sbin/rc
             done
             test -L trunk/romfs/sbin/update_resolvconf
-            ! grep -q '/lib/modules/3.4.113/' trunk/romfs/usr/bin/wgc.sh
-            ! grep -q '/lib/modules/3.4.113/' trunk/romfs/usr/bin/wgs.sh
+            require_exit_status 1 grep -q '/lib/modules/3.4.113/' trunk/romfs/usr/bin/wgc.sh
+            require_exit_status 1 grep -q '/lib/modules/3.4.113/' trunk/romfs/usr/bin/wgs.sh
             readelf -h trunk/romfs/usr/bin/awg | grep -q 'Machine:.*MIPS'
           fi
           if grep -q '^CONFIG_FIRMWARE_INCLUDE_OPENSSL_35=y$' trunk/.config; then
@@ -1326,8 +1328,8 @@ jobs:
             test -x trunk/romfs/usr/lib/sqm/run.sh
             sh -n trunk/romfs/usr/lib/sqm/run.sh
             grep -q 'valid_rate' trunk/romfs/usr/lib/sqm/run.sh
-            ! grep -q 'nvram commit' trunk/romfs/usr/lib/sqm/run.sh
-            ! grep -q 'hwqos.sh' trunk/romfs/usr/lib/sqm/run.sh
+            require_exit_status 1 grep -q 'nvram commit' trunk/romfs/usr/lib/sqm/run.sh
+            require_exit_status 1 grep -q 'hwqos.sh' trunk/romfs/usr/lib/sqm/run.sh
             grep -q 'SQM_CAKE_Enable' trunk/romfs/www/Advanced_SQM.asp
             grep -q '^SQM_CAKE_Enable=' trunk/romfs/www/EN.dict
             for language in UK RU; do
@@ -1341,8 +1343,9 @@ jobs:
             # An SQM-excluded profile must omit the module, service and Classic control.
             test ! -e trunk/romfs/usr/lib/sqm/run.sh
             test ! -e trunk/romfs/www/Advanced_SQM.asp
-            ! grep -Eq '^CONFIG_NET_SCH_CAKE=(y|m)$' trunk/linux-4.4.x/.config
-            test -z "$(find trunk/romfs/lib/modules -name sch_cake.ko -print -quit)"
+            require_exit_status 1 grep -Eq '^CONFIG_NET_SCH_CAKE=(y|m)$' trunk/linux-4.4.x/.config
+            cake_module="$(find trunk/romfs/lib/modules -name sch_cake.ko -print -quit)"
+            test -z "$cake_module"
           fi
           if grep -q '^CONFIG_FIRMWARE_ENABLE_DNSMASQ_REGEX=y$' trunk/.config; then
             test -x trunk/romfs/usr/sbin/dnsmasq
