@@ -16,6 +16,7 @@ import json
 import re
 import runpy
 import sys
+import tarfile
 import time
 import zipfile
 from pathlib import Path
@@ -138,12 +139,65 @@ def collect(staging, revision):
     return next(iter(builds)), min(epochs), result
 
 
+def verify_zip_notices(archive_path, files):
+    expected = {name: data for name, data in files.items() if name.startswith("Notices/")}
+    with zipfile.ZipFile(archive_path) as archive:
+        actual = [name for name in archive.namelist() if name.startswith("Notices/")]
+        if sorted(actual) != sorted(expected):
+            raise ValueError(f"{archive_path}: missing, extra or duplicate ZIP notice")
+        for name, data in expected.items():
+            if archive.read(name) != data:
+                raise ValueError(f"{archive_path}: ZIP notice bytes differ for {name}")
+
+
 def write_release_zip(archive_path, files, order, stamp):
     with zipfile.ZipFile(archive_path, "x", compression=zipfile.ZIP_DEFLATED) as archive:
         for name in order:
             entry = zipfile.ZipInfo(name, date_time=stamp)
             entry.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(entry, files[name])
+    try:
+        verify_zip_notices(archive_path, files)
+    except (ValueError, zipfile.BadZipFile):
+        archive_path.unlink()
+        raise
+
+
+def dependency_notices(root, reports):
+    records = json.loads((root / "sources.lock.json").read_text(encoding="utf-8"))["sources"]
+    notices = {}
+    for service, version, archive_name, members in (
+        ("curl", "8.24.0", "curl-8.24.0.tar.xz",
+         {"curl-8.24.0/COPYING": "curl-8.24.0-COPYING"}),
+        ("dropbear", "2026.95", "dropbear-2026.95.tar.bz2",
+         {"dropbear-2026.95/LICENSE": "dropbear-2026.95-LICENSE",
+          "dropbear-2026.95/libtomcrypt/LICENSE": "dropbear-2026.95-libtomcrypt-LICENSE",
+          "dropbear-2026.95/libtommath/LICENSE": "dropbear-2026.95-libtommath-LICENSE"}),
+        ("miniupnpd", "2.3.14", "miniupnpd-2.3.14.tar.gz",
+         {"miniupnpd-2.3.14/LICENSE": "miniupnpd-2.3.14-LICENSE"}),
+        ("openssl", "3.5.10", "openssl-3.5.10.tar.gz",
+         {"openssl-3.5.10/LICENSE.txt": "openssl-3.5.10-LICENSE.txt",
+          "openssl-3.5.10/external/perl/Text-Template-1.56/LICENSE": "openssl-3.5.10-Text-Template-LICENSE"}),
+    ):
+        entries = [report["services"][service] for report in reports]
+        if not any(entry["enabled"] for entry in entries):
+            continue
+        if any(entry["enabled"] and entry["expected_version"] != version for entry in entries):
+            raise ValueError(f"No matching distribution notice for {service} version")
+        archive_path = f"sources/archives/{archive_name}"
+        record, = (record for record in records if record.get("repository_archive") == archive_path)
+        archive = root / archive_path
+        if sha256(archive.read_bytes()) != record["sha256"]:
+            raise ValueError(f"Distribution notice source checksum differs for {archive_name}")
+        with tarfile.open(archive, "r:*") as source:
+            for member, name in members.items():
+                if not source.getmember(member).isfile():
+                    raise ValueError(f"Distribution notice is not a regular file: {member}")
+                with source.extractfile(member) as stream:
+                    notices[name] = stream.read()
+                if not notices[name].strip():
+                    raise ValueError(f"Distribution notice is empty: {member}")
+    return notices
 
 
 def package(staging, output_dir, revision):
@@ -185,6 +239,10 @@ def package(staging, output_dir, revision):
     if collected_notices[0] != collected_notices[1]:
         raise ValueError("Standard and SQM distribution notices differ")
     for name, data in collected_notices[0].items():
+        files[f"Notices/{name}"] = data
+    reports = [json.loads(data) for name, data in files.items()
+               if name.endswith("/shared-service-versions.json")]
+    for name, data in dependency_notices(Path(__file__).resolve().parents[1], reports).items():
         files[f"Notices/{name}"] = data
 
     files["SHA256SUMS"] = ("\n".join(sums) + "\n").encode()

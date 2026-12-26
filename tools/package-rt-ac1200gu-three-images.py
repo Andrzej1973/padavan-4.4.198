@@ -213,14 +213,19 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
         raise ValueError("Instructions must carry the hardware testing label")
     guide_title = "ASUS" if model == "RT-AC1200GU" else title
     files["Instructions.md"] = (f"# Using the {guide_title} Classic profiles" + instructions).encode()
+    packer = Path(__file__).with_name("package-wr1200js-release.py")
+    package_helpers = runpy.run_path(str(packer))
+    reports = [json.loads(files[f"{profile}/shared-service-versions.json"])
+               for profile in profiles]
+    for name, data in package_helpers["dependency_notices"](packer.parent.parent, reports).items():
+        files[f"Notices/{name}"] = data
     files["SHA256SUMS"] = "".join(
         f"{hashlib.sha256(value).hexdigest()}  {name}\n" for name, value in sorted(files.items())
     ).encode()
-    packer = Path(__file__).with_name("package-wr1200js-release.py")
     epoch = int(subprocess.check_output(
         ["git", "-C", str(packer.parent.parent), "show", "-s", "--format=%ct", revision], text=True
     ))
-    runpy.run_path(str(packer))["write_release_zip"](output, files, sorted(files), time.gmtime(epoch)[:6])
+    package_helpers["write_release_zip"](output, files, sorted(files), time.gmtime(epoch)[:6])
     if release_directory is not None:
         if not isinstance(build_number, str) or not re.fullmatch(r"[1-9][0-9]{0,5}", build_number):
             raise ValueError("Release metadata requires a valid firmware build number")
