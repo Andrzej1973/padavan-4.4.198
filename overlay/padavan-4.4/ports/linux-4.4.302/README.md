@@ -20,6 +20,37 @@ Left as in the SDK: `Documentation/` and `arch/` other than MIPS, `drivers/andro
 build them. The MediaTek MT7603E and MT7612E drivers and the `raeth` Ethernet
 driver are unchanged by the merge.
 
+## Recipient validation
+
+The table records recipe inputs. The TRX ceiling is in bytes. Actual size,
+SHA-256 and module vermagic must come from each candidate build.
+
+| Board | SoC | Flash | USB ports | TRX ceiling | Kernel selection |
+|---|---|---|---:|---:|---|
+| MI-4 | MT7621 | NAND | 0 | 20,971,520 | 4.4.198 |
+| MI-R3Gv2 | MT7621 | SPI | 0 | 15,204,352 | 4.4.198 |
+| RT-AC1200GU | MT7621 | SPI | 1 | 16,187,392 | 4.4.302 (candidate) |
+| MI-R3G | MT7621 | NAND | 1 | 20,971,520 | 4.4.198 |
+| NEWIFI | MT7621 | SPI | 2 | 32,702,464 | 4.4.198 |
+| NEWIFI3 | MT7621 | SPI | 1 | 24,838,144 | 4.4.198 |
+| A3004NS | MT7621 | SPI | 1 | 16,187,392 | 4.4.198 |
+| SNR-ME1 | MT7621 | SPI | 1 | 16,187,392 | 4.4.198 |
+| MI-MINI | MT7620 | SPI | 1 | 16,187,392 | 4.4.302 |
+| NEWIFI-MINI | MT7620 | SPI | 1 | 16,187,392 | 4.4.198 |
+| MI3-SPI | MT7620 | SPI | 1 | 16,187,392 | 4.4.198 |
+| MI-3 | MT7620 | NAND | 1 | 16,777,216 | 4.4.198 |
+
+Check the DTB model, active storage controller and partition layout.
+Compare the effective kernel configuration and module vermagic, and
+verify USB host and power configuration where the board has USB.
+For NAND, also check image alignment and the board-specific NAND driver.
+For SNR-ME1, retain the MT7610E WNM image check in every profile.
+Record the TRX size and SHA-256 for each profile before promotion.
+
+Extend validation from the ASUS SPI candidate to MT7621 NAND (MI-R3G),
+then cover USB-less and MT7610E boards. Check MT7620 SPI and NAND
+separately because they use a different Wi-Fi and storage path.
+
 ## Conflicts
 
 Git merged all other files without conflicts. That does not prove that the merged
