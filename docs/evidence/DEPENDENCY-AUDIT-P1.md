@@ -76,3 +76,12 @@ Next, map remaining archive consumers and effective versions for each build lane
 Check additional advisories against that inventory and verify license
 texts and notices in the distribution package. This checkpoint has not
 established CVE or license coverage for all components or boards.
+
+All 32 recipient reports also passed for curl 8.24.0 and Dropbear
+2026.95. The [upstream curl version advisory page](https://curl.se/docs/vuln-8.24.0.html)
+listed no published vulnerabilities for that version at review time.
+The shared packager now includes curl's COPYING from the pinned source.
+Local WR1200JS #56 repackaging verified that entry (1,088 bytes).
+The [Dropbear release notes](https://github.com/mkj/dropbear/releases/tag/DROPBEAR_2026.95)
+describe a security fix with a dependency on the selected LibTomCrypt
+implementation. The version marker alone does not verify this dependency.

@@ -151,6 +151,8 @@ def dependency_notices(root, reports):
     records = json.loads((root / "sources.lock.json").read_text(encoding="utf-8"))["sources"]
     notices = {}
     for service, version, archive_name, members in (
+        ("curl", "8.24.0", "curl-8.24.0.tar.xz",
+         {"curl-8.24.0/COPYING": "curl-8.24.0-COPYING"}),
         ("miniupnpd", "2.3.14", "miniupnpd-2.3.14.tar.gz",
          {"miniupnpd-2.3.14/LICENSE": "miniupnpd-2.3.14-LICENSE"}),
         ("openssl", "3.5.10", "openssl-3.5.10.tar.gz",
@@ -167,7 +169,7 @@ def dependency_notices(root, reports):
         archive = root / archive_path
         if sha256(archive.read_bytes()) != record["sha256"]:
             raise ValueError(f"Distribution notice source checksum differs for {archive_name}")
-        with tarfile.open(archive, "r:gz") as source:
+        with tarfile.open(archive, "r:*") as source:
             for member, name in members.items():
                 if not source.getmember(member).isfile():
                     raise ValueError(f"Distribution notice is not a regular file: {member}")
