@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import io
 import json
+import re
 import subprocess
 import sys
 import zipfile
@@ -44,6 +45,28 @@ def download(repo, run_id, name, target):
         destination = target.joinpath(*path.parts)
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(archive.read(member))
+
+
+def verify_board_zip(path):
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        if len(set(names)) != len(names):
+            raise ValueError(f"{path}: duplicate ZIP member")
+        images = {name for name in names if name.endswith(".trx")}
+        verified = set()
+        for line in archive.read("SHA256SUMS").decode("utf-8").splitlines():
+            match = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
+            if not match:
+                raise ValueError(f"{path}: invalid SHA256SUMS entry")
+            digest, name = match.groups()
+            if name in verified:
+                raise ValueError(f"{path}: duplicate checksum for {name}")
+            with archive.open(name) as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                    raise ValueError(f"{path}: checksum mismatch for {name}")
+            verified.add(name)
+        if not images or not images <= verified:
+            raise ValueError(f"{path}: missing TRX checksum coverage")
 
 
 def main():
@@ -75,8 +98,13 @@ def main():
             digest = hashlib.sha256(data).hexdigest()
             files.append({'name': relative, 'bytes': len(data), 'sha256': digest})
             sums.append(f'{digest}  {relative}')
-        if not any(f['name'].endswith('.zip') for f in files):
-            raise SystemExit(f'No release ZIP in the {board_id} artifact')
+        archives = [args.output / f['name'] for f in files if f['name'].endswith('.zip')]
+        if len(archives) != 1:
+            raise SystemExit(f'Expected one release ZIP in the {board_id} artifact')
+        try:
+            verify_board_zip(archives[0])
+        except (ValueError, KeyError, zipfile.BadZipFile) as error:
+            raise SystemExit(f'{board_id}: invalid release ZIP: {error}') from error
         release = target / 'release.json'
         build = json.loads(release.read_text(encoding='utf-8')).get('build') if release.is_file() else None
         expected = selection.get('numbers', {}).get(board_id) if rebuilt else source.get('build')
