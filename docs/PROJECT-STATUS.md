@@ -2,6 +2,18 @@
 
 ## Прошивки та перевірки
 
+WR1200JS №56 частково перевірено на фізичному роутері. Підтверджено
+запуск Linux 4.4.302, Classic WebUI та вихід в інтернет через повний
+IPv4-тунель WG2 після налаштування. Повне приймання всіх профілів, USB
+і MiniUPnPd ще відкрите.
+
+**Цільове ядро — Linux 4.4.302.** Трипрофільний workflow WR1200JS і рецепт
+Xiaomi Mi WiFi Mini, ASUS RT-AC1200GU та Xiaomi Mi Router 3G вже
+вибирають 4.4.302. Решта реципієнтів поки
+збираються на 4.4.198. Для переходу кожної плати потрібні окремі перевірки
+драйверів, USB, NAND/SPI, Device Tree та розміру образу.
+[Рецепт перенесення ядра](../overlay/padavan-4.4/ports/linux-4.4.302/README.md)
+
 - **Загальне правило toolchain.** Усі firmware workflow та пакувальники тепер вимагають архів із [toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1), SHA-256 `96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f`. Старі Release сторінки toolchain видалені. Їхні Git-теги та датовані докази залишені в історії.
 - **YOUHUA WR1200JS.** Опубліковано [реліз №56](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build56) з ядром Linux 4.4.302 з ревізії `59dd5c7e480e648f2fb9ca47ac09fb5f0aa5fcad`: Standard, SQM та IoT, збірка [№51812155108](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51812155108). [Докази й межі перевірок](evidence/LINUX-4.4.302-2026-12-25.md). [Реліз №55](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build55) з ядром 4.4.198 залишено для повернення; його тег стоїть на першій ревізії `8d87c421`, а ZIP зібрано з `c57390cd`. Порт USB, FAT, exFAT, ext4 і FUSE увімкнено. Образи цього релізу на роутері не перевірено. Реліз №39 без USB видалено 24 грудня 2026 року. Роботу USB на роутері ще треба підтвердити. Фізичне приймання IoT зараховано за [№1704](iot/WR1200JS-IOT-RESTART-GAPS.md). Межі перевірок і дії після змін ra2 описані в [релізній політиці](WR1200JS-RELEASE-BASELINE.md) та [посібнику користувача](WR1200JS-RA2-USER-GUIDE-UK.md).
 - **Xiaomi Mi WiFi Mini (R1CM).** Опубліковано [реліз №101](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build101) з ядром Linux 4.4.302 з ревізії `59dd5c7e480e648f2fb9ca47ac09fb5f0aa5fcad`: Standard і SQM, збірка [№51812158370](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51812158370). [Докази й межі перевірок](evidence/LINUX-4.4.302-2026-12-25.md). [Реліз №100](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build100) з ядром 4.4.198 залишено для повернення; його тег стоїть на першій ревізії `9c2e5189`, а ZIP зібрано з `c57390cd`. Плату переведено на рецепт WR1200JS: працездатне NAT, кнопки, живлення USB, режими репітера й роутера. Образи цього релізу на роутері не перевірено. Попередні релізи №68 і №92 видалено 24 грудня 2026 року. [Стан порту](MI-MINI-PORT.md).
