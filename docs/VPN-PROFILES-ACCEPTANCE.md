@@ -1,5 +1,22 @@
 # VPN profiles — device acceptance checklist
 
+## WR1200JS WG2 after reboot and WAN recovery
+
+- Record the installed build SHA and boot ID. With WG2 enabled and WAN
+  access configured, test after a reboot, a WAN reconnect and a firewall
+  rebuild. For each event, capture the rules before any manual refresh.
+- From an external network, confirm a new handshake on the configured
+  WG2 UDP port. Check that the full-tunnel client's IPv4 egress matches
+  the router WAN and that the WG2 NAT counter increases. Confirm WG1
+  still exchanges traffic with its own client.
+- With router DNS enabled, export the full-tunnel profile again and
+  verify its DNS address matches WG2. Query that address from WG2 over
+  both UDP and TCP. Check that the feature opens no DNS access from WAN.
+- Disable router DNS, apply, and confirm the WG2 DNS permissions are
+  removed. Check that explicitly configured external DNS still works
+  with a freshly exported profile. Repeat the router DNS enablement
+  after a firewall rebuild to confirm the setting is reapplied.
+
 Use this only after an image with the profile tools is installed and only inside
 an authorised test window. Nothing here is proven by CI: host fixtures and
 compilation do not show that a tunnel works, and they do not show that the
