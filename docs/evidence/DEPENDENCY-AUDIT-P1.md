@@ -93,3 +93,8 @@ member. A local ZIP fixture verified all seven dependency notice payloads
 and confirmed that an unrecognized Dropbear version blocks packaging.
 A fresh full firmware bundle is still needed to verify the updated ZIP
 contents across the board matrix.
+
+The shared ZIP writer now checks that each intended notice is present
+exactly once and matches its source bytes. The local CI fixture rejects
+missing, extra, duplicate and altered notices. It also checks that the
+writer removes a ZIP when its notice verification fails.

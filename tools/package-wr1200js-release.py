@@ -139,12 +139,28 @@ def collect(staging, revision):
     return next(iter(builds)), min(epochs), result
 
 
+def verify_zip_notices(archive_path, files):
+    expected = {name: data for name, data in files.items() if name.startswith("Notices/")}
+    with zipfile.ZipFile(archive_path) as archive:
+        actual = [name for name in archive.namelist() if name.startswith("Notices/")]
+        if sorted(actual) != sorted(expected):
+            raise ValueError(f"{archive_path}: missing, extra or duplicate ZIP notice")
+        for name, data in expected.items():
+            if archive.read(name) != data:
+                raise ValueError(f"{archive_path}: ZIP notice bytes differ for {name}")
+
+
 def write_release_zip(archive_path, files, order, stamp):
     with zipfile.ZipFile(archive_path, "x", compression=zipfile.ZIP_DEFLATED) as archive:
         for name in order:
             entry = zipfile.ZipInfo(name, date_time=stamp)
             entry.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(entry, files[name])
+    try:
+        verify_zip_notices(archive_path, files)
+    except (ValueError, zipfile.BadZipFile):
+        archive_path.unlink()
+        raise
 
 
 def dependency_notices(root, reports):
