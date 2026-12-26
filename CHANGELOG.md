@@ -2,7 +2,7 @@
 
 ## 2026-12-25 — Linux 4.4.302: YOUHUA WR1200JS №56 і Xiaomi Mi WiFi Mini №101
 
-- **[WR1200JS №56](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build56) і [Mi Mini №101](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build101).** Ядро оновлено з 4.4.198 до 4.4.302, останнього випуску гілки 4.4. Драйвери Wi-Fi й Ethernet та служби ті самі, що в №55 і №100. На роутері не перевірено. [Докази](docs/evidence/LINUX-4.4.302-2026-12-25.md).
+- **[WR1200JS №56](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build56) і [Mi Mini №101](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build101).** Ядро оновлено з 4.4.198 до 4.4.302, останнього випуску гілки 4.4. Драйвери Wi-Fi й Ethernet та служби ті самі, що в №55 і №100. WR1200JS №56 частково перевірено на роутері: запуск, Classic WebUI і повний IPv4-тунель WG2. Mi Mini №101 на обладнанні не перевірено. [Докази](docs/evidence/LINUX-4.4.302-2026-12-25.md).
 
 ## 2026-12-25 — Xiaomi Mi WiFi Mini (R1CM), збірка №100, і нові плати MT7620A
 

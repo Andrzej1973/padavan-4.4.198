@@ -5,8 +5,8 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 ## Routers
 
 Linux 4.4.302 is the target kernel for the project. The WR1200JS
-three-image workflow and the Xiaomi Mi WiFi Mini (R1CM) recipe already
-select 4.4.302. The remaining recipient recipes still build with the
+three-image workflow and the Xiaomi Mi WiFi Mini (R1CM), ASUS RT-AC1200GU
+and Xiaomi Mi Router 3G recipes already select 4.4.302. The remaining recipient recipes still build with the
 4.4.198 SDK kernel while their ports are validated.
 [Kernel port and board selector](overlay/padavan-4.4/ports/linux-4.4.302/README.md)
 
@@ -16,7 +16,9 @@ The published packages are
 [WR1200JS build #56](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build56)
 with Standard, SQM and IoT images and
 [Mi Mini build #101](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build101)
-with Standard and SQM images. Both use Linux 4.4.302. Neither is tested on hardware.
+with Standard and SQM images. Both use Linux 4.4.302. WR1200JS #56 was partially verified on a physical
+router (boot, Classic WebUI and WG2 IPv4 full tunnel). Mi Mini #101 has
+not been tested on hardware.
 
 New firmware packages are generated only by a manual run of the
 [Router firmware package bundle](.github/workflows/router-firmware-bundle.yml)
