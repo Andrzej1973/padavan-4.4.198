@@ -1,4 +1,4 @@
-# Журнал змін Padavan 4.4.198
+# Журнал змін Padavan Classic
 
 ## 2026-12-25 — Linux 4.4.302: YOUHUA WR1200JS №56 і Xiaomi Mi WiFi Mini №101
 
