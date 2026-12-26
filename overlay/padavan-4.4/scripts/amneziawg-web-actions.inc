@@ -33,6 +33,8 @@
 		const char *endpoint = websGetVar(wp, "wg2_endpoint", "");
 		const char *access = websGetVar(wp, "wg2_access", "internet");
 		const char *dns = websGetVar(wp, "wg2_client_dns", nvram_safe_get("wg2_client_dns"));
+		const char *router_dns = websGetVar(wp, "wg2_router_dns",
+		                                  nvram_match("wg2_router_dns", "1") ? "1" : "0");
 		const char *label;
 		size_t length;
 		int result;
@@ -73,7 +75,7 @@
 			return 0;
 		}
 		result = eval("/usr/bin/wg2-server.sh", "apply-settings", enabled, address,
-		              port, mtu, endpoint, access, dns);
+		              port, mtu, endpoint, access, dns, router_dns);
 		websWrite(wp, result == 0 ? "applied" : result == 2 ? "invalid" :
 		          result == 3 ? "busy" : result == 4 ? "restored" :
 		          result == 5 ? "restore_failed" : "save_failed");
@@ -268,10 +270,11 @@
 			const char *dns = nvram_safe_get("wg2_client_dns");
 			if (strlen(dns) > 66 || strspn(dns, "0123456789., ") != strlen(dns))
 				dns = "";
-			websWrite(wp, "{\"state\":\"%s\",\"enabled\":%d,\"address\":\"%s\",\"port\":%u,\"mtu\":%d,\"endpoint\":\"%s\",\"access\":\"%s\",\"dns\":\"%s\",\"handshake\":%lld}",
+			websWrite(wp, "{\"state\":\"%s\",\"enabled\":%d,\"address\":\"%s\",\"port\":%u,\"mtu\":%d,\"endpoint\":\"%s\",\"access\":\"%s\",\"dns\":\"%s\",\"router_dns\":%d,\"handshake\":%lld}",
 			          state, nvram_get_int("wg2_enable") == 1, address, port, nvram_get_int("wg2_mtu"), endpoint, nvram_match("wg2_access", "full") ? "full" :
 			          nvram_match("wg2_access", "lan") ? "lan" :
-			          nvram_match("wg2_access", "none") ? "none" : "internet", dns, handshake);
+			          nvram_match("wg2_access", "none") ? "none" : "internet", dns,
+			          nvram_match("wg2_router_dns", "1"), handshake);
 		}
 		return 0;
 	}
