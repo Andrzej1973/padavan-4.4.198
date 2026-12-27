@@ -4,9 +4,10 @@ set -euo pipefail
 sdk=$(realpath "${1:?SDK}") cross=${2:?cross prefix} output=$(realpath "${3:?output directory}")
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 romfs="$sdk/trunk/romfs" kernel="$sdk/trunk/linux-4.4.x" www="$sdk/trunk/romfs/www"
-fail() { echo "RT-N56U A1 image: $*" >&2; exit 1; }
+# One build shows every failed check.
+failed=0
+fail() { echo "RT-N56U A1 image: $*" >&2; failed=1; }
 has() { grep -aFq -- "$2" "$romfs/$1" || fail "$1 lacks $2"; }
-lacks() { ! grep -aFwq -- "$2" "$romfs/$1" || fail "$1 still has $2"; }
 
 # Kernel: radio, switch, PCIe and Ethernet of the board.
 "${cross}nm" "$kernel/vmlinux" > "$output/vmlinux-symbols.txt"
@@ -45,9 +46,17 @@ test -L "$romfs/sbin/rtl8367" || fail 'the switch command is missing'
 has sbin/rc rt3090_ap
 has sbin/rc /dev/rtl8367
 has usr/sbin/httpd /dev/rtl8367
-for setting in {rt,wl}_{KickStaRssiLow,AssocReqRssiThres} hw_nat_mode rt_HT_80211KV rt_HT_80211R wl_HT_80211KV wl_HT_80211R ddns_ssl ddns2_ssl; do
-  ! grep -Eq "^[[:space:]]*\{\"$setting\"" "$sdk/trunk/user/httpd/variables.c" || fail "httpd still accepts $setting"
+# The settings that httpd accepts, as its own compiler command reads them.
+command=$(grep -E 'gcc .* -c .*variables\.c$' "$output/build.log" | sed 's/ -c / -E -P /; s/ -o [^ ]*//')
+[ "$(wc -l <<< "$command")" -eq 1 ] && [ -n "$command" ] || fail 'the compiler command of variables.c is not in the build log'
+(cd "$sdk/trunk/user/httpd" && PATH="$(dirname "$cross"):$PATH" bash -c "$command") > "$output/settings.c"
+grep -Fq '{"privoxy_enable"' "$output/settings.c" || fail 'the settings of httpd could not be read'
+for setting in {rt,wl}_{KickStaRssiLow,AssocReqRssiThres} hw_nat_mode {rt,wl}_HT_80211{KV,R} ddns_ssl ddns2_ssl \
+  https_lport https_wopen lprd_enable u2ec_enable usbip_enable iperf3_enable vlmcsd_enable zerotier_enable ss_enable \
+  wr_classic_ipset_enable sqm_enable stubby_enable doh_enable zapret2_enable; do
+  ! grep -Eq "\{ *\"$setting\"" "$output/settings.c" || fail "httpd still accepts $setting"
 done
+rm "$output/settings.c"
 for page in Advanced_WAdvanced2g_Content.asp Advanced_WAdvanced_Content.asp; do
   ! grep -Eq '80211(kv|KV|r\b|R\b)' "$www/$page" || fail "$page offers 802.11k/v/r"
 done
@@ -65,9 +74,6 @@ for path in usr/bin/openssl etc_ro/openssl.cnf lib/libssl.so.3 lib/libcrypto.so.
 done
 users=$(grep -rlaE 'lib(ssl|crypto)\.so' "$romfs/bin" "$romfs/sbin" "$romfs/lib" "$romfs/usr" || true)
 test -z "$users" || fail "OpenSSL is not in the image, but these files need it: $users"
-for setting in usbip_enable iperf3_enable vlmcsd_enable zerotier_enable ss_enable wr_classic_ipset_enable sqm_enable; do
-  lacks usr/sbin/httpd "$setting"
-done
 python3 - "$www" <<'PY'
 import re
 import sys
@@ -85,4 +91,5 @@ PY
 python3 -B "$repo/overlay/padavan-4.4/candidates/mi-mini/verify-band-steering-image.py" "$sdk" --nm "${cross}nm" \
   --board "ASUS RT-N56U A1" --builtin rt3883/rt2860v2 --module rt3883/rt3090 --module-file rt3090_ap.ko \
   --output "$output/band-steering-image.json"
+[ "$failed" = 0 ] || exit 1
 echo 'PASS RT-N56U A1 hardware, Band Steering and excluded services in the image'

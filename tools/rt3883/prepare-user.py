@@ -117,6 +117,8 @@ def hardware(user):
     edit(path, (bridge, bridge + NO_HW_NAT))
     snooping = '                                                    <option value="2" <% nvram_match_x("", "ether_m2u", "2", "selected"); %>>HW IGMP/MLD snooping (*)</option>\n'
     edit(user / PAGES / "Advanced_IPTV_Content.asp", (snooping, ""))
+    # LPR and u2ec are not in the image; the other printing settings stay.
+    drop_settings(user / "httpd/variables.c", "lprd_enable", "u2ec_enable")
     drop_settings(user / "httpd/variables.c", "hw_nat_mode",
                   *(f"{radio}_HT_80211{name}" for radio in ("rt", "wl") for name in ("KV", "R")))
     for page in ("Advanced_WAdvanced2g_Content.asp", "Advanced_WAdvanced_Content.asp"):
