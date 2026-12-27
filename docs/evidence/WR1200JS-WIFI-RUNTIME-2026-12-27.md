@@ -1,0 +1,33 @@
+# WR1200JS Wi-Fi runtime snapshots — 2026-12-27
+
+Read-only diagnostics over WG2 reported Linux 4.4.302, kernel build time
+2026-12-25 16:08:46 UTC. Times below use the router clock. No router
+settings were changed.
+
+| Observation | Earlier sample | Follow-up |
+|---|---:|---:|
+| Uptime | 19 h 46 min | 19 h 54 min |
+| Load averages | 0.00 / 0.01 / 0.02 | 0.03 / 0.02 / 0.02 |
+| 2.4 GHz TX success (ra0) | 25,546 | 94,603 |
+| 2.4 GHz RX success (ra0) | 2,232,482 | 2,344,705 |
+| 5 GHz TX success (rai0) | 1,990 | 2,180 |
+| 5 GHz RX success (rai0) | 74,713 | 75,502 |
+
+The radio counters are cumulative. The two bands show activity, with
+substantially greater growth on 2.4 GHz. The counters do not identify
+stations or prove movement of a station across bands. IoT had zero
+DHCP leases in both samples. The reachable-neighbor probe was unavailable.
+
+Band Steering was enabled and its process was present on both snapshots
+with apply state 5. The retained syslog includes its start message at
+16:26:54 on December 26. No application-level steering event for a client
+was evident in the retained matches. At 12:19:25 on December 27 the 2.4 GHz
+driver logged an `Aid == Wcid` assertion from `ap_assoc.c`. This is an
+association-path event and does not identify the source band, destination
+band or whether association succeeded. The earlier DDNS error 48 also
+remains in the retained log.
+
+To verify roaming, capture an association record for the same anonymized
+station on the source band and then on the destination band. A matching
+steering decision or BTM response is needed to attribute the move to
+Band Steering. Raw router identifiers and logs are omitted from this report.
