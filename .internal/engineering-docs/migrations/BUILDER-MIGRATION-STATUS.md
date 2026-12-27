@@ -58,6 +58,13 @@ Newifi D1 #47 artifacts plus negative receipt fixtures.
 The wrapper resolves the engine from the repository root. The firmware
 recipes and their output formats remain unchanged.
 
+## Board catalog adapter
+
+The registry adapter now lives in `.internal/firmware/boards/board_catalog.py`.
+The existing CLI, JSON fields and Markdown output remain compatible. The root
+and recipient registries still drive recipes. Hardware metadata and schema
+migration remain open.
+
 ## GitHub repository identity
 
 GitHub renamed the existing repository to `Andrzej1973/padavan-classic-builder`.
