@@ -54,14 +54,14 @@ def main():
         expected = subprocess.check_output(
             [sys.executable, "-B", __file__, "list", "--markdown"], text=True
         )
-        readme = (ROOT / "builder/README.md").read_text(encoding="utf-8")
         block = (
             "<!-- BEGIN GENERATED BOARD CATALOG -->\n"
             + expected
             + "<!-- END GENERATED BOARD CATALOG -->"
         )
-        if block not in readme:
-            parser.error("Builder README catalog differs from the build registries")
+        for path in ("README.md", "builder/README.md"):
+            if block not in (ROOT / path).read_text(encoding="utf-8"):
+                parser.error(f"{path} catalog differs from the build registries")
     elif args.command == "validate":
         try:
             print(json.dumps(select(entries, args.model, args.profile)))
