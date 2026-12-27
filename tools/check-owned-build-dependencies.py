@@ -32,3 +32,7 @@ with tempfile.TemporaryDirectory(prefix='wr-bundled-deps-') as d:
   except ValueError:pass
   else:raise AssertionError('Accepted invalid repository source')
 print('PASS repository archive seeding without network; missing/corrupt bundle fail closed')
+entries=[{'directory':'trunk/user/stubby'},{'directory':'trunk/libs/libyaml'},{'directory':'trunk/user/inadyn'}]
+assert m.requested(entries,'CONFIG_FIRMWARE_INCLUDE_STUBBY=y\n')==entries
+assert m.requested(entries,'# CONFIG_FIRMWARE_INCLUDE_STUBBY=y\n')==entries[2:]
+print('PASS archives of a service that the profile leaves out are not required')

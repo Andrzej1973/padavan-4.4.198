@@ -9,6 +9,8 @@ dispatches a single WR1200JS profile.
 - [`mi-mini.config`](mi-mini.config) is the Standard base for Xiaomi Mi Mini (R1CM).
 - [`mi-4.config`](mi-4.config) is the Standard base for the R4 three-profile
   recipe.
+- [`rt-n56u.config`](rt-n56u.config) is the only profile, Standard, for ASUS
+  RT-N56U A1. Its 8 MiB flash holds a [reduced set of services](../docs/RT-N56U-A1-PORT.md).
 - [Donor configurations](../reference/boards) provide comparison inputs.
   [Potential firmware recipients](../docs/POTENTIAL-FIRMWARE-RECIPIENTS.md)
   tracks boards awaiting dedicated ports.

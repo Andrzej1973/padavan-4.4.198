@@ -20,6 +20,9 @@ tools/iot/candidates/aux-remove-close-v39/** text eol=lf whitespace=-trailing-sp
 # Upstream LEDE patches; their manifest hashes the original bytes.
 overlay/padavan-4.4/candidates/mi-mini/lede-ethernet/** text eol=lf -whitespace
 
+# Preserve vendor context whitespace in the RT3092 calibration patch.
+tools/rt3883/rt3090-factory.patch whitespace=-trailing-space,-space-before-tab
+
 # Keep binary assets byte-for-byte.
 *.zip binary
 *.tar binary
