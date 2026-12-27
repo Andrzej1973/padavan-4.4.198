@@ -187,6 +187,10 @@ jobs:
           cp recipient-image/*.log recipient-image/*.json recipient-image/board.decoded.dts \
             recipient-binding.json recipient-evidence/ 2>/dev/null || true
           cp padavan-4.4/trunk/linux-4.4.x/.config recipient-evidence/kernel.effective.config || true
+          if [ -d padavan-4.4/trunk/romfs/www ]; then
+            (cd padavan-4.4/trunk/romfs && find . -type f -printf '%s %p\n' | sort -k2) > recipient-evidence/romfs-files.txt
+            tar -C padavan-4.4/trunk/romfs -czf recipient-evidence/www.tar.gz www
+          fi
       - name: Save the board compiler cache
         if: ${{ !cancelled() && hashFiles('recipient-evidence/ccache.tsv') != '' }}
         uses: actions/cache/save@v6

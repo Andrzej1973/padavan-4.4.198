@@ -84,6 +84,7 @@ elif [ "$soc" = RT3883 ]; then
   for node in ethernet@10100000 wmac@10180000 pci@10140000 usb@101c0000 usb@101c1000; do
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done
+else
   python3 tools/recipient/check-kernel.py "$sdk" --board "$board" --profile "$profile" \
     --output "$output/kernel-parity.json"
 fi

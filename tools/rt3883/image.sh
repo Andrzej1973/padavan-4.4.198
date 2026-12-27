@@ -54,7 +54,7 @@ done
 ! grep -Fq 'HW IGMP/MLD snooping' "$www/Advanced_IPTV_Content.asp" || fail 'the IPTV page offers hardware IGMP snooping'
 
 # Services that issue #113 leaves out: no program, no page and no menu entry.
-for path in usr/bin/openssl lib/libssl.so.3 lib/libcrypto.so.3 usr/sbin/stubby usr/sbin/https_dns_proxy usr/bin/curl \
+for path in usr/bin/openssl etc_ro/openssl.cnf lib/libssl.so.3 lib/libcrypto.so.3 usr/sbin/stubby usr/sbin/https_dns_proxy usr/bin/curl \
   usr/bin/ss-local usr/bin/ss-redir usr/bin/zerotier-one usr/bin/zerotier-cli usr/bin/nfqws2 usr/sbin/nfqws2 \
   sbin/ntfs-3g sbin/mke2fs sbin/dosfsck usr/sbin/tcpdump usr/bin/socat usr/bin/iperf3 usr/bin/vlmcsd usr/sbin/vlmcsd \
   sbin/usbip sbin/usbipd usr/sbin/lpd usr/sbin/u2ec usr/sbin/wr-classic-ipset-watch \
@@ -62,6 +62,8 @@ for path in usr/bin/openssl lib/libssl.so.3 lib/libcrypto.so.3 usr/sbin/stubby u
   www/Advanced_Services_DoH.asp www/Advanced_Services_Zapret2.asp www/Advanced_Services_IPSet.asp; do
   test ! -e "$romfs/$path" || fail "the excluded file $path is in the image"
 done
+users=$(grep -rlaE 'lib(ssl|crypto)\.so' "$romfs/bin" "$romfs/sbin" "$romfs/lib" "$romfs/usr" || true)
+test -z "$users" || fail "OpenSSL is not in the image, but these files need it: $users"
 for setting in usbip_enable iperf3_enable vlmcsd_enable zerotier_enable ss_enable wr_classic_ipset_enable sqm_enable; do
   lacks usr/sbin/httpd "$setting"
 done
