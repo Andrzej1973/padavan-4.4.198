@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - README.md
+      - builder/**
+      - .internal/firmware/boards/**
+      - .internal/tests/check-builder-board-schema.py
+      - boards.json
+      - tools/recipient/boards.json
       - configs.build/README.md
       - docs/README.md
       - docs/LOCAL-NIM-HELPER-NOTES.md
@@ -36,6 +41,11 @@ jobs:
         run: git diff --check HEAD^1 HEAD
       - name: Check Builder catalog documentation
         run: python3 -B builder/cli/catalog.py check-readme
+      - name: Check Builder board descriptions
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-jsonschema
+          /usr/bin/python3 -B .internal/tests/check-builder-board-schema.py
       - name: Verify the Builder packaging contract
         run: python3 -B .internal/tests/check-builder-package.py
       - name: Check repository navigation
