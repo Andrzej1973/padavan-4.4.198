@@ -6,3 +6,25 @@
 | P2 Board migration | [Kernel port evidence](../../../overlay/padavan-4.4/ports/linux-4.4.302/README.md). [MiniUPnPd host integration](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52145703174). [SNR MT7610E WNM image run](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52015673959). | Board-by-board drivers, USB, NAND/SPI, DTB, TRX limits, loader compatibility, router MiniUPnPd and physical BTM evidence. |
 | P2 Repository protection | The current ruleset requires PRs, resolved conversations and an up-to-date Repository checks job, and prohibits force-pushes and deletion on main. | Review workflow permissions, merge reliability and current ruleset after migration. |
 | P3 Documentation | [Build 60/61 documentation PR](https://github.com/Andrzej1973/padavan-4.4.198/pull/109). [Inventory and path map](../migrations/BUILDER-MIGRATION-STATUS.md). | Synchronize README, CHANGELOG and project status. Review stale refs and PRs while preserving history and unfinished work. |
+
+
+## Main rules and workflow write permissions
+
+GitHub branch ruleset [30575733](https://github.com/Andrzej1973/padavan-classic-builder/rules/30575733)
+requires an up-to-date `Repository checks` result, pull requests and
+resolution of review threads. It blocks branch deletion and non-fast-forward
+updates. It currently requires zero approving reviews. PR #123 passed the
+required check and merged at `fd44135b809cca7f504131e1d8412bdacb44bc3a`.
+
+At that revision, the explicit workflow write permissions are:
+
+| Workflow | Scope | Purpose |
+| --- | --- | --- |
+| `build-owned-toolchain.yml` | `contents: write` on the toolchain publication job | Publish the pinned compiler candidate archives |
+| `nilabsent-updates.yml` | `issues: write` | Maintain upstream notifications |
+
+The firmware Builder and bundle use read permissions and upload Actions
+artifacts. The toolchain publication job is the only workflow calling
+`gh release create`. The [latest upstream scan](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52161575123)
+succeeded. [Issue #80](https://github.com/Andrzej1973/padavan-classic-builder/issues/80)
+does not require changing the current Zapret2 libnfnetlink recipe.
