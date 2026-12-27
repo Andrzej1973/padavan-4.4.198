@@ -7,7 +7,7 @@ on:
       board:
         description: Product ID from tools/recipient/boards.json
         type: choice
-        options: [MI-4, MI-R3Gv2, RT-AC1200GU, MI-R3G, NEWIFI, NEWIFI3, A3004NS, SNR-ME1, MI-MINI, NEWIFI-MINI, MI3-SPI, MI-3]
+        options: [MI-4, MI-R3Gv2, RT-AC1200GU, MI-R3G, NEWIFI, NEWIFI3, A3004NS, SNR-ME1, MI-MINI, NEWIFI-MINI, MI3-SPI, MI-3, RT-N56U]
         required: true
       firmware_build_number:
         description: Build number of all images
@@ -18,18 +18,23 @@ on:
       board:
         type: string
         required: true
+      profile:
+        type: string
+        default: All
       firmware_build_number:
         type: string
         default: ''
   push:
     # A branch push checks the preparation of every board. A line
-    # "Firmware-Boards: MI-4 NEWIFI" in the head commit also builds images.
-    branches: ['feat/mt7621-**', 'feat/mimini-**']
+    # "Firmware-Boards: MI-4 NEWIFI" in the head commit also builds images;
+    # "Firmware-Boards-Only: RT-N56U" builds them and skips the other boards.
+    branches: ['feat/mt7621-**', 'feat/mimini-**', 'feat/rt3883-**']
     paths:
       - '.github/workflows/mt7621-recipient-firmware.yml'
       - '.github/workflows/build-padavan-4.4-wr1200js.yml'
       - 'tools/recipient/**'
       - 'tools/mt7620/**'
+      - 'tools/rt3883/**'
       - 'configs.build/*.config'
       - 'overlay/padavan-4.4/**'
 
@@ -55,6 +60,7 @@ jobs:
         id: boards
         env:
           BOARD: ${{ inputs.board }}
+          PROFILE: ${{ inputs.profile }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
@@ -67,15 +73,20 @@ jobs:
           from registry import BOARDS, board
 
           requested = [os.environ["BOARD"]] if os.environ["BOARD"] else re.findall(
-              r"\S+", " ".join(re.findall(r"^Firmware-Boards:(.*)$", os.environ["MESSAGE"], re.M)))
+              r"\S+", " ".join(re.findall(r"^Firmware-Boards(?:-Only)?:(.*)$", os.environ["MESSAGE"], re.M)))
           unknown = set(requested) - set(BOARDS)
           if unknown:
               raise SystemExit("Unknown recipient boards: " + ", ".join(sorted(unknown)))
-          prepare = [] if os.environ["BOARD"] else [name for name in BOARDS if name not in requested]
+          alone = os.environ["BOARD"] or re.search(r"^Firmware-Boards-Only:", os.environ["MESSAGE"], re.M)
+          prepare = [] if alone else [name for name in BOARDS if name not in requested]
           # The last profile of a board is the one with the most source changes.
           print("prepare=" + json.dumps([{"board": name, "profile": board(name)["profiles"][-1]} for name in prepare]))
-          print("firmware=" + json.dumps([{"board": name, "profile": profile}
-                                          for name in requested for profile in board(name)["profiles"]]))
+          profile = os.environ["PROFILE"] or "All"
+          if profile != "All" and (not os.environ["BOARD"] or profile not in board(requested[0])["profiles"]):
+              raise SystemExit("Unsupported profile for the selected board")
+          print("firmware=" + json.dumps([{"board": name, "profile": selected}
+                                          for name in requested for selected in board(name)["profiles"]
+                                          if profile == "All" or selected == profile]))
           PY
       - name: Test the MT7610E 802.11v BTM frame helpers
         run: |
@@ -184,6 +195,10 @@ jobs:
           cp recipient-image/*.log recipient-image/*.json recipient-image/board.decoded.dts \
             recipient-binding.json recipient-evidence/ 2>/dev/null || true
           cp padavan-4.4/trunk/linux-4.4.x/.config recipient-evidence/kernel.effective.config || true
+          if [ -d padavan-4.4/trunk/romfs/www ]; then
+            (cd padavan-4.4/trunk/romfs && find . -type f -printf '%s %p\n' | sort -k2) > recipient-evidence/romfs-files.txt
+            tar -C padavan-4.4/trunk/romfs -czf recipient-evidence/www.tar.gz www
+          fi
       - name: Save the board compiler cache
         if: ${{ !cancelled() && hashFiles('recipient-evidence/ccache.tsv') != '' }}
         uses: actions/cache/save@v6
@@ -214,6 +229,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       BOARD: ${{ inputs.board }}
+      PROFILE: ${{ inputs.profile || 'All' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v8
@@ -225,6 +241,16 @@ jobs:
         run: |
           set -euo pipefail
           read -ra profiles <<< "$(python3 tools/recipient/registry.py --get "$BOARD" profiles | tr -d "[],'")"
+          if [[ "$PROFILE" != All ]]; then
+            profiles=("$PROFILE")
+          fi
+          # A single matching artifact is downloaded without its own folder.
+          folder="staging/$BOARD-${profiles[0]}-verified-image"
+          if [[ "${#profiles[@]}" = 1 && ! -d "$folder" ]]; then
+            mv -- staging single-image
+            mkdir staging
+            mv -- single-image "$folder"
+          fi
           for profile in "${profiles[@]}"; do
             mv -- "staging/$BOARD-$profile-verified-image" "staging/$profile"
             images=("staging/$profile/${BOARD}"_*-"$FIRMWARE_BUILD_NUMBER".trx)
@@ -233,7 +259,7 @@ jobs:
           id=$(python3 tools/recipient/registry.py --get "$BOARD" id)
           archive="$BOARD-Classic-build$FIRMWARE_BUILD_NUMBER-untested.zip"
           python3 tools/package-rt-ac1200gu-three-images.py staging "$archive" "$GITHUB_SHA" --model "$BOARD" \
-            --release-directory package-metadata --build-number "$FIRMWARE_BUILD_NUMBER"
+            --release-directory package-metadata --build-number "$FIRMWARE_BUILD_NUMBER" --profile "$PROFILE"
           mkdir package
           mv -- "$archive" package-metadata/release.json package-metadata/release-notes.md package/
           sha256sum -- "package/$archive" | tee -a "$GITHUB_STEP_SUMMARY"
