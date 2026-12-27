@@ -58,6 +58,15 @@ Newifi D1 #47 artifacts plus negative receipt fixtures.
 The wrapper resolves the engine from the repository root. The firmware
 recipes and their output formats remain unchanged.
 
+## GitHub repository identity
+
+GitHub renamed the existing repository to `Andrzej1973/padavan-classic-builder`.
+The repository ID remains `1403265582`. The updated SSH remote resolves
+`main`, and the protected-branch rules and toolchain release assets
+remain accessible. Active workflow guards, asset URLs, and their test
+fixtures use the canonical name. Historical evidence retains its original
+links.
+
 ## Next stages
 
 1. Trace live repository-name references, especially assets, action API
