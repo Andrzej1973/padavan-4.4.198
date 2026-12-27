@@ -5,6 +5,34 @@
   "self_contained_build_verified": false,
   "sources": [
     {
+      "id": "usb-modeswitch",
+      "kind": "archive",
+      "origin": "https://www.draisberghof.de/usb_modeswitch/usb-modeswitch-2.6.3.tar.bz2",
+      "revision": "2.6.3",
+      "sha256": "cddb987af80eca5bc9c364dc0ccd0e2b788de4d28626d017277a48c06b0453b6",
+      "repository_archive": "sources/archives/usb-modeswitch-2.6.3.tar.bz2",
+      "size_bytes": 45476,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "usb-modeswitch-2.6.3/COPYING"
+      ]
+    },
+    {
+      "id": "usb-modeswitch-data",
+      "kind": "archive",
+      "origin": "https://www.draisberghof.de/usb_modeswitch/usb-modeswitch-data-20261111.tar.bz2",
+      "revision": "20261111",
+      "sha256": "221507574da7d11debdba94e40cf164b59fb8b19be1a3ecbec76e348b7a4fa73",
+      "repository_archive": "sources/archives/usb-modeswitch-data-20261111.tar.bz2",
+      "size_bytes": 34209,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "usb-modeswitch-data-20261111/COPYING"
+      ]
+    },
+    {
       "id": "project-history",
       "kind": "git",
       "origin": "https://github.com/Andrzej1973/youhua-wr1200js-nilab.git",
