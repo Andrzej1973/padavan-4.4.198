@@ -27,6 +27,7 @@ every supported profile for the model. The all-board bundle remains available.
 | Lenovo Newifi Mini | `newifi-mini` | Standard, SQM | 4.4.198 |
 | Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | Standard, SQM | 4.4.198 |
 | Xiaomi Mi Router 3 | `mi-3` | Standard, SQM | 4.4.198 |
+| ASUS RT-N56U A1 | `rt-n56u` | Standard | 4.4.302 |
 <!-- END GENERATED BOARD CATALOG -->
 
 Run the catalog from the repository root.

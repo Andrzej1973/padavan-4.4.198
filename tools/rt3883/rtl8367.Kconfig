@@ -1,0 +1,64 @@
+config RTL8367
+	bool "Realtek RTL8367M switch of the ASUS RT-N56U A1"
+	depends on SOC_RT3883 && GPIOLIB
+	select RTL8367_API_8370
+	select RTL8367_ASIC_M
+	select RTL8367_CIF_SMI
+	select RTL8367_LAN_CPU_EXT1
+	default n
+	help
+	  The Padavan 3.4 switch driver with /dev/rtl8367 for rc and httpd. One
+	  gigabit port of the SoC reaches the switch; VLAN 1 is LAN, VLAN 2 is WAN.
+
+config RTL8367_API_8370
+	bool
+
+config RTL8367_ASIC_M
+	bool
+
+config RTL8367_CIF_SMI
+	bool
+
+config RTL8367_LAN_CPU_EXT1
+	bool
+
+if RTL8367
+
+# Wiring of the board, from its Padavan 3.4 kernel configuration.
+config RTL8367_SMI_BUS_CPU_GPIO_DATA
+	int
+	default 1
+
+config RTL8367_SMI_BUS_CPU_GPIO_CLCK
+	int
+	default 2
+
+config RTL8367_PORT_WAN
+	int
+	default 4
+
+config RTL8367_PORT_LAN1
+	int
+	default 3
+
+config RTL8367_PORT_LAN2
+	int
+	default 2
+
+config RTL8367_PORT_LAN3
+	int
+	default 1
+
+config RTL8367_PORT_LAN4
+	int
+	default 0
+
+config RTL8367_RGMII_DELAY_TX
+	int
+	default 1
+
+config RTL8367_RGMII_DELAY_RX
+	int
+	default 0
+
+endif # RTL8367

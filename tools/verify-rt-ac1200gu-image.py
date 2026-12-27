@@ -31,7 +31,7 @@ def verify(image, romfs, unsquashfs, model="RT-AC1200GU"):
         raise ValueError("Expected Linux/MIPS/LZMA kernel image")
     load, = struct.unpack_from(">I", header, 16)
     soc = BOARDS.get(model, {}).get("soc", "MT7621")
-    if load != {"MT7621": 0x81001000, "MT7620": 0x80000000}[soc]:
+    if load != {"MT7621": 0x81001000, "MT7620": 0x80000000, "RT3883": 0x80000000}[soc]:
         raise ValueError(f"Expected the Padavan {soc} load address")
     offset, = struct.unpack_from(">I", header, 60)
     alignment = 128 * 1024 if BOARDS.get(model, {}).get("nand") else 16
