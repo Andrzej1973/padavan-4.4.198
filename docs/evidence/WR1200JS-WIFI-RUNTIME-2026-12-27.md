@@ -86,3 +86,7 @@ with counts of 1 and 0. The driver returns a binary structure and iwpriv
 prints it as a string, so the entry and station MAC were not readable.
 This snapshot confirms the observed client distribution, without
 independently identifying the station or recording a transition.
+
+The owner subsequently confirmed that the Redmi remained the only
+Wi-Fi client. Together with the driver counts (one on 2.4 GHz, zero on
+5 GHz), this identifies the station on 2.4 GHz for this snapshot.
