@@ -26,7 +26,7 @@ $env:SSL_CERT_FILE = 'C:\Program Files\Git\mingw64\etc\ssl\cert.pem'
 
 ## Налаштування та запуск
 
-- `GITHUB_REPOSITORY`: за замовчуванням `Andrzej1973/padavan-4.4.198`.
+- `GITHUB_REPOSITORY`: за замовчуванням `Andrzej1973/padavan-classic-builder`.
 - `GITHUB_TOKEN` (або `GH_TOKEN`): необов'язковий для публічного списку запусків;
   потрібен для приватного репозиторію/журналів. Достатньо read-only Actions
   доступу. Не записуйте токен у файли, конфіг чи історію команд.
@@ -36,7 +36,7 @@ $env:SSL_CERT_FILE = 'C:\Program Files\Git\mingw64\etc\ssl\cert.pem'
   оскільки `name` у REST може бути динамічним (`build 431`).
 
 ```powershell
-$env:GITHUB_REPOSITORY = 'Andrzej1973/padavan-4.4.198'
+$env:GITHUB_REPOSITORY = 'Andrzej1973/padavan-classic-builder'
 $env:GITHUB_TOKEN = (gh auth token)
 & ../nim-portable-tools/build_monitor.exe --interval:45
 ```

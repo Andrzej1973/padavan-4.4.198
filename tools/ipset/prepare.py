@@ -82,7 +82,9 @@ def main():
     parser.add_argument("tree", type=Path)
     parser.add_argument("--config", type=Path, required=True)
     args = parser.parse_args()
-    if "CONFIG_FIRMWARE_INCLUDE_IPSET=y" not in args.config.read_text().splitlines():
+    # The service downloads its lists with curl.
+    selected = args.config.read_text().splitlines()
+    if not all(f"CONFIG_FIRMWARE_INCLUDE_{name}=y" in selected for name in ("IPSET", "CURL")):
         return
 
     user = args.tree / "trunk/user"

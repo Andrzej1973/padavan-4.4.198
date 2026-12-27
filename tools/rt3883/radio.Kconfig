@@ -1,0 +1,52 @@
+config RT3883_RADIO
+	bool "RT3883 radio (rt2860v2), built into the kernel"
+	depends on SOC_RT3883 && OF
+	select BUILTIN_DTB
+	select RALINK_RT3883
+	select RALINK_RT3662_2T2R
+	select RT2860V2_AP
+	select WIRELESS_EXT
+	select WEXT_SPY
+	select WEXT_PRIV
+	default n
+	help
+	  The 5 GHz radio of the RT3883 as the ASUS RT-N56U A1 wires it: two
+	  streams, calibration in the Factory partition.
+
+# Names that the vendor driver tests.
+config RALINK_RT3883
+	bool
+
+config RALINK_RT3662_2T2R
+	bool
+
+if RT3883_RADIO
+
+config RT_FIRST_CARD
+	int
+	default 2860
+
+config RT_SECOND_CARD
+	int
+	default 3090
+
+config RT_MAX_CLIENTS
+	int "Maximum clients of each radio"
+	default 64
+
+config RT_BAND_STEERING
+	bool "Band Steering support"
+	default n
+
+config RT_80211N_DRAFT3
+	bool "802.11n 20/40 MHz coexistence"
+	default n
+
+config RT_READ_MAC_FROM_MTD
+	bool "Read the MAC address from the calibration data"
+	default y
+
+source "drivers/net/wireless/mediatek/rt3883/rt2860v2/rt2860v2-ap.Kconfig"
+source "drivers/net/wireless/mediatek/rt3883/rt3090/Kconfig"
+
+endif # RT3883_RADIO

@@ -220,7 +220,7 @@ jobs:
       - name: Check pinned toolchain and recipient parity before profile mutation
         run: |
           source tools/ci-negative-checks.sh
-          if ci_grep 'api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/' .github/workflows/build-padavan-4.4-wr1200js.yml; then
+          if ci_grep 'api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/' .github/workflows/build-padavan-4.4-wr1200js.yml; then
             python3 tools/check-owned-toolchains.py
           fi
 
@@ -2359,6 +2359,8 @@ jobs:
             final-content-check.json
             firmware-config-checks.json
             cake-image-checks.json
+            firmware-effective.config
+            SETUP_WR1200JS.md
 
       - name: Load distribution notices from workflow revision
         if: ${{ steps.source.outputs.sha != github.sha }}
