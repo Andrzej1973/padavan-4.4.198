@@ -69,42 +69,29 @@ probe covered the new raw-IP rc functions, and recipient replay passed
 for all 12 recipient boards. Target image and physical modem tests
 remain pending.
 
+
 ## WAN fallback
 
-Padavan's USB modem backup priority (`modem_prio=2`) switches based
-on the Ethernet WAN link. When the port loses link, rc can select the
-modem. When Ethernet link returns, rc can select wired WAN and tear down
-the modem session. This behavior does not detect a provider outage when
-Ethernet link stays up.
+In Classic, open the Internet panel from the network map and select
+**USB backup on Internet loss (DHCP WAN)** in the modem-priority list.
+Enable and configure the USB modem first. The new mode applies to a
+wired IPv4 WAN that obtains its address via DHCP. The existing link-based
+priority remains available.
 
-Internet-aware failover needs probes bound to wired WAN so that a
-working modem does not make the wired checks pass. Recovery should also
-be confirmed over wired WAN before stopping the modem session. Use
-separate failure and recovery thresholds to avoid frequent switching.
+With the modem ready, the firmware switches after three consecutive
+failed wired reachability samples. During the backup it runs a separate
+wired DHCP client. The resulting /32 address, source rule and routing
+table are used for TCP probes bound to both the wired interface and its
+probe address. They leave the main default route and DNS unchanged.
+Three consecutive successful wired tests trigger the normal WAN
+reconnect, which ends the USB modem session. This can interrupt existing
+connections because the public address and default route can change.
 
-The SDK's `start_wan()` currently resets the wired address before
-starting the modem and manages only one WAN unit. A wired recovery
-probe therefore needs a separate lease or session with isolated
-routes while the modem is active. Reusing the main default route
-would probe the modem. Reusing `try_wan_reconnect()` to probe would
-stop the active modem before verifying wired recovery. The existing
-link-based mode remains available while the separate probe path is
-implemented.
-
-The shared USB recipe now adds the one-shot
-\`detect_internet -I <interface>\` probe. It uses the configured TCP test
-endpoints and binds each socket to the requested device before calling
-\`connect()\`. It returns success only for a connection through that
-device, fails for invalid interfaces and never falls back to the modem
-route. It does not start the detector daemon or update its state. The
-host test connected over loopback, rejected an invalid device and
-confirmed that binding to Ethernet could not reach the loopback listener.
-The USB ROMFS now includes a dedicated udhcpc callback for a parallel
-wired IPv4 lease. It installs the address as /32 and uses its own
-source rule and routing table. It leaves the main default route and
-resolver configuration alone. A host command fixture checked initial
-bind, renewal, release, invalid offers and rollback after failure.
-The automatic controller still needs to manage the callback lifecycle
-and decide when to switch in either direction.
+The host fixture exercised the failure threshold, a transient outage,
+refusal to switch back without a valid wired lease, and return to wired
+WAN after successful probes. The shared recipe applied the rc, WebUI and
+dictionary changes to pinned SDK source. Recipient replay passed for
+all 12 recipient boards. Static IPv4 and PPPoE have no independent
+recovery session in this implementation.
 
 **NOT TESTED ON HARDWARE.**

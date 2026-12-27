@@ -51,7 +51,12 @@ def main():
     files = payload(source, [f"{prefix}/{name}" for name in ("usb_modeswitch.c", "usb_modeswitch.h", "COPYING")])
     rules = payload(data, [f"{data_prefix}/{identifier}" for identifier in CELLULAR_IDS])
     patch_root = ROOT / "overlay/padavan-4.4"
-    for name in ("usb-modem-wdm-interface.patch.xz", "usb-modem-bound-internet-probe.patch.xz"):
+    for name in (
+        "usb-modem-wdm-interface.patch.xz",
+        "usb-modem-bound-internet-probe.patch.xz",
+        "usb-modem-wan-failover.patch.xz",
+        "usb-modem-wan-failover-web.patch.xz",
+    ):
         subprocess.run(
             ["patch", "-p1", "--fuzz=0", "--batch", "--forward"],
             input=lzma.decompress((patch_root / name).read_bytes()), cwd=args.tree, check=True,
