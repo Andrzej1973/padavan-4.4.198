@@ -1,0 +1,263 @@
+/* ASUS RT-N56U A1: RT3883, parallel NOR flash, RTL8367M switch and a PCIe
+ * RT3092. Nodes follow the LEDE 17.01 rt3883.dtsi and RT-N56U.dts; labels, flash
+ * layout and GPIO numbers follow the Padavan 3.4 board profile. The SDK pin
+ * controller finds the GPIO banks by their mtk names, the GPIO driver by the
+ * ralink names. gpio1 starts at GPIO 24. */
+/dts-v1/;
+
+/include/ "rt3883.dtsi"
+
+/ {
+	model = "ASUS RT-N56U A1";
+	compatible = "asus,rt-n56u", "ralink,rt3883-soc";
+
+	chosen {
+		bootargs = "console=ttyS0,115200";
+	};
+
+	resetc: reset-controller {
+		compatible = "ralink,rt3883-reset", "ralink,rt2880-reset";
+		#reset-cells = <1>;
+	};
+
+	pinctrl {
+		compatible = "mtk,mtkmips-pinmux";
+		pinctrl-names = "default";
+		pinctrl-0 = <&board_pins>;
+
+		/* Buttons, LEDs and the switch management bus use these pins. */
+		board_pins: board {
+			gpio-mux {
+				mtk,group = "spi", "i2c", "jtag", "uartf";
+				mtk,function = "gpio";
+			};
+		};
+
+		pci_pins: pci {
+			pci-mux {
+				mtk,group = "pci";
+				mtk,function = "pci-fnc";
+			};
+		};
+	};
+
+	palmbus@10000000 {
+		watchdog@120 {
+			compatible = "ralink,rt3883-wdt", "ralink,rt2880-wdt";
+			reg = <0x120 0x10>;
+			resets = <&resetc 8>;
+			reset-names = "wdt";
+		};
+
+		gpio0: gpio@600 {
+			compatible = "ralink,rt2880-gpio", "mtk,mtkmips-gpio";
+			reg = <0x600 0x34>;
+			interrupt-parent = <&intc>;
+			interrupts = <6>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			ralink,gpio-base = <0>;
+			ralink,num-gpios = <24>;
+			mtk,gpio-base = <0>;
+			mtk,num-gpios = <24>;
+			ralink,register-map = [00 04 08 0c 20 24 28 2c 30 34];
+		};
+
+		gpio1: gpio@638 {
+			compatible = "ralink,rt2880-gpio", "mtk,mtkmips-gpio";
+			reg = <0x638 0x24>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			ralink,gpio-base = <24>;
+			ralink,num-gpios = <16>;
+			mtk,gpio-base = <24>;
+			mtk,num-gpios = <16>;
+			ralink,register-map = [00 04 08 0c 10 14 18 1c 20 24];
+		};
+	};
+
+	/* 8 MiB on a 16-bit bus: Padavan layout pt_ralink_8m. */
+	flash@1c000000 {
+		compatible = "cfi-flash";
+		reg = <0x1c000000 0x800000>;
+		bank-width = <2>;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "Bootloader";
+			reg = <0x0 0x30000>;
+			read-only;
+		};
+
+		partition@30000 {
+			label = "Config";
+			reg = <0x30000 0x10000>;
+		};
+
+		factory: partition@40000 {
+			label = "Factory";
+			reg = <0x40000 0x10000>;
+			read-only;
+		};
+
+		partition@50000 {
+			label = "firmware";
+			reg = <0x50000 0x790000>;
+		};
+
+		partition@7e0000 {
+			label = "Storage";
+			reg = <0x7e0000 0x20000>;
+		};
+	};
+
+	/* RGMII to external interface 1 of the RTL8367M, which GPIO 1 and 2 manage. */
+	ethernet@10100000 {
+		compatible = "ralink,rt3883-eth";
+		reg = <0x10100000 0x10000>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		interrupt-parent = <&cpuintc>;
+		interrupts = <5>;
+		resets = <&resetc 21>;
+		reset-names = "fe";
+		mtd-mac-address = <&factory 0x4>;
+		status = "okay";
+
+		port@0 {
+			compatible = "ralink,rt3883-port", "mediatek,eth-port";
+			reg = <0>;
+			mediatek,fixed-link = <1000 1 1 1>;
+		};
+
+		mdio-bus {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+	};
+
+	/* 5 GHz radio of the SoC. Calibration: Factory + 0x0. */
+	wmac@10180000 {
+		compatible = "padavan,rt3883-radio";
+		reg = <0x10180000 0x40000>;
+		interrupt-parent = <&cpuintc>;
+		interrupts = <6>;
+		status = "okay";
+	};
+
+	/* The 2.4 GHz RT3092 sits behind PCIe slot 1 and binds by its PCI ID.
+	 * Its vendor driver reads the calibration from Factory + 0x8000. */
+	pci@10140000 {
+		compatible = "ralink,rt3883-pci";
+		reg = <0x10140000 0x20000>;
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+		pinctrl-names = "default";
+		pinctrl-0 = <&pci_pins>;
+		status = "okay";
+
+		pciintc: interrupt-controller {
+			interrupt-controller;
+			#address-cells = <0>;
+			#interrupt-cells = <1>;
+			interrupt-parent = <&cpuintc>;
+			interrupts = <4>;
+		};
+
+		host-bridge {
+			#address-cells = <3>;
+			#size-cells = <2>;
+			#interrupt-cells = <1>;
+			device_type = "pci";
+			bus-range = <0 255>;
+			ranges = <0x02000000 0 0x00000000 0x20000000 0 0x10000000>,
+				 <0x01000000 0 0x00000000 0x10160000 0 0x00010000>;
+			interrupt-map-mask = <0xf800 0 0 7>;
+			interrupt-map = <0x8800 0 0 1 &pciintc 18>;
+
+			pci-bridge@1 {
+				reg = <0x0800 0 0 0 0>;
+				device_type = "pci";
+				#interrupt-cells = <1>;
+				#address-cells = <3>;
+				#size-cells = <2>;
+				ralink,pci-slot = <1>;
+				interrupt-map-mask = <0x0 0 0 0>;
+				interrupt-map = <0x0 0 0 0 &pciintc 20>;
+				status = "okay";
+			};
+		};
+	};
+
+	usbphy: usbphy {
+		compatible = "ralink,rt3352-usbphy";
+		#phy-cells = <0>;
+		resets = <&resetc 22 &resetc 25>;
+		reset-names = "host", "device";
+	};
+
+	usb@101c0000 {
+		compatible = "generic-ehci";
+		reg = <0x101c0000 0x1000>;
+		interrupt-parent = <&intc>;
+		interrupts = <18>;
+		phys = <&usbphy>;
+		phy-names = "usb";
+		status = "okay";
+	};
+
+	usb@101c1000 {
+		compatible = "generic-ohci";
+		reg = <0x101c1000 0x1000>;
+		interrupt-parent = <&intc>;
+		interrupts = <18>;
+		phys = <&usbphy>;
+		phy-names = "usb";
+		status = "okay";
+	};
+
+	/* Labels are the names that rc looks up. 1 = active low. */
+	leds {
+		compatible = "gpio-leds";
+
+		power {
+			label = "power";
+			gpios = <&gpio0 0 1>;
+		};
+
+		lan {
+			label = "lan";
+			gpios = <&gpio0 19 1>;
+		};
+
+		wan {
+			label = "wan";
+			gpios = <&gpio1 3 1>;
+		};
+
+		usb {
+			label = "usb";
+			gpios = <&gpio1 0 1>;
+		};
+	};
+
+	gpio-keys-polled {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			gpios = <&gpio0 13 1>;
+			linux,code = <408>;
+		};
+
+		wps {
+			label = "wps";
+			gpios = <&gpio1 2 1>;
+			linux,code = <529>;
+		};
+	};
+};
