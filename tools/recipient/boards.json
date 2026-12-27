@@ -142,6 +142,7 @@
   },
   "NEWIFI-MINI": {
     "id": "newifi-mini",
+    "linux": "4.4.302",
     "title": "Lenovo Newifi Mini",
     "macro": "BOARD_NEWIFIMINI",
     "soc": "MT7620",
