@@ -8,6 +8,17 @@
       "build_enabled": true,
       "recipe": "wr1200js",
       "status": "image-build-verified; device-runtime-pending",
+      "hardware": {
+        "soc": "MT7621",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 16777216,
+        "firmware_limit": "0xf70000",
+        "dts": "wr1200js",
+        "usb_ports": 1,
+        "radio_2g": "MT7603",
+        "radio_5g": "MT7612E",
+        "evidence": "overlay/padavan-4.4/trunk/configs/boards/WR1200JS"
+      },
       "bundle": {
         "workflow": ".github/workflows/build-wr1200js-three-images.yml",
         "artifact": "WR1200JS-release",
@@ -112,6 +123,7 @@
           "overlay/padavan-4.4/usb-modem-bound-internet-probe.patch.xz",
           "overlay/padavan-4.4/usb-modem-wan-failover.patch.xz",
           "overlay/padavan-4.4/usb-modem-wan-failover-web.patch.xz",
+          "overlay/padavan-4.4/usb-modem-pppoe-failback.patch.xz",
           "overlay/padavan-4.4/usb-wan-probe-lease.sh",
           "tools/prepare-usb-qmi-client.py",
           "overlay/padavan-4.4/usb-modem-quectel-raw-ip.patch.xz",
@@ -666,6 +678,38 @@
           "docs/MI-3-PORT.md",
           "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-3/**",
           "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/pt_xiaomi_128m_smalluboot.config"
+        ]
+      }
+    },
+    {
+      "id": "rt-n56u",
+      "name": "ASUS RT-N56U A1",
+      "config": "configs.build/rt-n56u.config",
+      "build_enabled": true,
+      "recipe": "recipient",
+      "status": "one-profile-candidate; not-tested-on-hardware",
+      "bundle": {
+        "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
+        "artifact": "rt-n56u-classic-one-images",
+        "release_tag_prefix": "rt-n56u-a1-classic-build",
+        "paths": [
+          ".github/workflows/mt7621-recipient-firmware.yml",
+          ".github/workflows/build-padavan-4.4-wr1200js.yml",
+          "configs.build/rt-n56u.config",
+          "configs.build/wr1200js.config",
+          "configs/owned-*.json",
+          "sources.lock.json",
+          "tools/prepare-miniupnpd.py",
+          "tools/prepare-inadyn.py",
+          "tools/prepare-security-sources.py",
+          "configs/wr1200js-nested-source-archives.json",
+          "sources/archives/**",
+          "sources/licenses/**",
+          "overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/setup/**",
+          "docs/RT-N56U-A1-PORT.md",
+          "reference/boards/asus-rt-n56u/**"
         ]
       }
     }
