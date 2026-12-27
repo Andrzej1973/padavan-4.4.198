@@ -244,6 +244,13 @@ jobs:
           if [[ "$PROFILE" != All ]]; then
             profiles=("$PROFILE")
           fi
+          # A single matching artifact is downloaded without its own folder.
+          folder="staging/$BOARD-${profiles[0]}-verified-image"
+          if [[ "${#profiles[@]}" = 1 && ! -d "$folder" ]]; then
+            mv -- staging single-image
+            mkdir staging
+            mv -- single-image "$folder"
+          fi
           for profile in "${profiles[@]}"; do
             mv -- "staging/$BOARD-$profile-verified-image" "staging/$profile"
             images=("staging/$profile/${BOARD}"_*-"$FIRMWARE_BUILD_NUMBER".trx)
