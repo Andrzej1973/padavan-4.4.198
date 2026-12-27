@@ -120,6 +120,17 @@ def stage_board(tree, target):
     for pin in map(int, re.findall(r"^#define\s+BOARD_GPIO_PWR_USB2?\s+(\d+)", header, re.M)):
         if not re.search(rf"\bgpios? = <&gpio{pin // 32} {pin % 32} GPIO_ACTIVE_HIGH>", source):
             fail(f"the device tree does not switch USB power on GPIO {pin}")
+    if target["product"] == "RT-N56UB1":
+        ralink = tree / "trunk/user/rc/ralink.c"
+        code = ralink.read_text(encoding="utf-8")
+        anchor = "get_wired_mac_e2p_offset(int is_wan)\n{\n#if "
+        if code.count(anchor) != 1:
+            fail("unexpected SDK wired MAC selector")
+        replacement = anchor[:-4] + (
+            "#if defined (BOARD_N56UB1)\n"
+            "\treturn is_wan ? 0x0004 : 0x8004;\n#elif "
+        )
+        ralink.write_text(code.replace(anchor, replacement), encoding="utf-8")
     return folder
 
 

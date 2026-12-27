@@ -42,6 +42,26 @@
     "model": "ASUS RT-AC1200GU",
     "firmware_limit": "0xf70000"
   },
+  "RT-N56UB1": {
+    "id": "rt-n56ub1",
+    "linux": "4.4.302",
+    "title": "ASUS RT-N56U B1",
+    "macro": "BOARD_N56UB1",
+    "dts": "rt-n56ub1",
+    "model": "ASUS RT-N56U B1",
+    "source": "overlay",
+    "firmware_limit": "0xf70000",
+    "nand": false,
+    "usb_ports": 2,
+    "ports": [
+      4,
+      3,
+      2,
+      1,
+      0
+    ],
+    "evidence": "docs/RT-N56UB1-PORT.md"
+  },
   "MI-R3G": {
     "id": "mi-r3g",
     "linux": "4.4.302",
