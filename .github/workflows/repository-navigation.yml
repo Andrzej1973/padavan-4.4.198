@@ -52,8 +52,18 @@ jobs:
         run: python3 -B tools/repository/audit.py --navigation
       - name: Check board catalogue and bundle selection
         run: python3 -B tools/repository/check-audit.py
+      - name: Check negative CI predicates
+        run: bash tools/check-ci-negative-checks.sh
       - name: Check firmware bundle archive integrity
         run: python3 -B tools/repository/check-bundle-archive.py
+      - name: Check recipient service configurations
+        run: |
+          set -euo pipefail
+          boards=$(python3 -B tools/recipient/registry.py)
+          test -n "$boards"
+          for board in $boards; do
+            python3 -B tools/check-recipient-config-parity.py --board "$board"
+          done
       - name: Check recipient image recipe bindings
         run: python3 -B tools/recipient/check-replay.py
       - name: Check Classic legacy VPN kernel policy
