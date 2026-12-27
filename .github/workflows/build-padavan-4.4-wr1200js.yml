@@ -1141,6 +1141,9 @@ jobs:
             require_exit_status 1 grep -Eq "^CONFIG_${symbol}=(y|m)$" trunk/linux-4.4.x/.config
           done
           grep -Eq '^CONFIG_PPPOE=(y|m)$' trunk/linux-4.4.x/.config
+          grep -qx 'CONFIG_NF_CT_PROTO_GRE=m' trunk/linux-4.4.x/.config
+          gre_module="$(find "trunk/romfs/lib/modules/$kernel_release" -type f -name nf_conntrack_proto_gre.ko -print -quit)"
+          test -s "$gre_module"
           grep -q '^CONFIG_IMQ=m$' trunk/linux-4.4.x/.config
           grep -q '^CONFIG_NETFILTER_XT_TARGET_IMQ=m$' trunk/linux-4.4.x/.config
           grep -q '^CONFIG_IFB=m$' trunk/linux-4.4.x/.config
