@@ -33,7 +33,7 @@ def catalog():
 def select(entries, model, profile):
     for entry in entries:
         if model == entry["id"]:
-            if profile not in entry["profiles"]:
+            if profile != "All" and profile not in entry["profiles"]:
                 raise ValueError(f"{model} supports {', '.join(entry['profiles'])}")
             return {**entry, "profile": profile}
     raise ValueError(f"Unknown or unavailable board: {model}")

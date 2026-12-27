@@ -1,0 +1,79 @@
+name: Padavan Classic Builder
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model ID from the Builder catalog
+        required: true
+        type: string
+      profile:
+        description: Profile to include in the ZIP
+        required: true
+        type: choice
+        options: [All, Standard, SQM, IoT]
+        default: All
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    outputs:
+      product: ${{ steps.model.outputs.product }}
+      profile: ${{ steps.model.outputs.profile }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate model and profile
+        id: model
+        env:
+          MODEL: ${{ inputs.model }}
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          set -euo pipefail
+          python3 -B builder/cli/catalog.py validate "$MODEL" "$PROFILE" > selection.json
+          product=$(jq -er .product selection.json)
+          profile=$(jq -er .profile selection.json)
+          printf 'product=%s\nprofile=%s\n' "$product" "$profile" >> "$GITHUB_OUTPUT"
+
+  wr1200js:
+    needs: select
+    if: needs.select.outputs.product == 'WR1200JS'
+    uses: ./.github/workflows/build-wr1200js-three-images.yml
+
+  recipient:
+    needs: select
+    if: needs.select.outputs.product != 'WR1200JS'
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
+    with:
+      board: ${{ needs.select.outputs.product }}
+
+  package:
+    needs: [select, wr1200js, recipient]
+    if: ${{ !cancelled() && needs.select.result == 'success' && (needs.wr1200js.result == 'success' || needs.recipient.result == 'success') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ needs.select.outputs.product == 'WR1200JS' && 'WR1200JS-release' || format('{0}-classic-*-images', inputs.model) }}
+          path: staging
+          merge-multiple: true
+      - name: Create the selected Builder ZIP
+        env:
+          MODEL: ${{ inputs.model }}
+          PROFILE: ${{ needs.select.outputs.profile }}
+        run: |
+          python3 -B builder/commands/package.py staging output "$MODEL" "$PROFILE" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ format('padavan-classic-builder-{0}-{1}', inputs.model, needs.select.outputs.profile) }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 3

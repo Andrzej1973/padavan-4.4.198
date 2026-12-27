@@ -38,6 +38,16 @@ All existing paths stay in place during this stage. The catalog reads
 the current bundle and recipient registries. It does not duplicate their
 selectors. Root project status links to the current engineering status.
 
+## Builder workflow
+
+The new manual entry point validates the model and profile against the
+catalog, calls the existing recipe and verifies its package receipt before
+creating a Builder ZIP. The selected profile filter currently runs after
+recipe verification. A legacy recipe can still build additional profiles.
+The manifest records the Builder and toolchain versions, firmware revision,
+selected images and verified hashes. Local validation used WR1200JS #61 and
+Newifi D1 #47 artifacts plus negative receipt fixtures.
+
 ## Next stages
 
 1. Trace live repository-name references, especially assets, action API

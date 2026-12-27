@@ -1,9 +1,14 @@
 # Padavan Classic Builder
 
-Use the [firmware package workflow](../.github/workflows/router-firmware-bundle.yml)
-from `main` to build the supported models during the transition.
-Open the completed Actions run and download its bundle artifact. Each
-board ZIP includes the images, instructions and SHA256SUMS.
+Open [Padavan Classic Builder](../.github/workflows/padavan-classic-builder.yml)
+in GitHub Actions and select **Run workflow**. Enter a model ID from the
+table and choose **All** or one supported profile. Open the completed
+run and download the **padavan-classic-builder** artifact. The inner ZIP
+contains the selected images, instructions, manifest and SHA256SUMS.
+
+During the transition, the workflow uses the existing board recipe to
+verify all of its profiles, then includes only the selected profiles in
+the Builder ZIP. The existing all-board bundle remains available.
 
 ## Available models
 
