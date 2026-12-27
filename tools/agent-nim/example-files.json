@@ -1,7 +1,7 @@
 {
   "branch": "main",
   "remote": "origin",
-  "expectedRemote": "git@github.com:Andrzej1973/padavan-4.4.198.git",
+  "expectedRemote": "git@github.com:Andrzej1973/padavan-classic-builder.git",
   "files": [
     "docs/PROJECT-STATUS.md",
     "tools/agent-nim/README.md",

@@ -20,6 +20,8 @@ def board(product):
     entry.setdefault("profiles", ["Standard", "SQM", "IoT"])
     entry.setdefault("radio_5g", "MT7612E")
     entry.setdefault("linux", "4.4.198")
+    # Services that this board leaves out by an owner decision.
+    entry.setdefault("excluded", [])
     entry["limit"] = int(entry["firmware_limit"], 16)
     entry["config"] = ROOT / "configs.build" / (entry["id"] + ".config")
     return entry

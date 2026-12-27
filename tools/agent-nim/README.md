@@ -47,7 +47,7 @@ The Nim sources are platform-neutral. Compile them on the agent's host OS with N
 ## Git hosting authentication
 
 Use the GitHub SSH transport for Git operations in this repository. The
-expected `origin` is `git@github.com:Andrzej1973/padavan-4.4.198.git`. Check the
+expected `origin` is `git@github.com:Andrzej1973/padavan-classic-builder.git`. Check the
 remote and SSH key without printing private material:
 
 ```powershell

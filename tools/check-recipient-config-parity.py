@@ -50,6 +50,10 @@ def compare(board, candidate):
         allowed.add("CONFIG_FIRMWARE_INCLUDE_LPRD")
     if board in USBLESS:
         allowed.update(USB_EXCEPTIONS)
+    excluded = {"CONFIG_FIRMWARE_INCLUDE_" + name for name in BOARDS[board].get("excluded", [])}
+    if any(baseline.get(key) != "y" or actual.get(key, "n") != "n" for key in excluded):
+        raise ValueError(f"{board}: the excluded services do not match the registry")
+    allowed |= excluded
 
     differences = {
         key: (baseline.get(key, "n"), actual.get(key, "n"))

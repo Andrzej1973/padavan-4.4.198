@@ -147,6 +147,25 @@ def bind_checks(step, target):
             script = drop(script, "verify-wifi-kvr-image.py", "'CONFIG_MT7603E_BAND_STEERING_7603=y'",
                           "'Enabled module, requested offload [WAN]<->[LAN]'",
                           "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
+        if target["soc"] == "RT3883":
+            # The radios are rt2860v2 in vmlinux and rt3090_ap.ko; tools/rt3883/image.sh checks them.
+            script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in; do")
+            script = drop(script, "verify-wifi-kvr-image.py", "verify-wifi-5g-wnm-image.py",
+                          "'CONFIG_MT7603E_BAND_STEERING_7603=y'",
+                          "'Enabled module, requested offload [WAN]<->[LAN]'",
+                          "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
+        if "SSLOCAL" in target["excluded"]:
+            script = drop(script, "verify-shadowsocks-status-image.py", "prepare-shadowsocks-localization.py")
+        if "ZEROTIER" in target["excluded"]:
+            script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$'")
+        if "DDNS_SSL" in target["excluded"]:
+            script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_DDNS_SSL=y$'")
+            script = replace(script, "python3 ../overlay/padavan-4.4/scripts/verify-ddns-elf.py \\\n"
+                             "  trunk/romfs ../ddns-elf-dependencies.json\n", "")
+        if "CURL" in target["excluded"]:
+            # The list update page downloads its lists with curl.
+            script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPSET=y$' trunk/.config; then\n",
+                             "test -x trunk/romfs/sbin/ipset\nif false; then\n")
         if not target["usb_ports"]:
             script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
                           "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko",
@@ -163,6 +182,10 @@ def bind_checks(step, target):
     elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7620":
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
                          "check-built-radio-capacity.py padavan-4.4 --first-radio mi-mini")
+    elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "RT3883":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --first-radio rt3883/rt2860v2 "
+                         "--second-radio rt3883/rt3090")
     elif name == "Verify every served WebUI file has an httpd route":
         script = replace(script, "BOARD_WR1200JS", target["macro"])
     if "WR1200JS" in script:
@@ -221,7 +244,9 @@ if __name__ == "__main__":
     selected_board = board(args.board)
     if args.phase == "verify":
         # The switch topology record reads the MT7621 Ethernet driver.
-        skipped = {"Record effective WAN switch topology"} if selected_board["soc"] == "MT7620" else set()
+        skipped = {"Record effective WAN switch topology"} if selected_board["soc"] in ("MT7620", "RT3883") else set()
+        if "TCPDUMP" in selected_board["excluded"]:
+            skipped.add("Verify the tcpdump executable and SSP runtime in ROMFS")
         plan = [bind_checks(named(recipe, name), selected_board) for name in VERIFY if name not in skipped]
     else:
         plan = preparation(recipe, selected_board["linux"])

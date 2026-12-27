@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory(prefix='monitor-run-report-') as td:
           head_branch='codex/wr1200js-service-webui',head_sha='a'*40,
           created_at='2026-11-09T03:00:00Z',updated_at='2026-11-09T04:20:00Z')
  log.write_text("driver-api-close-entry.inc:6:12: error: 'wr_iot_driver_close_reply' defined but not used [-Werror=unused-function]\n")
- env=dict(os.environ,GITHUB_REPOSITORY='Andrzej1973/padavan-4.4.198',BUILD_MONITOR_FIXTURE_JOB_LOG=str(log))
+ env=dict(os.environ,GITHUB_REPOSITORY='Andrzej1973/padavan-classic-builder',BUILD_MONITOR_FIXTURE_JOB_LOG=str(log))
  def invoke():
   fixture.write_text(json.dumps({'workflow_runs':[row]}))
   return subprocess.run([str(binary),'--fixture:'+str(fixture),'--run-id:'+str(row['id']),
