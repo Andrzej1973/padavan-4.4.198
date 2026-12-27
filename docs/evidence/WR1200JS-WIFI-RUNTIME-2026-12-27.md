@@ -31,3 +31,14 @@ To verify roaming, capture an association record for the same anonymized
 station on the source band and then on the destination band. A matching
 steering decision or BTM response is needed to attribute the move to
 Band Steering. Raw router identifiers and logs are omitted from this report.
+
+## Owner observation
+
+The owner reported one connected Wi-Fi client. The same client was
+initially on 2.4 GHz and subsequently appeared on 5 GHz. This confirms
+the observed direction of the transition. Its trigger is undetermined.
+
+A follow-up read-only sample at 12:23:26 showed uptime 19 h 56 min and
+load averages 0.00 / 0.01 / 0.01. Cumulative TX success was 105,021 on
+2.4 GHz and 2,189 on 5 GHz. These are radio totals, so they do not
+identify the station or establish a steering decision.
