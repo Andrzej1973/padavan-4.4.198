@@ -45,3 +45,13 @@ the legacy `--set-data-format 802.3` command and exposed WDA format
 negotiation and WDS current settings. The firmware verification step
 checks for these commands in the packaged binary. MIPS image verification
 and rc address assignment remain pending.
+
+The shared USB preparation now binds a CDC-WDM control node to the selected
+WWAN interface using the resolved sysfs device paths. A host fixture with
+two control nodes verified that rc selects the matching interface and
+returns no match when its device node disappears. This protects existing
+QMI and CDC-WDM devices before introducing raw-IP session setup.
+
+The [Nilabsent watcher run on December 27](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52073275723)
+passed. The open [upstream notification #80](https://github.com/Andrzej1973/padavan-4.4.198/issues/80)
+covers libnfnetlink build setup and adds no changes to the modem path.
