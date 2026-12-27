@@ -28,7 +28,7 @@ module=$(find "$kernel/drivers/net/wireless/mediatek/rt3883" -name rt3090_ap.ko)
 test -s "$module"
 "${cross}nm" "$kernel/vmlinux" > "$output/vmlinux.symbols"
 for symbol in mi_mini_radio_attach mi_mini_factory_read BndStrg_MsgHandle BndStrg_IsClientStay \
-  rt3883_pci_probe rt3883_fe_reset rtl8367_setup; do
+  rt3883_pci_probe rt3883_fe_reset rtl8367_init smi_write; do
   grep -Eq " [TtDd] $symbol$" "$output/vmlinux.symbols" || { echo "vmlinux lacks $symbol" >&2; exit 1; }
 done
 "${cross}nm" "$module" > "$output/rt3090_ap.symbols"

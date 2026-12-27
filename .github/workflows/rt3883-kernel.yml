@@ -25,6 +25,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 1500M
+      FIRMWARE_BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v6
       - name: Install build dependencies
@@ -50,14 +51,16 @@ jobs:
       - name: Stage the RT3883 sources
         run: |
           git -C amnezia-source sparse-checkout add \
-            trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2 trunk/proprietary/rt_wifi/rtpci/2.7.X.X
+            trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2 trunk/proprietary/rt_wifi/rtpci/2.7.X.X \
+            trunk/linux-3.4.x/drivers/net/rtl8367
           python3 tools/rt3883/stage.py padavan-4.4
       - name: Compile the kernel and its modules
+        id: compile
         run: |
           ccache --zero-stats
           bash tools/rt3883/build-kernel.sh padavan-4.4 rt3883-kernel
       - name: Record compiler cache statistics
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.compile.outcome != 'skipped' }}
         run: |
           mkdir -p rt3883-kernel
           ccache --show-stats | tee rt3883-kernel/ccache.txt

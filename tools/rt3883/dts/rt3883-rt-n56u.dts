@@ -112,17 +112,7 @@
 		};
 	};
 
-	/* RGMII to external interface 1 of the switch: 1 Gbit/s, full duplex, flow
-	 * control on; transmit delay 1, receive delay 0. */
-	switch {
-		compatible = "realtek,rtl8367";
-		gpio-sda = <&gpio0 1 0>;
-		gpio-sck = <&gpio0 2 0>;
-		realtek,extif1 = <1 0 1 1 1 1 1 1 2>;
-		/* Switch ports of the WAN and LAN1..LAN4 sockets. */
-		padavan,ports = <4 3 2 1 0>;
-	};
-
+	/* RGMII to external interface 1 of the RTL8367M, which GPIO 1 and 2 manage. */
 	ethernet@10100000 {
 		compatible = "ralink,rt3883-eth";
 		reg = <0x10100000 0x10000>;

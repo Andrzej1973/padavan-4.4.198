@@ -23,12 +23,12 @@ HARDWARE = {
     "SOC_MT7620": "n", "SOC_RT3883": "y",
     # One gigabit port of the LEDE 17.01 frame engine driver, wired to an RTL8367M.
     "NET_MEDIATEK_MT7620": "n", "NET_MEDIATEK_RT3883": "y",
-    "RTL8366_SMI": "y", "RTL8367_PHY": "y",
+    "RTL8367": "y",
     # Parallel NOR flash; there is no SPI flash.
     "MTD_CFI": "y", "MTD_CFI_AMDSTD": "y", "MTD_PHYSMAP_OF": "y",
     "MTD_M25P80": "n", "MTD_SPI_NOR": "n", "SPI": "n",
 }
-for _key in ("SPI_MT7621", "SPI_RT2880", "REGULATOR", "REGULATOR_FIXED_VOLTAGE"):
+for _key in ("SPI_MT7621", "SPI_RT2880", "REGULATOR", "REGULATOR_FIXED_VOLTAGE", "SWCONFIG"):
     del HARDWARE[_key]
 # 5 GHz: rt2860v2 inside the kernel. 2.4 GHz: rt3090. Both drivers define the same
 # global names, so the second one has to be a module.
@@ -42,7 +42,7 @@ RADIO = {
 }
 # Left out of the 8 MiB image by the decision in issue #113.
 EXCLUDED = {"USB_PRINTER": "n", "USBIP_CORE": "n", "NET_SCH_CAKE": "n"}
-REQUIRED = ("BUILTIN_DTB PCI GPIO_SYSFS NETFILTER VLAN_8021Q BRIDGE SWCONFIG RT2860V2_AP RALINK_RT3883 "
+REQUIRED = ("BUILTIN_DTB PCI GPIO_SYSFS NETFILTER VLAN_8021Q BRIDGE RT2860V2_AP RALINK_RT3883 "
             "NET_MEDIATEK_MDIO_RT2880 MTD_SPLIT_UIMAGE_FW").split()
 EXPLAINED = {
     **mt7620.EXPLAINED,

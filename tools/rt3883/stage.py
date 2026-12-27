@@ -5,7 +5,8 @@
 
 The tree must be prepared for a Linux 4.4.302 board with replay.py. The pinned
 Padavan 3.4 sources must be checked out in amnezia-source.
-- Ethernet: the LEDE 17.01 frame engine driver; the RTL8367M driver is in the SDK.
+- Ethernet: the LEDE 17.01 frame engine driver.
+- Switch: the Padavan 3.4 RTL8367M driver, whose /dev/rtl8367 rc and httpd know.
 - 5 GHz: rt2860v2 with the Linux 4.4 port of the Mi Mini, bound to the RT3883.
 - 2.4 GHz: the PCI driver of the same vendor code base, built as rt3090_ap.ko.
 - Band Steering: both drivers get the prepared WR1200JS code.
@@ -29,6 +30,7 @@ BUNDLE = PORT / "mi-mini-port-bundle"
 DONOR = ROOT / "amnezia-source"
 RADIO_5G = "trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2"
 RADIO_2G = "trunk/proprietary/rt_wifi/rtpci/2.7.X.X"
+SWITCH = "trunk/linux-3.4.x/drivers/net/rtl8367"
 WIRELESS = "drivers/net/wireless/mediatek"
 KICK_BEFORE = """					pEntry->ContinueTxFailCnt, pAd->ApCfg.EntryLifeCheck));
 			}
@@ -82,6 +84,26 @@ def ethernet(kernel, work):
     text = path.read_text(encoding="utf-8")
     if len(re.findall(r"\bflags\b", text)) == text.count("\tunsigned long flags;\n"):
         path.write_text(text.replace("\tunsigned long flags;\n", ""), encoding="utf-8", newline="\n")
+
+
+def switch(kernel):
+    target = kernel / "drivers/net/rtl8367"
+    shutil.copytree(DONOR / SWITCH, target, ignore=shutil.ignore_patterns("api_8367b", "mt7530_mcm.*", "ralink_mdio.*"))
+    shutil.copyfile(HERE / "rtl8367.Kconfig", target / "Kconfig")
+    shutil.copyfile(HERE / "ralink_gpio.h", target / "ralink_gpio.h")
+    edit(target / "ralink_smi.c",
+         ("#include <ralink/ralink_gpio.h>", '#include "ralink_gpio.h"', 1),
+         ("	g_gpio_sck = gpio_sck;\n",
+          "	g_gpio_sck = gpio_sck;\n\n"
+          '	if (gpio_request(gpio_sda, "rtl8367 data") || gpio_request(gpio_sck, "rtl8367 clock"))\n'
+          '		printk(KERN_ERR "rtl8367: the management GPIOs are not available\\n");\n', 1))
+    # rc and httpd of the SDK look for the interface header next to the RAETH driver.
+    shutil.copyfile(target / "rtl8367_ioctl.h", kernel / "drivers/net/ethernet/raeth/rtl8367c/rtl8367_ioctl.h")
+    edit(kernel / "drivers/net/Makefile",
+         ("obj-$(CONFIG_WLAN) += wireless/\n", "obj-$(CONFIG_RTL8367) += rtl8367/\nobj-$(CONFIG_WLAN) += wireless/\n", 1))
+    edit(kernel / "drivers/net/Kconfig",
+         ('source "drivers/net/plip/Kconfig"\n',
+          'source "drivers/net/rtl8367/Kconfig"\n\nsource "drivers/net/plip/Kconfig"\n', 1))
 
 
 def radio_5g(kernel, target, work):
@@ -166,6 +188,7 @@ def stage(tree):
     with tempfile.TemporaryDirectory() as temporary:
         work = Path(temporary)
         ethernet(kernel, work)
+        switch(kernel)
         radio_5g(kernel, target, work)
         radio_2g(kernel, target, work)
     install(kernel, target)
