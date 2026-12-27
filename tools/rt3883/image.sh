@@ -39,6 +39,7 @@ done
 rm "$output/ssp.txt"
 
 # Settings that this board adds or does not have.
+test -s "$romfs/usr/sbin/p910nd" || fail 'RAW printing is missing'
 test -L "$romfs/sbin/rtl8367" || fail 'the switch command is missing'
 has sbin/rc rt3090_ap
 has sbin/rc /dev/rtl8367
