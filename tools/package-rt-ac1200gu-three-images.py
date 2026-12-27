@@ -184,7 +184,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
     if previous_build:
         previous_tag = release_tag_prefix + previous_build.rsplit("#", 1)[1]
         previous_tag = PUBLISHED_REVISIONS.get(previous_tag, previous_tag)
-        changes = (f"Changes compared with [{previous_build}](https://github.com/Andrzej1973/padavan-4.4.198/"
+        changes = (f"Changes compared with [{previous_build}](https://github.com/Andrzej1973/padavan-classic-builder/"
                    f"compare/{previous_tag}...{revision}).")
     else:
         changes = ("First build for this board. The baseline is the board definition of SDK "
