@@ -42,3 +42,17 @@ A follow-up read-only sample at 12:23:26 showed uptime 19 h 56 min and
 load averages 0.00 / 0.01 / 0.01. Cumulative TX success was 105,021 on
 2.4 GHz and 2,189 on 5 GHz. These are radio totals, so they do not
 identify the station or establish a steering decision.
+
+## Follow-up at 12:26
+
+The owner identified the sole Wi-Fi client as a Redmi phone and reported
+that it returned from 5 GHz to 2.4 GHz. At 12:26:05 the router uptime was
+19 h 59 min and load averages were 0.01 / 0.01 / 0.01.
+
+Since the previous sample, cumulative successful TX on 2.4 GHz increased
+from 105,021 to 117,517 and remained at 2,189 on 5 GHz. The 2.4 GHz
+driver reported RSSI of -64 / -67 dBm and last TX/RX rates of MCS7/MCS5
+at 20 MHz. These counters corroborate activity on 2.4 GHz. Client
+identity and transition direction come from the owner's observation.
+The retained log matches showed no new BTM or steering decision for
+this return to 2.4 GHz.
