@@ -184,6 +184,7 @@
   },
   "MI-3": {
     "id": "mi-3",
+    "linux": "4.4.302",
     "title": "Xiaomi Mi Router 3",
     "macro": "BOARD_MI3",
     "soc": "MT7620",
