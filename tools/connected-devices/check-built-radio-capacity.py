@@ -9,8 +9,8 @@ p = argparse.ArgumentParser()
 p.add_argument('source', type=Path)
 p.add_argument('--compiler', required=True, type=Path)
 p.add_argument('--output', required=True, type=Path)
-p.add_argument('--first-radio', choices=('mt76x3', 'mi-mini'), default='mt76x3')
-p.add_argument('--second-radio', choices=('mt76x2', 'mt7610'), default='mt76x2')
+p.add_argument('--first-radio', choices=('mt76x3', 'mi-mini', 'rt3883/rt2860v2'), default='mt76x3')
+p.add_argument('--second-radio', choices=('mt76x2', 'mt7610', 'rt3883/rt3090'), default='mt76x2')
 a = p.parse_args()
 kernel = a.source / 'trunk/linux-4.4.x'
 config = (kernel / '.config').read_text(encoding='utf-8')
@@ -24,7 +24,7 @@ result = {}
 work = a.output.parent
 work.mkdir(parents=True, exist_ok=True)
 # The driver sizes its table from CONFIG_RT_MAX_CLIENTS or, on MT7603E, from the chip.
-configured = {a.second_radio, 'mi-mini'}
+configured = {a.second_radio, 'mi-mini', 'rt3883/rt2860v2'}
 for radio in (a.second_radio, a.first_radio):
     directory = kernel / 'drivers/net/wireless/mediatek' / radio
     records = list(directory.rglob('.cmm_info.o.cmd'))
@@ -45,12 +45,12 @@ for radio in (a.second_radio, a.first_radio):
     if text.count(anchor) != 1 or text.count('#define MAX_NUMBER_OF_ACL') != 1:
         raise SystemExit(f'{radio}: capacity anchors changed')
     block = text[text.index(anchor):text.index('#define MAX_NUMBER_OF_ACL')]
-    probe = work / f'{radio}-actual-capacity.c'
+    probe = work / f"{radio.replace('/', '-')}-actual-capacity.c"
     assertion = 'MAX_NUMBER_OF_MAC == 64' if radio in configured else '(MAX_NUMBER_OF_MAC == 75 || MAX_NUMBER_OF_MAC == 58 || MAX_NUMBER_OF_MAC == 41)'
     probe.write_text(block + '\n_Static_assert(' + assertion + ', "unsupported station export capacity");\nunsigned char wr_capacity[MAX_NUMBER_OF_MAC];\n', encoding='utf-8')
     subprocess.run([str(a.compiler.resolve()), '-std=c11', '-mips32r2', '-mabi=32',
                     '-msoft-float', *flags, '-c', str(probe.resolve()), '-o',
-                    str((work / f'{radio}-actual-capacity.o').resolve())], check=True)
+                    str(probe.with_suffix('.o').resolve())], check=True)
     out = subprocess.run([str(a.compiler.resolve()), '-E', '-P', *flags, str(probe.resolve())],
                          check=True, capture_output=True, text=True).stdout
     expression = re.findall(r'wr_capacity\[([^\]]+)\]', out)

@@ -57,13 +57,25 @@ def validate_recipient(root,b,config,product,entry):
  """Boards that replay the WR1200JS recipe; the registry holds their hardware facts."""
  if config.get('CONFIG_PRODUCT')!=entry.get('soc','MT7621') or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError(product+' SoC/kernel drift')
  if entry.get('soc')=='MT7620':validate_mt7620(root,product,entry)
+ if entry.get('soc')=='RT3883':validate_rt3883(root,product,entry)
  usb='y' if entry['usb_ports'] else 'n'
- for k in ('ENABLE_USB','INCLUDE_USBIP'):
-  if config.get('CONFIG_FIRMWARE_'+k)!=usb:raise ValueError('Selector does not match the USB ports of '+product+': '+k)
+ for k,v in (('ENABLE_USB',usb),('INCLUDE_USBIP','n' if 'USBIP' in entry.get('excluded',()) else usb)):
+  if config.get('CONFIG_FIRMWARE_'+k,'n')!=v:raise ValueError('Selector does not match the USB ports of '+product+': '+k)
  if config.get('CONFIG_FIRMWARE_INCLUDE_SQM')!='n':raise ValueError('Standard '+product+' profile must exclude CAKE/SQM')
  recipe=local_file(root,'.github/workflows/router-firmware-bundle.yml').read_text()
  job=re.search(r'^  '+re.escape(b['id'])+r':\n((?:    .*\n|\n)+)',recipe,re.M)
  if '\n      board: '+product+'\n' not in job.group(1):raise ValueError('Bundle job builds another board: '+b['id'])
+
+def validate_rt3883(root,product,entry):
+ """RT3883 boards take the WR1200JS recipe with the hardware files of tools/rt3883."""
+ for name in ('stage.py','kernel.py','switch.py','prepare-user.py','image.sh','radio.Kconfig','rtl8367.Kconfig','ralink_gpio.h','rt3090-factory.patch'):
+  local_file(root,'tools/rt3883/'+name)
+ source=local_file(root,'tools/rt3883/dts/'+entry['dts']+'.dts').read_text(encoding='utf-8')
+ firmware=re.search(r'label\s*=\s*"firmware";\s*reg\s*=\s*<0x50000 (0x[0-9a-f]+)>',source,re.I)
+ if 'model = "'+entry['model']+'";' not in source or not firmware or int(firmware[1],16)!=int(entry['firmware_limit'],16):raise ValueError(product+' device tree model/partition drift')
+ build=local_file(root,'tools/recipient/build.sh').read_text(encoding='utf-8');image=(root/'tools/rt3883/image.sh').read_text(encoding='utf-8')
+ for step,text in (('tools/rt3883/image.sh "$sdk"',build),('tools/rt3883/kernel.py check',build),('verify-band-steering-image.py',image)):
+  if step not in text:raise ValueError(product+' image gate missing: '+step)
 
 def validate_bundle(root,b):
  """router-firmware-bundle.yml rebuilds a board when a file matching its paths changes."""

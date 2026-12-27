@@ -19,7 +19,7 @@
         "tools/prepare-mt7610-wnm.py",
         "tools/verify-wifi-5g-wnm-image.py",
         "docs/evidence/SNR-MT7610E-WNM-BTM-2026-12-23.md",
-        "https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51446795653"
+        "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/51446795653"
       ],
       "reason": "An original BTM implementation is compiled into the staged MT7610E AP module. The exact Standard, SQM and IoT images passed the BTM source/link/WebUI image gate in run 51446795653. Beacon advertisement, BTM frame exchange and client roaming remain physically unverified."
     }
