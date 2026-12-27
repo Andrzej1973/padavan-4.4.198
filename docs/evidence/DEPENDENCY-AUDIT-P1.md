@@ -98,3 +98,17 @@ The shared ZIP writer now checks that each intended notice is present
 exactly once and matches its source bytes. The local CI fixture rejects
 missing, extra, duplicate and altered notices. It also checks that the
 writer removes a ZIP when its notice verification fails.
+
+## Additional runtime notices
+
+The shared packager now includes notices for In-a-dyn 2.13.0,
+c-ares 1.34.9, NTFS-3G 2026.11.30, tcpdump 4.99.7 and PCRE2 10.50
+when identified as enabled in a profile report. The local fixture
+verified the SHA-256-pinned archives, both NTFS-3G license members, and
+rejection of a DNSMasq regex profile without PCRE2 evidence. Fresh
+board ZIP verification and the remaining advisory and license inventory
+are open.
+
+[Nilabsent watcher run 52073275723](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52073275723)
+passed. [Open notice #80](https://github.com/Andrzej1973/padavan-4.4.198/issues/80)
+concerns libnfnetlink build setup and does not change this notice set.

@@ -184,11 +184,22 @@ def dependency_notices(root, reports):
          {"tcpdump-4.99.7/LICENSE": "tcpdump-4.99.7-LICENSE"}),
         ("miniupnpd", "2.3.14", "miniupnpd-2.3.14.tar.gz",
          {"miniupnpd-2.3.14/LICENSE": "miniupnpd-2.3.14-LICENSE"}),
+        ("pcre2", "10.50", "pcre2-10.50.tar.bz2",
+         {"pcre2-10.50/LICENCE.md": "pcre2-10.50-LICENCE.md"}),
         ("openssl", "3.5.10", "openssl-3.5.10.tar.gz",
          {"openssl-3.5.10/LICENSE.txt": "openssl-3.5.10-LICENSE.txt",
           "openssl-3.5.10/external/perl/Text-Template-1.56/LICENSE": "openssl-3.5.10-Text-Template-LICENSE"}),
     ):
-        entries = [report["services"][service] for report in reports]
+        entries = []
+        for report in reports:
+            entry = report["services"].get(service)
+            if entry is None:
+                if service == "pcre2" and not report.get("features", {}).get("dnsmasq_regex"):
+                    continue
+                raise ValueError(f"Firmware report does not identify {service}")
+            if service == "pcre2" and report.get("features", {}).get("dnsmasq_regex") and not entry["enabled"]:
+                raise ValueError("Firmware report enables DNSMasq regex without PCRE2")
+            entries.append(entry)
         if not any(entry["enabled"] for entry in entries):
             continue
         if any(entry["enabled"] and entry["expected_version"] != version for entry in entries):
