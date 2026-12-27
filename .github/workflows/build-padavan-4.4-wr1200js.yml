@@ -219,7 +219,8 @@ jobs:
 
       - name: Check pinned toolchain and recipient parity before profile mutation
         run: |
-          if grep -q 'api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/' .github/workflows/build-padavan-4.4-wr1200js.yml; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q 'api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/' .github/workflows/build-padavan-4.4-wr1200js.yml; then
             python3 tools/check-owned-toolchains.py
           fi
 
@@ -289,10 +290,11 @@ jobs:
 
       - name: Check source retry timeout and lock regressions
         run: |
+          source tools/ci-negative-checks.sh
           python3 tools/check-source-retry.py
           # Reusable workflow may verify an ancestor predating this checker.
           # New atomic-download sources must always supply and pass it.
-          if grep -q '^SRC_FALLBACK_URL = ' overlay/padavan-4.4/ports/stubby/libyaml/Makefile; then
+          if ci_grep -q '^SRC_FALLBACK_URL = ' overlay/padavan-4.4/ports/stubby/libyaml/Makefile; then
             python3 tools/check-libyaml-download.py
           else
             echo 'Legacy verified source: atomic libyaml download test not applicable'
@@ -347,6 +349,7 @@ jobs:
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
         run: |
+          source tools/ci-negative-checks.sh
           python3 tools/prepare-mt76x2-file-read.py padavan-4.4
           python3 tools/prepare-mwan-shell.py padavan-4.4
           python3 tools/prepare-build-identity.py padavan-4.4 \
@@ -454,11 +457,11 @@ jobs:
           python3 overlay/padavan-4.4/ports/zerotier/prepare-build.py padavan-4.4 \
             --prepare-script tools/prepare-zerotier-source.py
           sh -n padavan-4.4/trunk/user/zerotier/zerotier.sh
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_STUBBY=y$' configs.build/wr1200js.config; then
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_STUBBY=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/stubby/integrate-build.py padavan-4.4 \
               --config configs.build/wr1200js.config
           fi
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' configs.build/wr1200js.config; then
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/privoxy/integrate-port.py padavan-4.4 \
               --config configs.build/wr1200js.config
             recipe=padavan-4.4/trunk/libs/libpcre2/Makefile
@@ -468,15 +471,15 @@ jobs:
             cp sources/archives/pcre2-10.50.tar.bz2 "$(dirname "$recipe")/"
             make -C "$(dirname "$recipe")" download_test
           fi
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' configs.build/wr1200js.config; then
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/doh/integrate-port.py padavan-4.4 \
               --config configs.build/wr1200js.config --upstream-candidate
           fi
           python3 tools/prepare-dns-process-status.py padavan-4.4
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' configs.build/wr1200js.config; then
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' configs.build/wr1200js.config; then
             python3 tools/prepare-privoxy-status.py padavan-4.4
           fi
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_IPERF3=y$' configs.build/wr1200js.config; then
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_IPERF3=y$' configs.build/wr1200js.config; then
             python3 tools/prepare-iperf3-status.py padavan-4.4
           fi
           python3 tools/prepare-ssh-status.py padavan-4.4
@@ -708,9 +711,10 @@ jobs:
       - name: Prepare requested WR Band Steering integration
         id: steering_prepare
         run: |
+          source tools/ci-negative-checks.sh
           set -euo pipefail
           enabled=n
-          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y' configs.build/wr1200js.config; then
+          if ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y' configs.build/wr1200js.config; then
             compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
             test -n "$compiler"
             python3 tools/band-steering/prepare-source-integration.py padavan-4.4 \
@@ -737,7 +741,8 @@ jobs:
 
       - name: Prepare local Wi-Fi QR previews when QR support is selected
         run: |
-          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_QRENCODE=y' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_QRENCODE=y' configs.build/wr1200js.config; then
             node tools/check-wifi-qr-payload.js
             node tools/check-wifi-qr-renderer.js
             node tools/check-wifi-qr-preview.js
@@ -864,7 +869,8 @@ jobs:
 
       - name: Use the source epoch in vlmcsd metadata
         run: |
-          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_VLMCSD=y' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_VLMCSD=y' configs.build/wr1200js.config; then
             package=padavan-4.4/trunk/user/vlmcsd
             archive="$package/vlmcsd-svn1113.tar.gz"
             expected=62f55c48f5de1249c2348ab6b96dabbe7e38899230954b0c8774efb01d9c42cc
@@ -920,6 +926,7 @@ jobs:
       - name: Build WR1200JS firmware
         id: firmware_compile
         run: |
+          source tools/ci-negative-checks.sh
           trap 'printf "Firmware build verification failed: %s\n" "$BASH_COMMAND" >&2' ERR
           cd padavan-4.4
           test ! -e trunk/user/rc/wr-iot-profile.c
@@ -960,7 +967,7 @@ jobs:
             for package in trunk/user/ndisc6 trunk/user/privoxy trunk/libs/libyaml trunk/user/stubby; do
               make -C "$package" download_test
             done
-            if grep -qx 'CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y' ../configs.build/wr1200js.config; then
+            if ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y' ../configs.build/wr1200js.config; then
               make -C trunk/user/zerotier source_test
             fi
             # Create only a network namespace and drop back to the runner UID before make.
@@ -1580,8 +1587,9 @@ jobs:
 
       - name: Verify complete EoIP WebUI and controller in ROMFS
         run: |
+          source tools/ci-negative-checks.sh
           test -s firmware-effective.config
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_EOIP=y$' firmware-effective.config; then
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_EOIP=y$' firmware-effective.config; then
             python3 tools/eoip/verify-image.py padavan-4.4/trunk/romfs --report eoip-image-checks.json
           else
             python3 tools/eoip/verify-excluded.py padavan-4.4/trunk/romfs \
@@ -1750,7 +1758,8 @@ jobs:
 
       - name: Verify inherited WireGuard page translations
         run: |
-          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' padavan-4.4/trunk/.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' padavan-4.4/trunk/.config; then
             python3 overlay/padavan-4.4/scripts/localize-wireguard-page.py padavan-4.4 --verify-image
           fi
 
@@ -1763,17 +1772,19 @@ jobs:
 
       - name: Verify Stubby image packaging and ELF dependencies
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_STUBBY=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_STUBBY=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/stubby/verify-image.py \
               padavan-4.4/trunk stubby-image-checks.json
           fi
 
       - name: Resolve names through the image Stubby under QEMU
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_STUBBY=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_STUBBY=y$' configs.build/wr1200js.config; then
             sh overlay/padavan-4.4/ports/stubby/check-stubby-runtime.sh \
               padavan-4.4/trunk/romfs --outage 2>&1 | tee stubby-runtime.txt
-            if grep -q '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' configs.build/wr1200js.config; then
+            if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' configs.build/wr1200js.config; then
               python3 tools/check-encrypted-dnsmasq-combination.py \
                 --tree padavan-4.4 \
                 --dnsmasq padavan-4.4/trunk/romfs/usr/sbin/dnsmasq \
@@ -1784,7 +1795,8 @@ jobs:
 
       - name: Check DNS listener conflict scenarios
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_STUBBY=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_STUBBY=y$' configs.build/wr1200js.config; then
             sh overlay/padavan-4.4/ports/dns-common/check-listener-conflicts.sh
           fi
 
@@ -1818,7 +1830,8 @@ jobs:
 
       - name: Verify VPN DNS configuration with exact target dnsmasq
         run: |
-          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' configs.build/wr1200js.config; then
             romfs=padavan-4.4/trunk/romfs
             grep -aFq 'servers-file=/var/run/wrvpn.servers' "$romfs/sbin/rc"
             python3 - "$romfs" <<'PY'
@@ -1874,7 +1887,8 @@ jobs:
 
       - name: Exercise VPN profile service lock path with exact target BusyBox
         run: |
-          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' configs.build/wr1200js.config; then
             romfs=padavan-4.4/trunk/romfs
             cmp tools/vpn-profiles/service.sh "$romfs/usr/sbin/wr-vpn-profiles-service"
             python3 tools/vpn-profiles/check-target-service.py \
@@ -1902,21 +1916,24 @@ jobs:
 
       - name: Check shipped wg2 lifecycle with exact target BusyBox
         run: |
-          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y' padavan-4.4/trunk/.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y' padavan-4.4/trunk/.config; then
             python3 -B tools/check-wg2-server.py --target-root padavan-4.4/trunk/romfs
           fi
 
       - name: Check USBIP restore orchestration with exact target BusyBox
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_USBIP=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_USBIP=y$' configs.build/wr1200js.config; then
             python3 tools/usbip/check-restore.py --target-root padavan-4.4/trunk/romfs
           fi
 
       - name: Verify packaged MIPS VPN profile tools
         run: |
-          if grep -qx 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' configs.build/wr1200js.config; then
             options=()
-            if grep -qx 'CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y' configs.build/wr1200js.config; then options+=(--amneziawg); fi
+            if ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y' configs.build/wr1200js.config; then options+=(--amneziawg); fi
             python3 tools/vpn-profiles/verify-image.py padavan-4.4/trunk/romfs "${options[@]}" --output vpn-profile-image.json
             python3 tools/vpn-profiles/check-target-manager.py padavan-4.4/trunk/romfs "${options[@]}" --output vpn-manager-mips.json
             compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
@@ -1958,7 +1975,8 @@ jobs:
 
       - name: Verify USBIP settings UI and linked HTTP storage code
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_USBIP=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_USBIP=y$' configs.build/wr1200js.config; then
             python3 tools/usbip/verify-settings-image.py padavan-4.4 --output usbip-settings-image.json
           fi
 
@@ -2001,7 +2019,8 @@ jobs:
 
       - name: Verify Privoxy image packaging and ELF dependencies
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/privoxy/verify-image.py \
               padavan-4.4/trunk privoxy-image-checks.json
             python3 tools/check-privoxy-target-config.py padavan-4.4/trunk/romfs \
@@ -2021,7 +2040,8 @@ jobs:
 
       - name: Verify iPerf3 image and dependency closure
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_IPERF3=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_IPERF3=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/iperf3/verify-image.py \
               padavan-4.4/trunk iperf3-image-checks.json
             python3 tools/band-steering/verify-package-closure.py \
@@ -2064,7 +2084,8 @@ jobs:
 
       - name: Verify DoH image packaging and ELF dependencies
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/doh/verify-image.py \
               padavan-4.4/trunk doh-image-checks.json
           fi
@@ -2081,7 +2102,8 @@ jobs:
       - name: Verify StrongSwan packaged commands and dependency files
         id: verify_strongswan_image
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' configs.build/wr1200js.config; then
             python3 tools/verify-strongswan-image.py padavan-4.4/trunk strongswan-image-checks.json
           else
             python3 tools/verify-strongswan-exclusion.py \
@@ -2133,25 +2155,29 @@ jobs:
 
       - name: Verify ZeroTier source-built image and dependency closure
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/zerotier/verify-image.py padavan-4.4
           fi
 
       - name: Exercise ZeroTier persistence guard with image BusyBox
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' configs.build/wr1200js.config; then
             python3 tools/check-zerotier-persistence-target.py \
               padavan-4.4/trunk/romfs --output zerotier-persistence-target.json
           fi
 
       - name: Verify ZeroTier page localization and bounded status refresh
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/zerotier/localize-ui-page.py padavan-4.4 --verify-image
           fi
       - name: Verify grouped ZeroTier advanced controls
         run: |
-          if grep -q '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' configs.build/wr1200js.config; then
+          source tools/ci-negative-checks.sh
+          if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' configs.build/wr1200js.config; then
             python3 overlay/padavan-4.4/ports/zerotier/prepare-advanced-controls.py padavan-4.4 --verify-image
           fi
 
