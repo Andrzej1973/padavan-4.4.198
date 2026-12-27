@@ -95,4 +95,14 @@ dictionary changes to pinned SDK source. Recipient replay passed for
 all 12 recipient boards. PPPoE has no independent recovery session in
 this implementation.
 
+## Build 59 failure
+
+All three profiles failed while compiling `usb_modem.o`. The new
+`IFUP` expression expands to `IFF_UP | IFF_RUNNING` in the SDK's
+`netutils.h`. The source now includes `<net/if.h>` before `rc.h`.
+The pinned-source staging test verified the include order and the
+raw-IP syntax fixture and recipient replay passed locally.
+The original run produced no firmware bundle.
+[Build 59 and diagnostic artifacts](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52115592658)
+
 **NOT TESTED ON HARDWARE.**

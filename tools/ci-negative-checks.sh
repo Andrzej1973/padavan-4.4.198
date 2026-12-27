@@ -14,9 +14,10 @@ require_exit_status() {
 }
 
 # For a workflow conditional, 1 means no match; any other error stops the step.
+# Redirect output instead of using grep -q, which can hide read errors after a match.
 ci_grep() {
     local status
-    if grep "$@"; then
+    if grep "$@" >/dev/null; then
         return 0
     else
         status=$?

@@ -42,3 +42,5 @@ jobs:
         run: python3 -B tools/repository/check-bundle-archive.py
       - name: Check recipient image recipe bindings
         run: python3 -B tools/recipient/check-replay.py
+      - name: Check Classic legacy VPN kernel policy
+        run: python3 -B tools/check-legacy-vpn-kernel.py
