@@ -1,6 +1,8 @@
-# Padavan Classic · Linux 4.4.302
+# Padavan Classic Builder
 
 Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.com/vipshmily/padavan-4.4), with components from [nilabsent/padavan-ng](https://github.com/nilabsent/padavan-ng). [Original Padavan project](https://bitbucket.org/padavan/rt-n56u).
+
+[Builder quick start](builder/README.md) · [Project status](PROJECT-STATUS.md)
 
 ## Routers
 

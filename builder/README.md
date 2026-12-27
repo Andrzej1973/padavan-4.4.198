@@ -1,0 +1,35 @@
+# Padavan Classic Builder
+
+Use the [firmware package workflow](../.github/workflows/router-firmware-bundle.yml)
+from `main` to build the supported models during the transition.
+Open the completed Actions run and download its bundle artifact. Each
+board ZIP includes the images, instructions and SHA256SUMS.
+
+## Available models
+
+<!-- BEGIN GENERATED BOARD CATALOG -->
+| Model | Builder ID | Profiles | Linux |
+| --- | --- | --- | --- |
+| YOUHUA WR1200JS | `wr1200js` | Standard, SQM, IoT | 4.4.302 |
+| Xiaomi Mi Mini | `mi-mini` | Standard, SQM | 4.4.302 |
+| Xiaomi Mi Router 4 (R4) | `mi-4` | Standard, SQM, IoT | 4.4.198 |
+| ASUS RT-AC1200GU | `rt-ac1200gu` | Standard, SQM, IoT | 4.4.302 |
+| SNR-CPE-ME1 | `snr-me1` | Standard, SQM, IoT | 4.4.302 |
+| Xiaomi Mi Router 3G v2 | `mi-r3gv2` | Standard, SQM, IoT | 4.4.302 |
+| Xiaomi Mi Router 3G | `mi-r3g` | Standard, SQM, IoT | 4.4.302 |
+| Lenovo Newifi D1 | `newifi` | Standard, SQM, IoT | 4.4.198 |
+| D-Team Newifi D2 | `newifi3` | Standard, SQM, IoT | 4.4.198 |
+| TOTOLINK A3004NS | `a3004ns` | Standard, SQM, IoT | 4.4.198 |
+| Lenovo Newifi Mini | `newifi-mini` | Standard, SQM | 4.4.198 |
+| Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | Standard, SQM | 4.4.198 |
+| Xiaomi Mi Router 3 | `mi-3` | Standard, SQM | 4.4.198 |
+<!-- END GENERATED BOARD CATALOG -->
+
+Run the catalog from the repository root.
+
+`python3 builder/cli/catalog.py list`
+
+`python3 builder/cli/catalog.py validate wr1200js Standard`
+
+The model and profile list comes from the current build registries.
+Use a listed model ID and the exact profile label.
