@@ -6,9 +6,9 @@ table and choose **All** or one supported profile. Open the completed
 run and download the **padavan-classic-builder** artifact. The inner ZIP
 contains the selected images, instructions, manifest and SHA256SUMS.
 
-During the transition, the workflow uses the existing board recipe to
-verify all of its profiles, then includes only the selected profiles in
-the Builder ZIP. The existing all-board bundle remains available.
+Recipient boards build only the selected profiles. WR1200JS still uses the
+existing three-profile recipe and includes only the selected profiles in
+the Builder ZIP. The all-board bundle remains available.
 
 ## Available models
 
