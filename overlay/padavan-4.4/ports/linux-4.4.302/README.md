@@ -40,6 +40,7 @@ SHA-256 and module vermagic must come from each candidate build.
 | NEWIFI-MINI | MT7620 | SPI | 1 | 16,187,392 | 4.4.198 |
 | MI3-SPI | MT7620 | SPI | 1 | 16,187,392 | 4.4.198 |
 | MI-3 | MT7620 | NAND | 1 | 16,777,216 | 4.4.198 |
+| RT-N56U | RT3883 | parallel NOR | 2 | 7,929,856 | 4.4.302 |
 
 Check the DTB model, active storage controller and partition layout.
 Compare the effective kernel configuration and module vermagic, and

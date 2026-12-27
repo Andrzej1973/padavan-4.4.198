@@ -32,6 +32,14 @@ def seed(root,cache,entries,fetch,bundle=None):
    if partial.exists():partial.unlink()
   print('Verified owned source:',name,digest)
 
+# Package directories that the recipe creates only for a selected service.
+OPTIONAL={'trunk/user/stubby':'STUBBY','trunk/libs/libyaml':'STUBBY'}
+
+def requested(entries,config):
+ selected=set(config.splitlines())
+ return [entry for entry in entries if entry['directory'] not in OPTIONAL
+         or 'CONFIG_FIRMWARE_INCLUDE_'+OPTIONAL[entry['directory']]+'=y' in selected]
+
 def download(url,path):
  subprocess.run(['curl','--silent','--show-error','--fail','--location','--retry','3','--retry-all-errors','--connect-timeout','20','--max-time','180','-H','Accept: application/octet-stream','--output',str(path),url],check=True)
 if __name__=='__main__':
@@ -56,4 +64,5 @@ if __name__=='__main__':
   entries=json.loads((repository/'configs/wr1200js-nested-source-archives.json').read_text())
   if args.without_usbip:
    entries=[entry for entry in entries if entry['directory']!='trunk/libs/libudev']
+  entries=requested(entries,(repository/'configs.build/wr1200js.config').read_text(encoding='utf-8'))
   seed(args.sdk,args.cache,entries,download,args.wr1200js_nested_bundle)

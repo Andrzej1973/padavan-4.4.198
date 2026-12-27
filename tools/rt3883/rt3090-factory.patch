@@ -1,0 +1,257 @@
+diff --git a/common/ee_flash.c b/common/ee_flash.c
+index fb04770..beda43b 100644
+--- a/common/ee_flash.c
++++ b/common/ee_flash.c
+@@ -112,23 +112,34 @@ int rtmp_ee_flash_read(
+ }
+ 
+ 
++/* Keep the working copy unchanged unless the whole update reached the flash. */
++static int rtmp_ee_flash_store(PRTMP_ADAPTER pAd, const UCHAR *updated)
++{
++	int result = RtmpFlashWrite((UCHAR *)updated, RF_OFFSET, EEPROM_SIZE);
++
++	if (!result)
++		memcpy(pAd->eebuf, updated, EEPROM_SIZE);
++	return result;
++}
++
++
+ int rtmp_ee_flash_write(PRTMP_ADAPTER pAd, USHORT Offset, USHORT Data)
+ {
+-	if (pAd->chipCap.ee_inited)
+-	{
+-		memcpy(pAd->eebuf + Offset, &Data, 2);
+-		/*rt_nv_commit();*/
+-		/*rt_cfg_commit();*/
+-#ifdef MULTIPLE_CARD_SUPPORT
+-		DBGPRINT(RT_DEBUG_TRACE, ("rtmp_ee_flash_write:pAd->MC_RowID = %d\n", pAd->MC_RowID));
+-		DBGPRINT(RT_DEBUG_TRACE, ("E2P_OFFSET = 0x%08x\n", pAd->E2P_OFFSET_IN_FLASH[pAd->MC_RowID]));
+-		if ((pAd->E2P_OFFSET_IN_FLASH[pAd->MC_RowID]==0x48000) || (pAd->E2P_OFFSET_IN_FLASH[pAd->MC_RowID]==0x40000))
+-			RtmpFlashWrite(pAd->eebuf, pAd->E2P_OFFSET_IN_FLASH[pAd->MC_RowID], EEPROM_SIZE);
+-#else
+-		RtmpFlashWrite(pAd->eebuf, RF_OFFSET, EEPROM_SIZE);
+-#endif /* MULTIPLE_CARD_SUPPORT */
+-	}
+-	return 0;
++	UCHAR *updated;
++	int result;
++
++	if (!pAd->chipCap.ee_inited)
++		return -EIO;
++	if (Offset > EEPROM_SIZE - sizeof(Data))
++		return -EINVAL;
++	updated = kmalloc(EEPROM_SIZE, GFP_KERNEL);
++	if (!updated)
++		return -ENOMEM;
++	memcpy(updated, pAd->eebuf, EEPROM_SIZE);
++	memcpy(updated + Offset, &Data, sizeof(Data));
++	result = rtmp_ee_flash_store(pAd, updated);
++	kfree(updated);
++	return result;
+ }
+ 
+ 
+@@ -145,15 +156,7 @@ VOID rtmp_ee_flash_write_all(PRTMP_ADAPTER pAd, USHORT *Data)
+ {
+ 	if (!pAd->chipCap.ee_inited)
+ 		return;
+-	memcpy(pAd->eebuf, Data, EEPROM_SIZE);
+-#ifdef MULTIPLE_CARD_SUPPORT
+-	DBGPRINT(RT_DEBUG_TRACE, ("rtmp_ee_flash_write_all:pAd->MC_RowID = %d\n", pAd->MC_RowID));
+-	DBGPRINT(RT_DEBUG_TRACE, ("E2P_OFFSET = 0x%08x\n", pAd->E2P_OFFSET_IN_FLASH[pAd->MC_RowID]));
+-	if ((pAd->E2P_OFFSET_IN_FLASH[pAd->MC_RowID]==0x48000) || (pAd->E2P_OFFSET_IN_FLASH[pAd->MC_RowID]==0x40000))
+-		RtmpFlashWrite(pAd->eebuf, pAd->E2P_OFFSET_IN_FLASH[pAd->MC_RowID], EEPROM_SIZE);
+-#else
+-	RtmpFlashWrite(pAd->eebuf, RF_OFFSET, EEPROM_SIZE);
+-#endif /* MULTIPLE_CARD_SUPPORT */
++	rtmp_ee_flash_store(pAd, (const UCHAR *)Data);
+ }
+ 
+ 
+@@ -330,29 +333,10 @@ static NDIS_STATUS rtmp_ee_flash_init(PRTMP_ADAPTER pAd, PUCHAR start)
+ 	
+ 	if (validFlashEepromID(pAd) == FALSE)
+ 	{
+-		if (rtmp_ee_flash_reset(pAd, start) != NDIS_STATUS_SUCCESS)
+-		{
+-			DBGPRINT(RT_DEBUG_ERROR, ("rtmp_ee_init(): rtmp_ee_flash_init() failed\n"));
+-			return NDIS_STATUS_FAILURE;
+-		}
+-
+-		/* Random number for the last bytes of MAC address*/
+-		{
+-			USHORT  Addr45;
+-			
+-			rtmp_ee_flash_read(pAd, 0x08, &Addr45);
+-			Addr45 = Addr45 & 0xff;
+-			Addr45 = Addr45 | (RandomByte(pAd)&0xf8) << 8;
+-			
+-			rtmp_ee_flash_write(pAd, 0x08, Addr45);
+-			DBGPRINT(RT_DEBUG_ERROR, ("The EEPROM in Flash is wrong, use default\n"));
+-		}
+-
+-		if (validFlashEepromID(pAd) == FALSE)
+-		{
+-			DBGPRINT(RT_DEBUG_ERROR, ("rtmp_ee_flash_init(): invalid eeprom\n"));
+-			return NDIS_STATUS_FAILURE;
+-		}
++		/* Never replace the calibration of the board with default values. */
++		pAd->chipCap.ee_inited = 0;
++		printk(KERN_ERR "rt3090: invalid Factory calibration; radio init stopped\n");
++		return NDIS_STATUS_FAILURE;
+ 	}
+ 	
+ 	return NDIS_STATUS_SUCCESS;
+@@ -366,6 +350,7 @@ NDIS_STATUS rtmp_nv_init(PRTMP_ADAPTER pAd)
+ #endif /* MULTIPLE_CARD_SUPPORT */
+ 
+ 	DBGPRINT(RT_DEBUG_TRACE, ("--> rtmp_nv_init\n"));
++	pAd->chipCap.ee_inited = 0;
+ 
+ 	if (pAd->chipCap.eebuf == NULL)
+ 	{
+@@ -394,7 +379,8 @@ NDIS_STATUS rtmp_nv_init(PRTMP_ADAPTER pAd)
+ 	DBGPRINT(RT_DEBUG_OFF, ("E2P_OFFSET = 0x%08x\n", pAd->E2P_OFFSET_IN_FLASH[pAd->MC_RowID]));
+ 	RtmpFlashRead(pAd->eebuf, pAd->E2P_OFFSET_IN_FLASH[pAd->MC_RowID], EEPROM_SIZE);
+ #else
+-	RtmpFlashRead(pAd->eebuf, RF_OFFSET, EEPROM_SIZE);
++	if (RtmpFlashRead(pAd->eebuf, RF_OFFSET, EEPROM_SIZE))
++		return NDIS_STATUS_FAILURE;
+ #endif /* MULTIPLE_CARD_SUPPORT */
+ 
+ 	return rtmp_ee_flash_init(pAd, pAd->eebuf);
+diff --git a/common/rtmp_init.c b/common/rtmp_init.c
+index 60d4759..31f8bcc 100644
+--- a/common/rtmp_init.c
++++ b/common/rtmp_init.c
+@@ -735,7 +735,8 @@ VOID	NICReadEEPROMParameters(
+ 
+ 	if (pAd->chipOps.eeinit)
+ 	{
+-		pAd->chipOps.eeinit(pAd);
++		if (pAd->chipOps.eeinit(pAd) != NDIS_STATUS_SUCCESS)
++			return;
+ 	}
+ 
+ 	/* Init EEPROM Address Number, before access EEPROM; if 93c46, EEPROMAddressNum=6, else if 93c66, EEPROMAddressNum=8*/
+diff --git a/common/rtmp_init_inf.c b/common/rtmp_init_inf.c
+index 4fd0bf8..59f3d0f 100644
+--- a/common/rtmp_init_inf.c
++++ b/common/rtmp_init_inf.c
+@@ -310,7 +310,12 @@ int rt28xx_init(
+ 	DBGPRINT(RT_DEBUG_OFF, ("2. Phy Mode = %d\n", pAd->CommonCfg.PhyMode));
+ 
+ 	/* We should read EEPROM for all cases.  rt2860b*/
+-	NICReadEEPROMParameters(pAd, (PSTRING)pDefaultMac);	
++	NICReadEEPROMParameters(pAd, (PSTRING)pDefaultMac);
++	if (!pAd->chipCap.ee_inited)
++	{
++		DBGPRINT_ERR(("calibration unavailable; radio startup aborted\n"));
++		goto err6;
++	}
+ 
+ 	DBGPRINT(RT_DEBUG_OFF, ("3. Phy Mode = %d\n", pAd->CommonCfg.PhyMode));
+ 
+diff --git a/include/rt_os_util.h b/include/rt_os_util.h
+index ffb8921..e21d0de 100644
+--- a/include/rt_os_util.h
++++ b/include/rt_os_util.h
+@@ -837,12 +837,12 @@ void linux_pci_unmap_single(void *pPciDev, ra_dma_addr_t dma_addr, size_t size,
+ /* ============================ rt_usb_util.c =============================== */
+ 
+ #if defined(RTMP_RBUS_SUPPORT) || defined(RTMP_FLASH_SUPPORT)
+-void RtmpFlashRead(
++int RtmpFlashRead(
+ 	UCHAR * p,
+ 	ULONG a,
+ 	ULONG b);
+ 
+-void RtmpFlashWrite(
++int RtmpFlashWrite(
+ 	UCHAR * p,
+ 	ULONG a,
+ 	ULONG b);
+diff --git a/os/linux/rt_linux.c b/os/linux/rt_linux.c
+index cd983d0..c2c5f85 100644
+--- a/os/linux/rt_linux.c
++++ b/os/linux/rt_linux.c
+@@ -247,59 +247,36 @@ NDIS_STATUS os_free_mem(
+ 
+ #if defined(RTMP_RBUS_SUPPORT) || defined (RTMP_FLASH_SUPPORT)
+ 
+-#ifdef RA_MTD_RW_BY_NUM
+-#if defined (CONFIG_RT2880_FLASH_32M)
+-#define MTD_NUM_FACTORY 5
+-#else
+-#define MTD_NUM_FACTORY 2
+-#endif
+-extern int ra_mtd_write(
+-	int num,
+-	loff_t to,
+-	size_t len,
+-	const u_char *buf);
+-
+-extern int ra_mtd_read(
+-	int num,
+-	loff_t from,
+-	size_t len,
+-	u_char *buf);
+-#else
+-extern int ra_mtd_write_nm(
+-	char *name,
+-	loff_t to,
+-	size_t len,
+-	const u_char *buf);
+-
+-extern int ra_mtd_read_nm(
+-	char *name,
+-	loff_t from,
+-	size_t len,
+-	u_char *buf);
+-#endif
++/* Factory partition at 0x40000, through the built-in wifi_utility. */
++extern int mi_mini_factory_read(loff_t offset, size_t length, unsigned char *buffer);
++extern int mi_mini_factory_write(loff_t offset, size_t length, const unsigned char *buffer);
+ 
+-void RtmpFlashRead(
++int RtmpFlashRead(
+ 	UCHAR * p,
+ 	ULONG a,
+ 	ULONG b)
+ {
+-#ifdef RA_MTD_RW_BY_NUM
+-	ra_mtd_read(MTD_NUM_FACTORY, 0, (size_t) b, p);
+-#else
+-	ra_mtd_read_nm("Factory", a&0xFFFF, (size_t) b, p);
+-#endif
++	int result = -EINVAL;
++
++	if (a >= 0x40000UL && a < 0x50000UL)
++		result = mi_mini_factory_read(a - 0x40000UL, b, p);
++	if (result)
++		printk(KERN_ERR "rt3090: Factory read failed: %d\n", result);
++	return result;
+ }
+ 
+-void RtmpFlashWrite(
++int RtmpFlashWrite(
+ 	UCHAR * p,
+ 	ULONG a,
+ 	ULONG b)
+ {
+-#ifdef RA_MTD_RW_BY_NUM
+-	ra_mtd_write(MTD_NUM_FACTORY, 0, (size_t) b, p);
+-#else
+-	ra_mtd_write_nm("Factory", a&0xFFFF, (size_t) b, p);
+-#endif
++	int result = -EINVAL;
++
++	if (a >= 0x40000UL && a < 0x50000UL)
++		result = mi_mini_factory_write(a - 0x40000UL, b, p);
++	if (result)
++		printk(KERN_ERR "rt3090: Factory write failed: %d\n", result);
++	return result;
+ }
+ #endif /* defined(RTMP_RBUS_SUPPORT) || defined (RTMP_FLASH_SUPPORT) */
+ 
