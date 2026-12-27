@@ -91,4 +91,15 @@ stop the active modem before verifying wired recovery. The existing
 link-based mode remains available while the separate probe path is
 implemented.
 
+The shared USB recipe now adds the one-shot
+\`detect_internet -I <interface>\` probe. It uses the configured TCP test
+endpoints and binds each socket to the requested device before calling
+\`connect()\`. It returns success only for a connection through that
+device, fails for invalid interfaces and never falls back to the modem
+route. It does not start the detector daemon or update its state. The
+host test connected over loopback, rejected an invalid device and
+confirmed that binding to Ethernet could not reach the loopback listener.
+This supplies interface-specific reachability evidence. A parallel
+wired lease and the automatic handover controller still need integration.
+
 **NOT TESTED ON HARDWARE.**

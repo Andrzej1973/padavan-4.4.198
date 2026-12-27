@@ -49,11 +49,12 @@ def main():
     data_prefix = f'usb-modeswitch-data-{data["revision"]}/usb_modeswitch.d'
     files = payload(source, [f"{prefix}/{name}" for name in ("usb_modeswitch.c", "usb_modeswitch.h", "COPYING")])
     rules = payload(data, [f"{data_prefix}/{identifier}" for identifier in CELLULAR_IDS])
-    patch = ROOT / "overlay/padavan-4.4/usb-modem-wdm-interface.patch.xz"
-    subprocess.run(
-        ["patch", "-p1", "--fuzz=0", "--batch", "--forward"],
-        input=lzma.decompress(patch.read_bytes()), cwd=args.tree, check=True,
-    )
+    patch_root = ROOT / "overlay/padavan-4.4"
+    for name in ("usb-modem-wdm-interface.patch.xz", "usb-modem-bound-internet-probe.patch.xz"):
+        subprocess.run(
+            ["patch", "-p1", "--fuzz=0", "--batch", "--forward"],
+            input=lzma.decompress((patch_root / name).read_bytes()), cwd=args.tree, check=True,
+        )
     rules_dir = target / "usb_modeswitch.d"
     added = 0
     for member, content in rules.items():

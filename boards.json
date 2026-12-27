@@ -109,6 +109,7 @@
           "tools/prepare-wr-vpn-pruning.py",
           "tools/prepare-usb-modeswitch.py",
           "overlay/padavan-4.4/usb-modem-wdm-interface.patch.xz",
+          "overlay/padavan-4.4/usb-modem-bound-internet-probe.patch.xz",
           "tools/prepare-usb-qmi-client.py",
           "overlay/padavan-4.4/usb-modem-quectel-raw-ip.patch.xz",
           "overlay/padavan-4.4/ports/linux-4.4.302/rm500q-qmi-candidate.patch.xz",
