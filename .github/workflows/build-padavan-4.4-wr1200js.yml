@@ -690,6 +690,10 @@ jobs:
           python3 tools/check-wg-setconf-result.py
           python3 tools/prepare-wg-tool-separation.py padavan-4.4
           python3 tools/prepare-wr-vpn-pruning.py padavan-4.4
+          source tools/ci-negative-checks.sh
+          if ci_grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' configs.build/wr1200js.config; then
+            python3 tools/prepare-usb-modeswitch.py padavan-4.4
+          fi
           python3 tools/prepare-wg-protocol-web.py padavan-4.4
           python3 tools/check-wr-vpn-pruning.py padavan-4.4
           python3 tools/prepare-vpn-qr.py padavan-4.4
