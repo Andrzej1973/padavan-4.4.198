@@ -1,6 +1,7 @@
 {
   "MI-4": {
     "id": "mi-4",
+    "linux": "4.4.302",
     "title": "Xiaomi Mi Router 4",
     "macro": "BOARD_MI_4",
     "dts": "mi-4",
