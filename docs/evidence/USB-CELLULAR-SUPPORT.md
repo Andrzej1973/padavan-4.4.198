@@ -15,15 +15,24 @@ database release does not add RM500Q or RM520N support.
 
 ## QMI candidates
 
-Compare Quectel RM500Q-GL (`2c7c:0800`) and RM520N (`2c7c:0801`)
-against the pinned driver and the Linux 4.4.302 overlay. The SDK QMI
-driver lacks these matches and a `qmi/raw_ip` interface. The SDK rc
-path asks for 802.3 framing, and its MBIM controller is a stub.
-[Current Linux QMI driver](https://github.com/torvalds/linux/blob/master/drivers/net/usb/qmi_wwan.c) ·
-[Quectel USB guide](https://quectel.com/content/uploads/2024/04/Quectel_UMTS_LTE_5G_Linux_USB_Driver_User_Guide_V3.2.pdf)
+Applying the project 4.4.302 delta to the pinned SDK produces a QMI
+driver with the `qmi/raw_ip` interface already present. The original
+4.4.198 SDK driver lacks it. Neither source has the two proposed USB
+device matches. The SDK rc path still asks for 802.3 framing, and its
+MBIM controller is a stub.
 
-Start with WR1200JS. Backport interface matching and raw-IP support
-together with rc framing negotiation. Retain the 802.3 fallback for
+The [RM520N candidate patch](../../overlay/padavan-4.4/ports/linux-4.4.302/rm520n-qmi-candidate.patch.xz)
+matches USB ID `2c7c:0801`, interface 4 and the `ff/ff/ff` descriptor
+from the reported USB composition. It applies to the prepared 4.4.302
+source. It is staged for validation outside the firmware recipe.
+[RM520N upstream commit](https://github.com/torvalds/linux/commit/e1091e226a2bab4ded1fe26efba2aee1aab06450)
+
+RM500Q-GL (`2c7c:0800`) needs the upstream dynamic interface and DTR
+handling. Keep this model separate from the fixed interface match.
+[RM500Q upstream commit](https://github.com/torvalds/linux/commit/a9ff44f0e61d074f29770413fef6a5452be7b83e)
+
+Start with WR1200JS. Integrate interface matching with rc framing negotiation and
+check IPv4 configuration on the raw-IP interface. Retain the 802.3 fallback for
 existing modems. Validate the selected USB interface and control node,
 SIM/APN checks, addressing and routes, reconnect, and fallback to wired
 WAN. Confirm the ROMFS and TRX size before reusing the recipe on USB
