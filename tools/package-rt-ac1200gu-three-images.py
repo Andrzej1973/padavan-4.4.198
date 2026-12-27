@@ -21,6 +21,11 @@ PROFILE_NOTES = {
             "- IoT includes the isolated 2.4 GHz ra2 network and English and Ukrainian ra2 guides."),
 }
 COUNTS = {2: "two", 3: "three"}
+SMALL_FLASH_CHANGES = (
+    "Linux 4.4.302, the last 4.4 release of kernel.org.",
+    "Shared software of WR1200JS that fits this flash: Inadyn 2.13.0, Dropbear 2026.95, MiniUPnPd 2.3.14 and PCRE2 10.50.",
+    "The build checks that every kernel module matches the kernel. No image of this board has been started on a router.",
+)
 # Revision of a published ZIP whose tag names an older one.
 PUBLISHED_REVISIONS = {"mi-mini-r1cm-build100": "c57390cd7ebfd5ed16f1b757cb25526b19d084d2"}
 SHARED_CHANGES = (
@@ -34,6 +39,7 @@ BOARD_CHANGES = {
         "The build checks that every kernel module matches the new kernel. No image with this kernel has been started on a router. Build #100 with the older kernel stays available if this one causes problems.",
         "MiniUPnPd 2.3.14: port mapping has not been tried on a router.",
     ),
+    "RT-N56U": SMALL_FLASH_CHANGES,
 }
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
@@ -57,6 +63,9 @@ MODELS = {
                 (*USB_RECIPIENT_REPORTS, "band-steering-image.json"), "mi-3-spi-classic-build", None),
     "MI-3": ("Xiaomi Mi Router 3", "MI-3-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
              "mi-3-classic-build", None),
+    "RT-N56U": ("ASUS RT-N56U A1", "RT-N56U-A1-PORT.md",
+                ("steering-status.json", "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json",
+                 "recipient-binding.json", "band-steering-image.json"), "rt-n56u-a1-classic-build", None),
 }
 MT7620_NOTES = (
     "Repeater: the router takes its Internet from 2.4 GHz or 5 GHz Wi-Fi, chosen by hand or automatically; every socket then serves the LAN.",
@@ -64,6 +73,12 @@ MT7620_NOTES = (
     "No IoT profile. The MT7620A radio has no 802.11k/v/r, and the switch driver has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping; the pages do not offer them.",
 )
 BOARD_RELEASE_NOTES = {
+    "RT-N56U": (
+        "First build. Only for hardware revision A1 with the RT3883 processor, not for B1. 8 MiB parallel flash with firmware at 0x50000 and a limit of 0x790000 bytes, RTL8367M switch with one WAN and four LAN sockets, two USB 2.0 ports, RT3883 5 GHz and RT3092 2.4 GHz radios.",
+        "Included: Privoxy, USB modems, WireGuard, AmneziaWG, file sharing of the base firmware and RAW printing (port 9100).",
+        "Left out because of the 8 MiB flash or the owner's choice: OpenSSL with everything that needs it (HTTPS WebUI, Stubby, DoH, curl, DDNS over HTTPS, IPSet list updates), Shadowsocks, ZeroTier, Zapret2, CAKE/SQM, NTFS, disk check and format tools, tcpdump, socat, iperf3, vlmcsd, USB/IP and LPR.",
+        "No IoT profile: it needs an MT7603E radio. The radio drivers have no 802.11k/v/r and no signal thresholds, and there is no hardware NAT; the pages do not offer them.",
+    ),
     "MI-R3Gv2": (
         "Xiaomi U-Boot SPI layout with Factory at 0x50000, Firmware at 0x180000 and the board-specific WAN/LAN PHY mapping.",
         "USB/IP and USB printer services are excluded because this board has no USB port.",
@@ -145,9 +160,10 @@ def verified_files(folder, profile, revision, model):
     versions = json.loads(files["shared-service-versions.json"])
     if versions.get("board") != model or versions.get("success") is not True:
         raise ValueError(f"{profile}: shared service version report failed for {model}")
-    wnm_report = json.loads(files["wifi-5g-wnm-image.json"])
-    if wnm_report.get("model") != model or wnm_report.get("success") is not True:
-        raise ValueError(f"{profile}: board 5 GHz 802.11v image gate did not pass for {model}")
+    if "wifi-5g-wnm-image.json" in files:
+        wnm_report = json.loads(files["wifi-5g-wnm-image.json"])
+        if wnm_report.get("model") != model or wnm_report.get("success") is not True:
+            raise ValueError(f"{profile}: board 5 GHz 802.11v image gate did not pass for {model}")
     if "recipient-binding.json" in files:
         binding = json.loads(files["recipient-binding.json"])
         parity = json.loads(files["kernel-parity.json"])
@@ -176,7 +192,7 @@ def verified_files(folder, profile, revision, model):
 
 def package(root, output, revision, model='RT-AC1200GU', release_directory=None, build_number=None):
     title, document, _, release_tag_prefix, previous_build = MODELS[model]
-    profiles = board(model)["profiles"]
+    profiles, excluded = board(model)["profiles"], board(model)["excluded"]
     if previous_build:
         previous_tag = release_tag_prefix + previous_build.rsplit("#", 1)[1]
         previous_tag = PUBLISHED_REVISIONS.get(previous_tag, previous_tag)
@@ -241,17 +257,20 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             f"Toolchain archive SHA-256 {TOOLCHAIN_SHA256}.",
             "",
             changes,
-            f"All {COUNTS[len(profiles)]} profiles were rebuilt from this main revision with toolchain-source-ssp-v1.",
+            f"All {COUNTS[len(profiles)]} profiles were rebuilt from this main revision with toolchain-source-ssp-v1."
+            if len(profiles) > 1 else "The board has one profile, built from this main revision with toolchain-source-ssp-v1.",
             *BOARD_CHANGES.get(model, SHARED_CHANGES),
-            "The DoH package is linked with the stack-protection runtime from the SSP toolchain.",
+            *([] if "DOH" in excluded else ["The DoH package is linked with the stack-protection runtime from the SSP toolchain."]),
             "Every profile ZIP contains its service-version report generated from the final ROMFS.",
             "The ZIP records the toolchain receipt for each profile and includes SHA-256 for each TRX.",
             "Every profile folder contains the shared-service version report generated from its final ROMFS.",
-            f"{', '.join(profiles[:-1])} and {profiles[-1]} profile functions remain included with the board-specific services verified by their image checks.",
+            *([f"{', '.join(profiles[:-1])} and {profiles[-1]} profile functions remain included with the board-specific services verified by their image checks."]
+              if len(profiles) > 1 else []),
             "",
             *(PROFILE_NOTES[profile][1] for profile in profiles),
             "- Band Steering is included in both radio drivers, the service and Classic WebUI.",
-            "- The 5 GHz 802.11v BSS Transition Management implementation and factory-off Classic control are verified by the per-profile image report.",
+            *(["- The 5 GHz 802.11v BSS Transition Management implementation and factory-off Classic control are verified by the per-profile image report."]
+              if "wifi-5g-wnm-image.json" in MODELS[model][2] else []),
         ]
         if "recipient-binding.json" in MODELS[model][2]:
             notes.append("- Services, drivers and Classic WebUI come from the WR1200JS recipe of the same revision; "

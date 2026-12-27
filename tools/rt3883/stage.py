@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Give the prepared WR1200JS tree the kernel half of the ASUS RT-N56U A1.
+"""Give the prepared WR1200JS tree the drivers and board files of the ASUS RT-N56U A1.
 
     stage.py <padavan tree>
 
-The tree must be prepared for a Linux 4.4.302 board with replay.py. The pinned
-Padavan 3.4 sources must be checked out in amnezia-source.
+tools/recipient/bind.py calls stage() for boards with "soc": "RT3883". The tree must
+be prepared for a Linux 4.4.302 board, and amnezia-source must hold the pinned
+Padavan 3.4 sources.
 - Ethernet: the LEDE 17.01 frame engine driver.
 - Switch: the Padavan 3.4 RTL8367M driver, whose /dev/rtl8367 rc and httpd know.
 - 5 GHz: rt2860v2 with the Linux 4.4 port of the Mi Mini, bound to the RT3883.
 - 2.4 GHz: the PCI driver of the same vendor code base, built as rt3090_ap.ko.
 - Band Steering: both drivers get the prepared WR1200JS code.
+- board.h, board.mk and the flash layout of the Padavan 3.4 board profile.
 """
 import argparse
 import os
@@ -26,12 +28,27 @@ import kernel as kernel_options
 import switch
 
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "tools/recipient"))
+from registry import board
+
+REFERENCE = ROOT / "reference/boards/asus-rt-n56u/boards"
 PORT = ROOT / "overlay/padavan-4.4/candidates/mi-mini"
 BUNDLE = PORT / "mi-mini-port-bundle"
 DONOR = ROOT / "amnezia-source"
 RADIO_5G = "trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2"
 RADIO_2G = "trunk/proprietary/rt_wifi/rtpci/2.7.X.X"
 WIRELESS = "drivers/net/wireless/mediatek"
+DTS = "arch/mips/boot/dts/ralink"
+BOARD_MK = """
+# The SoC radio serves 5 GHz and a PCIe RT3092 serves 2.4 GHz.
+override BOARD_2G_IN_SOC=0
+override BOARD_5G_IN_SOC=1
+override BOARD_HAS_2G_RADIO=1
+override BOARD_HAS_5G_RADIO=1
+CFLAGS += -DUSE_WID_2G=3090 -DUSE_WID_5G=3883
+# One Ethernet port carries LAN and WAN as VLANs of the RTL8367M switch.
+CFLAGS += -DCONFIG_RALINK_RT3883 -DUSE_RTL8367 -DUSE_SINGLE_MAC
+"""
 KICK_BEFORE = """					pEntry->ContinueTxFailCnt, pAd->ApCfg.EntryLifeCheck));
 			}
 		}
@@ -161,26 +178,52 @@ def install(kernel, target):
         path.write_text(text + "\n" + line + "\n", encoding="utf-8", newline="\n")
 
 
-def stage(tree):
+def board_files(tree, target):
+    folder = tree / "trunk/configs/boards" / target["product"]
+    folder.mkdir()
+    reference = REFERENCE / target["reference"]
+    makefile = (reference / "board.mk").read_text(encoding="utf-8")
+    header = (reference / "board.h").read_text(encoding="utf-8")
+    text = (HERE / "dts" / (target["dts"] + ".dts")).read_text(encoding="utf-8")
+    flags = re.findall(r"-D\S+", makefile)
+    ports = re.findall(r"^BOARD_NUM_USB_PORTS=(\d+)$", makefile, re.M)
+    if target["macro"] != "BOARD_N56U" or flags != ["-DBOARD_N56U", "-DVENDOR_ASUS"] or ports != [str(target["usb_ports"])]:
+        raise SystemExit("board.mk differs from the registry")
+    if f'"{target["product"]}"' not in header or re.search(r"^#define\s+BOARD_GPIO_PWR_USB", header, re.M):
+        raise SystemExit("board.h differs from the registry or adds a USB power pin")
+    if f'model = "{target["model"]}";' not in text or f"reg = <0x50000 0x{target['limit']:x}>;" not in text:
+        raise SystemExit("The device tree differs from the registry")
+    (folder / "board.mk").write_text(makefile.rstrip("\n") + "\n" + BOARD_MK, encoding="utf-8", newline="\n")
+    (folder / "board.h").write_text(header, encoding="utf-8", newline="\n")
+    shutil.copyfile(REFERENCE / "pt_ralink_8m.config", folder / "partitions.config")
+    (tree / "trunk/linux-4.4.x" / DTS / (target["dts"] + ".dts")).write_text(text, encoding="utf-8", newline="\n")
+    return folder
+
+
+def stage(tree, target, donor):
+    """Install the hardware half of the board and return its kernel option changes."""
     kernel = tree / "trunk/linux-4.4.x"
-    target = kernel / WIRELESS / "rt3883"
-    target.mkdir()
+    subprocess.run(["git", "-C", str(DONOR), "sparse-checkout", "add", RADIO_5G, RADIO_2G, switch.SOURCE], check=True)
+    folder = board_files(tree, target)
+    drivers = kernel / WIRELESS / "rt3883"
+    drivers.mkdir()
     with tempfile.TemporaryDirectory() as temporary:
         work = Path(temporary)
         ethernet(kernel, work)
         switch.stage(kernel, DONOR, edit)
-        radio_5g(kernel, target, work)
-        radio_2g(kernel, target, work)
-    install(kernel, target)
-    dts = kernel_options.DTS + ".dts"
-    shutil.copyfile(HERE / "dts" / dts, kernel / "arch/mips/boot/dts/ralink" / dts)
-    donor = tree / "trunk/configs/boards/WR1200JS/kernel-4.4.x.config"
-    config = kernel / ".config"
-    config.write_text(kernel_options.bind(donor.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
-    print("PASS: RT3883 kernel sources, device tree and options are staged")
+        radio_5g(kernel, drivers, work)
+        radio_2g(kernel, drivers, work)
+    install(kernel, drivers)
+    before = (tree / f"trunk/configs/boards/{donor}/kernel-4.4.x.config").read_text(encoding="utf-8")
+    path = folder / "kernel-4.4.x.config"
+    path.write_text(kernel_options.bind(before), encoding="utf-8", newline="\n")
+    script(ROOT / "overlay/padavan-4.4/scripts/set-nfs-kernel-options.py", ROOT / "configs.build/wr1200js.config", path)
+    old, new = kernel_options.options(before), kernel_options.options(path.read_text(encoding="utf-8"))
+    return {key: new.get(key, "n") for key in {**old, **new} if old.get(key, "n") != new.get(key, "n")}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("tree", type=Path)
-    stage(parser.parse_args().tree.resolve())
+    changes = stage(parser.parse_args().tree.resolve(), board("RT-N56U"), "WR1200JS")
+    print(f"PASS: RT3883 kernel sources, device tree and board files are staged; {len(changes)} kernel options differ")

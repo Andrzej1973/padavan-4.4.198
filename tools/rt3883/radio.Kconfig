@@ -32,7 +32,7 @@ config RT_SECOND_CARD
 
 config RT_MAX_CLIENTS
 	int "Maximum clients of each radio"
-	default 48
+	default 64
 
 config RT_BAND_STEERING
 	bool "Band Steering support"

@@ -34,14 +34,16 @@ for _key in ("SPI_MT7621", "SPI_RT2880", "REGULATOR", "REGULATOR_FIXED_VOLTAGE",
 # global names, so the second one has to be a module.
 RADIO = {
     "FIRST_IF_NONE": "y", "FIRST_IF_MT7603E": "n", "SECOND_IF_NONE": "y", "RT_SECOND_IF_MT7612E": "n",
-    "RT3883_RADIO": "y", "RT_MAX_CLIENTS": "48", "RT_80211N_DRAFT3": "y", "RT_BAND_STEERING": "y",
+    "RT3883_RADIO": "y", "RT_MAX_CLIENTS": "64", "RT_80211N_DRAFT3": "y", "RT_BAND_STEERING": "y",
     "RT_READ_MAC_FROM_MTD": "y", "RA_HW_NAT_WIFI": "n",
     **{f"RT2860V2_AP_{name}": "y" for name in ("LED", "LLTD", "WDS", "MBSS", "APCLI", "GREENAP")},
     "RT3090_AP": "m",
     **{f"RT3090_AP_{name}": "y" for name in ("LED", "LLTD", "WDS", "MBSS", "APCLI", "GREENAP")},
 }
+# FULLCONENAT consumes the conntrack event notifier.
+SERVICES = {**mt7620.SERVICES, "NF_CONNTRACK_EVENTS": "y"}
 # Left out of the 8 MiB image by the decision in issue #113.
-EXCLUDED = {"USB_PRINTER": "n", "USBIP_CORE": "n", "NET_SCH_CAKE": "n"}
+EXCLUDED = {"USBIP_CORE": "n", "NET_SCH_CAKE": "n"}
 REQUIRED = ("BUILTIN_DTB PCI GPIO_SYSFS NETFILTER VLAN_8021Q BRIDGE RT2860V2_AP RALINK_RT3883 "
             "NET_MEDIATEK_MDIO_RT2880 MTD_SPLIT_UIMAGE_FW").split()
 EXPLAINED = {
@@ -56,7 +58,7 @@ EXPLAINED = {
 
 
 def choices():
-    return {**HARDWARE, **RADIO, **EXCLUDED}
+    return {**HARDWARE, **RADIO, **SERVICES, **EXCLUDED}
 
 
 def bind(text):

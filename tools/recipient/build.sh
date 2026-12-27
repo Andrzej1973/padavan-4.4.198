@@ -78,7 +78,12 @@ if [ "$soc" = MT7620 ]; then
     usb@101c0000 usb@101c1000; do
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done
-else
+elif [ "$soc" = RT3883 ]; then
+  python3 tools/rt3883/kernel.py check "$trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$kernel/.config" \
+    --output "$output/kernel-parity.json"
+  for node in ethernet@10100000 wmac@10180000 pci@10140000 usb@101c0000 usb@101c1000; do
+    test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
+  done
   python3 tools/recipient/check-kernel.py "$sdk" --board "$board" --profile "$profile" \
     --output "$output/kernel-parity.json"
 fi
@@ -113,6 +118,8 @@ fi
 TOOLCHAIN_VARIANT=ssp python3 tools/recipient/replay.py verify --board "$board" --profile "$profile"
 if [ "$soc" = MT7620 ]; then
   bash tools/mt7620/image.sh verify "$board" "$sdk" "$cross" "$output"
+elif [ "$soc" = RT3883 ]; then
+  bash tools/rt3883/image.sh "$sdk" "$cross" "$output"
 fi
 
 shopt -s nullglob
@@ -125,13 +132,13 @@ python3 overlay/padavan-4.4/scripts/verify-wpad.py "$trunk" "$output/wpad-image.
 if [ "$(get radio_5g)" = MT7610E ]; then
   python3 tools/prepare-mt7610-web.py verify "$sdk"
 fi
-if [ "$(get usb_ports)" != 0 ]; then
+if [ "$(get usb_ports)" != 0 ] && [[ "$(get excluded)" != *"'USBIP'"* ]]; then
   python3 tools/usbip/verify-settings-image.py "$sdk" --output "$output/usbip-settings.json"
 fi
 cp firmware-steering-status-image.json "$output/steering-status.json"
-cp wifi-5g-wnm-image.json "$output/"
-# The MT7620 2.4 GHz driver has no 802.11k/v/r.
-if [ "$soc" != MT7620 ]; then cp wifi-kvr-image.json "$output/"; fi
+# The RT3883 drivers have no 802.11k/v/r, the MT7620 has them on 5 GHz only.
+if [ "$soc" != RT3883 ]; then cp wifi-5g-wnm-image.json "$output/"; fi
+if [ "$soc" = MT7621 ]; then cp wifi-kvr-image.json "$output/"; fi
 cp "$sdk/shared-service-versions.json" "$output/"
 if [ "$profile" = SQM ]; then
   cp cake-image-checks.json "$output/cake-image.json"
