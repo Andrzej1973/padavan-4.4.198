@@ -25,3 +25,30 @@ def catalog():
             kernel = recipe["linux"]
         yield dict(id=entry["id"], model=entry["name"], product=product,
                    profiles=profiles, kernel=kernel, status=entry["status"])
+
+
+def describe(entry):
+    """Report board metadata without changing recipe inputs."""
+    recipe = {} if entry["product"] == "WR1200JS" else recipient_board(entry["product"])
+    source = next(board for board in json.loads(
+        (ROOT / "boards.json").read_text(encoding="utf-8")
+    )["boards"] if board["id"] == entry["id"])
+    nand = recipe.get("nand")
+    return {
+        **entry,
+        "schema_version": 1,
+        "manufacturer": entry["model"].split(maxsplit=1)[0],
+        "hardware_revision": recipe.get("hardware_revision"),
+        "soc": recipe.get("soc"),
+        "flash": {
+            "type": None if nand is None else ("nand" if nand else "spi-nor"),
+            "firmware_limit_bytes": recipe.get("limit"),
+        },
+        "dts": recipe.get("dts"),
+        "usb_ports": recipe.get("usb_ports"),
+        "radio_5g": recipe.get("radio_5g"),
+        "config": source["config"],
+        "recipe": source["recipe"],
+        "workflow": source["bundle"]["workflow"],
+        "hardware_evidence": recipe.get("evidence"),
+    }

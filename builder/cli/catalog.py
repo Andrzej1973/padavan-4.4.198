@@ -8,7 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / ".internal/firmware/boards"))
-from board_catalog import catalog
+from board_catalog import catalog, describe
 
 
 def select(entries, model, profile):
@@ -26,6 +26,8 @@ def main():
     listing = sub.add_parser("list")
     listing.add_argument("--markdown", action="store_true")
     sub.add_parser("check-readme")
+    details = sub.add_parser("describe")
+    details.add_argument("model")
     validate = sub.add_parser("validate")
     validate.add_argument("model")
     validate.add_argument("profile")
@@ -48,6 +50,11 @@ def main():
             print(json.dumps(select(entries, args.model, args.profile)))
         except ValueError as error:
             parser.error(str(error))
+    elif args.command == "describe":
+        entry = next((entry for entry in entries if entry["id"] == args.model), None)
+        if entry is None:
+            parser.error(f"Unknown or unavailable board: {args.model}")
+        print(json.dumps(describe(entry), indent=2))
     elif args.markdown:
         print("| Model | Builder ID | Profiles | Linux |")
         print("| --- | --- | --- | --- |")
