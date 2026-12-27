@@ -44,6 +44,8 @@ jobs:
     needs: select
     if: needs.select.outputs.product == 'WR1200JS'
     uses: ./.github/workflows/build-wr1200js-three-images.yml
+    with:
+      profile: ${{ needs.select.outputs.profile }}
 
   recipient:
     needs: select

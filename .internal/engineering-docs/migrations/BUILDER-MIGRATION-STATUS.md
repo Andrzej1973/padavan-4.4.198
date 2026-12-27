@@ -43,7 +43,7 @@ selectors. Root project status links to the current engineering status.
 The new manual entry point validates the model and profile against the
 catalog, calls the existing recipe and verifies its package receipt before
 creating a Builder ZIP. Recipient boards select the profile before
-compilation. WR1200JS still filters profiles after recipe verification.
+compilation. WR1200JS also selects its build matrix before compilation.
 The manifest records the Builder and toolchain versions, firmware revision,
 selected images and verified hashes. Local validation used WR1200JS #61 and
 Newifi D1 #47 artifacts plus negative receipt fixtures.
