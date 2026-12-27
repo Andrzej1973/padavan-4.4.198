@@ -152,7 +152,7 @@ def bind_checks(step, target):
                           "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko",
                           "for symbol in EXT4_FS=m VFAT_FS=m", "for module in ext4 vfat exfat;")
             # The SDK installs filesystem tools only on boards with storage.
-            script = replace(script, "if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
+            script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
                              "for utility in e2fsck mke2fs dosfsck; do\n"
                              "  test ! -e \"trunk/romfs/sbin/$utility\"\n"
                              "done\n"
