@@ -126,6 +126,7 @@
           "enum": [
             "nand",
             "spi-nor",
+            "parallel-nor",
             null
           ]
         },
