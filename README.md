@@ -28,6 +28,7 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 | Lenovo Newifi Mini | `newifi-mini` | Standard, SQM | 4.4.198 |
 | Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | Standard, SQM | 4.4.198 |
 | Xiaomi Mi Router 3 | `mi-3` | Standard, SQM | 4.4.198 |
+| ASUS RT-N56U A1 | `rt-n56u` | Standard | 4.4.302 |
 <!-- END GENERATED BOARD CATALOG -->
 
 Linux 4.4.302 is the target kernel. The table shows each model's build
@@ -78,6 +79,7 @@ GitHub Actions.
 - **ASUS RT-AC1200GU** — Standard, SQM and IoT images and the board packager passed in [manual bundle run #43](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/51606102163). Band Steering, USB/IP, WAN reassignment, 5 GHz 802.11v and shared-service image checks passed in all profiles. ZIP SHA-256 `46bdb64571cd851bad71175459f8ba1cabf37283d199796164406da54c4fa223`. The shared all-board artifact was withheld because other board jobs failed. [Port status](docs/RT-AC1200GU-PORT.md). Not tested on hardware.
 - **SNR-CPE-ME1** — Standard, SQM and IoT images built from the WR1200JS recipe passed all image checks in [run #51646961856](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/51646961856). [Port status](docs/SNR-ME1-PORT.md). Not tested on hardware.
 - **Xiaomi Mi Router 3G v2** — Three profile jobs and the board packager passed in [manual bundle run #43](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/51606102163). ZIP SHA-256 `793b6462a01c3e7cdf26325a3f0809549d8f6bbc97a6269c2cdc1744da289cfc`. USB/IP and USB printing are excluded because the donor profile specifies no USB port. [Port status](docs/MI-R3GV2-PORT.md). Not tested on hardware.
+- **ASUS RT-N56U A1** — One Standard image with a reduced set of services for the 8 MiB flash passed all image checks in [run #52164896204](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52164896204). Revision B1 needs another image. [Port status and limits](docs/RT-N56U-A1-PORT.md). Not tested on hardware.
 
 ## Documentation
 

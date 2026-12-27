@@ -206,5 +206,28 @@
       "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
     },
     "evidence": "docs/MI-3-PORT.md"
+  },
+  "RT-N56U": {
+    "id": "rt-n56u",
+    "title": "ASUS RT-N56U A1",
+    "linux": "4.4.302",
+    "macro": "BOARD_N56U",
+    "soc": "RT3883",
+    "radio_5g": "RT3883",
+    "profiles": ["Standard"],
+    "reference": "ASUS/RT-N56U",
+    "dts": "rt3883-rt-n56u",
+    "model": "ASUS RT-N56U A1",
+    "source": "reference",
+    "firmware_limit": "0x790000",
+    "nand": false,
+    "usb_ports": 2,
+    "ports": [4, 3, 2, 1, 0],
+    "excluded": [
+      "EAP_PEAP", "DDNS_SSL", "HTTPS", "OPENSSL_EC", "OPENSSL_EXE", "OPENSSL_35", "STUBBY", "DOH", "CURL", "QUIC",
+      "SSREDIR", "SSLOCAL", "ZEROTIER", "ZAPRET2", "NTFS_3G", "FS_TOOLS",
+      "TCPDUMP", "SOCAT", "IPERF3", "VLMCSD", "USBIP", "U2EC"
+    ],
+    "evidence": "docs/RT-N56U-A1-PORT.md"
   }
 }
