@@ -9,6 +9,8 @@ on:
       - 'overlay/padavan-4.4/ports/miniupnpd/**'
       - 'sources/archives/miniupnpd-2.3.14.tar.gz'
       - 'tools/check-miniupnpd-runtime.py'
+      - 'tools/ci-negative-checks.sh'
+      - 'tools/check-ci-negative-checks.sh'
 
 permissions:
   contents: read
@@ -26,12 +28,14 @@ jobs:
       - name: Build the patched daemon for the host
         run: |
           set -euo pipefail
+          bash tools/check-ci-negative-checks.sh
+          source tools/ci-negative-checks.sh
           mkdir build
           tar xzf sources/archives/miniupnpd-2.3.14.tar.gz -C build
           cd build/miniupnpd-2.3.14
           patch -p1 -i "$GITHUB_WORKSPACE/overlay/padavan-4.4/ports/miniupnpd/padavan.patch"
           ./configure --firewall=iptables --vendorcfg --leasefile --disable-pppconn
-          ! grep -q '^#define USE_IFNAME_IN_RULES' config.h || exit 1
+          require_exit_status 1 grep -E '^#define USE_IFNAME_IN_RULES([[:space:]]|$)' config.h
           make -s -j"$(nproc)" miniupnpd testupnppermissions
           ./testupnppermissions.sh
       - name: Map ports with UPnP, NAT-PMP and PCP
