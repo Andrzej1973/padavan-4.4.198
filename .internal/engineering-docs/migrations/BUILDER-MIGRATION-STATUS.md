@@ -48,6 +48,16 @@ The manifest records the Builder and toolchain versions, firmware revision,
 selected images and verified hashes. Local validation used WR1200JS #61 and
 Newifi D1 #47 artifacts plus negative receipt fixtures.
 
+## Package engine extraction
+
+| Previous location | Current location |
+| --- | --- |
+| `builder/commands/package.py` verification and ZIP assembly | `.internal/build-engine/package/verified_profiles.py` |
+| `builder/commands/package.py` command line | Same entry point, used by Actions and local calls |
+
+The wrapper resolves the engine from the repository root. The firmware
+recipes and their output formats remain unchanged.
+
 ## GitHub repository identity
 
 GitHub renamed the existing repository to `Andrzej1973/padavan-classic-builder`.
