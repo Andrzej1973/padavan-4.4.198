@@ -6,14 +6,15 @@
 
 | Ревізія | Донорський профіль | SoC | Flash | USB | Статус |
 | --- | --- | --- | ---: | ---: | --- |
-| A1 | [RT-N56U](../reference/boards/asus-rt-n56u/boards/ASUS/RT-N56U) | RT3883 | 8 MiB SPI | 2 | Вихідний профіль Linux 3.4 |
+| A1 | [RT-N56U](../reference/boards/asus-rt-n56u/boards/ASUS/RT-N56U) | RT3883 | 8 MiB паралельна NOR | 2 | [Оцінено](RT-N56U-A1-ASSESSMENT.md); потрібне рішення щодо складу |
 | B1 | [RT-N56UB1](../reference/boards/asus-rt-n56u/boards/ASUS/RT-N56UB1) | MT7621 | 16 MiB SPI | 2 | Вихідний профіль Linux 3.4 |
 
 [Маніфест SHA-256](../reference/boards/asus-rt-n56u/SOURCE.json) фіксує
 ревізію Nilabsent, конфіги збірки, параметри плат, ядра й розділів.
 Для B1 перший кандидат на перенесення — рецепт WR1200JS. Потрібно звірити
 DTS, GPIO, карту портів, калібрування обох радіо, USB і формат TRX.
-Для A1 потрібна окрема оцінка підтримки RT3883, драйверів і місткості образу.
+Для A1 [оцінку завершено](RT-N56U-A1-ASSESSMENT.md): драйвери можна перенести,
+повний склад служб у розділ 7 929 856 байт не вміщується.
 Перед додаванням у матрицю збірки кожну ревізію слід перевірити окремо.
 [Джерело Nilabsent](https://github.com/nilabsent/padavan-ng/tree/3e257a833ea437a3decf8bc1f39eeea44bde21e8/trunk/configs/boards/ASUS)
 
