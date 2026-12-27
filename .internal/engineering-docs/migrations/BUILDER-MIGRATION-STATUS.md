@@ -25,8 +25,8 @@ in place. Reproduce the complete tracked inventory with
 | `configs.build` | 15 | .internal/firmware/boards/ after config-loader compatibility tests |
 | `docs` | 835 | .internal/engineering-docs/ by topic, with link compatibility |
 | `overlay` | 297 | .internal/firmware/overlay/ after recipe path replay |
-| `post-build.sh` | 1 | .internal/build-engine/package/ with root wrapper if needed |
-| `pre-build.sh` | 1 | .internal/build-engine/prepare/ with root wrapper if needed |
+| `post-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
+| `pre-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
 | `reference` | 1692 | .internal/firmware/boards/ reference evidence; historical material excluded from active input |
 | `sources` | 40 | .internal/firmware/dependencies/ after archive consumers migrate |
 | `sources.lock.json` | 1 | .internal/firmware/dependencies/ with compatibility accessor |
@@ -34,7 +34,7 @@ in place. Reproduce the complete tracked inventory with
 | `toolchains` | 2 | .internal/firmware/toolchains/ |
 | `tools` | 3013 | .internal/build-engine/ and .internal/tests/ by responsibility |
 
-All existing paths stay in place during this stage. The catalog reads
+Other legacy paths stay in place during this stage. The catalog reads
 the current bundle and recipient registries. It does not duplicate their
 selectors. Root project status links to the current engineering status.
 
