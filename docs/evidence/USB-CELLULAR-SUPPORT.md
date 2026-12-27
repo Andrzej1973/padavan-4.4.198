@@ -55,10 +55,12 @@ passed. The open [upstream notification #80](https://github.com/Andrzej1973/pada
 covers libnfnetlink build setup and adds no changes to the modem path.
 
 For USB IDs `2c7c:0800` and `2c7c:0801`, rc keeps the WWAN
-interface down during WDA and sysfs framing selection. It starts an
+interface down during WDA and sysfs framing selection. It confirms the
+modem reports raw-IP before switching the kernel interface. It starts an
 IPv4 WDS session and passes the modem-provided IPv4 address, subnet,
 gateway and DNS to the standard WAN-up path. On failure it attempts
-session teardown and leaves the interface down. Other modem IDs
+session teardown and leaves the interface down. On USB WAN stop, rc
+uses the retained WDS client and the exact packet data handle. Other modem IDs
 continue to use the existing path.
 
 Local validation applied the shared preparation to the pinned SDK
@@ -79,5 +81,14 @@ Internet-aware failover needs probes bound to wired WAN so that a
 working modem does not make the wired checks pass. Recovery should also
 be confirmed over wired WAN before stopping the modem session. Use
 separate failure and recovery thresholds to avoid frequent switching.
+
+The SDK's `start_wan()` currently resets the wired address before
+starting the modem and manages only one WAN unit. A wired recovery
+probe therefore needs a separate lease or session with isolated
+routes while the modem is active. Reusing the main default route
+would probe the modem. Reusing `try_wan_reconnect()` to probe would
+stop the active modem before verifying wired recovery. The existing
+link-based mode remains available while the separate probe path is
+implemented.
 
 **NOT TESTED ON HARDWARE.**

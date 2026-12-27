@@ -70,6 +70,20 @@ if '"/tmp/qmi-client-id"' not in commands:
 	}
 	printf("%d\n", client_id);""")
 
+wda = (source / "commands-wda.c").read_text(encoding="utf-8")
+wda_result = '	blobmsg_add_string(&status, NULL, name);'
+if wda.count(wda_result) != 1:
+    raise SystemExit("Unexpected QMI data format response handler")
+wda = "#include <stdio.h>\n#include <stdlib.h>\n" + wda.replace(
+    wda_result,
+    r'''	if (getenv("PADAVAN_QMI_FORMAT") && res.set.link_layer_protocol &&
+	    res.data.link_layer_protocol == QMI_WDA_LINK_LAYER_PROTOCOL_RAW_IP) {
+		puts("PADAVAN_RAW_IP");
+		return;
+	}
+''' + wda_result,
+)
+
 patch_root = Path(__file__).resolve().parents[1] / "overlay/padavan-4.4"
 for name in ("rm500q-qmi-candidate.patch.xz", "rm520n-qmi-candidate.patch.xz"):
     subprocess.run(["patch", "-p1", "--fuzz=0", "--batch", "--forward"],
@@ -81,4 +95,5 @@ subprocess.run(["patch", "-p1", "--fuzz=0", "--batch", "--forward"],
 shutil.copytree(source, target, dirs_exist_ok=True)
 (target / "commands-wds.c").write_text(wds, encoding="utf-8")
 (target / "commands.c").write_text(commands, encoding="utf-8")
+(target / "commands-wda.c").write_text(wda, encoding="utf-8")
 print("Staged the pinned uqmi client with CTL, WDA and WDS settings support")

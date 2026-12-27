@@ -1120,6 +1120,7 @@ jobs:
               grep -aFq -- "$command" trunk/romfs/bin/uqmi
             done
             grep -aFq 'PADAVAN_IPV4 ' trunk/romfs/bin/uqmi
+            grep -aFq 'PADAVAN_RAW_IP' trunk/romfs/bin/uqmi
             mapfile -t qmi_modules < <(find trunk/romfs/lib/modules -name qmi_wwan.ko -type f)
             test "${#qmi_modules[@]}" -eq 1
             for product in 0800 0801; do
