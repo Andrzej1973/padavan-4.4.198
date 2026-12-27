@@ -8,6 +8,17 @@
       "build_enabled": true,
       "recipe": "wr1200js",
       "status": "image-build-verified; device-runtime-pending",
+      "hardware": {
+        "soc": "MT7621",
+        "nand": false,
+        "flash_capacity_bytes": 16777216,
+        "firmware_limit": "0xf70000",
+        "dts": "wr1200js",
+        "usb_ports": 1,
+        "radio_2g": "MT7603",
+        "radio_5g": "MT7612E",
+        "evidence": "overlay/padavan-4.4/trunk/configs/boards/WR1200JS"
+      },
       "bundle": {
         "workflow": ".github/workflows/build-wr1200js-three-images.yml",
         "artifact": "WR1200JS-release",

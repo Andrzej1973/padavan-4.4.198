@@ -6,27 +6,8 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools/recipient"))
-from registry import BOARDS, board as recipient_board
-
-
-def catalog():
-    source = json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))
-    by_id = {board["id"]: key for key, board in BOARDS.items()}
-    for entry in source["boards"]:
-        if not entry["build_enabled"]:
-            continue
-        if entry["recipe"] == "wr1200js":
-            product = "WR1200JS"
-            profiles = ["Standard", "SQM", "IoT"]
-            kernel = "4.4.302"
-        else:
-            product = by_id[entry["id"]]
-            recipe = recipient_board(product)
-            profiles = recipe["profiles"]
-            kernel = recipe["linux"]
-        yield dict(id=entry["id"], model=entry["name"], product=product,
-                   profiles=profiles, kernel=kernel, status=entry["status"])
+sys.path.insert(0, str(ROOT / ".internal/firmware/boards"))
+from board_catalog import catalog, describe
 
 
 def select(entries, model, profile):
@@ -71,6 +52,8 @@ def main():
     listing.add_argument("--markdown", action="store_true")
     sub.add_parser("check-readme")
     sub.add_parser("update-readme")
+    details = sub.add_parser("describe")
+    details.add_argument("model")
     validate = sub.add_parser("validate")
     validate.add_argument("model")
     validate.add_argument("profile")
@@ -86,6 +69,11 @@ def main():
             print(json.dumps(select(entries, args.model, args.profile)))
         except ValueError as error:
             parser.error(str(error))
+    elif args.command == "describe":
+        entry = next((entry for entry in entries if entry["id"] == args.model), None)
+        if entry is None:
+            parser.error(f"Unknown or unavailable board: {args.model}")
+        print(json.dumps(describe(entry), indent=2))
     elif args.markdown:
         print(markdown(entries))
     else:

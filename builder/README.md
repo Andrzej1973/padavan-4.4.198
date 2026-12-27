@@ -41,3 +41,11 @@ Use a listed model ID and the exact profile label.
 
 After changing a board registry, run `python3 builder/cli/catalog.py update-readme`
 to regenerate both catalog tables.
+
+### Inspect a board
+
+Run `python3 -B builder/cli/catalog.py describe mi-r3gv2` to see the
+versioned board record, including the firmware size limit, DTS, USB ports,
+build configuration and recipe workflow. Optional hardware fields are
+`null` when the active registry does not supply them. The firmware size
+limit describes the image budget, not the total flash capacity.
