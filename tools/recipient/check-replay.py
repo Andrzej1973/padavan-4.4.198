@@ -12,6 +12,9 @@ for product in BOARDS:
         if target["soc"] == "MT7620" and name == "Record effective WAN switch topology":
             continue
         step = bind_checks(named(recipe, name), target)
+        if not target["usb_ports"] and name == "Verify compiled WR1200JS firmware":
+            assert "for utility in e2fsck mke2fs dosfsck;" in step["run"], product
+            assert "test ! -e \"trunk/romfs/sbin/$utility\"" in step["run"], product
         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
 
 print(f"PASS: bound image checks for all {len(BOARDS)} recipient boards")
