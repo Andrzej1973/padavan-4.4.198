@@ -44,6 +44,8 @@ Xiaomi Mi WiFi Mini, ASUS RT-AC1200GU та Xiaomi Mi Router 3G вже
 
 [Аудит документації та черга дев’яти моделей](POTENTIAL-FIRMWARE-RECIPIENTS.md).
 
+- **ASUS RT-N56U A1.** Оцінку порту завершено: драйвери для Linux 4.4 можна перенести, але повний склад служб не вміщується в розділ 7 929 856 байт. CAKE/SQM, Shadowsocks, ZeroTier і Zapret2 виключено, лишається один профіль Standard. Потрібне рішення власника щодо решти складу. [Оцінка](RT-N56U-A1-ASSESSMENT.md) · [Issue #113](https://github.com/Andrzej1973/padavan-4.4.198/issues/113).
+
 ## Збірка й робочі копії
 
 - [Система збірки](BUILD-SYSTEM.md) описує каталог плат, рецепти, нумерацію та артефакти. [Спільна збірка після PR №43](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50619520376) завершилася успішно для WR1200JS і Mi Mini.
