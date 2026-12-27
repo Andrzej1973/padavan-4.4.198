@@ -1,8 +1,10 @@
 # ASUS RT-N56U A1: оцінка порту Padavan Classic
 
-Стан на 27 грудня 2026 року. Завдання: [#113](https://github.com/Andrzej1973/padavan-4.4.198/issues/113).
-Це звірка джерел і розрахунок розміру. Код порту не писали, ядро для RT3883
-не компілювали, на роутері нічого не перевіряли.
+Стан на 27 грудня 2026 року. Завдання: [#113](https://github.com/Andrzej1973/padavan-classic-builder/issues/113).
+Це звірка джерел і розрахунок розміру, зроблені до початку порту. Дарія
+погодила варіант B разом із Band Steering 27 грудня 2026 року. Порт готовий:
+образ збирається в GitHub Actions і проходить перевірки. На роутері його не
+запускали. Склад, розмір і SHA-256 — в [описі порту](RT-N56U-A1-PORT.md).
 
 ## Висновок
 
@@ -12,8 +14,7 @@
   7 929 856 байт. Найближчий свіжий образ, Xiaomi Mi Router 3 SPI
   Standard, має 12 964 743 байти. Бракує 5 034 887 байтів.
 - **Скорочений образ вміщується за розрахунком**, якщо вилучити OpenSSL і
-  частину служб. Їх перелік має затвердити власник: правила проєкту
-  дозволяють винятки лише через відсутнє обладнання.
+  частину служб. Погоджено варіант B.
 - **Профіль IoT неможливий.** Він залежить від драйвера MT7603E, а такого
   радіочипа на платі немає.
 - **CAKE/SQM, Shadowsocks, ZeroTier і Zapret2 виключено** за рішенням Дарії
@@ -89,17 +90,17 @@ WR1200JS. На Mi Mini це вирішує `transplant-band-steering.py`; йог
 непідтвердженою, а випуск образу відкладається.
 
 **USB-модеми.** Гілку розвитку `feat/usb-modem-modeswitch` злито в `main`
-27 грудня 2026 року, [PR №105](https://github.com/Andrzej1973/padavan-4.4.198/pull/105), коміт `33c3c02b`. Вона додає
+27 грудня 2026 року, [PR №105](https://github.com/Andrzej1973/padavan-classic-builder/pull/105), коміт `33c3c02b`. Вона додає
 USB ModeSwitch 2.6.3, Quectel RM500Q-GL і RM520N через QMI та автоматичний
 резерв через модем для дротового WAN з DHCP або статичною адресою. Рецепт для
-A1 візьме це зі спільної підготовки. Резерв для PPPoE розробляється в
-[PR №111](https://github.com/Andrzej1973/padavan-4.4.198/pull/111), його ще не злито. На платі є лише USB 2.0, тому швидкість
+A1 бере це зі спільної підготовки. Резерв для PPPoE додав
+[PR №111](https://github.com/Andrzej1973/padavan-classic-builder/pull/111), злитий 27 грудня 2026 року. На платі є лише USB 2.0, тому швидкість
 модемів 5G буде обмежена портом. [Опис підтримки](evidence/USB-CELLULAR-SUPPORT.md)
 
 ## Розмір
 
 Основа — образ Xiaomi Mi Router 3 SPI Standard на MT7620A з ядром 4.4.302 і
-новою підтримкою USB-модемів: [збірка №52121380494](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52121380494),
+новою підтримкою USB-модемів: [збірка №52121380494](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52121380494),
 ревізія `ce8f2cc5232114906feaa96ddb4a879dbb14b804`, SHA-256
 `1c15509a77b1ea89c3bce2d8dce82a1135869d1b4d2ae619949c66958ac6e13f`. З його
 файлової системи вилучали файли служб і повторно стискали решту блоками
@@ -127,11 +128,11 @@ HTTPS, WPA-Enterprise на боці клієнта, Shadowsocks, ZeroTier, Zapre
 - USB-модеми додають до варіанта B 149 356 байтів.
 - Точний розмір дасть лише збірка.
 
-## Блокер і варіанти
+## Варіанти, які розглядали
 
-Блокер — місце у флеші. Перед рецептом потрібне рішення щодо складу.
+Повний склад не вміщується у флеш, тому склад довелося скоротити.
 
-1. **Варіант B (рекомендовано).** Вміщується за розрахунком і зберігає VPN та
+1. **Варіант B (погоджено).** Вміщується за розрахунком і зберігає VPN та
    USB-модеми. Ціна — немає зашифрованого DNS і HTTPS у WebUI.
 2. **Варіант A та Entware на USB-накопичувачі.** Більше місця у флеші, але
    додаткові служби залежать від накопичувача й не проходять наші перевірки.
@@ -141,7 +142,10 @@ HTTPS, WPA-Enterprise на боці клієнта, Shadowsocks, ZeroTier, Zapre
    16 187 392 байти, але потрібні паяння й завантажувач, який підтримує
    таку мікросхему.
 
-## Порядок робіт після рішення
+## Порядок робіт
+
+Пункти 1–5 виконано. Відхилення від плану й підсумковий склад наведено в
+[описі порту](RT-N56U-A1-PORT.md).
 
 1. Ядро, DTS, флеш, PCIe, USB та Ethernet; компіляція в CI з ccache.
 2. Драйвер `rt3090` і режим RT3883 у `rt2860v2`; Band Steering в обох.
@@ -161,4 +165,4 @@ HTTPS, WPA-Enterprise на боці клієнта, Shadowsocks, ZeroTier, Zapre
 - SDK: `vipshmily/padavan-4.4`, `c25283e915a2a00a763774dd255b14aff997285e`.
 - LEDE 17.01, `beaa2ecc10b5a3d1ea95c95fe1ff4c32f5e88965`: [RT-N56U.dts](https://github.com/openwrt/openwrt/blob/beaa2ecc10b5a3d1ea95c95fe1ff4c32f5e88965/target/linux/ramips/dts/RT-N56U.dts), [rt3883.dtsi](https://github.com/openwrt/openwrt/blob/beaa2ecc10b5a3d1ea95c95fe1ff4c32f5e88965/target/linux/ramips/dts/rt3883.dtsi).
 - [Порт Mi Mini](MI-MINI-PORT.md) і [докази випуску №101](evidence/LINUX-4.4.302-2026-12-25.md).
-- [Nilabsent upstream updates №52123227890](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52123227890): успішно, 27 грудня 2026 року. Відкрите сповіщення [#80](https://github.com/Andrzej1973/padavan-4.4.198/issues/80) на оцінку A1 не впливає.
+- [Nilabsent upstream updates №52123227890](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52123227890): успішно, 27 грудня 2026 року. Відкрите сповіщення [#80](https://github.com/Andrzej1973/padavan-classic-builder/issues/80) на оцінку A1 не впливає.

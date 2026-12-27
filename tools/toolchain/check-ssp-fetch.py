@@ -15,14 +15,14 @@ payloads = {
 }
 manifest = {
     "schema": 1,
-    "release": "https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1",
+    "release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
     "generator_revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
     "source_run": 50747389422,
     "files": [
         {
             "filename": name,
-            "url": f"https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/{index}",
-            "download_url": f"https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/{name}",
+            "url": f"https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/{index}",
+            "download_url": f"https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/{name}",
             "sha256": hashlib.sha256(data).hexdigest(),
             "bytes": len(data),
         }
@@ -101,7 +101,7 @@ if mode == "failure":
         assert result.returncode != 0
         assert not list(output.glob("*.part"))
 
-    bad = dict(manifest, release="https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-candidate-v1")
+    bad = dict(manifest, release="https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-candidate-v1")
     bad_path = base / "bad-manifest.json"
     bad_path.write_text(json.dumps(bad), encoding="utf-8")
     calls.write_text("", encoding="utf-8")
