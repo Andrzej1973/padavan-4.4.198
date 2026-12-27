@@ -27,6 +27,10 @@ them in the temporary `router-firmware-bundle` Actions artifact (three-day
 retention). The workflow does not publish anything by itself.
 Download and save the artifact before it expires.
 
+[WR1200JS build #60](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52118250327) passed CI for Standard, SQM and IoT.
+It adds Quectel RM500Q-GL and RM520N support and USB backup for wired
+IPv4 WAN using DHCP or a static address. [USB modem setup and fallback](docs/evidence/USB-CELLULAR-SUPPORT.md)
+
 ## Ubuntu build-host packages
 
 For Ubuntu 22.04 or 24.04, the host dependencies used by the firmware build

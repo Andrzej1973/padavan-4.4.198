@@ -1,5 +1,12 @@
 # Журнал змін Padavan Classic
 
+## 2026-12-27 — WR1200JS №60
+
+- Додано Quectel RM500Q-GL і RM520N через QMI raw-IP.
+- Додано автоматичний резерв через USB-модем для дротового WAN із DHCP або статичним IPv4. Перевірка через кабель триває під час роботи модема.
+- Оновлено USB ModeSwitch до 2.6.3 і додано дев’ять правил розпізнавання.
+- Виправлено відсутній заголовок мережевих прапорців, через який зупинилася збірка №59. [CI №60](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52118250327)
+
 ## 2026-12-25 — Linux 4.4.302: YOUHUA WR1200JS №56 і Xiaomi Mi WiFi Mini №101
 
 - **[WR1200JS №56](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build56) і [Mi Mini №101](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build101).** Ядро оновлено з 4.4.198 до 4.4.302, останнього випуску гілки 4.4. Драйвери Wi-Fi й Ethernet та служби ті самі, що в №55 і №100. WR1200JS №56 частково перевірено на роутері: запуск, Classic WebUI і повний IPv4-тунель WG2. Mi Mini №101 на обладнанні не перевірено. [Докази](docs/evidence/LINUX-4.4.302-2026-12-25.md).
