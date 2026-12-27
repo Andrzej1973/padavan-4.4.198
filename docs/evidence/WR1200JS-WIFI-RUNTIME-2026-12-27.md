@@ -60,3 +60,19 @@ this return to 2.4 GHz.
 The owner's client list identifies the sole Wi-Fi station by hostname
 `REDMI-Note-15`. The entry confirms the reported client identity.
 It does not include the radio band or a transition timestamp.
+
+## Owner-supplied syslog
+
+The supplied capture contains 605 lines, starting on December 26 at
+16:26:33 (router clock). SHA-256:
+`6a9a3d9e4d5593e58f3d504c87fe1f6478027599a97c88f5a79fe4a1bfd8f3ea`.
+
+On December 27 the hardware-offload log reported drops on 2.4 GHz
+(`ra0`) at 12:19:19, on 5 GHz (`rai0`) at 12:19:26 and again on
+`ra0` at 12:20:48. The previously observed 2.4 GHz association-path
+assertion appears at 12:19:25. The sequence is consistent with the
+bands observed by the owner. The drop records carry no station
+identifier, so they neither identify the Redmi nor establish the
+time of either reassociation. The log contains no matching station
+association, BTM request/response or steering decision for this client.
+The raw attachment remains local.
