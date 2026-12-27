@@ -73,14 +73,15 @@ remain pending.
 ## WAN fallback
 
 In Classic, open the Internet panel from the network map and select
-**USB backup on Internet loss (DHCP WAN)** in the modem-priority list.
+**USB backup on Internet loss (IPv4 WAN)** in the modem-priority list.
 Enable and configure the USB modem first. The new mode applies to a
-wired IPv4 WAN that obtains its address via DHCP. The existing link-based
+wired IPv4 IPoE WAN configured with DHCP or a static address. The existing link-based
 priority remains available.
 
 With the modem ready, the firmware switches after three consecutive
 failed wired reachability samples. During the backup it runs a separate
-wired DHCP client. The resulting /32 address, source rule and routing
+wired DHCP client or stages the configured static address and gateway.
+The resulting /32 address, source rule and routing
 table are used for TCP probes bound to both the wired interface and its
 probe address. They leave the main default route and DNS unchanged.
 Three consecutive successful wired tests trigger the normal WAN
@@ -91,7 +92,7 @@ The host fixture exercised the failure threshold, a transient outage,
 refusal to switch back without a valid wired lease, and return to wired
 WAN after successful probes. The shared recipe applied the rc, WebUI and
 dictionary changes to pinned SDK source. Recipient replay passed for
-all 12 recipient boards. Static IPv4 and PPPoE have no independent
-recovery session in this implementation.
+all 12 recipient boards. PPPoE has no independent recovery session in
+this implementation.
 
 **NOT TESTED ON HARDWARE.**
