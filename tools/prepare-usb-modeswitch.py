@@ -56,6 +56,7 @@ def main():
         "usb-modem-bound-internet-probe.patch.xz",
         "usb-modem-wan-failover.patch.xz",
         "usb-modem-wan-failover-web.patch.xz",
+        "usb-modem-pppoe-failback.patch.xz",
     ):
         subprocess.run(
             ["patch", "-p1", "--fuzz=0", "--batch", "--forward"],
@@ -68,6 +69,8 @@ def main():
     if rc_recipe.count(marker) != 1:
         raise SystemExit("Unexpected SDK rc install target")
     install = "\t$(ROMFSINST) -p +x usb-wan-probe-lease.sh /usr/bin/usb-wan-probe-lease.sh\n"
+    for action in ("up", "down"):
+        install += f"\t$(ROMFSINST) -s usb-wan-probe-lease.sh /usr/bin/usb-wan-probe-ppp-{action}\n"
     shutil.copyfile(patch_root / "usb-wan-probe-lease.sh", rc_dir / "usb-wan-probe-lease.sh")
     rc_makefile.write_text(rc_recipe.replace(marker, marker + install), encoding="utf-8")
 

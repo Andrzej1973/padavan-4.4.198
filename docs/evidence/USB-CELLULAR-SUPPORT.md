@@ -75,7 +75,7 @@ remain pending.
 In Classic, open the Internet panel from the network map and select
 **USB backup on Internet loss (IPv4 WAN)** in the modem-priority list.
 Enable and configure the USB modem first. The new mode applies to a
-wired IPv4 IPoE WAN configured with DHCP or a static address. The existing link-based
+wired IPv4 WAN configured with DHCP, a static address or single-session PPPoE. The existing link-based
 priority remains available.
 
 With the modem ready, the firmware switches after three consecutive
@@ -92,8 +92,15 @@ The host fixture exercised the failure threshold, a transient outage,
 refusal to switch back without a valid wired lease, and return to wired
 WAN after successful probes. The shared recipe applied the rc, WebUI and
 dictionary changes to pinned SDK source. Recipient replay passed for
-all 12 recipient boards. PPPoE has no independent recovery session in
-this implementation.
+all 12 recipient boards.
+
+For PPPoE the router establishes a probe session using the configured
+WAN credentials, access concentrator and service settings. It requests
+neither a default route nor peer DNS. Dedicated PPP hooks install and
+remove probe-only routes. Three successful checks trigger the regular
+WAN reconnect, which closes the probe and USB sessions and starts the
+normal PPPoE session. This mode excludes PPPoE multi-WAN. Local tests
+checked patch staging and isolated route installation and removal.
 
 ## Build 59 failure
 
