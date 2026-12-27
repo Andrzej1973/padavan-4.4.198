@@ -50,6 +50,7 @@ EXPLAINED = {
         "MT76X2_AP RT_SECOND_CARD RT_SECOND_IF_RF_OFFSET RT_SINGLE_SKU"),
     "neither radio driver implements 802.11k or 802.11r": "RT_DOT11K_RRM RT_DOT11R_FT",
     "the board has no SPI device": "SPI_MASTER SPI_MT7621",
+    "the RT3883 takes its time from the MIPS counter": "CLKSRC_OF CLKSRC_PROBE",
     "children of the excluded services": "USBIP_HOST USBIP_VHCI_HCD",
 }
 
