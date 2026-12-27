@@ -71,6 +71,7 @@
   },
   "NEWIFI3": {
     "id": "newifi3",
+    "linux": "4.4.302",
     "title": "D-Team Newifi D2",
     "macro": "BOARD_NEWIFI3",
     "dts": "newifi3",
