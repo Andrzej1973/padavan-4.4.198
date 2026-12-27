@@ -40,6 +40,14 @@ if module.enabled(commented_config, "CONFIG_FIRMWARE_INCLUDE_WPAD"):
 active_config = module.parse_config("CONFIG_FIRMWARE_INCLUDE_EOIP=y\n")
 if not module.enabled(active_config, optional):
     raise SystemExit("Navigation ignored an active optional selector")
+both = "CONFIG_FIRMWARE_INCLUDE_IPSET&CONFIG_FIRMWARE_INCLUDE_CURL"
+if module.enabled(module.parse_config("CONFIG_FIRMWARE_INCLUDE_IPSET=y\n"), both) or not module.enabled(
+        module.parse_config("CONFIG_FIRMWARE_INCLUDE_IPSET=y\nCONFIG_FIRMWARE_INCLUDE_CURL=y\n"), both):
+    raise SystemExit("Navigation must require every selector joined with &")
+if not module.enabled(commented_config, "!" + optional) or module.enabled(active_config, "!" + optional):
+    raise SystemExit("Navigation ignored a negated selector")
+if "Advanced_zerotier.asp" in module.tunnel_tabs("wireguard-server.asp", module.tunnel_pages(commented_config)):
+    raise SystemExit("Tunnel tabs link to the excluded ZeroTier page")
 if not module.service_excluded("WRServicesNavWatchdog", {"watchdog_cpu"}):
     raise SystemExit("WR1200JS unsupported CPU watchdog navigation was not excluded")
 if module.service_excluded("WRServicesNavCron", {"watchdog_cpu"}):
