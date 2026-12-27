@@ -1,6 +1,6 @@
 # ASUS RT-N56U A1 port
 
-Owner request: [issue #113](https://github.com/Andrzej1973/padavan-4.4.198/issues/113).
+Owner request: [issue #113](https://github.com/Andrzej1973/padavan-classic-builder/issues/113).
 The hardware study and the size estimates are in the
 [assessment](RT-N56U-A1-ASSESSMENT.md). The port replays the WR1200JS recipe and
 exchanges the hardware and the services that do not fit in 8 MiB of flash.
@@ -46,7 +46,28 @@ The pages, menus and HTTP settings of these services are not in the image;
 
 The workflow [Recipient board firmware](../.github/workflows/mt7621-recipient-firmware.yml)
 builds the image with the shared `ccache`, checks the configuration, ROMFS and
-size, and keeps the reports.
+size, and keeps the reports. For a ZIP, run
+[Padavan Classic Builder](../builder/README.md) with the model `rt-n56u`; the
+board is also part of the
+[router firmware bundle](../.github/workflows/router-firmware-bundle.yml).
+
+| Run | Revision | Image, bytes | Free of 7,929,856 | SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| [52164896204](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52164896204), 27 December 2026 | `35a6c8d33052b716442e19edc63734965ad864d2` | 7,219,093 | 710,763 | `4936f4559086f1f6b5f8d4ce905f730f64ae29d34b5f66ccab10ef4f81a0a2e2` |
+
+Checked in this image: header and payload checksums, size limit, all files
+against the build tree, 159 kernel modules against Linux 4.4.302, versions of
+the shared services, WebUI routes and dictionaries, Band Steering in both radio
+drivers, the service and the WebUI, and the absence of the services left out.
+
+Not checked:
+
+- Nothing has run on a router: start, acceptance by the ASUS loader, both
+  radios, Band Steering with real clients, the switch, USB and modems, LEDs and
+  buttons.
+- The look of the pages in a wide and a narrow browser window.
+- The console speed. The port uses 115200 from the Padavan 3.4 profile; LEDE
+  17.01 used 57600.
 
 ## Using the Classic profiles
 
