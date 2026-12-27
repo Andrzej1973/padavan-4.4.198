@@ -690,6 +690,7 @@ jobs:
           python3 tools/check-wg-setconf-result.py
           python3 tools/prepare-wg-tool-separation.py padavan-4.4
           python3 tools/prepare-wr-vpn-pruning.py padavan-4.4
+          python3 tools/prepare-usb-hid-kernel.py padavan-4.4/trunk/configure
           python3 tools/prepare-wg-protocol-web.py padavan-4.4
           python3 tools/check-wr-vpn-pruning.py padavan-4.4
           python3 tools/prepare-vpn-qr.py padavan-4.4
@@ -1107,6 +1108,14 @@ jobs:
             readelf -h trunk/romfs/usr/bin/qrencode | grep -q 'Machine:.*MIPS'
             python3 ../tools/verify-wifi-qr-image.py trunk/romfs \
               --output ../wifi-qr-image.json
+          fi
+          if ci_grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' trunk/.config &&
+             ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_HID=y' trunk/.config; then
+            for symbol in INPUT HID HID_GENERIC USB_HID; do
+              grep -qx "CONFIG_${symbol}=y" trunk/linux-4.4.x/.config
+            done
+          else
+            require_exit_status 1 grep -Eq '^CONFIG_USB_HID=(y|m)$' trunk/linux-4.4.x/.config
           fi
           grep -q '^CONFIG_FIRMWARE_ENABLE_EXT4=y$' trunk/.config
           if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' ../configs.build/wr1200js.config; then
