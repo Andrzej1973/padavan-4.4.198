@@ -39,6 +39,8 @@ Run the catalog from the repository root.
 The model and profile list comes from the current build registries.
 Use a listed model ID and the exact profile label.
 
+After changing a board registry, run `python3 builder/cli/catalog.py update-readme`
+to regenerate both catalog tables.
 
 ### Inspect a board
 

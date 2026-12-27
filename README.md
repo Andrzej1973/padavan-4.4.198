@@ -4,13 +4,36 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 
 [Builder quick start](builder/README.md) · [Project status](PROJECT-STATUS.md)
 
+## Build your firmware
+
+1. Open [Padavan Classic Builder](https://github.com/Andrzej1973/padavan-classic-builder/actions/workflows/padavan-classic-builder.yml) and select **Run workflow**.
+2. Enter the model ID from the table and select one supported profile or **All**.
+3. Download the Builder artifact from the completed run. The inner ZIP includes the firmware, instructions, manifest and checksums.
+
 ## Routers
 
-Linux 4.4.302 is the target kernel for the project. The WR1200JS
-three-image workflow and the Xiaomi Mi WiFi Mini (R1CM), ASUS RT-AC1200GU,
-Xiaomi Mi Router 3G and ASUS RT-N56U A1 recipes already select 4.4.302. The remaining recipient recipes still build with the
-4.4.198 SDK kernel while their ports are validated.
-[Kernel port and board selector](overlay/padavan-4.4/ports/linux-4.4.302/README.md)
+<!-- BEGIN GENERATED BOARD CATALOG -->
+| Model | Builder ID | Profiles | Linux |
+| --- | --- | --- | --- |
+| YOUHUA WR1200JS | `wr1200js` | Standard, SQM, IoT | 4.4.302 |
+| Xiaomi Mi Mini | `mi-mini` | Standard, SQM | 4.4.302 |
+| Xiaomi Mi Router 4 (R4) | `mi-4` | Standard, SQM, IoT | 4.4.198 |
+| ASUS RT-AC1200GU | `rt-ac1200gu` | Standard, SQM, IoT | 4.4.302 |
+| SNR-CPE-ME1 | `snr-me1` | Standard, SQM, IoT | 4.4.302 |
+| Xiaomi Mi Router 3G v2 | `mi-r3gv2` | Standard, SQM, IoT | 4.4.302 |
+| Xiaomi Mi Router 3G | `mi-r3g` | Standard, SQM, IoT | 4.4.302 |
+| Lenovo Newifi D1 | `newifi` | Standard, SQM, IoT | 4.4.198 |
+| D-Team Newifi D2 | `newifi3` | Standard, SQM, IoT | 4.4.198 |
+| TOTOLINK A3004NS | `a3004ns` | Standard, SQM, IoT | 4.4.198 |
+| Lenovo Newifi Mini | `newifi-mini` | Standard, SQM | 4.4.198 |
+| Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | Standard, SQM | 4.4.198 |
+| Xiaomi Mi Router 3 | `mi-3` | Standard, SQM | 4.4.198 |
+| ASUS RT-N56U A1 | `rt-n56u` | Standard | 4.4.302 |
+<!-- END GENERATED BOARD CATALOG -->
+
+Linux 4.4.302 is the target kernel. The table shows each model's build
+configuration. See the [kernel port evidence](overlay/padavan-4.4/ports/linux-4.4.302/README.md)
+for verification details.
 
 All firmware workflows now use the pinned
 [MIPS SSP toolchain](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1).
@@ -22,12 +45,9 @@ with Standard and SQM images. Both use Linux 4.4.302. WR1200JS #56 was partially
 router (boot, Classic WebUI and WG2 IPv4 full tunnel). Mi Mini #101 has
 not been tested on hardware.
 
-New firmware packages are generated only by a manual run of the
-[Router firmware package bundle](.github/workflows/router-firmware-bundle.yml)
-from `main`. Board-specific packagers create each ZIP; the workflow returns
-them in the temporary `router-firmware-bundle` Actions artifact (three-day
-retention). The workflow does not publish anything by itself.
-Download and save the artifact before it expires.
+For several boards in one run, use the
+[all-board package workflow](.github/workflows/router-firmware-bundle.yml).
+Download firmware artifacts before their three-day retention expires.
 
 ## Ubuntu build-host packages
 
