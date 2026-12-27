@@ -56,3 +56,7 @@ at 20 MHz. These counters corroborate activity on 2.4 GHz. Client
 identity and transition direction come from the owner's observation.
 The retained log matches showed no new BTM or steering decision for
 this return to 2.4 GHz.
+
+The owner's client list identifies the sole Wi-Fi station by hostname
+`REDMI-Note-15`. The entry confirms the reported client identity.
+It does not include the radio band or a transition timestamp.
