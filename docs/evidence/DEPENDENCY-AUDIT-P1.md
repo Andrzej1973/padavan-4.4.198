@@ -112,3 +112,12 @@ are open.
 [Nilabsent watcher run 52073275723](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52073275723)
 passed. [Open notice #80](https://github.com/Andrzej1973/padavan-4.4.198/issues/80)
 concerns libnfnetlink build setup and does not change this notice set.
+
+### CI read-error regression
+
+GNU grep's quiet mode can return success when one configuration file
+matches and another cannot be read. The shared workflow predicate now
+discards standard output and preserves grep's full scan and exit status.
+The regression covers a matching file followed by a missing file, plus
+absence, forbidden matches, and failed comparisons. The recipient replay
+check passed for all 12 boards. Target build validation remains separate.
