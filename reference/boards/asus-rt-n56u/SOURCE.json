@@ -1,0 +1,25 @@
+{
+  "repository": "https://github.com/nilabsent/padavan-ng",
+  "revision": "3e257a833ea437a3decf8bc1f39eeea44bde21e8",
+  "source_root": "trunk/configs",
+  "sha256": {
+    "boards/ASUS/RT-N56U/board.h": "62f4e29de3005839b6e74cdb28623018026ca9a179875f1a8f46b7dff3f5f292",
+    "boards/ASUS/RT-N56U/board.mk": "86cc8de2cf8cc8ec65ab0f32bfea45cfe16e26ebc7be28ba5ad370418f557de3",
+    "boards/ASUS/RT-N56U/kernel-3.4.x.config": "e6beb362237eedf33ad9fbd81bdde459d70ddc5b0852afbf270d68eaa8ba1496",
+    "boards/ASUS/RT-N56U/partitions.config": "384f944275ccd1662952f8241cbf65e7953156d8f4d929a186c9840aaa156221",
+    "boards/ASUS/RT-N56UB1/board.h": "7e65905e5fb0774382b14eae475a68da7a7aa4a89a4c81df45150962b2398b2d",
+    "boards/ASUS/RT-N56UB1/board.mk": "e309258f46e8ee4e40e3cf9caceada0532ed00c2b62441212f08919089630973",
+    "boards/ASUS/RT-N56UB1/kernel-3.4.x.config": "83044e3350b5513f318b0b22669d0c0b3643028589d6ce927b3ea5e1f2088e8a",
+    "boards/ASUS/RT-N56UB1/partitions.config": "145b8fd070fd01547e8e21fc1cce79db707825a5ac2b270cea16b1f9337e29f5",
+    "boards/pt_ralink_16m.config": "9b5f5d77735854f974a23bbf8cdc343f5786e679dbb90093ababdec9fd075b04",
+    "boards/pt_ralink_8m.config": "e0cfff352363f7c6bde449c354e39aa2bdf45ba0dda8012840cb3eb11fb9c04f",
+    "templates/ASUS/rt-n56u.config": "5c92de395934d1e2c1e217c83635b19ea44e49d9569453541968b366d98273bc",
+    "templates/ASUS/rt-n56ub1.config": "25af2293e7fdde5bf7455faec8ecf6b2babc48c3513e8ac4d0e034fe5b9e55da"
+  },
+  "normalization": {
+    "boards/ASUS/RT-N56UB1/board.h": {
+      "upstream_sha256": "ce359a46dc5a219c50fc1ab5f235a580ff24ec15a7d7b552c82997e7dad495f8",
+      "change": "Remove trailing blank lines"
+    }
+  }
+}
