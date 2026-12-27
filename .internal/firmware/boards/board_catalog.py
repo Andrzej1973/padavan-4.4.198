@@ -29,10 +29,15 @@ def catalog():
 
 def describe(entry):
     """Report board metadata without changing recipe inputs."""
-    recipe = {} if entry["product"] == "WR1200JS" else recipient_board(entry["product"])
     source = next(board for board in json.loads(
         (ROOT / "boards.json").read_text(encoding="utf-8")
     )["boards"] if board["id"] == entry["id"])
+    if source["recipe"] == "wr1200js":
+        recipe = source["hardware"]
+        limit = int(recipe["firmware_limit"], 16)
+    else:
+        recipe = recipient_board(entry["product"])
+        limit = recipe["limit"]
     nand = recipe.get("nand")
     return {
         **entry,
@@ -42,10 +47,12 @@ def describe(entry):
         "soc": recipe.get("soc"),
         "flash": {
             "type": None if nand is None else ("nand" if nand else "spi-nor"),
-            "firmware_limit_bytes": recipe.get("limit"),
+            "capacity_bytes": recipe.get("flash_capacity_bytes"),
+            "firmware_limit_bytes": limit,
         },
         "dts": recipe.get("dts"),
         "usb_ports": recipe.get("usb_ports"),
+        "radio_2g": recipe.get("radio_2g"),
         "radio_5g": recipe.get("radio_5g"),
         "config": source["config"],
         "recipe": source["recipe"],

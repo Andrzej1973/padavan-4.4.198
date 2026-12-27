@@ -21,7 +21,8 @@
     "kernel",
     "profiles",
     "usb_ports",
-    "flash"
+    "flash",
+    "radio_2g"
   ],
   "properties": {
     "id": {
@@ -117,7 +118,8 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "firmware_limit_bytes"
+        "firmware_limit_bytes",
+        "capacity_bytes"
       ],
       "properties": {
         "type": {
@@ -133,8 +135,21 @@
             "null"
           ],
           "minimum": 1
+        },
+        "capacity_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
         }
       }
+    },
+    "radio_2g": {
+      "type": [
+        "string",
+        "null"
+      ]
     }
   }
 }
