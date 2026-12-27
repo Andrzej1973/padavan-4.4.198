@@ -322,7 +322,7 @@ jobs:
           git -C amnezia-source config remote.origin.promisor true
           git -C amnezia-source config remote.origin.partialclonefilter blob:none
           git -C amnezia-source sparse-checkout init --cone
-          git -C amnezia-source sparse-checkout set trunk/linux-3.4.x/net/amneziawg trunk/libs/libssl/3.5 trunk/libs/libcurl trunk/libs/libngtcp2 trunk/libs/libnghttp3 trunk/libs/libnghttp2 trunk/user/www/logo trunk/user/dnsmasq
+          git -C amnezia-source sparse-checkout set trunk/linux-3.4.x/net/amneziawg trunk/libs/libssl/3.5 trunk/libs/libcurl trunk/libs/libngtcp2 trunk/libs/libnghttp3 trunk/libs/libnghttp2 trunk/user/www/logo trunk/user/dnsmasq trunk/user/uqmi
           python3 tools/retry-source-command.py git -C amnezia-source fetch --filter=blob:none --depth=1 origin "$AMNEZIA_SOURCE_COMMIT"
           python3 tools/retry-source-command.py git -C amnezia-source checkout --detach FETCH_HEAD
           test "$(git -C amnezia-source rev-parse HEAD)" = "$AMNEZIA_SOURCE_COMMIT"
@@ -693,6 +693,7 @@ jobs:
           source tools/ci-negative-checks.sh
           if ci_grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' configs.build/wr1200js.config; then
             python3 tools/prepare-usb-modeswitch.py padavan-4.4
+            python3 tools/prepare-usb-qmi-client.py padavan-4.4 amnezia-source
           fi
           python3 tools/prepare-wg-protocol-web.py padavan-4.4
           python3 tools/check-wr-vpn-pruning.py padavan-4.4
@@ -1111,6 +1112,13 @@ jobs:
             readelf -h trunk/romfs/usr/bin/qrencode | grep -q 'Machine:.*MIPS'
             python3 ../tools/verify-wifi-qr-image.py trunk/romfs \
               --output ../wifi-qr-image.json
+          fi
+          if ci_grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' trunk/.config &&
+             ci_grep -Fq 'DEVICE_ATTR_RW(raw_ip)' trunk/linux-4.4.x/drivers/net/usb/qmi_wwan.c; then
+            test -x trunk/romfs/bin/uqmi
+            for command in set-data-format wda-set-data-format wda-get-data-format get-current-settings; do
+              grep -aFq -- "$command" trunk/romfs/bin/uqmi
+            done
           fi
           grep -q '^CONFIG_FIRMWARE_ENABLE_EXT4=y$' trunk/.config
           if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' ../configs.build/wr1200js.config; then

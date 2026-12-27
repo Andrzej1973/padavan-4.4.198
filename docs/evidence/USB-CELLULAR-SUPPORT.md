@@ -37,3 +37,11 @@ existing modems. Validate the selected USB interface and control node,
 SIM/APN checks, addressing and routes, reconnect, and fallback to wired
 WAN. Confirm the ROMFS and TRX size before reusing the recipe on USB
 recipient boards.
+
+The shared recipe now stages `uqmi` from Nilabsent revision
+`d2c5846299949c57a4e867284069900b561dd2a4` for USB boards whose kernel
+exposes raw-IP. The staged client built on the host. The CLI accepted
+the legacy `--set-data-format 802.3` command and exposed WDA format
+negotiation and WDS current settings. The firmware verification step
+checks for these commands in the packaged binary. MIPS image verification
+and rc address assignment remain pending.

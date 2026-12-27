@@ -108,6 +108,7 @@
           "tools/prepare-mwan-shell.py",
           "tools/prepare-wr-vpn-pruning.py",
           "tools/prepare-usb-modeswitch.py",
+          "tools/prepare-usb-qmi-client.py",
           "tools/check-wr-vpn-pruning.py",
           "tools/prepare-wg-tool-separation.py",
           "tools/check-wg-protocol-selection.py",
