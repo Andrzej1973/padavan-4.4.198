@@ -75,7 +75,7 @@ MT7620_NOTES = (
 BOARD_RELEASE_NOTES = {
     "RT-N56U": (
         "First build. Only for hardware revision A1 with the RT3883 processor, not for B1. 8 MiB parallel flash with firmware at 0x50000 and a limit of 0x790000 bytes, RTL8367M switch with one WAN and four LAN sockets, two USB 2.0 ports, RT3883 5 GHz and RT3092 2.4 GHz radios.",
-        "Included: Privoxy, USB modems, WireGuard, AmneziaWG, file sharing of the base firmware and RAW printing (port 9100).",
+        "Included: Privoxy, USB modems, WireGuard, AmneziaWG, USB drives with FAT, exFAT and ext4, and RAW printing (port 9100). There are no file sharing services.",
         "Left out because of the 8 MiB flash or the owner's choice: OpenSSL with everything that needs it (HTTPS WebUI, Stubby, DoH, curl, DDNS over HTTPS, IPSet list updates), Shadowsocks, ZeroTier, Zapret2, CAKE/SQM, NTFS, disk check and format tools, tcpdump, socat, iperf3, vlmcsd, USB/IP and LPR.",
         "No IoT profile: it needs an MT7603E radio. The radio drivers have no 802.11k/v/r and no signal thresholds, and there is no hardware NAT; the pages do not offer them.",
     ),

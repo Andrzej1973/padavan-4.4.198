@@ -26,7 +26,8 @@ of the MT7612E driver, as on the Mi Mini.
 
 Kept: Classic WebUI in English, Ukrainian and Russian, guest networks, Band
 Steering, Privoxy, USB modems, WireGuard and AmneziaWG, the IPSet tool and kernel
-modules, USB storage of the base firmware and RAW printing (TCP port 9100).
+modules, USB drives with FAT, exFAT and ext4 (no file sharing services) and RAW
+printing (TCP port 9100).
 
 | Left out | Reason |
 | --- | --- |

@@ -24,9 +24,10 @@ test -s "$module" || fail 'the 2.4 GHz driver is missing'
 "${cross}objcopy" -O binary -j .modinfo "$module" "$output/modinfo.bin"
 tr '\0' '\n' < "$output/modinfo.bin" | grep -q '^alias=pci:v00001814d00003091' || fail 'the 2.4 GHz driver does not name the RT3092'
 rm "$output/modinfo.bin"
-for name in sch_htb ip_set ip_set_hash_net ip6table_nat imq ifb wireguard amneziawg qmi_wwan option cdc_ether; do
+for name in sch_htb ip_set ip_set_hash_net ip6table_nat imq ifb amneziawg qmi_wwan option cdc_ether; do
   test -n "$(find "$romfs/lib/modules" -name "$name.ko" -print -quit)" || fail "the router module $name is missing"
 done
+grep -qx CONFIG_WIREGUARD=y "$kernel/.config" || fail 'the kernel has no WireGuard'
 dtb="$kernel/arch/mips/boot/dts/ralink/rt3883-rt-n56u.dtb"
 test "$(fdtget -t x "$dtb" /flash@1c000000/partition@50000 reg)" = '50000 790000' || fail 'wrong firmware partition'
 

@@ -40,8 +40,9 @@ RADIO = {
     "RT3090_AP": "m",
     **{f"RT3090_AP_{name}": "y" for name in ("LED", "LLTD", "WDS", "MBSS", "APCLI", "GREENAP")},
 }
-# FULLCONENAT consumes the conntrack event notifier.
-SERVICES = {**mt7620.SERVICES, "NF_CONNTRACK_EVENTS": "y"}
+# FULLCONENAT consumes the conntrack event notifier. rc loads "option" for the serial
+# ports of Huawei, ZTE and Quectel modems.
+SERVICES = {**mt7620.SERVICES, "NF_CONNTRACK_EVENTS": "y", "USB_SERIAL_OPTION": "m"}
 # Left out of the 8 MiB image by the decision in issue #113.
 EXCLUDED = {"USBIP_CORE": "n", "NET_SCH_CAKE": "n"}
 REQUIRED = ("BUILTIN_DTB PCI GPIO_SYSFS NETFILTER VLAN_8021Q BRIDGE RT2860V2_AP RALINK_RT3883 "
