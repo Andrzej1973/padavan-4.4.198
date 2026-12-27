@@ -190,13 +190,17 @@ def verified_files(folder, profile, revision, model):
     return files, digest
 
 
-def package(root, output, revision, model='RT-AC1200GU', release_directory=None, build_number=None):
+def package(root, output, revision, model='RT-AC1200GU', release_directory=None, build_number=None, profile="All"):
     title, document, _, release_tag_prefix, previous_build = MODELS[model]
     profiles, excluded = board(model)["profiles"], board(model)["excluded"]
+    if profile != "All":
+        if profile not in profiles:
+            raise ValueError(f"{model}: unsupported profile {profile}")
+        profiles = [profile]
     if previous_build:
         previous_tag = release_tag_prefix + previous_build.rsplit("#", 1)[1]
         previous_tag = PUBLISHED_REVISIONS.get(previous_tag, previous_tag)
-        changes = (f"Changes compared with [{previous_build}](https://github.com/Andrzej1973/padavan-4.4.198/"
+        changes = (f"Changes compared with [{previous_build}](https://github.com/Andrzej1973/padavan-classic-builder/"
                    f"compare/{previous_tag}...{revision}).")
     else:
         changes = ("First build for this board. The baseline is the board definition of SDK "
@@ -257,15 +261,15 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             f"Toolchain archive SHA-256 {TOOLCHAIN_SHA256}.",
             "",
             changes,
-            f"All {COUNTS[len(profiles)]} profiles were rebuilt from this main revision with toolchain-source-ssp-v1."
-            if len(profiles) > 1 else "The board has one profile, built from this main revision with toolchain-source-ssp-v1.",
+            ("The selected profile was built from this revision with toolchain-source-ssp-v1."
+             if len(profiles) == 1 else
+             f"All {COUNTS[len(profiles)]} profiles were rebuilt from this main revision with toolchain-source-ssp-v1."),
             *BOARD_CHANGES.get(model, SHARED_CHANGES),
             *([] if "DOH" in excluded else ["The DoH package is linked with the stack-protection runtime from the SSP toolchain."]),
             "Every profile ZIP contains its service-version report generated from the final ROMFS.",
             "The ZIP records the toolchain receipt for each profile and includes SHA-256 for each TRX.",
             "Every profile folder contains the shared-service version report generated from its final ROMFS.",
-            *([f"{', '.join(profiles[:-1])} and {profiles[-1]} profile functions remain included with the board-specific services verified by their image checks."]
-              if len(profiles) > 1 else []),
+            f"Profiles: {', '.join(profiles)}. Board-specific services were checked in the selected images.",
             "",
             *(PROFILE_NOTES[profile][1] for profile in profiles),
             "- Band Steering is included in both radio drivers, the service and Classic WebUI.",
@@ -308,5 +312,6 @@ if __name__ == "__main__":
     parser.add_argument("--model", choices=MODELS, default="RT-AC1200GU")
     parser.add_argument("--release-directory", type=Path)
     parser.add_argument("--build-number")
+    parser.add_argument("--profile", choices=["All", "Standard", "SQM", "IoT"], default="All")
     args = parser.parse_args()
-    package(args.staging, args.output, args.revision, args.model, args.release_directory, args.build_number)
+    package(args.staging, args.output, args.revision, args.model, args.release_directory, args.build_number, args.profile)

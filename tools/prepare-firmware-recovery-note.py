@@ -15,7 +15,7 @@ import argparse
 from pathlib import Path
 
 ASUS = 'https://www.asus.com/support/faq/1000814/'
-BREED = ('https://github.com/Andrzej1973/padavan-4.4.198/tree/'
+BREED = ('https://github.com/Andrzej1973/padavan-classic-builder/tree/'
          'breed-mt7621-pbr-m1-r1337/bootloaders/breed')
 LINK = '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>'
 
