@@ -1,0 +1,79 @@
+name: RT3883 kernel
+
+# Compiles the kernel half of the ASUS RT-N56U A1 port. It makes no firmware image.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/rt3883-**']
+    paths:
+      - '.github/workflows/rt3883-kernel.yml'
+      - 'tools/rt3883/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rt3883-kernel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.cache/recipient-ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 1500M
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install build dependencies
+        run: bash tools/install-wr1200js-build-deps.sh device-tree-compiler
+      - name: Restore verified source dependency cache
+        uses: actions/cache@v6
+        with:
+          path: .cache/owned-build-dependencies
+          key: owned-build-deps-${{ runner.os }}-${{ hashFiles('configs/owned-build-dependencies.json') }}
+      - name: Restore the board compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-recipient-RT-N56U-${{ hashFiles('configs/owned-ssp-toolchain.json') }}-Standard-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-recipient-RT-N56U-${{ hashFiles('configs/owned-ssp-toolchain.json') }}-Standard-
+            ${{ runner.os }}-${{ runner.arch }}-recipient-MI-MINI-${{ hashFiles('configs/owned-ssp-toolchain.json') }}-Standard-
+      # The Mi Mini preparation gives Linux 4.4.302 and the shared driver changes.
+      - name: Replay the WR1200JS recipe
+        run: |
+          ccache --max-size "$CCACHE_MAXSIZE"
+          python3 tools/recipient/replay.py prepare --board MI-MINI --profile Standard
+      - name: Stage the RT3883 sources
+        run: |
+          git -C amnezia-source sparse-checkout add \
+            trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2 trunk/proprietary/rt_wifi/rtpci/2.7.X.X
+          python3 tools/rt3883/stage.py padavan-4.4
+      - name: Compile the kernel and its modules
+        run: |
+          ccache --zero-stats
+          bash tools/rt3883/build-kernel.sh padavan-4.4 rt3883-kernel
+      - name: Record compiler cache statistics
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p rt3883-kernel
+          ccache --show-stats | tee rt3883-kernel/ccache.txt
+          ccache --print-stats > rt3883-kernel/ccache.tsv
+          awk '$1 ~ /^(direct_cache_hit|preprocessed_cache_hit|cache_miss)$/ { n += $2 } END { exit !(n > 500) }' \
+            rt3883-kernel/ccache.tsv
+      - name: Save the board compiler cache
+        if: ${{ !cancelled() && hashFiles('rt3883-kernel/ccache.tsv') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-recipient-RT-N56U-${{ hashFiles('configs/owned-ssp-toolchain.json') }}-Standard-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rt3883-kernel
+          path: rt3883-kernel/
+          if-no-files-found: warn
+          retention-days: 14
