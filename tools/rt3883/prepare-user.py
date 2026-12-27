@@ -160,9 +160,11 @@ def openssl(trunk):
     path = trunk / "libs/Makefile"
     source = path.read_text(encoding="utf-8")
     source, count = re.subn(r"(?m)^dir_y[ \t]*\+= libssl\n", "", source)
-    if count != 1 or 'STAGEDIR)/lib/pkgconfig/openssl.pc' not in (
-            trunk / "user/wpa_supplicant/Makefile").read_text(encoding="utf-8"):
+    if count != 1:
         raise SystemExit("Unexpected OpenSSL recipe in the SDK")
+    # The 802.1X key handling uses RC4, which its Makefile requests only together with WPA.
+    line = "\techo CONFIG_INTERNAL_RC4=y >> $(SRC_NAME)/.config\n"
+    edit(trunk / "user/wpa_supplicant/Makefile", (line, line + "\techo NEED_RC4=y >> $(SRC_NAME)/.config\n"))
     path.write_text(source, encoding="utf-8", newline="\n")
 
 
