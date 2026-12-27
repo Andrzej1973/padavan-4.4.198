@@ -65,7 +65,7 @@ def main() -> None:
     parser = LocalResources()
     parser.feed(text)
     assert_equal(parser.forms, 0, "mutating forms")
-    release_link = "https://github.com/Andrzej1973/padavan-4.4.198/releases"
+    release_link = "https://github.com/Andrzej1973/padavan-classic-builder/releases"
     assert_equal(parser.links.count(release_link), 1, "single GitHub releases link")
     assert_equal(all((link.startswith("/") and not link.startswith("//")) or link == release_link for link in parser.links), True, "navigation links stay local except GitHub releases")
     assert_equal("footer-version" in text, False, "firmware version appears only in the header")

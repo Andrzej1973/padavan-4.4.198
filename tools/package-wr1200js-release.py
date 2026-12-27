@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-REPO_URL = "https://github.com/Andrzej1973/padavan-4.4.198"
+REPO_URL = "https://github.com/Andrzej1973/padavan-classic-builder"
 TOOLCHAIN_RELEASE = "toolchain-source-ssp-v1"
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
 TOOLCHAIN_REVISION = "b029270fd2c2e0eb00b770d34b4237ab76037cc4"
