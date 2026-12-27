@@ -2359,6 +2359,8 @@ jobs:
             final-content-check.json
             firmware-config-checks.json
             cake-image-checks.json
+            firmware-effective.config
+            SETUP_WR1200JS.md
 
       - name: Load distribution notices from workflow revision
         if: ${{ steps.source.outputs.sha != github.sha }}
