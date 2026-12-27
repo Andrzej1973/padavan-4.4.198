@@ -1119,6 +1119,12 @@ jobs:
             for command in set-data-format wda-set-data-format wda-get-data-format get-current-settings; do
               grep -aFq -- "$command" trunk/romfs/bin/uqmi
             done
+            grep -aFq 'PADAVAN_IPV4 ' trunk/romfs/bin/uqmi
+            mapfile -t qmi_modules < <(find trunk/romfs/lib/modules -name qmi_wwan.ko -type f)
+            test "${#qmi_modules[@]}" -eq 1
+            for product in 0800 0801; do
+              modinfo -F alias "${qmi_modules[0]}" | grep -Fi "v2c7cp${product}" >/dev/null
+            done
           fi
           grep -q '^CONFIG_FIRMWARE_ENABLE_EXT4=y$' trunk/.config
           if ci_grep -q '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' ../configs.build/wr1200js.config; then
