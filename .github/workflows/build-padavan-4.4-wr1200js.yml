@@ -1123,6 +1123,8 @@ jobs:
           fi
           if ci_grep -x 'CONFIG_FIRMWARE_ENABLE_USB=y' trunk/.config; then
             test -x trunk/romfs/usr/bin/usb-wan-probe-lease.sh
+            test -x trunk/romfs/usr/bin/usb-wan-probe-ppp-up
+            test -x trunk/romfs/usr/bin/usb-wan-probe-ppp-down
             grep -Fq 'ModemPrioItem3' trunk/romfs/www/device-map/internet.asp
             grep -q '^ModemPrioItem3=' trunk/romfs/www/EN.dict
           fi
