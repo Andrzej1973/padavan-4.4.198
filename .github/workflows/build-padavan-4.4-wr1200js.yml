@@ -1113,6 +1113,9 @@ jobs:
             python3 ../tools/verify-wifi-qr-image.py trunk/romfs \
               --output ../wifi-qr-image.json
           fi
+          if ci_grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' trunk/.config; then
+            test -x trunk/romfs/usr/bin/usb-wan-probe-lease.sh
+          fi
           if ci_grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' trunk/.config &&
              ci_grep -Fq 'DEVICE_ATTR_RW(raw_ip)' trunk/linux-4.4.x/drivers/net/usb/qmi_wwan.c; then
             test -x trunk/romfs/bin/uqmi

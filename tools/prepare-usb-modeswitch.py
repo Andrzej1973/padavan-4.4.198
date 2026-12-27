@@ -5,6 +5,7 @@ import hashlib
 import json
 import lzma
 from pathlib import Path
+import shutil
 import subprocess
 import tarfile
 
@@ -55,6 +56,16 @@ def main():
             ["patch", "-p1", "--fuzz=0", "--batch", "--forward"],
             input=lzma.decompress((patch_root / name).read_bytes()), cwd=args.tree, check=True,
         )
+    rc_dir = args.tree / "trunk/user/rc"
+    rc_makefile = rc_dir / "Makefile"
+    rc_recipe = rc_makefile.read_text(encoding="utf-8")
+    marker = "romfs:\n"
+    if rc_recipe.count(marker) != 1:
+        raise SystemExit("Unexpected SDK rc install target")
+    install = "\t$(ROMFSINST) -p +x usb-wan-probe-lease.sh /usr/bin/usb-wan-probe-lease.sh\n"
+    shutil.copyfile(patch_root / "usb-wan-probe-lease.sh", rc_dir / "usb-wan-probe-lease.sh")
+    rc_makefile.write_text(rc_recipe.replace(marker, marker + install), encoding="utf-8")
+
     rules_dir = target / "usb_modeswitch.d"
     added = 0
     for member, content in rules.items():

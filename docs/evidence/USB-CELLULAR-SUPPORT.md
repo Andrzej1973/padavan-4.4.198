@@ -99,7 +99,12 @@ device, fails for invalid interfaces and never falls back to the modem
 route. It does not start the detector daemon or update its state. The
 host test connected over loopback, rejected an invalid device and
 confirmed that binding to Ethernet could not reach the loopback listener.
-This supplies interface-specific reachability evidence. A parallel
-wired lease and the automatic handover controller still need integration.
+The USB ROMFS now includes a dedicated udhcpc callback for a parallel
+wired IPv4 lease. It installs the address as /32 and uses its own
+source rule and routing table. It leaves the main default route and
+resolver configuration alone. A host command fixture checked initial
+bind, renewal, release, invalid offers and rollback after failure.
+The automatic controller still needs to manage the callback lifecycle
+and decide when to switch in either direction.
 
 **NOT TESTED ON HARDWARE.**
