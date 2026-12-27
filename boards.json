@@ -10,7 +10,7 @@
       "status": "image-build-verified; device-runtime-pending",
       "hardware": {
         "soc": "MT7621",
-        "nand": false,
+        "flash_type": "spi-nor",
         "flash_capacity_bytes": 16777216,
         "firmware_limit": "0xf70000",
         "dts": "wr1200js",

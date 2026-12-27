@@ -48,6 +48,8 @@ def main():
             raise SystemExit(f"{entry['id']} {error.json_path}: {error.message}")
         if entry["id"] == "wr1200js":
             check_wr1200js(record)
+        if entry["id"] == "rt-n56u" and record["flash"]["type"] != "parallel-nor":
+            raise SystemExit("RT-N56U A1 requires parallel NOR in the Builder catalog")
         for field in ("config", "workflow"):
             if not (ROOT / record[field]).is_file():
                 raise SystemExit(f"{entry['id']} references a missing {field}: {record[field]}")

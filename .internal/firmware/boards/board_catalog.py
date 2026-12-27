@@ -38,7 +38,9 @@ def describe(entry):
     else:
         recipe = recipient_board(entry["product"])
         limit = recipe["limit"]
-    nand = recipe.get("nand")
+    flash_type = recipe.get("flash_type")
+    if flash_type is None and recipe.get("nand") is True:
+        flash_type = "nand"
     return {
         **entry,
         "schema_version": 1,
@@ -46,7 +48,7 @@ def describe(entry):
         "hardware_revision": recipe.get("hardware_revision"),
         "soc": recipe.get("soc"),
         "flash": {
-            "type": None if nand is None else ("nand" if nand else "spi-nor"),
+            "type": flash_type,
             "capacity_bytes": recipe.get("flash_capacity_bytes"),
             "firmware_limit_bytes": limit,
         },
