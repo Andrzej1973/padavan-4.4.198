@@ -27,8 +27,14 @@ from the reported USB composition. It applies to the prepared 4.4.302
 source. It is staged for validation outside the firmware recipe.
 [RM520N upstream commit](https://github.com/torvalds/linux/commit/e1091e226a2bab4ded1fe26efba2aee1aab06450)
 
-RM500Q-GL (`2c7c:0800`) needs the upstream dynamic interface and DTR
-handling. Keep this model separate from the fixed interface match.
+The [RM500Q candidate patch](../../overlay/padavan-4.4/ports/linux-4.4.302/rm500q-qmi-candidate.patch.xz)
+matches RM500Q-GL (`2c7c:0800`) by vendor interface class, subclass and
+protocol. It rejects the two-endpoint diagnostic interface and enables
+DTR and zero-length USB packets for the QMI interface. The RM500Q
+disconnect path balances the DTR setup even when the USB descriptor
+reports a version below 2.01. Both candidate patches applied together
+with zero fuzz to the pinned SDK's QMI driver after the 4.4.302 update.
+The RM500Q patch is staged outside the firmware recipe as well.
 [RM500Q upstream commit](https://github.com/torvalds/linux/commit/a9ff44f0e61d074f29770413fef6a5452be7b83e)
 
 Start with WR1200JS. Integrate interface matching with rc framing negotiation and
@@ -55,3 +61,12 @@ QMI and CDC-WDM devices before introducing raw-IP session setup.
 The [Nilabsent watcher run on December 27](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52073275723)
 passed. The open [upstream notification #80](https://github.com/Andrzej1973/padavan-4.4.198/issues/80)
 covers libnfnetlink build setup and adds no changes to the modem path.
+
+The raw-IP mode must be selected while the WWAN network device is down.
+The SDK currently raises the device before QMI session setup and calls
+`start_udhcpc_wan()` even when the control command fails. For the
+Quectel raw-IP path, keep the interface down during WDA and sysfs framing
+selection, require a successful WDS session and validated IPv4 settings,
+and use the standard WAN-up path for routes, firewall and DNS. Existing
+802.3 modem profiles continue to use the DHCP path. A driver USB match
+alone does not exercise either data path.
