@@ -124,7 +124,7 @@ WR1200JS also supports Band Steering (off by default), WAN reassignment to a LAN
    Keep the router powered and wait for it to restart.
 4. For a first installation from stock firmware or for recovery, identify
    the installed bootloader and follow its recovery procedure.
-   [Breed files and notes](../bootloaders/breed/README.md)
+   [Breed files and notes](../.internal/firmware/bootloaders/breed/README.md)
 
 [Router and service setup](setup/WR1200JS.md) ·
 [IoT guide in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md) ·
