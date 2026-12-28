@@ -41,10 +41,18 @@ jobs:
           key: mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-
+      - name: Restore pinned SDK archive
+        id: sdk-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mi-4c-sdk.tar.gz
+          key: mi-4c-sdk-${{ env.PADAVAN_ARCHIVE_SHA256 }}
       - name: Prepare pinned sources and toolchain
         run: |
-          curl -fsSL --retry 3 "https://codeload.github.com/vipshmily/padavan-4.4/tar.gz/$PADAVAN_COMMIT" \
-            -o "$RUNNER_TEMP/mi-4c-sdk.tar.gz"
+          if [ ! -f "$RUNNER_TEMP/mi-4c-sdk.tar.gz" ]; then
+            curl -fsSL --retry 3 "https://codeload.github.com/vipshmily/padavan-4.4/tar.gz/$PADAVAN_COMMIT" \
+              -o "$RUNNER_TEMP/mi-4c-sdk.tar.gz"
+          fi
           printf '%s  %s\n' "$PADAVAN_ARCHIVE_SHA256" "$RUNNER_TEMP/mi-4c-sdk.tar.gz" | sha256sum --check
           mkdir "$RUNNER_TEMP/mi-4c-sdk"
           tar -xf "$RUNNER_TEMP/mi-4c-sdk.tar.gz" -C "$RUNNER_TEMP/mi-4c-sdk" --strip-components=1
@@ -52,6 +60,12 @@ jobs:
           bash tools/toolchain/fetch-ssp-candidate.sh "$RUNNER_TEMP/mi-4c-ssp"
           python3 tools/toolchain/install-candidate.py "$RUNNER_TEMP/mi-4c-ssp" "$RUNNER_TEMP/mi-4c-toolchain" \
             --ssp-revision "$SSP_REVISION"
+      - name: Cache the verified SDK archive
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mi-4c-sdk.tar.gz
+          key: ${{ env.PADAVAN_ARCHIVE_SHA256 != '' && format('mi-4c-sdk-{0}', env.PADAVAN_ARCHIVE_SHA256) }}
       - name: Verify the MT7628 radio firmware inputs
         run: |
           curl -fsSL --retry 3 "https://codeload.github.com/openwrt/mt76/tar.gz/$MT76_RADIO_REFERENCE" \
