@@ -299,3 +299,17 @@ failed while compiling `rc.o`: the legacy Factory read lacked the
 the 2.4 GHz transmit/receive stream counts. The staged source now
 includes the SDK header and defines two streams in each direction per
 [Xiaomi's 2×2 specification](https://www.mi.com/global/product/mi-router-4c/specs/).
+
+[Combined run 52317666552](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52317666552)
+passed all three jobs on `31fbee80e885c17e4ee9b0616e88294b12794a5d`.
+The downloaded `mi-4c-classic-rc-diagnostics` artifact contains both
+`rc.o` and `net_wifi.o` as little-endian MIPS ELF32 relocatable objects.
+The run also produced `mi-4c-radio-ap-inputs` for ROMFS integration.
+
+The next link check must build the SDK wireless-tools `libiw` and
+`libshared` for the same target, then link the full `rc` with the
+MT7628 switch configuration from the verified kernel. Keep the
+development board header separate from a firmware board definition.
+Validate the linked binary and its runtime dependencies before staging
+it with the radio files and Classic WebUI. A bootloader-compatible
+image and hardware runtime remain unverified.
