@@ -52,6 +52,19 @@ separate recovery-tested migration using this unit's own data. Verify
 serial boot, LAN, MAC addresses, Wi-Fi calibration and recovery access
 before marking the procedure usable.
 
+## Downloads
+
+| File | Download |
+| --- | --- |
+| English Breed manual (ZIP with DOCX) | [Download manual](https://raw.githubusercontent.com/Andrzej1973/padavan-classic-builder/39b6265ab7b045925a4030f227a1e6575f1074ce/reference/bootloaders/mi-4c/Breed%2BManual%2B%5B2022%5D%2BEn.zip) |
+| English Breed candidate labeled Xiaomi 4C | [Download ZIP](https://raw.githubusercontent.com/Andrzej1973/padavan-classic-builder/39b6265ab7b045925a4030f227a1e6575f1074ce/reference/bootloaders/mi-4c/xiaomi_4c_breed_en.zip) |
+| English Breed labeled HiWiFi HC5661A | [Download ZIP](https://raw.githubusercontent.com/Andrzej1973/padavan-classic-builder/39b6265ab7b045925a4030f227a1e6575f1074ce/reference/bootloaders/mi-4c/breed-mt7628-hiwifi-hc5661a-En.zip) |
+| Breed binary labeled HiWiFi HC5661A | [Download BIN](https://raw.githubusercontent.com/Andrzej1973/padavan-classic-builder/39b6265ab7b045925a4030f227a1e6575f1074ce/reference/bootloaders/mi-4c/breed-mt7628-hiwifi-hc5661a.bin) |
+| SHA-256 checksums | [Download SHA256SUMS](https://raw.githubusercontent.com/Andrzej1973/padavan-classic-builder/39b6265ab7b045925a4030f227a1e6575f1074ce/reference/bootloaders/mi-4c/SHA256SUMS) |
+
+The manual covers Breed in general. Follow the Xiaomi 4C checks above for
+this board. The HiWiFi downloads are reference files for a different model.
+
 ## Inventory of supplied files
 
 The [original files and SHA-256 manifest](../reference/bootloaders/mi-4c/)
