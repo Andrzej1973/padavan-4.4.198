@@ -6,6 +6,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BOARDS = json.loads(Path(__file__).with_name("boards.json").read_text(encoding="utf-8"))
+BOARD_CONFIGS = {
+    entry["id"]: entry["config"]
+    for entry in json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))["boards"]
+}
 BOARD_MACROS = {"WR1200JS": "BOARD_WR1200JS",
                 **{name: board["macro"] for name, board in BOARDS.items()}}
 
@@ -23,7 +27,13 @@ def board(product):
     # Services that this board leaves out by an owner decision.
     entry.setdefault("excluded", [])
     entry["limit"] = int(entry["firmware_limit"], 16)
-    entry["config"] = ROOT / "configs.build" / (entry["id"] + ".config")
+    config = BOARD_CONFIGS.get(entry["id"])
+    if not config:
+        raise SystemExit(f"Missing config in the board catalog for {product}")
+    path = Path(config)
+    if path.is_absolute() or ".." in path.parts:
+        raise SystemExit(f"Invalid config path in the board catalog for {product}")
+    entry["config"] = ROOT / path
     return entry
 
 

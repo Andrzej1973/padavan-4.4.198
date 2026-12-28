@@ -69,7 +69,10 @@ The existing CLI, JSON fields and Markdown output remain compatible. The root
 `boards.json` supplies public names, admission, config paths and bundle
 metadata. `tools/recipient/boards.json` supplies recipient product keys,
 image model strings and hardware recipe fields. The adapter joins these
-sources by stable Builder ID. Public display names, firmware product keys and
+sources by stable Builder ID.
+Recipient recipe lookups also read the configuration path from the root
+catalog, so the build and the Builder use the same path by ID. The
+recipient registry still supplies product identities and hardware fields. Public display names, firmware product keys and
 image model strings can intentionally differ, for example `mi-4` / `MI-4` /
 `Xiaomi 4` and `newifi3` / `NEWIFI3` / `NEWIFI3`. PR #158 added the registry
 schema without moving or rewriting those fields. Hardware metadata
