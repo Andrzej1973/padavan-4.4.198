@@ -103,6 +103,29 @@ jobs:
           fi
           diff -u <(printf '%s\n' mt7628_e1.bin mt7628_e2.bin) \
             <(modinfo -F firmware "$module" | sort -u)
+      - name: Stage verified radio files for ROMFS integration
+        if: inputs.radio_compile_probe
+        run: |
+          probe="$RUNNER_TEMP/mi-4c-probe"
+          release=$(<"$probe/include/config/kernel.release")
+          [[ "$release" =~ ^4\.4\.302[[:alnum:].+_-]*$ ]]
+          romfs="$RUNNER_TEMP/mi-4c-radio-romfs"
+          install -D -m 0644 "$probe/mt76-source/mt76.ko" "$romfs/lib/modules/$release/extra/mt76.ko"
+          install -D -m 0644 "$probe/mt76-source/mt7603e.ko" "$romfs/lib/modules/$release/extra/mt7603e.ko"
+          for firmware in mt7628_e1.bin mt7628_e2.bin; do
+            install -D -m 0644 "$probe/mt76-firmware/$firmware" "$romfs/lib/firmware/$firmware"
+          done
+          install -D -m 0644 "$probe/mt76-firmware/LICENSE" "$romfs/lib/firmware/LICENSE.mt7628"
+          cd "$romfs"
+          find lib -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - name: Upload radio ROMFS files
+        if: inputs.radio_compile_probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-4c-radio-romfs-files
+          retention-days: 3
+          path: ${{ runner.temp }}/mi-4c-radio-romfs
       - name: Record compiler cache statistics
         if: always()
         run: ccache --show-stats > "$RUNNER_TEMP/mi-4c-ccache.txt"
