@@ -31,6 +31,11 @@ SSP toolchain and ccache. It checks the kernel's ELF architecture and
 uploads the kernel, diagnostics and checksums as an Actions artifact.
 The [initial compile-only run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52259673540)
 passed the DTB and Ethernet object checks.
+The [first successful kernel link](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52261570944)
+used revision `6b8fa6a04e43bffbbc2034e34fdc47d4e7905f65`. The downloaded
+artifact passed all three SHA-256 checks for the DTB, Ethernet object
+and ELF32 little-endian MIPS `vmlinux`. The kernel SHA-256 is
+`c8b6af9068f90e93ca6516bd733ac018cb908f7834cec7ed755ea9da0275086c`.
 The full Classic firmware remains under development.
 
 ## Optional local kernel build
