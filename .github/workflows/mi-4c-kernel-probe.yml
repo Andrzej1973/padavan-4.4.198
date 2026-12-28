@@ -112,6 +112,18 @@ jobs:
       - name: Stage Classic access point lifecycle sources
         if: inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
         run: python3 tools/mt7628/stage-classic-ap.py "$RUNNER_TEMP/mi-4c-sdk"
+      - name: Cross-compile Classic access point call sites
+        if: inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+        run: |
+          bash tools/mt7628/compile-classic-ap.sh "$RUNNER_TEMP/mi-4c-sdk" \
+            "$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc" "$RUNNER_TEMP/mi-4c-classic-rc"
+      - name: Upload Classic access point compile diagnostics
+        if: always() && inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-4c-classic-rc-diagnostics
+          retention-days: 3
+          path: ${{ runner.temp }}/mi-4c-classic-rc/
       - name: Verify the MT7628 radio firmware inputs
         run: |
           curl -fsSL --retry 3 "https://codeload.github.com/openwrt/mt76/tar.gz/$MT76_RADIO_REFERENCE" \

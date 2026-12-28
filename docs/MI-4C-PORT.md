@@ -279,3 +279,10 @@ The effective radio state can stop the AP without changing the saved
 radio setting. Source checks passed against the pinned SDK files.
 Cross-compiling the staged rc changes and validating them in the final
 ROMFS remain open.
+
+The combined CI workflow cross-compiles `rc.o` and `net_wifi.o` using
+the SDK rc Makefile, the SSP compiler and ccache. It records MIPS ELF
+headers, the matching `restart_wifi_rt` symbols, the backend path and
+checksums in `mi-4c-classic-rc-diagnostics`. This gate covers the two
+modified translation units. Linking the complete rc and integrating
+the Classic ROMFS are separate steps.
