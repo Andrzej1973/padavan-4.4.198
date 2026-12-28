@@ -13,6 +13,8 @@ rc_dir = sdk / "trunk/user/rc"
 boot_file = rc_dir / "rc.c"
 wifi_file = rc_dir / "net_wifi.c"
 link_file = rc_dir / "detect_link.c"
+wan_file = rc_dir / "net_wan.c"
+rc_header = rc_dir / "rc.h"
 netutils_file = sdk / "trunk/user/shared/netutils.h"
 boot = boot_file.read_text()
 wifi = wifi_file.read_text()
@@ -80,7 +82,7 @@ timer = re.compile(
     r"^static void\ndl_on_timer\(void\)\n\{.*?(?=\n\tif \(!is_ap_mode\) \{\n\t\tdl_handle_link_wan)",
     re.M | re.S,
 )
-link_poll = """static int
+link_poll = """int
 mi4c_port_link(char *port)
 {
 \tchar *const argv[] = { "/sbin/configure-mi-4c-switch", "--link-exit", port, NULL };
@@ -97,7 +99,7 @@ static void
 dl_on_timer(void)
 {
 \tint is_ap_mode = dl_is_ap_mode;
-\tint wan = mi4c_port_link("wan");
+\tint wan = get_wan_ether_link_direct(is_ap_mode);
 \tint lan1 = mi4c_port_link("lan1");
 \tint lan2 = mi4c_port_link("lan2");
 
@@ -113,6 +115,22 @@ link, count = timer.subn(lambda _: link_poll, link)
 if count != 1:
     raise SystemExit("Unexpected Classic Ethernet link monitor")
 
+wan = wan_file.read_text()
+wan_query = re.compile(r"^get_wan_ether_link_direct\(int is_ap_mode\)\n\{.*?^\}", re.M | re.S)
+wan, count = wan_query.subn(
+    lambda _: 'get_wan_ether_link_direct(int is_ap_mode)\n{\n\t(void) is_ap_mode;\n'
+              '\treturn mi4c_port_link("wan");\n}', wan,
+)
+if count != 1 or wan.count('#include "switch.h"\n') != 1:
+    raise SystemExit("Unexpected Classic WAN link query")
+# Remaining WAN configuration code still uses SDK constants.
+wan = wan.replace('#include "switch.h"\n', '#include "switch.h"\n#include <mtk_esw/ioctl.h>\n')
+header = rc_header.read_text()
+wan_declaration = 'int  get_wan_ether_link_direct(int is_ap_mode);\n'
+if header.count(wan_declaration) != 1:
+    raise SystemExit("Unexpected Classic WAN link declaration")
+header = header.replace(wan_declaration, wan_declaration + 'int  mi4c_port_link(char *port);\n')
+
 header_anchor = "#include <rstats.h>\n"
 if boot.count(header_anchor) != 1:
     raise SystemExit("Unexpected Classic rc header layout")
@@ -121,3 +139,5 @@ boot_file.write_text(boot.replace(boot_anchor, boot_anchor + boot_hook))
 wifi_file.write_text(wifi)
 netutils_file.write_text(netutils)
 link_file.write_text(link)
+wan_file.write_text(wan)
+rc_header.write_text(header)

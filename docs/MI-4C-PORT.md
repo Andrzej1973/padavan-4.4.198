@@ -380,3 +380,11 @@ connected, disconnected and error results. The local SSP probe
 cross-compiled `detect_link.o` and verified all five output checksums.
 Other SWAPI callers, including WAN queries outside this monitor and the
 per-port WebUI, still require integration.
+
+[Combined run 52329914699](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52329914699)
+passed with the built-in switch and 802.1Q gates. The staged
+`get_wan_ether_link_direct()` now uses the same fixed WAN socket query
+as the link monitor. Its callers retain the existing up/down/error
+contract. The local SSP probe cross-compiled `net_wan.o` and
+`detect_link.o`. Other SWAPI operations still need a backend before the
+full Classic rc can link.
