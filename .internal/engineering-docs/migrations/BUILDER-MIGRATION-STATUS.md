@@ -75,8 +75,12 @@ recipes and their output formats remain unchanged.
 
 The registry adapter now lives in `.internal/firmware/boards/board_catalog.py`.
 The existing CLI, JSON fields and Markdown output remain compatible. The root
-and recipient registries still drive recipes. Hardware metadata and schema
-migration remain open.
+and recipient registries still drive recipes. All 15 active boards expose
+flash type, capacity, firmware limit and 2.4 GHz radio through `describe`.
+The catalog check rejects incomplete flash records, firmware limits that
+exceed flash capacity and missing 2.4 GHz radio descriptions. Migration
+of recipe readers and per-board cross-checks against DTS and build
+outputs remain open.
 
 ## GitHub repository identity
 
