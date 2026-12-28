@@ -86,7 +86,14 @@ if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
     bash "$repo/tools/mt7628/stage-radio-firmware.sh" "$archive" "$output/mt76-firmware"
     mkdir -- "$output/mt76-source"
     tar -xf "$archive" --strip-components=1 -C "$output/mt76-source"
-    make "${make_args[@]}" -j"${MI4C_JOBS:-2}" "M=$output/mt76-source" mt7603_soc.o
+    compat="$output/mt76-compat/include"
+    mkdir -p -- "$compat/linux"
+    curl -fsSL --retry 3 https://raw.githubusercontent.com/torvalds/linux/v4.9/include/linux/bitfield.h \
+        -o "$compat/linux/bitfield.h"
+    printf '%s  %s\n' 08c6293be94546a7959adea0806679066af4416d2507c8826189acb6d3c7d306 \
+        "$compat/linux/bitfield.h" | sha256sum --check
+    make "${make_args[@]}" -j"${MI4C_JOBS:-2}" "M=$output/mt76-source" \
+        "KCFLAGS=-I$compat" mt7603_soc.o
 fi
 (
     cd -- "$output"
