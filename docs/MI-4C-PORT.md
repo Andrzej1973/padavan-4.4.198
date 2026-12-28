@@ -350,3 +350,11 @@ ccache where available. A local SSP cross-build verified that both
 ELFs target MIPS and that swconfig requires libnl-tiny and libc.
 The combined workflow packages the GPL-2.0 and LGPL-2.1 license texts
 and includes the switch files in its checksum manifest.
+
+The staged Classic startup now calls the switch helper after loopback
+setup and before bridge or WAN initialization. On error it logs and
+returns before wired interfaces are brought up. The staged SDK names
+the single MAC `eth0` and its LAN/WAN VLAN interfaces `eth0.1` and
+`eth0.2`. A fresh local SSP compile of the two staged objects verified
+the switch and AP helper paths. The full rc still needs an MT7628
+switch backend for link status and the remaining legacy SWAPI calls.
