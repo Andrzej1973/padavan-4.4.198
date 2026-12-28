@@ -711,9 +711,7 @@ jobs:
           bash tools/toolchain/fetch-ssp-candidate.sh ssp-toolchain
       - name: Install required MIPS stack-protection toolchain
         run: |
-          python3 tools/toolchain/install-candidate.py ssp-toolchain padavan-4.4/toolchain/toolchain-mipsel \
-            --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
-          printf '%s\n' b029270fd2c2e0eb00b770d34b4237ab76037cc4 > toolchain-loader-revision.txt
+          bash .internal/build-engine/prepare/install-wr-toolchain.sh b029270fd2c2e0eb00b770d34b4237ab76037cc4
       - name: Prepare requested WR Band Steering integration
         id: steering_prepare
         run: |
