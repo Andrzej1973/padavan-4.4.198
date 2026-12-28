@@ -176,6 +176,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mi-4c-kernel-probe
+          include-hidden-files: true
           retention-days: 3
           path: |
             ${{ runner.temp }}/mi-4c-build.log
@@ -188,6 +189,8 @@ jobs:
             ${{ runner.temp }}/mi-4c-probe/mt76-source/mt76.ko
             ${{ runner.temp }}/mi-4c-probe/mt76-source/mt7603e.ko
             ${{ runner.temp }}/mi-4c-probe/wireless-backport/compat/compat.ko
+            ${{ runner.temp }}/mi-4c-probe/wireless-backport/.config
+            ${{ runner.temp }}/mi-4c-probe/wireless-backport/Module.symvers
             ${{ runner.temp }}/mi-4c-probe/wireless-backport/net/wireless/cfg80211.ko
             ${{ runner.temp }}/mi-4c-probe/wireless-backport/net/mac80211/mac80211.ko
             ${{ runner.temp }}/mi-4c-probe/SHA256SUMS

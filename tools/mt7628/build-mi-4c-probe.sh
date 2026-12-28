@@ -158,7 +158,10 @@ CONFIG
         grep -qx 'CPTCFG_CFG80211=m' "$backport/.config"
         grep -qx 'CPTCFG_MAC80211=m' "$backport/.config"
         make "${backport_args[@]}" -j"${MI4C_JOBS:-2}" modules
-        artifacts+=(wireless-backport/compat/compat.ko
+        test -s "$backport/Module.symvers"
+        artifacts+=(wireless-backport/.config
+                    wireless-backport/Module.symvers
+                    wireless-backport/compat/compat.ko
                     wireless-backport/net/wireless/cfg80211.ko
                     wireless-backport/net/mac80211/mac80211.ko)
     fi
