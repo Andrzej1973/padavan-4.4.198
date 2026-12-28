@@ -204,6 +204,12 @@ finally:
 assert all_tags == ['rt-ac1200gu-classic-build101', 'rt-ac1200gu-classic-build102']
 assert selector['next_build']('rt-ac1200gu-classic-build', all_tags, None, 100) == '103'
 
+# Read each board's numbering baseline from the catalog.
+untagged = select_bundle(original['boards'], 'next', None, True, None)
+for board_id in ('mi-4', 'rt-ac1200gu', 'snr-me1'):
+    assert untagged['numbers'][board_id] == '101', untagged
+assert untagged['numbers']['wr1200js'] == '1', untagged
+
 # Updating a published release rebuilds the board under its tagged number.
 context['git'] = lambda *args: SimpleNamespace(returncode=0, stdout='')
 context['artifact_available'] = lambda *_: True
