@@ -79,6 +79,14 @@ in the mt76x3 Linux glue. The separate mt76x2 AP Makefile selects
 bus-registration boundary, while MT7628 still needs its own probe,
 register resources and calibration wiring.
 
+The pinned SDK also lacks the two headers included by
+`mt76x3/chips/mt7628.c`: `mcu/mt7628_firmware.h` supplies the MCU
+image and `eeprom/mt7628_e2p.h` supplies the default EEPROM image.
+The AP Makefiles do not select `mt7628.o`. An RBUS-only Makefile change
+would therefore expose missing build inputs. A native vendor-driver
+build requires matching MT7628 firmware and a verified calibration
+path for the board's Factory partition.
+
 The next driver build needs to prove that the MT7628 chip implementation
 is compiled with an integrated-bus entry point and can link with PCI
 disabled. Keep the existing MT7603E PCI object selection intact.
