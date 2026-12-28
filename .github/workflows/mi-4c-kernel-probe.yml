@@ -117,6 +117,11 @@ jobs:
         run: |
           bash tools/mt7628/compile-classic-ap.sh "$RUNNER_TEMP/mi-4c-sdk" \
             "$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc" "$RUNNER_TEMP/mi-4c-classic-rc"
+      - name: Build Classic BusyBox and stage its applets
+        if: inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+        run: |
+          bash tools/mt7628/build-classic-busybox.sh "$RUNNER_TEMP/mi-4c-sdk" \
+            "$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc" "$RUNNER_TEMP/mi-4c-classic-rc"
       - name: Upload Classic access point compile diagnostics
         if: always() && inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
         uses: actions/upload-artifact@v4
@@ -330,20 +335,22 @@ jobs:
           install -m 0755 inputs/classic/rc bundle/romfs/sbin/rc
           tar --extract --keep-old-files \
             -f inputs/classic/rc-applets.tar -C bundle/romfs
+          tar --extract --keep-old-files -f inputs/classic/busybox-romfs.tar -C bundle/romfs
+          test bundle/romfs/bin/sh -ef bundle/romfs/bin/busybox
           test "$(readlink bundle/romfs/init)" = sbin/rc
           test "$(readlink bundle/romfs/sbin/detect_link)" = rc
           install -m 0755 inputs/classic/libshared.so bundle/romfs/lib/libshared.so
           chmod 0755 bundle/romfs/lib/{libc.so.0,ld-uClibc.so.0}
           ln -s ld-uClibc.so.0 bundle/romfs/lib/ld-uClibc.so.1
           export LC_ALL=C
-          for elf in bundle/romfs/{sbin/{rc,hostapd,hostapd_cli},usr/sbin/swconfig,lib/{libshared.so,libnl-tiny.so,libc.so.0,ld-uClibc.so.0}}; do
+          for elf in bundle/romfs/{bin/busybox,sbin/{rc,hostapd,hostapd_cli},usr/sbin/swconfig,lib/{libshared.so,libnl-tiny.so,libc.so.0,ld-uClibc.so.0}}; do
             readelf -h "$elf" | grep -Eq 'Machine:.*MIPS'
             while read -r dependency; do
               [[ "$dependency" =~ ^[[:alnum:]_.+-]+$ ]]
               test -f "bundle/romfs/lib/$dependency"
             done < <(readelf -d "$elf" | sed -n 's/.*(NEEDED).*\[\([^]]*\)\].*/\1/p')
           done
-          for executable in sbin/rc sbin/hostapd sbin/hostapd_cli usr/sbin/swconfig; do
+          for executable in bin/busybox sbin/rc sbin/hostapd sbin/hostapd_cli usr/sbin/swconfig; do
             readelf -l "bundle/romfs/$executable" | grep -F 'Requesting program interpreter: /lib/ld-uClibc.so.0'
           done
           for notice in hostapd libnl; do

@@ -488,3 +488,13 @@ network monitoring, firewall, statistics and 2.4 GHz restart entry
 points. It also checks that the 5 GHz, legacy switch and USB modem
 applets are absent. A local extraction verified that the links still
 resolve to the packaged rc and retain their relative targets.
+
+[Combined run 52333873087](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52333873087)
+passed with the Classic applet archive. The next bundle also builds
+the SDK BusyBox with the existing target configuration. It enables
+`mktemp` for the AP helper and uses the existing preparation for
+`readlink` and `od`. Local cross-build and extraction verified the
+BusyBox shell, applet links, uClibc dependency and separate Classic
+init. A bootable ROMFS still needs the SDK userspace services and a
+compatible NVRAM backend. The probe kernel does not expose the SDK
+`/dev/nvram` interface used by Classic.
