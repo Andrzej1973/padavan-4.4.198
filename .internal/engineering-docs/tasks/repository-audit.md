@@ -28,3 +28,24 @@ artifacts. The toolchain publication job is the only workflow calling
 `gh release create`. The [latest upstream scan](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52161575123)
 succeeded. [Issue #80](https://github.com/Andrzej1973/padavan-classic-builder/issues/80)
 does not require changing the current Zapret2 libnfnetlink recipe.
+
+## Builder governance recheck
+
+The GitHub API confirmed the effective rules on `main` at
+`da95e1dc715dd585c94ee46af2f8c6f02da5e6a6`: strict up-to-date
+`Repository checks`, mandatory pull requests and resolved review threads,
+blocked branch deletion and non-fast-forward updates. The approving-review
+count is zero. Default Actions token permissions are read-only and
+Actions cannot approve pull requests. The two explicit write grants
+in the table above remain the only ones in that revision.
+
+[Nilabsent scan 52238756970](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52238756970)
+succeeded. Issue #80 is still the only open upstream notification and
+requires no change to the WR1200JS or recipient recipes.
+
+The older open proposals remain relevant to the audit. PRs #84, #107 and
+#109 hold hardware or runtime evidence. PRs #103 and #104 change USB
+capabilities and need per-profile image checks. PR #87 changes service
+behavior and needs targeted tests. PR #102 extends release notice
+validation. Draft PR #58 overlaps the Builder ZIP work and needs a
+per-deliverable comparison before it can be closed or superseded.
