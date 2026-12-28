@@ -182,6 +182,23 @@ lan = lan.replace(
     '\tif (eval("/sbin/configure-mi-4c-switch", "--cycle-lan", is_ap_mode ? "ap" : "router"))\n'
     '\t\tlogmessage("Mi Router 4C", "Could not cycle the LAN ports");',
 )
+vlan_config = re.compile(r'^switch_config_vlan\(int first_call\)\n\{.*?^\}', re.M | re.S)
+vlan_replace = """switch_config_vlan(int first_call)
+{
+\t(void) first_call;
+\tif (eval("/sbin/configure-mi-4c-switch") != 0)
+\t\tlogmessage("Mi Router 4C", "Could not apply the fixed Ethernet VLANs");
+}
+
+int
+phy_vlan_pvid_wan_get(void)
+{
+\t/* Port 1 uses VLAN 2, checked by the MT7628 switch helper at boot. */
+\treturn 2;
+}"""
+lan, count = vlan_config.subn(lambda _: vlan_replace, lan)
+if count != 1:
+    raise SystemExit("Unexpected Classic VLAN configuration path")
 header = rc_header.read_text()
 bridge_declaration = "void init_bridge(int is_ap_mode);"
 if header.count(bridge_declaration) != 1:

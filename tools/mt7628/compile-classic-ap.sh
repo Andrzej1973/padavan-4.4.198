@@ -59,7 +59,7 @@ grep -Eq '[[:space:]]T[[:space:]]mi4c_port_link$' "$results/detect_link.symbols.
 grep -Eq '[[:space:]]U[[:space:]]mi4c_port_link$' "$results/net_wan.symbols.txt"
 grep -Eq '[[:space:]]T[[:space:]]get_wan_ether_link_direct$' "$results/net_wan.symbols.txt"
 # List the legacy switch calls still needed by the staged networking objects.
-awk '$1 == "U" && $2 ~ /^phy_/ { print $2 }' \
+awk '$2 ~ /^phy_/ { if ($1 == "U") needed[$2] = 1 } $3 ~ /^phy_/ && $2 == "T" { defined[$3] = 1 } END { for (name in needed) if (!(name in defined)) print name }' \
     "$results/"{net_lan,net_wan,detect_link}.symbols.txt |
     sort -u > "$results/switch-link-dependencies.txt"
 (cd "$results" && sha256sum libshared.so libiw.a rc.o net_wifi.o detect_link.o net_wan.o net_lan.o > SHA256SUMS)

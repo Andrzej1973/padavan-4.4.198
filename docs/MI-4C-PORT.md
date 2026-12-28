@@ -418,3 +418,11 @@ WAN socket. The helper preserves previously disabled ports, verifies
 the applied state and attempts recovery on error. Local fixtures
 covered router-port scope and rollback after an apply failure. The
 staged cross-build no longer references `phy_ports_lan_power`.
+
+Classic's switch VLAN handler now reapplies the verified RT305x
+topology. Its default WAN PVID comes from the fixed Mi Router 4C
+contract (VLAN 2) rather than the vendor ioctl. This path does not
+implement user-defined VLANs or WAN socket reassignment. The SSP
+object probe resolved the PVID symbol and reported 11 remaining
+switch dependencies after accounting for definitions in the staged
+objects.
