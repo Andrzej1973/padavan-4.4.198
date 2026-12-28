@@ -23,3 +23,41 @@ sed -i 's/KERNEL_VERSION(4,5,0)/KERNEL_VERSION(4,4,0)/' "$output/backport-includ
 sed -i 's/^#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,19,0)$/#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,19,0) \&\& LINUX_VERSION_CODE < KERNEL_VERSION(4,4,0)/' "$output/compat/backport-4.5.c"
 # The SDK defines current_user_ns as an inline function without USER_NS.
 sed -i 's/^#ifndef current_user_ns$/#if LINUX_VERSION_CODE < KERNEL_VERSION(4,4,0) \&\& !defined(current_user_ns)/' "$output/backport-include/linux/cred.h"
+
+python3 - "$output" <<'PY'
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+nl80211 = root / "net/wireless/nl80211.c"
+source = nl80211.read_text()
+if "genl_family_attrbuf(&nl80211_fam)" not in source or "nla_memdup(attr, GFP_KERNEL)" not in source:
+    raise SystemExit("Unexpected nl80211 source")
+source = source.replace("genl_family_attrbuf(&nl80211_fam)", "nl80211_fam.attrbuf")
+nl80211.write_text(source.replace("nla_memdup(attr, GFP_KERNEL)",
+                                  "kmemdup(nla_data(attr), nla_len(attr), GFP_KERNEL)"))
+
+iface = root / "net/mac80211/iface.c"
+source = iface.read_text()
+limits = "\t\t/* MTU range: 256 - 2304 */\n\t\tndev->min_mtu = 256;\n\t\tndev->max_mtu = IEEE80211_MAX_DATA_LEN;\n\n"
+if source.count(limits) != 1:
+    raise SystemExit("Unexpected mac80211 MTU setup")
+source = source.replace(limits, "", 1)
+callback = """static int mi4c_change_mtu(struct net_device *dev, int mtu)
+{
+	if (mtu < 256 || mtu > IEEE80211_MAX_DATA_LEN)
+		return -EINVAL;
+	dev->mtu = mtu;
+	return 0;
+}
+
+"""
+for name in ("dataif", "monitorif"):
+    declaration = f"static const struct net_device_ops ieee80211_{name}_ops = {{\n"
+    if source.count(declaration) != 1:
+        raise SystemExit(f"Unexpected mac80211 {name} operations")
+    source = source.replace(declaration, declaration + "\t.ndo_change_mtu = mi4c_change_mtu,\n", 1)
+    if name == "dataif":
+        source = source.replace(declaration, callback + declaration, 1)
+iface.write_text(source)
+PY
