@@ -152,7 +152,9 @@ CONFIG
         if command -v ccache >/dev/null; then
             backport_args+=("CC=ccache $compiler")
         fi
-        make "${backport_args[@]}" defconfig-mi4c
+        # kconf runs on the build host. Build it before passing target CC.
+        make -C "$backport/kconf" CC=cc conf
+        make -C "$backport" "KLIB_BUILD=$output" ARCH=mips "CROSS_COMPILE=${compiler%gcc}" defconfig-mi4c
         grep -qx 'CPTCFG_CFG80211=m' "$backport/.config"
         grep -qx 'CPTCFG_MAC80211=m' "$backport/.config"
         make "${backport_args[@]}" -j"${MI4C_JOBS:-2}" modules
