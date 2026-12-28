@@ -38,13 +38,19 @@ cp -a -- "$ethernet/." "$kernel/drivers/net/ethernet/mediatek/"
 cp "$repo/tools/mt7628/dts/mt7628an-mi-4c-probe.dts" "$dts/"
 cp "$repo/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$output/.config"
 
+# The SDK utility unconditionally builds its PCI compatibility shim.
+# Keep the flash helpers available for integrated radio bring-up.
+utility="$kernel/drivers/net/wireless/wifi_utility/Makefile"
+grep -Fxq 'wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o' "$utility"
+sed -i 's/^wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o$/wifi_utility-y := mt_wifi_mtd.o\nwifi_utility-$(CONFIG_PCI) += pci_mediatek_rbus.o/' "$utility"
+
 "$kernel/scripts/config" --file "$output/.config" \
     -e SOC_MT7620 -d SOC_MT7621 -d RALINK_MT7621 -d SMP -d PCI \
     -e BUILTIN_DTB --set-str RALINK_BUILTIN_DTB_NAME mt7628an-mi-4c-probe \
     -e SPI -e SPI_MT7621 -d SPI_RT2880 -e MTD -e MTD_SPI_NOR -e MTD_M25P80 \
     -d USB -d RAETH -e PHYLIB -e SWCONFIG -e NET_VENDOR_MEDIATEK \
     -e NET_MEDIATEK_RT3050 -d NET_MEDIATEK_MT7620 -d NET_MEDIATEK_MT7621 \
-    -d MT7603E_RLT_AP_SUPPORT -d RT_SECOND_IF_MT7612E
+    -e NF_CONNTRACK_EVENTS -d MT7603E_RLT_AP_SUPPORT -d RT_SECOND_IF_MT7612E
 make_args=(-C "$kernel" O="$output" ARCH=mips "CROSS_COMPILE=${compiler%gcc}")
 if command -v ccache >/dev/null; then
     make_args+=("CC=ccache $compiler")
@@ -54,7 +60,7 @@ grep -qx 'CONFIG_SOC_MT7620=y' "$output/.config"
 grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7628an-mi-4c-probe"' "$output/.config"
 grep -qx 'CONFIG_NET_MEDIATEK_RT3050=y' "$output/.config"
 grep -qx 'CONFIG_NET_MEDIATEK_ESW_RT3050=y' "$output/.config"
-for option in SPI_MT7621 MTD_SPI_NOR MTD_M25P80 MTD_OF_PARTS; do
+for option in SPI_MT7621 MTD_SPI_NOR MTD_M25P80 MTD_OF_PARTS NF_CONNTRACK_EVENTS; do
     grep -qx "CONFIG_${option}=y" "$output/.config"
 done
 if grep -Eq '^CONFIG_(USB|PCI|RAETH)=[ym]$' "$output/.config"; then
