@@ -94,6 +94,7 @@ if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
         "$compat/linux/bitfield.h" | sha256sum --check
     make "${make_args[@]}" -j"${MI4C_JOBS:-2}" "M=$output/mt76-source" \
         "KCFLAGS=-I$compat" mt7603_soc.o
+    artifacts+=(mt76-source/mt7603_soc.o)
 fi
 (
     cd -- "$output"

@@ -106,6 +106,7 @@ jobs:
             ${{ runner.temp }}/mi-4c-elf.txt
             ${{ runner.temp }}/mi-4c-probe/.config
             ${{ runner.temp }}/mi-4c-probe/vmlinux
+            ${{ runner.temp }}/mi-4c-probe/mt76-source/mt7603_soc.o
             ${{ runner.temp }}/mi-4c-probe/SHA256SUMS
             ${{ runner.temp }}/mi-4c-probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb
             ${{ runner.temp }}/mi-4c-probe/drivers/net/ethernet/mediatek/built-in.o
