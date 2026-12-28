@@ -25,7 +25,7 @@ every supported profile for the model. The all-board bundle remains available.
 | D-Team Newifi D2 | `newifi3` | Standard, SQM, IoT | 4.4.302 |
 | TOTOLINK A3004NS | `a3004ns` | Standard, SQM, IoT | 4.4.302 |
 | Lenovo Newifi Mini | `newifi-mini` | Standard, SQM | 4.4.302 |
-| Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | Standard, SQM | 4.4.198 |
+| Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | Standard, SQM | 4.4.302 |
 | Xiaomi Mi Router 3 | `mi-3` | Standard, SQM | 4.4.302 |
 | ASUS RT-N56U A1 | `rt-n56u` | Standard | 4.4.302 |
 | ASUS RT-N56U B1 | `rt-n56ub1` | Standard, SQM, IoT | 4.4.302 |

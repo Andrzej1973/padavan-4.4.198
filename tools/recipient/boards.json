@@ -190,6 +190,7 @@
   },
   "MI3-SPI": {
     "id": "mi-3-spi",
+    "linux": "4.4.302",
     "title": "Xiaomi Mi Router 3 with SPI flash",
     "macro": "BOARD_MI3SPI",
     "soc": "MT7620",
