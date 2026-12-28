@@ -24,7 +24,8 @@ def catalog():
             profiles = recipe["profiles"]
             kernel = recipe["linux"]
         yield dict(id=entry["id"], model=entry["name"], product=product,
-                   profiles=profiles, kernel=kernel, status=entry["status"])
+                   profiles=profiles, kernel=kernel, status=entry["status"],
+                   release_tag_prefix=entry["bundle"]["release_tag_prefix"])
 
 
 def describe(entry):

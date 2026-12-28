@@ -14,6 +14,11 @@ def sha256(data):
 
 def package(staging, output, selection, revision):
     receipt = json.loads((staging / "release.json").read_text(encoding="utf-8"))
+    build = str(receipt["build"])
+    if not build.isascii() or not build.isdecimal():
+        raise ValueError("Invalid build number in the build receipt")
+    if receipt.get("tag") != selection["release_tag_prefix"] + build:
+        raise ValueError("Recipe receipt belongs to a different board or build")
     archive_name = receipt["archive"]
     if Path(archive_name).name != archive_name or not archive_name.endswith(".zip"):
         raise ValueError("Invalid archive name in the build receipt")
