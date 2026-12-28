@@ -172,4 +172,17 @@ The [paired LEDE mac80211 recipe](https://github.com/openwrt/openwrt/blob/v17.01
 pins `compat-wireless-2017-01-31.tar.xz`. Its headers expose these APIs.
 The [staging helper](../tools/mt7628/stage-mac80211-backport.sh) verifies
 the recipe's archive hash before extraction. Building that stack and
-linking the modules against it remain open.
+linking the modules against it are verified separately.
+
+[Run 52271297592](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52271297592)
+compiled the wireless backport at revision
+`5bddc4d323f81d3efe69f6f103e8d2acb796407e`. It includes the native
+Linux 4.4 CCM provider and the netlink and MTU API adaptations.
+
+Select both `backport_compile_probe` and `radio_compile_probe` to build
+the MT7628 driver with the backport headers and symbol table from the
+same kernel build. The [first combined run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52280903245)
+is the verification for that integration. After the module gates pass,
+the workflow stages the wireless modules and both MCU firmware files
+under their target ROMFS paths. This input set still requires a Classic
+root filesystem and an image validated for the board's loader and flash layout.
