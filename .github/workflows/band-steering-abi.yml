@@ -4,6 +4,12 @@ on:
     branches: [main]
     paths-ignore:
       - '**/*.md'
+      # These files are exercised by Repository checks.
+      - '.github/workflows/repository-navigation.yml'
+      - '.internal/tests/check-public-doc-paths.py'
+      - 'tools/repository/check-public-doc-paths.py'
+      - 'tools/repository/check-audit.py'
+      - 'tools/repository/board_catalog.py'
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
