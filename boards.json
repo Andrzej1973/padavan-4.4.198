@@ -307,6 +307,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/mi-mini.config",
           "configs.build/wr1200js.config",
@@ -341,6 +342,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/mi-4.config",
           "configs.build/wr1200js.config",
@@ -374,6 +376,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/rt-ac1200gu.config",
           "configs.build/wr1200js.config",
@@ -407,6 +410,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/snr-me1.config",
           "configs.build/wr1200js.config",
@@ -440,6 +444,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/mi-r3gv2.config",
           "configs.build/wr1200js.config",
@@ -473,6 +478,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/mi-r3g.config",
           "configs.build/wr1200js.config",
@@ -506,6 +512,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/newifi.config",
           "configs.build/wr1200js.config",
@@ -539,6 +546,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/newifi3.config",
           "configs.build/wr1200js.config",
@@ -572,6 +580,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/a3004ns.config",
           "configs.build/wr1200js.config",
@@ -605,6 +614,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/newifi-mini.config",
           "configs.build/wr1200js.config",
@@ -639,6 +649,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/mi-3-spi.config",
           "configs.build/wr1200js.config",
@@ -673,6 +684,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/mi-3.config",
           "configs.build/wr1200js.config",
@@ -707,6 +719,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/rt-n56u.config",
           "configs.build/wr1200js.config",
@@ -740,6 +753,7 @@
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/rt-n56ub1.config",
           "configs.build/wr1200js.config",
