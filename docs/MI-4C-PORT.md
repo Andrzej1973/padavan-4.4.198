@@ -134,8 +134,14 @@ requires an AP process and a board-specific path for applying Main/Guest
 settings, attaching the interfaces to the appropriate bridges, and
 reading station state in the Classic WebUI.
 
-The kernel workflow's manual `radio_compile_probe` input enables the
-SDK's cfg80211/mac80211 and attempts to compile the pinned
-`mt7603_soc.o` against those headers. Use [the first radio run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52263970373)
-for the initial compatibility result. The ordinary kernel runs keep
-the radio probe disabled.
+The [first radio run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52263970373)
+identified a missing Linux bitfield header. With that header and the
+Linux 4.4 band type, [run 52265183850](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52265183850)
+compiled and checksummed `mt7603_soc.o`.
+
+The kernel workflow's manual `radio_compile_probe` input now enables
+cfg80211/mac80211, compiles the platform object first and then builds
+`mt76.ko` and `mt7603e.ko` against the same kernel's exported symbols.
+The ordinary kernel runs keep the radio probe disabled. The two
+expected MCU files are `mt7628_e1.bin` and `mt7628_e2.bin` under
+`/lib/firmware`. The current probe still leaves WMAC disabled in the DTB.
