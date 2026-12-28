@@ -26,19 +26,24 @@ trap 'exit 1' HUP INT TERM
 if [ -e "$source" ]; then
     [ -f "$source" ] && [ "$(wc -c <"$source")" -le 16384 ] || exit 1
     awk '
-        { sub(/#.*/, ""); gsub(/^[[:space:]]+|[[:space:]]+$/, "") }
-        !length { next }
         {
-            if (++count > 512 || $0 !~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+(\/[0-9]+)?$/)
-                exit 1
-            fields = split($0, part, /[.\/]/)
-            for (i = 1; i <= fields; i++) {
-                if (length(part[i]) > 3 || (length(part[i]) > 1 && part[i] ~ /^0/) ||
-                    part[i] + 0 > (i == 5 ? 32 : 255))
+            sub(/#.*/, "")
+            entries = split($0, entry, /[[:space:],]+/)
+            for (j = 1; j <= entries; j++) {
+                address = entry[j]
+                if (address == "") continue
+                if (++count > 512 || address !~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+(\/[0-9]+)?$/)
                     exit 1
+                fields = split(address, part, /[.\/]/)
+                for (i = 1; i <= fields; i++) {
+                    if (length(part[i]) > 3 || (length(part[i]) > 1 && part[i] ~ /^0/) ||
+                        part[i] + 0 > (i == 5 ? 32 : 255))
+                        exit 1
+                }
+                if (fields == 5 && part[5] + 0 == 0) exit 1
+                sub(/\/32$/, "", address)
+                if (!seen[address]++) print address
             }
-            if (fields == 5 && part[5] + 0 == 0) exit 1
-            if (!seen[$0]++) print
         }
     ' "$source" >"$work" || { echo "Invalid IPv4 set configuration" >&2; exit 1; }
 fi

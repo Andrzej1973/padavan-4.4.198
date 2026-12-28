@@ -1,9 +1,37 @@
 {
   "schema_version": 1,
-  "owned_repository": "https://github.com/Andrzej1973/padavan-4.4.198",
+  "owned_repository": "https://github.com/Andrzej1973/padavan-classic-builder",
   "inventory_status": "direct-workflow-and-nested-source-archives-recorded; full-offline-build-unverified",
   "self_contained_build_verified": false,
   "sources": [
+    {
+      "id": "usb-modeswitch",
+      "kind": "archive",
+      "origin": "https://www.draisberghof.de/usb_modeswitch/usb-modeswitch-2.6.3.tar.bz2",
+      "revision": "2.6.3",
+      "sha256": "cddb987af80eca5bc9c364dc0ccd0e2b788de4d28626d017277a48c06b0453b6",
+      "repository_archive": "sources/archives/usb-modeswitch-2.6.3.tar.bz2",
+      "size_bytes": 45476,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "usb-modeswitch-2.6.3/COPYING"
+      ]
+    },
+    {
+      "id": "usb-modeswitch-data",
+      "kind": "archive",
+      "origin": "https://www.draisberghof.de/usb_modeswitch/usb-modeswitch-data-20261111.tar.bz2",
+      "revision": "20261111",
+      "sha256": "221507574da7d11debdba94e40cf164b59fb8b19be1a3ecbec76e348b7a4fa73",
+      "repository_archive": "sources/archives/usb-modeswitch-data-20261111.tar.bz2",
+      "size_bytes": 34209,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "usb-modeswitch-data-20261111/COPYING"
+      ]
+    },
     {
       "id": "project-history",
       "kind": "git",
@@ -11,7 +39,7 @@
       "revision": "ad5ab44cfc4e021027c9cfbbd1679324e86d929f",
       "branch": "experimental/Padavan-4.4.198",
       "preservation_status": "history-imported; local-git-bundle-created",
-      "owned_copy": "https://github.com/Andrzej1973/padavan-4.4.198/tree/experimental/Padavan-4.4.198",
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/tree/experimental/Padavan-4.4.198",
       "license_inventory_status": "pending-component-inventory"
     },
     {
@@ -54,7 +82,7 @@
       "size_bytes": 28358192,
       "local_backup_relative_path": "sources/archives/mipsel-linux-uclibc.tar.xz",
       "checksum_evidence": "Successful run 37133812785, job 111234099261; independently matched local download on 2026-10-03; owned GitHub release round-trip verification 2026-11-08",
-      "superseded_by_release": "https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1"
+      "superseded_by_release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1"
     },
     {
       "id": "pcre2",
@@ -63,12 +91,12 @@
       "origin": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2",
       "sha256": "53c156e1ba416a20da8e65395daa132da0d80e76910424caca3fcdae7831d384",
       "preservation_status": "owned-release-and-repository-verified",
-      "owned_copy": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/build-dependencies-v1/pcre2-10.49.tar.bz2",
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/build-dependencies-v1/pcre2-10.49.tar.bz2",
       "license_inventory_status": "pending-component-inventory",
       "size_bytes": 2185271,
       "local_backup_relative_path": "sources/archives/pcre2-10.49.tar.bz2",
       "checksum_evidence": "Local archive independently matched official GitHub Release asset SHA-256 and size on 2026-10-10; current workflow verifies the same SHA-256 before extraction",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723676762",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/723676762",
       "archive_license_files": [
         "pcre2-10.49/COPYING",
         "pcre2-10.49/LICENCE.md"
@@ -182,7 +210,7 @@
       "preservation_status": "retired-superseded-by-mipsel-linux-uclibc-ssp-toolchain",
       "license_inventory_status": "pending-component-inventory",
       "checksum_evidence": "Original upstream asset37588740 and owned release round-trip SHA256 verified 2026-11-08",
-      "superseded_by_release": "https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1"
+      "superseded_by_release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1"
     },
     {
       "id": "mbedtls",
@@ -190,8 +218,8 @@
       "origin": "https://codeload.github.com/Mbed-TLS/mbedtls/tar.gz/refs/tags/v2.28.8",
       "sha256": "4fef7de0d8d542510d726d643350acb3cdb9dc76ad45611b59c9aa08372b4213",
       "license_inventory_status": "pending-component-inventory",
-      "owned_copy": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/build-dependencies-v1/mbedtls-2.28.8.tar.gz",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723676761",
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/build-dependencies-v1/mbedtls-2.28.8.tar.gz",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/723676761",
       "preservation_status": "owned-release-and-repository-verified",
       "archive_license_files": [
         "mbedtls-2.28.8/LICENSE"
@@ -204,8 +232,8 @@
       "origin": "https://codeload.github.com/fukuchi/libqrencode/tar.gz/715e29fd4cd71b6e452ae0f4e36d917b43122ce8",
       "sha256": "7777a49d6b838347ccc35dadd78e47bcf3962536da1b047ccd06a432cf796db9",
       "license_inventory_status": "pending-component-inventory",
-      "owned_copy": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/build-dependencies-v1/libqrencode-715e29fd4cd71b6e452ae0f4e36d917b43122ce8.tar.gz",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723676758",
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/build-dependencies-v1/libqrencode-715e29fd4cd71b6e452ae0f4e36d917b43122ce8.tar.gz",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/723676758",
       "preservation_status": "owned-release-and-repository-verified",
       "archive_license_files": [
         "libqrencode-715e29fd4cd71b6e452ae0f4e36d917b43122ce8/COPYING"
@@ -244,7 +272,7 @@
     {
       "id": "wr1200js-source-candidate-toolchain",
       "kind": "archive",
-      "origin": "https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/42467546674",
+      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/42467546674",
       "generator_revision": "5ef6a8577ae24be27d8d81b3fe44a587d8491a16",
       "sha256": "5a9254920f52954b2910ad968086135436e320bfb1360928cf96f4f0bf03870a",
       "size_bytes": 28505088,
@@ -252,21 +280,21 @@
       "license_inventory_status": "installed-license-files-and-source-archives-preserved; component-distribution-review-separate",
       "checksum_evidence": "Preservation run42483890602; all3 GitHub asset digests/sizes matched original reviewed reports; exact main candidate installed/linked in A/B runs",
       "source_archives": [
-        "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723985602",
-        "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/723985600"
+        "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/723985602",
+        "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/723985600"
       ],
       "selection": "retired; firmware workflows use toolchain-source-ssp-v1",
-      "superseded_by_release": "https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1"
+      "superseded_by_release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1"
     },
     {
       "id": "mipsel-linux-uclibc-ssp-toolchain",
       "kind": "archive",
-      "origin": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
+      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
       "sha256": "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f",
       "size_bytes": 28502524,
-      "owned_copy": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases/assets/916707571",
-      "download_url": "https://github.com/Andrzej1973/padavan-4.4.198/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/916707571",
+      "download_url": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
       "result_json_sha256": "06cfc5ba00ad0e6aaabb80713999c1b84ba360c366bc70ff33e4d3008711c323",
       "result_json_bytes": 3369,
       "source_run": 50747389422,

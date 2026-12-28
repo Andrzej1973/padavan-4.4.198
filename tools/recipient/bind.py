@@ -16,7 +16,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from registry import ROOT, board
 
-MT7620 = ROOT / "tools/mt7620"
+# Boards with another SoC family: kernel half in stage.py, services in prepare-user.py.
+FAMILIES = {"MT7620": ROOT / "tools/mt7620", "RT3883": ROOT / "tools/rt3883"}
 
 DONOR = "WR1200JS"
 OPTION = re.compile(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$")
@@ -120,6 +121,17 @@ def stage_board(tree, target):
     for pin in map(int, re.findall(r"^#define\s+BOARD_GPIO_PWR_USB2?\s+(\d+)", header, re.M)):
         if not re.search(rf"\bgpios? = <&gpio{pin // 32} {pin % 32} GPIO_ACTIVE_HIGH>", source):
             fail(f"the device tree does not switch USB power on GPIO {pin}")
+    if target["product"] == "RT-N56UB1":
+        ralink = tree / "trunk/user/rc/ralink.c"
+        code = ralink.read_text(encoding="utf-8")
+        anchor = "get_wired_mac_e2p_offset(int is_wan)\n{\n#if "
+        if code.count(anchor) != 1:
+            fail("unexpected SDK wired MAC selector")
+        replacement = anchor[:-4] + (
+            "#if defined (BOARD_N56UB1)\n"
+            "\treturn is_wan ? 0x0004 : 0x8004;\n#elif "
+        )
+        ralink.write_text(code.replace(anchor, replacement), encoding="utf-8")
     return folder
 
 
@@ -135,8 +147,7 @@ def bind_kernel(tree, target, folder):
     if current.get("CONFIG_RALINK_BUILTIN_DTB_NAME") != f'"{target["dts"]}"':
         fail("kernel device tree selection differs from the registry")
     # Overlay configurations can lack service options that WR1200JS inherits from the SDK.
-    # NF_CONNTRACK_PPTP matters although PPTP itself is excluded from the services: it is
-    # the only option that builds nf_conntrack_proto_gre, which rc loads to track GRE.
+    # The shared SDK configuration policy selects GRE independently of PPTP.
     inherited = {key: value for key, value in after.items()
                  if value in ("y", "m") and current.get(key, "n") == "n" and key not in PROFILE_OPTIONS
                  and not donor_only(key, target) and not key.startswith(BOARD_WIRING)}
@@ -169,8 +180,8 @@ def bind_firmware_config(tree, target):
     values = {"CONFIG_FIRMWARE_PRODUCT_ID": f'"{target["product"]}"', **target.get("firmware", {})}
     if text.splitlines().count(f'CONFIG_FIRMWARE_PRODUCT_ID="{DONOR}"') != 1:
         fail("the prepared WR1200JS template lost its product ID")
-    if target["soc"] == "MT7620":
-        values.update({"CONFIG_PRODUCT": "MT7620", "CONFIG_FIRMWARE_MT7621_OC": "n"})
+    if target["soc"] in FAMILIES:
+        values.update({"CONFIG_PRODUCT": target["soc"], "CONFIG_FIRMWARE_MT7621_OC": "n"})
     text = set_options(text, values)
     requested = options((ROOT / "configs.build/wr1200js.config").read_text(encoding="utf-8"))
     for name in ("CONFIG_FIRMWARE_ENABLE_USB", "CONFIG_FIRMWARE_INCLUDE_SQM"):
@@ -243,8 +254,9 @@ def main():
     steering = json.loads(receipt.read_text(encoding="utf-8"))
     if steering.get("product") != DONOR or steering.get("preparation_complete") is not True:
         fail("complete WR1200JS Band Steering preparation required")
-    if target["soc"] == "MT7620":
-        sys.path.insert(0, str(MT7620))
+    family = FAMILIES.get(target["soc"])
+    if family:
+        sys.path.insert(0, str(family))
         import stage
         kernel = stage.stage(tree, target, DONOR)
     else:
@@ -252,8 +264,8 @@ def main():
     bind_firmware_config(tree, target)
     changed = rebind_identity(tree, target)
     bind_ports(tree, target)
-    if target["soc"] == "MT7620":
-        subprocess.run([sys.executable, "-B", str(MT7620 / "prepare-user.py"), str(tree)], check=True)
+    if family:
+        subprocess.run([sys.executable, "-B", str(family / "prepare-user.py"), str(tree)], check=True)
     steering.update(product=target["product"], prepared_from=DONOR)
     receipt.write_text(json.dumps(steering, indent=2) + "\n", encoding="utf-8")
     args.report.write_text(json.dumps({

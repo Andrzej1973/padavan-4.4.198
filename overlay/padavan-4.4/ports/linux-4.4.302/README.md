@@ -29,17 +29,18 @@ SHA-256 and module vermagic must come from each candidate build.
 | Board | SoC | Flash | USB ports | TRX ceiling | Kernel selection |
 |---|---|---|---:|---:|---|
 | MI-4 | MT7621 | NAND | 0 | 20,971,520 | 4.4.198 |
-| MI-R3Gv2 | MT7621 | SPI | 0 | 15,204,352 | 4.4.198 |
+| MI-R3Gv2 | MT7621 | SPI | 0 | 15,204,352 | 4.4.302 |
 | RT-AC1200GU | MT7621 | SPI | 1 | 16,187,392 | 4.4.302 |
 | MI-R3G | MT7621 | NAND | 1 | 20,971,520 | 4.4.302 |
 | NEWIFI | MT7621 | SPI | 2 | 32,702,464 | 4.4.198 |
 | NEWIFI3 | MT7621 | SPI | 1 | 24,838,144 | 4.4.198 |
 | A3004NS | MT7621 | SPI | 1 | 16,187,392 | 4.4.198 |
-| SNR-ME1 | MT7621 | SPI | 1 | 16,187,392 | 4.4.198 |
+| SNR-ME1 | MT7621 | SPI | 1 | 16,187,392 | 4.4.302 |
 | MI-MINI | MT7620 | SPI | 1 | 16,187,392 | 4.4.302 |
 | NEWIFI-MINI | MT7620 | SPI | 1 | 16,187,392 | 4.4.198 |
 | MI3-SPI | MT7620 | SPI | 1 | 16,187,392 | 4.4.198 |
 | MI-3 | MT7620 | NAND | 1 | 16,777,216 | 4.4.198 |
+| RT-N56U | RT3883 | parallel NOR | 2 | 7,929,856 | 4.4.302 |
 
 Check the DTB model, active storage controller and partition layout.
 Compare the effective kernel configuration and module vermagic, and
@@ -97,6 +98,24 @@ matched their checksum manifests.
 | IoT | 12,406,875 | `84c9b40a1bf85293c4da145039e62f75655cb12ec13291007392d4cfbddafaf7` |
 
 The TRX ceiling is 15,204,352 bytes. Physical validation remains pending.
+
+### SNR-CPE-ME1 MT7610E image evidence
+
+[Run 52015673959](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52015673959)
+built revision `21b09f966403d787e1965907f483d63c82fd4469`.
+All three profiles passed the 5 GHz WNM image check and reported kernel
+module release 4.4.302. The TRX files matched their checksum manifests.
+
+| Profile | TRX bytes | SHA-256 |
+|---|---:|---|
+| Standard | 13,415,524 | `135493fe9b4d5a700f1dfe182c52cb6943258345fff041c10c58a7d387f660d9` |
+| SQM | 13,460,794 | `e263e4699c167c3794c473677fa03f0dc64e93e8f15208ff42e8c22913464450` |
+| IoT | 13,742,418 | `6bd570d9d3a634b918d28766c852363d49939e612b08fc050a41c8bf30bd0d0f` |
+
+The TRX ceiling is 16,187,392 bytes. The local ZIP passed inner checksum
+validation and has SHA-256
+`8bc479a4aab91976c6030f5706335e0ceefe791d5dc543cdb8eac8f2d525a694`.
+Physical BTM validation remains pending.
 
 ## Conflicts
 

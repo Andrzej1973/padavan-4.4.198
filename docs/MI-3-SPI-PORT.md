@@ -34,3 +34,11 @@ numbers, for example `dd if=/dev/mtdN of=/tmp/factory.bin`.
   and reboot. For the automatic band configure both bands.
 - Do not hold Reset while the router starts: the level at boot counts as
   released.
+
+## Linux 4.4.302 image evidence
+
+[CI build 73](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52185220936)
+verified Standard and SQM from revision `801324becda78dc22bbe348a60760af79c2e8db7`.
+The TRX sizes were 12,965,809 and 13,001,177 bytes, respectively.
+The board ZIP and its internal checksums were verified locally. ZIP SHA-256:
+`e69a29a0712463eeb6103dd5d89424513957fc8afd9a60fafd9a6c3256081bb8`.

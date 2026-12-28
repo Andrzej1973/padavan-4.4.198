@@ -129,7 +129,7 @@ proc main() =
   var runId, fixturePath: string
   var reportExisting = false
   var interval = 45
-  var repo = getEnv("GITHUB_REPOSITORY", "Andrzej1973/padavan-4.4.198")
+  var repo = getEnv("GITHUB_REPOSITORY", "Andrzej1973/padavan-classic-builder")
   var directory = getEnv("BUILD_MONITOR_DIR", ".codex")
   for kind, key, value in getopt():
     case key
