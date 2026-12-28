@@ -33,6 +33,7 @@ on:
       - '.github/workflows/mt7621-recipient-firmware.yml'
       - '.github/workflows/build-padavan-4.4-wr1200js.yml'
       - 'tools/recipient/**'
+      - '.internal/build-engine/compile/**'
       - 'tools/mt7620/**'
       - 'tools/rt3883/**'
       - 'configs.build/*.config'
@@ -133,7 +134,7 @@ jobs:
           BOARD: ${{ matrix.board }}
           PROFILE: ${{ matrix.profile }}
           RECIPIENT_PREPARE_ONLY: 'true'
-        run: bash tools/recipient/build.sh "$BOARD" "$PROFILE" recipient-image
+        run: bash .internal/build-engine/compile/recipient.sh "$BOARD" "$PROFILE" recipient-image
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -184,7 +185,7 @@ jobs:
           python3 tools/recipient/replay.py prepare --board "$BOARD" --profile "$PROFILE"
           python3 tools/recipient/bind.py padavan-4.4 --board "$BOARD" --report recipient-binding.json
       - name: Build and verify the firmware image
-        run: bash tools/recipient/build.sh "$BOARD" "$PROFILE" recipient-image
+        run: bash .internal/build-engine/compile/recipient.sh "$BOARD" "$PROFILE" recipient-image
       - name: Record compiler cache statistics
         if: ${{ !cancelled() }}
         run: |

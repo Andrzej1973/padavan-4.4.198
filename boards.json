@@ -306,6 +306,7 @@
         "release_tag_prefix": "mi-mini-r1cm-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/mi-mini.config",
           "configs.build/wr1200js.config",
@@ -339,6 +340,7 @@
         "release_tag_prefix": "xiaomi-r4-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/mi-4.config",
           "configs.build/wr1200js.config",
@@ -371,6 +373,7 @@
         "release_tag_prefix": "rt-ac1200gu-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/rt-ac1200gu.config",
           "configs.build/wr1200js.config",
@@ -403,6 +406,7 @@
         "release_tag_prefix": "snr-me1-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/snr-me1.config",
           "configs.build/wr1200js.config",
@@ -435,6 +439,7 @@
         "release_tag_prefix": "xiaomi-mi-r3gv2-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/mi-r3gv2.config",
           "configs.build/wr1200js.config",
@@ -467,6 +472,7 @@
         "release_tag_prefix": "mi-r3g-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/mi-r3g.config",
           "configs.build/wr1200js.config",
@@ -499,6 +505,7 @@
         "release_tag_prefix": "newifi-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/newifi.config",
           "configs.build/wr1200js.config",
@@ -531,6 +538,7 @@
         "release_tag_prefix": "newifi3-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/newifi3.config",
           "configs.build/wr1200js.config",
@@ -563,6 +571,7 @@
         "release_tag_prefix": "a3004ns-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/a3004ns.config",
           "configs.build/wr1200js.config",
@@ -595,6 +604,7 @@
         "release_tag_prefix": "newifi-mini-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/newifi-mini.config",
           "configs.build/wr1200js.config",
@@ -628,6 +638,7 @@
         "release_tag_prefix": "mi-3-spi-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/mi-3-spi.config",
           "configs.build/wr1200js.config",
@@ -661,6 +672,7 @@
         "release_tag_prefix": "mi-3-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/mi-3.config",
           "configs.build/wr1200js.config",
@@ -694,6 +706,7 @@
         "release_tag_prefix": "rt-n56u-a1-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/rt-n56u.config",
           "configs.build/wr1200js.config",
@@ -726,6 +739,7 @@
         "release_tag_prefix": "rt-n56ub1-classic-build",
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
           ".github/workflows/build-padavan-4.4-wr1200js.yml",
           "configs.build/rt-n56ub1.config",
           "configs.build/wr1200js.config",

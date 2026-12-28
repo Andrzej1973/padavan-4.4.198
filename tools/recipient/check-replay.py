@@ -18,7 +18,7 @@ for product in BOARDS:
         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
 
 # Every SoC family runs its own kernel comparison, and only that one.
-source = (ROOT / "tools/recipient/build.sh").read_text(encoding="utf-8")
+source = (ROOT / ".internal/build-engine/compile/recipient.sh").read_text(encoding="utf-8")
 start = source.index('\nif [ "$soc" = MT7620 ]; then\n  python3 tools/mt7620/kernel.py')
 block = source[start:source.index('\nif [ "${RECIPIENT_PREPARE_ONLY', start)]
 for soc, checker in {"MT7620": "tools/mt7620/kernel.py", "RT3883": "tools/rt3883/kernel.py",
