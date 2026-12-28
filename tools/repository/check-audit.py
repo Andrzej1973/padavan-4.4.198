@@ -190,6 +190,15 @@ for change_kind in ("description", "recipient", "legacy layout"):
     result = select_bundle(original["boards"], "next", previous, False, "example/repo")
     expected = {"mi-mini": "106"} if change_kind == "recipient" else {}
     assert result["numbers"] == expected, (change_kind, result)
+migration_file, expected_blobs = next(iter(context["CATALOG_MIGRATION_BLOBS"].items()))
+for head_blob, expected in ((expected_blobs[1], False), ("different", True)):
+    def migration_git(*args):
+        if args[0] == "rev-parse":
+            return SimpleNamespace(returncode=0, stdout=f"{expected_blobs[0]}\n{head_blob}\n")
+        return SimpleNamespace(returncode=0, stdout=migration_file if args[0] == "diff" else "")
+    context["git"] = migration_git
+    result = select_bundle(original["boards"], "next", previous, False, "example/repo")
+    assert bool(result["numbers"]) == expected, result
 print('PASS independent board numbering and stable numbers for unchanged firmware')
 
 for dependency_input in (

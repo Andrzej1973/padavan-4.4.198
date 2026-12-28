@@ -105,6 +105,28 @@ def next_build(prefix, tags, entry, floor=0):
     return str(max([floor, *found]) + 1)
 
 
+# These exact files were compared across all 36 recipient preparation plans
+# during the catalog migration. Other changes to either file remain inputs.
+CATALOG_MIGRATION_BLOBS = {
+    ".github/workflows/mt7621-recipient-firmware.yml": (
+        "a70ef38fc04567d0d17a28cd47fe0b764a94e7ca",
+        "ba6dd5c274abdff252eaf2a006f45cd62bfae893",
+    ),
+    "tools/recipient/registry.py": (
+        "099279c7f7ba4bb7e74c41bbba5563f045b05808",
+        "f7e60600ac543c6ef1d4ce328e17ecc768439def",
+    ),
+}
+
+
+def catalog_migration_only(previous, head, name):
+    expected = CATALOG_MIGRATION_BLOBS.get(name)
+    if expected is None:
+        return False
+    result = git("rev-parse", f"{previous}:{name}", f"{head}:{name}")
+    return result.returncode == 0 and tuple(result.stdout.splitlines()) == expected
+
+
 def board_build_inputs(board):
     return {key: board[key] for key in ("config", "recipe", "hardware", "recipient") if key in board}
 
@@ -135,6 +157,7 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
     selection = {'head': head, 'rebuild': [], 'reuse': {}, 'reasons': {}, 'numbers': {}}
     recipients = read_recipient_registry(ROOT)
     previous_catalogs = {}
+    migration_paths = {}
     board_files = {
         board['config']: board['id'] for board in boards
     }
@@ -188,7 +211,15 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
                 )
                 and not name.startswith('tools/repository/')
             ]
-            changed = [name for name in relevant if not name.startswith('docs/')]
+            changed = []
+            for name in relevant:
+                if name.startswith("docs/"):
+                    continue
+                key = (entry["revision"], name)
+                if key not in migration_paths:
+                    migration_paths[key] = catalog_migration_only(entry["revision"], head, name)
+                if not migration_paths[key]:
+                    changed.append(name)
             if catalog_paths.intersection(changed_paths):
                 revision = entry['revision']
                 if revision not in previous_catalogs:
