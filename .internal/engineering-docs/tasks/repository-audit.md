@@ -49,3 +49,14 @@ capabilities and need per-profile image checks. PR #87 changes service
 behavior and needs targeted tests. PR #102 extends release notice
 validation. Draft PR #58 overlaps the Builder ZIP work and needs a
 per-deliverable comparison before it can be closed or superseded.
+
+## Tracked source archives
+
+At `ff9ba7f0f55ecf76e37b4e812c69d660031cd709`, all 33 tracked files in
+`sources/archives/` matched their SHA-256 in `sources.lock.json`. This
+includes the preserved DoH donor archive, which uses the `owned_copy`
+field. Its archived MIT notice matches the separately preserved copy
+byte for byte. Registered notices for 31 other archives were present and
+non-empty. The vlmcsd notice inventory remains outside the check by owner
+decision. This is source archive evidence. Effective image versions,
+distribution notice coverage and the CVE review require separate evidence.
