@@ -3,6 +3,11 @@
 set -euo pipefail
 
 dtb=${1:?Compiled Mi Router 4C DTB is required}
+radio_status=${2:-disabled}
+case "$radio_status" in
+    disabled|okay) ;;
+    *) echo "Invalid expected WMAC status: $radio_status" >&2; exit 1 ;;
+esac
 flash=/palmbus@10000000/spi@b00/flash@0/partitions
 
 expect() {
@@ -43,7 +48,7 @@ expect s "$wmac" compatible 'mediatek,mt7628-wmac'
 expect x "$wmac" reg '10300000 100000'
 expect x "$wmac" interrupts '6'
 expect x "$wmac" mediatek,mtd-eeprom "$factory 0"
-expect s "$wmac" status 'disabled'
+expect s "$wmac" status "$radio_status"
 
 while read -r offset size label; do
     node="$flash/partition@$offset"

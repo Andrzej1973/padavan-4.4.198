@@ -202,8 +202,9 @@ the partition label and reads the EEPROM via MTD. The probe build now
 requires a complete Factory read, the MT7628 EEPROM signature and a valid
 radio MAC before accepting board calibration. It retains the upstream
 OTP calibration overlay when OTP data is available. The source transform
-was checked against the pinned driver. Cross-compilation of this change
-and acceptance with real Factory data remain open.
+was checked against the pinned driver. [Run 52310296964](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52310296964)
+passed cross-compilation on `4504bab890`. Acceptance with real Factory
+data remains open.
 
 The development ROMFS inputs include `/sbin/load-mi-4c-radio`. It validates
 the complete list for the running kernel before loading anything, skips
@@ -211,3 +212,12 @@ modules already loaded and stops on a load error. A host test with stubbed
 module operations covered success, repeated loading, a missing module
 and an invalid path. A board boot hook and Classic AP management still
 need integration. The staged radio files have no on-device acceptance.
+
+For a combined build, CI prepares a separate `mi-4c-radio-dtb` artifact
+by enabling only the WMAC node in the compiled probe DTB. It verifies
+the same read-only flash map, GPIO, UART, switch and Factory reference,
+and records the DTB checksum. The default probe keeps WMAC disabled.
+The two validation modes passed against the downloaded DTB from
+[run 52310585268](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52310585268)
+and its locally generated radio-enabled copy. The default validation
+also rejected the radio-enabled copy as expected.

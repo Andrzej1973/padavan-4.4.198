@@ -181,6 +181,24 @@ jobs:
           name: mi-4c-radio-romfs-files
           retention-days: 3
           path: ${{ runner.temp }}/mi-4c-radio-romfs
+      - name: Prepare the radio-enabled development device tree
+        if: inputs.radio_compile_probe && inputs.backport_compile_probe
+        run: |
+          dtb="$RUNNER_TEMP/mi-4c-radio-dtb"
+          mkdir -p "$dtb"
+          name=mt7628an-mi-4c-radio.dtb
+          cp "$RUNNER_TEMP/mi-4c-probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb" "$dtb/$name"
+          fdtput -t s "$dtb/$name" /wmac@10300000 status okay
+          bash tools/mt7628/verify-mi-4c-dtb.sh "$dtb/$name" okay
+          cd "$dtb"
+          sha256sum "$name" > SHA256SUMS
+      - name: Upload the radio-enabled development device tree
+        if: inputs.radio_compile_probe && inputs.backport_compile_probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-4c-radio-dtb
+          retention-days: 3
+          path: ${{ runner.temp }}/mi-4c-radio-dtb
       - name: Record compiler cache statistics
         id: kernel-cache-stats
         if: always()
