@@ -28,16 +28,37 @@ lock_switch()
     trap 'exit 1' HUP INT TERM
 }
 
-# Read one physical socket through the RT305x driver. Keep unknown
-# hardware state distinct from a disconnected cable.
-if [ "${1:-}" = --link ] || [ "${1:-}" = --link-exit ]; then
-    [ "$#" -eq 2 ] || exit 2
-    case "$2" in
+select_port()
+{
+    case "$1" in
         wan) port=1 ;;
         lan1) port=4 ;;
         lan2) port=2 ;;
         *) exit 2 ;;
     esac
+}
+
+if [ "${1:-}" = --set-port-power ]; then
+    [ "$#" -eq 3 ] || exit 2
+    select_port "$2"
+    case "$3" in
+        auto) disabled=0 ;;
+        off) disabled=1 ;;
+        *) exit 2 ;;
+    esac
+    lock_switch
+    swconfig dev "$switch" port "$port" set disable "$disabled"
+    swconfig dev "$switch" set apply
+    actual=$(swconfig dev "$switch" port "$port" get disable)
+    [ "$actual" = "$disabled" ]
+    exit
+fi
+
+# Read one physical socket through the RT305x driver. Keep unknown
+# hardware state distinct from a disconnected cable.
+if [ "${1:-}" = --link ] || [ "${1:-}" = --link-exit ]; then
+    [ "$#" -eq 2 ] || exit 2
+    select_port "$2"
     status=$(swconfig dev "$switch" port "$port" get link)
     case "$status" in
         "port:$port link:up "*) [ "$1" != --link ] || echo up ;;

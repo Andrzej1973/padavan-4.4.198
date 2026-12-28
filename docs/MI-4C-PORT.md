@@ -456,3 +456,10 @@ counter ioctl. Physical per-socket statistics still need an RT305x
 backend. A fresh SSP compile verified that `rstats.o` has no
 `phy_status_port_bytes` reference and that `libshared.so` includes
 the WAN VLAN name. Nine unresolved switch dependencies remain.
+
+Classic's explicit link settings apply action now supports automatic
+link recovery and PHY power-off on the three MT7628 sockets through
+swconfig. The helper verifies the driver state. Other fixed speed and
+flow settings are reported as unsupported, and the WebUI still needs
+to reflect these constraints. Local cross-compilation and host switch
+fixtures passed. Eight unresolved switch functions remain at link time.

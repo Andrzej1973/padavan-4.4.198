@@ -218,6 +218,35 @@ phy_vlan_pvid_wan_get(void)
 lan, count = vlan_config.subn(lambda _: vlan_replace, lan)
 if count != 1:
     raise SystemExit("Unexpected Classic VLAN configuration path")
+link_config = re.compile(r'^switch_config_link\(void\)\n\{.*?^\}', re.M | re.S)
+link_replace = """switch_config_link(void)
+{
+\tstatic const char *const sockets[] = { "wan", "lan1", "lan2" };
+\tstatic char *const speeds[] = { "ether_link_wan", "ether_link_lan1", "ether_link_lan2" };
+\tstatic char *const flows[] = { "ether_flow_wan", "ether_flow_lan1", "ether_flow_lan2" };
+\tunsigned int i;
+
+\tfor (i = 0; i < sizeof(sockets) / sizeof(sockets[0]); i++) {
+\t\tint speed = nvram_get_int(speeds[i]);
+\t\tint flow = nvram_get_int(flows[i]);
+\t\tconst char *mode;
+
+\t\tif (speed == SWAPI_LINK_SPEED_MODE_FORCE_POWER_OFF)
+\t\t\tmode = "off";
+\t\telse if (speed == SWAPI_LINK_SPEED_MODE_AUTO && flow == SWAPI_LINK_FLOW_CONTROL_TX_RX)
+\t\t\tmode = "auto";
+\t\telse {
+\t\t\tlogmessage("Mi Router 4C", "Unsupported link settings for %s", sockets[i]);
+\t\t\tcontinue;
+\t\t}
+\t\tif (eval("/sbin/configure-mi-4c-switch", "--set-port-power", (char *) sockets[i], (char *) mode))
+\t\t\tlogmessage("Mi Router 4C", "Could not apply link settings for %s", sockets[i]);
+\t}
+}"""
+lan, count = link_config.subn(lambda _: link_replace, lan)
+if count != 1:
+    raise SystemExit("Unexpected Classic Ethernet link configuration path")
+
 header = rc_header.read_text()
 bridge_declaration = "void init_bridge(int is_ap_mode);"
 if header.count(bridge_declaration) != 1:
