@@ -4,6 +4,17 @@
 
 - **Перша збірка для ревізії A1 на RT3883 з ядром Linux 4.4.302.** Один профіль Standard: Classic, Band Steering, Privoxy, USB-модеми, WireGuard та AmneziaWG. Через флеш 8 МіБ немає OpenSSL, а з нею HTTPS у WebUI, Stubby й DoH. Також немає CAKE/SQM, Shadowsocks, ZeroTier і Zapret2. На роутері не перевірено. [Склад, межі й контрольні суми](docs/RT-N56U-A1-PORT.md).
 
+## 2026-12-27 — WR1200JS №61
+
+- Резервування через USB-модем підтримує один дротовий PPPoE-канал. Окрема сесія перевіряє кабель під час роботи модема. Після трьох успішних перевірок роутер повертається до штатного PPPoE. [CI №61](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52122392613)
+
+## 2026-12-27 — WR1200JS №60
+
+- Додано Quectel RM500Q-GL і RM520N через QMI raw-IP.
+- Додано автоматичний резерв через USB-модем для дротового WAN із DHCP або статичним IPv4. Перевірка через кабель триває під час роботи модема.
+- Оновлено USB ModeSwitch до 2.6.3 і додано дев’ять правил розпізнавання.
+- Виправлено відсутній заголовок мережевих прапорців, через який зупинилася збірка №59. [CI №60](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52118250327)
+
 ## 2026-12-25 — Linux 4.4.302: YOUHUA WR1200JS №56 і Xiaomi Mi WiFi Mini №101
 
 - **[WR1200JS №56](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build56) і [Mi Mini №101](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build101).** Ядро оновлено з 4.4.198 до 4.4.302, останнього випуску гілки 4.4. Драйвери Wi-Fi й Ethernet та служби ті самі, що в №55 і №100. WR1200JS №56 частково перевірено на роутері: запуск, Classic WebUI і повний IPv4-тунель WG2. Mi Mini №101 на обладнанні не перевірено. [Докази](docs/evidence/LINUX-4.4.302-2026-12-25.md).
