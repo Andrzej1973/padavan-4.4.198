@@ -29,6 +29,11 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
+led_compat = root / "compat/backport-4.5.c"
+source = led_compat.read_text()
+start = source.index("static void devm_led_trigger_release(")
+end = source.index("EXPORT_SYMBOL_GPL(devm_led_trigger_register);", start)
+led_compat.write_text(source[:start] + source[end + len("EXPORT_SYMBOL_GPL(devm_led_trigger_register);"):])
 nl80211 = root / "net/wireless/nl80211.c"
 source = nl80211.read_text()
 if "genl_family_attrbuf(&nl80211_fam)" not in source or "nla_memdup(attr, GFP_KERNEL)" not in source:
@@ -39,6 +44,11 @@ nl80211.write_text(source.replace("nla_memdup(attr, GFP_KERNEL)",
 
 iface = root / "net/mac80211/iface.c"
 source = iface.read_text()
+stats_start = source.index("static void\nieee80211_get_stats64(")
+stats_end = source.index("\n}\n", stats_start)
+source = (source[:stats_start] + source[stats_start:stats_end].replace(
+    "static void\n", "static struct rtnl_link_stats64 *\n", 1)
+    + "\n\treturn stats;" + source[stats_end:])
 limits = "\t\t/* MTU range: 256 - 2304 */\n\t\tndev->min_mtu = 256;\n\t\tndev->max_mtu = IEEE80211_MAX_DATA_LEN;\n\n"
 if source.count(limits) != 1:
     raise SystemExit("Unexpected mac80211 MTU setup")
