@@ -84,9 +84,15 @@ if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
     tar -xf "$archive" --strip-components=1 -C "$output/mt76-source"
     # Linux 4.4 types ieee80211_channel.band as enum ieee80211_band.
     # Its IEEE80211_BAND_2GHZ value aliases the newer nl80211 constant.
-    header="$output/mt76-source/mt76.h"
-    grep -Fq 'c->band == NL80211_BAND_2GHZ' "$header"
-    sed -i 's/c->band == NL80211_BAND_2GHZ/c->band == IEEE80211_BAND_2GHZ/' "$header"
+    radio_dir="$output/mt76-source"
+    grep -Fq 'c->band == NL80211_BAND_2GHZ' "$radio_dir/mt76.h"
+    sed -i -e 's/\bNL80211_BAND_2GHZ\b/IEEE80211_BAND_2GHZ/g' \
+        -e 's/\bNL80211_BAND_5GHZ\b/IEEE80211_BAND_5GHZ/g' \
+        "$radio_dir/mt76.h" "$radio_dir/mac80211.c" "$radio_dir"/mt7603*.c
+    # The platform driver is sufficient for MT7628. Drop the PCI-only objects.
+    grep -Fxq 'obj-m := mt76.o mt76x2e.o mt7603e.o' "$radio_dir/Makefile"
+    sed -i -e 's/^obj-m := mt76.o mt76x2e.o mt7603e.o$/obj-m := mt76.o mt7603e.o/' \
+        -e 's/mt7603_pci.o mt7603_soc.o/mt7603_soc.o/' "$radio_dir/Makefile"
     compat="$output/mt76-compat/include"
     mkdir -p -- "$compat/linux"
     curl -fsSL --retry 3 https://raw.githubusercontent.com/torvalds/linux/v4.9/include/linux/bitfield.h \
@@ -101,6 +107,12 @@ fi
 if [ "${MI4C_COMPILE_PROBE_ONLY:-false}" != true ]; then
     make "${make_args[@]}" -j"${MI4C_JOBS:-2}" vmlinux
     artifacts+=(vmlinux)
+    if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
+        make "${make_args[@]}" -j"${MI4C_JOBS:-2}" modules
+        test -s "$output/Module.symvers"
+        make "${make_args[@]}" -j"${MI4C_JOBS:-2}" "M=$radio_dir" "KCFLAGS=-I$compat" modules
+        artifacts+=(mt76-source/mt76.ko mt76-source/mt7603e.ko)
+    fi
 fi
 (
     cd -- "$output"
