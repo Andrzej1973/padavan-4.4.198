@@ -29,6 +29,7 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 | Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | Standard, SQM | 4.4.198 |
 | Xiaomi Mi Router 3 | `mi-3` | Standard, SQM | 4.4.198 |
 | ASUS RT-N56U A1 | `rt-n56u` | Standard | 4.4.302 |
+| ASUS RT-N56U B1 | `rt-n56ub1` | Standard, SQM, IoT | 4.4.302 |
 <!-- END GENERATED BOARD CATALOG -->
 
 Linux 4.4.302 is the target kernel. The table shows each model's build
@@ -48,28 +49,6 @@ not been tested on hardware.
 For several boards in one run, use the
 [all-board package workflow](.github/workflows/router-firmware-bundle.yml).
 Download firmware artifacts before their three-day retention expires.
-
-## Ubuntu build-host packages
-
-For Ubuntu 22.04 or 24.04, the host dependencies used by the firmware build
-workflow can be installed with:
-
-```sh
-sudo apt-get update
-sudo apt-get install --no-install-recommends -y \
-  autoconf automake autopoint cmake bison build-essential flex \
-  gawk gettext git gperf libtool libtool-bin pkg-config fakeroot \
-  kmod cpio texinfo help2man libncurses-dev zlib1g-dev \
-  libsqlite3-dev gcc-multilib curl dos2unix unzip wget xxd \
-  libltdl-dev libgcrypt20-dev libgmp-dev libmpfr-dev \
-  libarchive-tools libblkid-dev python3-docutils ccache \
-  squashfs-tools qemu-user-static dnsutils iptables proot
-```
-
-These packages prepare the Ubuntu host. Full local cross-compilation also
-requires the pinned SDK, donor source and SSP toolchain. The complete local
-build process has not been verified. Full firmware builds currently run in
-GitHub Actions.
 
 ## Documentation
 
