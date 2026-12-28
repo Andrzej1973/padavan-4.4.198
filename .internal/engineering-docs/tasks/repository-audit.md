@@ -15,6 +15,9 @@ requires an up-to-date `Repository checks` result, pull requests and
 resolution of review threads. It blocks branch deletion and non-fast-forward
 updates. It currently requires zero approving reviews. PR #123 passed the
 required check and merged at `fd44135b809cca7f504131e1d8412bdacb44bc3a`.
+GitHub still reports this ruleset active on `main`, with no bypass
+actors and strict status checks. [PR #147](https://github.com/Andrzej1973/padavan-classic-builder/pull/147)
+passed the required check and merged at `8158fdac3a961e6906876a8823fbedf000c42a8a`.
 
 At that revision, the explicit workflow write permissions are:
 
