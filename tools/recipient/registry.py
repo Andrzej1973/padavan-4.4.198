@@ -19,7 +19,8 @@ def board(product):
     entry.setdefault("soc", "MT7621")
     entry.setdefault("profiles", ["Standard", "SQM", "IoT"])
     entry.setdefault("radio_5g", "MT7612E")
-    entry.setdefault("linux", "4.4.198")
+    if not entry.get("linux"):
+        raise SystemExit(f"Recipient board {product} has no Linux version in the registry")
     # Services that this board leaves out by an owner decision.
     entry.setdefault("excluded", [])
     entry["limit"] = int(entry["firmware_limit"], 16)

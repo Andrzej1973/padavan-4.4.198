@@ -149,3 +149,18 @@ was compared before and after the move and matched byte for byte.
   passed at the recorded 4C revision. The next radio step is linking MT7628
   against those wireless modules from the same kernel build. Image
   admission still requires a complete firmware build and verification.
+
+## Builder architecture verification
+
+The workflow validates the Model ID and profile through the same catalog
+adapter that generates both README tables. The adapter joins build
+admission in `boards.json` with recipient recipe metadata by board ID.
+The config path appears in the root catalog and is derived again by
+the recipient registry. WR1200JS profiles and kernel version are also
+declared in the adapter. These are migration boundaries to reconcile
+against the established recipe inputs before changing their consumers.
+
+Every active recipient already pins Linux 4.4.302. The recipient
+registry now rejects a missing kernel version instead of silently
+defaulting to the previous kernel. The supported board and profile
+selections are preserved.
