@@ -93,6 +93,10 @@ if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
     grep -Fxq 'obj-m := mt76.o mt76x2e.o mt7603e.o' "$radio_dir/Makefile"
     sed -i -e 's/^obj-m := mt76.o mt76x2e.o mt7603e.o$/obj-m := mt76.o mt7603e.o/' \
         -e 's/mt7603_pci.o mt7603_soc.o/mt7603_soc.o/' "$radio_dir/Makefile"
+    # devm_ioremap_resource() reports a failed mapping as an error pointer.
+    platform="$radio_dir/mt7603_soc.c"
+    grep -Fq 'if (!mem_base)' "$platform"
+    sed -i '/if (!mem_base)/,+2 {s/if (!mem_base)/if (IS_ERR(mem_base))/; s/return -EINVAL;/return PTR_ERR(mem_base);/;}' "$platform"
     compat="$output/mt76-compat/include"
     mkdir -p -- "$compat/linux"
     curl -fsSL --retry 3 https://raw.githubusercontent.com/torvalds/linux/v4.9/include/linux/bitfield.h \
