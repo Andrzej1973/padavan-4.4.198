@@ -76,6 +76,23 @@ awk '$2 ~ /^phy_/ { if ($1 == "U") needed[$2] = 1 } $3 ~ /^phy_/ && $2 == "T" { 
 grep -Fq '[libshared.so]' "$results/rc.linked.elf.txt"
 test ! -s "$results/switch-link-dependencies.txt"
 (cd "$results" && sha256sum rc libshared.so libiw.a rc.o net_wifi.o detect_link.o net_wan.o net_lan.o rstats.o > SHA256SUMS)
+applets="$trunk/romfs-mi4c-rc"
+mkdir -p "$applets/sbin"
+ROMFSDIR="$applets" make -C "$rc_dir" "${sdk_flags[@]}" \
+    INSTALLDIR="$applets" ROMFSINST="$trunk/tools/romfs-inst.sh" romfs
+cmp "$results/rc" "$applets/sbin/rc"
+test "$(readlink "$applets/init")" = sbin/rc
+for applet in init detect_link restart_firewall rstats radio2_restart; do
+    test "$(readlink "$applets/sbin/$applet")" = rc
+done
+for applet in radio5_restart mtk_esw mdev_tty; do
+    test ! -e "$applets/sbin/$applet"
+done
+(
+    cd "$applets"
+    find . -type l -print0 | sort -z |
+        tar --null --files-from=- -cf "$results/rc-applets.tar"
+)
 toolchain=$(dirname "$(dirname "$compiler")")
 sysroot=$("$compiler" -print-sysroot)
 licenses="$toolchain/share/licenses/uClibc-ng"
@@ -85,5 +102,6 @@ install -D -m 0644 "$licenses/COPYING.LIB" "$results/runtime/usr/share/licenses/
 install -m 0644 "$licenses/ldso/COPYRIGHT" "$results/runtime/usr/share/licenses/uClibc-ng/ldso.COPYRIGHT"
 (
     cd "$results"
+    sha256sum rc-applets.tar >> SHA256SUMS
     find runtime -type f -print0 | sort -z | xargs -0 sha256sum >> SHA256SUMS
 )

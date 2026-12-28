@@ -328,6 +328,10 @@ jobs:
           install -m 0755 inputs/hostapd/{hostapd,hostapd_cli} bundle/romfs/sbin/
           cp -a inputs/classic/runtime/. bundle/romfs/
           install -m 0755 inputs/classic/rc bundle/romfs/sbin/rc
+          tar --extract --keep-old-files \
+            -f inputs/classic/rc-applets.tar -C bundle/romfs
+          test "$(readlink bundle/romfs/init)" = sbin/rc
+          test "$(readlink bundle/romfs/sbin/detect_link)" = rc
           install -m 0755 inputs/classic/libshared.so bundle/romfs/lib/libshared.so
           chmod 0755 bundle/romfs/lib/{libc.so.0,ld-uClibc.so.0}
           ln -s ld-uClibc.so.0 bundle/romfs/lib/ld-uClibc.so.1
