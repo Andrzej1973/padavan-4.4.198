@@ -16,7 +16,7 @@ every supported profile for the model. The all-board bundle remains available.
 | --- | --- | --- | --- |
 | YOUHUA WR1200JS | `wr1200js` | Standard, SQM, IoT | 4.4.302 |
 | Xiaomi Mi Mini | `mi-mini` | Standard, SQM | 4.4.302 |
-| Xiaomi Mi Router 4 (R4) | `mi-4` | Standard, SQM, IoT | 4.4.198 |
+| Xiaomi Mi Router 4 (R4) | `mi-4` | Standard, SQM, IoT | 4.4.302 |
 | ASUS RT-AC1200GU | `rt-ac1200gu` | Standard, SQM, IoT | 4.4.302 |
 | SNR-CPE-ME1 | `snr-me1` | Standard, SQM, IoT | 4.4.302 |
 | Xiaomi Mi Router 3G v2 | `mi-r3gv2` | Standard, SQM, IoT | 4.4.302 |
