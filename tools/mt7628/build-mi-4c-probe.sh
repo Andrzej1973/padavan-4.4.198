@@ -47,6 +47,7 @@ sed -i 's/^wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o$/wifi_utility-
 "$kernel/scripts/config" --file "$output/.config" \
     -e SOC_MT7620 -d SOC_MT7621 -d RALINK_MT7621 -d SMP -d PCI \
     -e BUILTIN_DTB --set-str RALINK_BUILTIN_DTB_NAME mt7628an-mi-4c-probe \
+    -e INPUT -e INPUT_KEYBOARD -e KEYBOARD_GPIO_POLLED \
     -e SPI -e SPI_MT7621 -d SPI_RT2880 -e MTD -e MTD_SPI_NOR -e MTD_M25P80 \
     -d USB -d RAETH -e PHYLIB -e SWCONFIG -e NET_VENDOR_MEDIATEK \
     -e NET_MEDIATEK_RT3050 -d NET_MEDIATEK_MT7620 -d NET_MEDIATEK_MT7621 \
@@ -63,6 +64,8 @@ grep -qx 'CONFIG_NET_MEDIATEK_ESW_RT3050=y' "$output/.config"
 for option in SPI_MT7621 MTD_SPI_NOR MTD_M25P80 MTD_OF_PARTS NF_CONNTRACK_EVENTS GPIO_MT7621; do
     grep -qx "CONFIG_${option}=y" "$output/.config"
 done
+grep -qx 'CONFIG_KEYBOARD_GPIO_POLLED=y' "$output/.config"
+grep -qx 'CONFIG_LEDS_GPIO=y' "$output/.config"
 if grep -Eq '^CONFIG_(USB|PCI|RAETH)=[ym]$' "$output/.config"; then
     echo "Unexpected USB, PCI or vendor Ethernet support in the 4C kernel" >&2
     exit 1

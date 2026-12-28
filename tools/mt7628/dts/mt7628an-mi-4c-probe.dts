@@ -17,6 +17,44 @@
 		bootargs = "console=ttyS0,115200";
 	};
 
+	pinctrl {
+		compatible = "mtk,mtkmips-pinmux";
+		pinctrl-names = "default";
+		pinctrl-0 = <&board_gpio_pins>;
+
+		board_gpio_pins: board-gpio {
+			gpio-mux {
+				mtk,group = "gpio", "wdt", "wled_an";
+				mtk,function = "gpio";
+			};
+		};
+	};
+
+	keys {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			gpios = <&gpio1 6 1>; /* GPIO 38, active low */
+			linux,code = <0x198>; /* KEY_RESTART */
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		power-blue {
+			label = "blue:power";
+			gpios = <&gpio0 11 1>;
+		};
+
+		power-yellow {
+			label = "yellow:power";
+			gpios = <&gpio1 12 1>; /* GPIO 44, active low */
+		};
+	};
+
 	resetc: reset-controller {
 		compatible = "ralink,rt2880-reset";
 		#reset-cells = <1>;
@@ -50,14 +88,14 @@
 			#address-cells = <1>;
 			#size-cells = <0>;
 
-			bank@0 {
+			gpio0: bank@0 {
 				compatible = "mtk,mt7621-gpio-bank";
 				reg = <0>;
 				gpio-controller;
 				#gpio-cells = <2>;
 			};
 
-			bank@1 {
+			gpio1: bank@1 {
 				compatible = "mtk,mt7621-gpio-bank";
 				reg = <1>;
 				gpio-controller;
