@@ -38,6 +38,13 @@ Standard і SQM у CI. Фізичне тестування цих портів �
 
 ## Наступні плати
 
+- **Xiaomi Mi Router 4C (MT7628AN).** У гілці порту GitHub Actions
+  підтвердив компіляцію Linux 4.4.302, DTB, mac80211 backport і
+  окремих виконуваних файлів `hostapd`. Спільна збірка драйвера MT7628
+  зі стеком Wi-Fi ще потребує підтвердження. Далі йдуть калібрування,
+  інтеграція Classic та перевірка повного образу. Порт має статус
+  «у розробці». [Апаратний опис і докази](MI-4C-PORT.md).
+
 [Аудит документації та черга дев’яти моделей](POTENTIAL-FIRMWARE-RECIPIENTS.md).
 
 - **ASUS RT-N56U A1.** Порт на Linux 4.4.302 зібрано й перевірено в CI, на обладнанні не тестовано. Run [№52164896204](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52164896204) на `35a6c8d33052b716442e19edc63734965ad864d2`: один профіль Standard, 7 219 093 байти за межі 7 929 856. Склад скорочено за рішенням Дарії (варіант B): Classic, Band Steering, Privoxy, USB-модеми, WireGuard та AmneziaWG, без OpenSSL і служб, які від неї залежать. Відкрито: приймання на роутері та перегляд сторінок у широкому й вузькому вікні. [Порт](RT-N56U-A1-PORT.md) · [Оцінка](RT-N56U-A1-ASSESSMENT.md) · [Issue #113](https://github.com/Andrzej1973/padavan-classic-builder/issues/113).
