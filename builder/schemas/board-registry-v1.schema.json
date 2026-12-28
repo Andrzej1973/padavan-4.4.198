@@ -69,7 +69,8 @@
       "allOf": [
         {
           "if": {
-            "properties": {
+            "dependentRequired": {"build_number_floor": ["release_tag_prefix"]},
+      "properties": {
               "build_enabled": {
                 "const": true
               }
@@ -129,6 +130,10 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "build_number_floor": {
+          "type": "integer",
+          "minimum": 0
         },
         "release_tag_prefix": {
           "type": "string",
