@@ -6,6 +6,28 @@ switch=rt305x
 lan_ports='2 4 6t'
 wan_ports='1 6t'
 
+# swconfig stages mutations in shared driver state until apply.
+lock=/var/run/mi-4c-switch.lock
+restore_ports=0
+
+unlock()
+{
+    if [ "$restore_ports" -eq 1 ]; then
+        set_disabled 0 || echo 'Mi Router 4C: could not restore LAN ports' >&2
+    fi
+    rmdir "$lock"
+}
+
+lock_switch()
+{
+    mkdir "$lock" || {
+        echo 'Mi Router 4C: switch configuration is busy' >&2
+        exit 1
+    }
+    trap unlock EXIT
+    trap 'exit 1' HUP INT TERM
+}
+
 # Read one physical socket through the RT305x driver. Keep unknown
 # hardware state distinct from a disconnected cable.
 if [ "${1:-}" = --link ] || [ "${1:-}" = --link-exit ]; then
@@ -36,9 +58,11 @@ if [ "${1:-}" = --cycle-lan ]; then
 
     # Only cycle ports which were enabled. Preserve administratively
     # disabled ports and restore the original state on failure.
+    lock_switch
     active=
     for port in $ports; do
-        case "$(swconfig dev "$switch" port "$port" get disable)" in
+        disabled=$(swconfig dev "$switch" port "$port" get disable)
+        case "$disabled" in
             0) active="$active $port" ;;
             1) ;;
             *) exit 1 ;;
@@ -57,14 +81,15 @@ if [ "${1:-}" = --cycle-lan ]; then
         done
     }
 
-    trap 'set_disabled 0 || echo "Mi Router 4C: could not restore LAN ports" >&2' EXIT
+    restore_ports=1
     set_disabled 1
     sleep 1
     set_disabled 0
-    trap - EXIT
+    restore_ports=0
     exit 0
 fi
 [ "$#" -eq 0 ] || exit 2
+lock_switch
 
 # Both VLANs tag the CPU port. RT305x has a single tag mode per port.
 # The WAN socket must be isolated before Classic brings up LAN and WAN.

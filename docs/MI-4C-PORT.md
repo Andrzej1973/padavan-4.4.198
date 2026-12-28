@@ -434,3 +434,8 @@ provide per-socket snooping for frames switched directly between LAN
 sockets. The kernel recipe explicitly requires bridge IGMP snooping.
 The SSP compile passed and the networking objects no longer reference
 the two legacy IGMP switch calls.
+
+The switch helper serializes VLAN updates and LAN PHY cycling because
+swconfig stages both in shared driver state. Link reads remain
+independent. Host fixtures covered rejection of a concurrent writer,
+lock release and port recovery after an apply failure.
