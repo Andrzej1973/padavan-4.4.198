@@ -25,6 +25,7 @@ param(
         'modules',
         'radio-ownership',
         'wifi-commands',
+        'wifi-associations',
         'wifi-stats',
         'wifi2-stats',
         'wifi2-start-log',
@@ -246,6 +247,7 @@ for module in mt76x3_ap mt76x2_ap; do
 done
 '@
     'wifi-commands'   = 'iwpriv rai0'
+    'wifi-associations' = 'for radio in ra0 rai0; do echo RADIO=$radio; iwpriv $radio get_mac_table || exit 1; done'
     'wifi-stats'      = 'iwpriv rai0 stat'
     'wifi2-stats'     = 'iwpriv ra0 stat'
     'band-steering-state' = @'

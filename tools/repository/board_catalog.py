@@ -87,9 +87,13 @@ def validate_rt3883(root,product,entry):
 def validate_bundle(root,b):
  """router-firmware-bundle.yml rebuilds a board when a file matching its paths changes."""
  bundle=b.get('bundle')
- if not isinstance(bundle,dict) or not {'workflow','artifact','paths'}<=set(bundle)<={'workflow','artifact','paths','release_tag_prefix'}:raise ValueError('Buildable board needs a firmware bundle entry: '+b['id'])
+ if not isinstance(bundle,dict) or not {'workflow','artifact','paths'}<=set(bundle)<={'workflow','artifact','paths','release_tag_prefix','build_number_floor'}:raise ValueError('Buildable board needs a firmware bundle entry: '+b['id'])
  # Boards with numbered releases (tag <prefix><N>) get their build number from the bundle.
  if 'release_tag_prefix' in bundle and (not isinstance(bundle['release_tag_prefix'],str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]*build',bundle['release_tag_prefix'])):raise ValueError('Invalid release tag prefix: '+b['id'])
+ if 'build_number_floor' in bundle:
+  floor=bundle['build_number_floor']
+  if type(floor) is not int or floor<0 or 'release_tag_prefix' not in bundle:
+   raise ValueError('Invalid build number floor: '+b['id'])
  if not bundle['workflow'].startswith('.github/workflows/'):raise ValueError('Bundle workflow outside .github/workflows: '+b['id'])
  local_file(root,bundle['workflow'])
  if not isinstance(bundle['artifact'],str) or not re.fullmatch(r'[A-Za-z0-9._-]+',bundle['artifact']):raise ValueError('Invalid bundle artifact: '+b['id'])

@@ -177,7 +177,7 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
             selection['rebuild'].append(board_id)
             selection['reasons'][board_id] = reason
             if numbered:
-                floor = 100 if board_id in ('mi-4', 'rt-ac1200gu', 'snr-me1') else 0
+                floor = bundle.get('build_number_floor', 0)
                 reuse_number = same_artifact and not changed and reason in (
                     'rebuild requested', 'adopting the shared build-number format', 'package documentation changed',
                     f"artifact {entry['artifact']} of run {entry['run_id']} is no longer available",
