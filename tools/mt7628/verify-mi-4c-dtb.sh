@@ -22,6 +22,13 @@ for bank in 0 1; do
     expect x "$gpio/bank@$bank" reg "$bank"
     expect x "$gpio/bank@$bank" gpio-controller ''
 done
+gpio0=$(fdtget -t x "$dtb" "$gpio/bank@0" phandle)
+gpio1=$(fdtget -t x "$dtb" "$gpio/bank@1" phandle)
+expect s /keys compatible 'gpio-keys-polled'
+expect x /keys/reset linux,code '198'
+expect x /keys/reset gpios "$gpio1 6 1"
+expect x /leds/power-blue gpios "$gpio0 b 1"
+expect x /leds/power-yellow gpios "$gpio1 c 1"
 expect x /esw@10110000 mediatek,portmap '3d'
 expect x /esw@10110000 mediatek,portdisable '29'
 test "$(fdtget -l "$dtb" "$flash" | wc -l)" -eq 7
