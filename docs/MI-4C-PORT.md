@@ -144,6 +144,14 @@ The upstream defconfig enables `CONFIG_DRIVER_NL80211` and
 hostapd and check the ROMFS dependency closure, size and AP control path
 before adding it to a board profile.
 
+[The AP service build](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52269053440)
+produced the MIPS32 little-endian executables and both license notices.
+All four downloaded payloads matched their SHA-256 manifest. Applying
+the target toolchain's strip command to copies of those executables left
+`hostapd` at 1,014,928 bytes and `hostapd_cli` at 76,312 bytes, before
+ROMFS compression. Both require `libc.so.0` at runtime. AP startup,
+Classic configuration and integration into a board image remain open.
+
 The [first radio run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52263970373)
 identified a missing Linux bitfield header. With that header and the
 Linux 4.4 band type, [run 52265183850](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52265183850)
