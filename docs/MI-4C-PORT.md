@@ -20,8 +20,10 @@ root filesystem or router profiles. Keep it outside the Builder matrix.
   layout starts firmware at `0x50000` and moves the factory partition
   to `0x40000`. It requires an independent loader and layout validation.
 - Reset GPIO 38 and the power LEDs on GPIOs 11 and 44 are corroborated
-  by both references. The WAN indicator has conflicting GPIO evidence.
-  It is omitted from the probe pending verification.
+  by both references. The probe describes Reset as an active-low polled
+  input and the two power LEDs as active-low GPIO outputs. Classic's
+  reset actions still need userspace integration. The WAN indicator has
+  conflicting GPIO evidence and is omitted pending verification.
 
 ## GitHub Actions
 
@@ -36,6 +38,9 @@ used revision `6b8fa6a04e43bffbbc2034e34fdc47d4e7905f65`. The downloaded
 artifact passed all three SHA-256 checks for the DTB, Ethernet object
 and ELF32 little-endian MIPS `vmlinux`. The kernel SHA-256 is
 `c8b6af9068f90e93ca6516bd733ac018cb908f7834cec7ed755ea9da0275086c`.
+The [GPIO controller run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52262559306)
+also linked the kernel and verified both GPIO banks in the compiled DTB.
+This run predates the Reset, power LED and UART0 bindings.
 The full Classic firmware remains under development.
 
 ## Optional local kernel build
