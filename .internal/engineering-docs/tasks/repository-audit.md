@@ -117,3 +117,22 @@ following host/source checks passed without compiling or changing firmware:
 
 This verification changes no board profile, device-tree, driver, image recipe,
 firmware workflow or physical router state.
+
+## Builder checkpoint after the older PR integration
+
+At main revision `1f5073a7e660856044179f11d0cf145afeb843e4`, local
+checks passed for locked source archives, documentation navigation,
+487 tracked Markdown files, the 15 Builder records, 14 recipient recipe
+bindings, pinned toolchain policy, package receipts and bundle validation.
+
+| Area | Verified evidence | Still open |
+| --- | --- | --- |
+| Repository and CI | [PR #161](https://github.com/Andrzej1973/padavan-classic-builder/pull/161) adds document path checks. [PR #166](https://github.com/Andrzej1973/padavan-classic-builder/pull/166) scopes automatic Driver ABI runs. [PR #169](https://github.com/Andrzej1973/padavan-classic-builder/pull/169) integrates ten existing PRs and retains their commits. | The additional Driver ABI run [52377962147](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52377962147) was still running when this checkpoint was recorded. |
+| Board catalog | [PR #162](https://github.com/Andrzej1973/padavan-classic-builder/pull/162) shares config paths. [PR #163](https://github.com/Andrzej1973/padavan-classic-builder/pull/163) checks recipe-to-board IDs. | [PR #173](https://github.com/Andrzej1973/padavan-classic-builder/pull/173) consolidates the recipes. Its local comparison covered all 36 recipient preparation plans. Merge and a fresh image run remain separate checks. |
+| Package contract | [PR #170](https://github.com/Andrzej1973/padavan-classic-builder/pull/170) verifies configs and guides. [PR #171](https://github.com/Andrzej1973/padavan-classic-builder/pull/171) aligns recipient profile folders. [PR #172](https://github.com/Andrzej1973/padavan-classic-builder/pull/172) covers every ZIP payload file with SHA-256. | Real pre-existing artifacts for WR1200JS, Mi Mini and RT-N56U B1 passed package validation. Fresh cross-compiled images on the checkpoint SHA have yet to be verified. Draft #58 remains historical work with conflicts against the active packagers. |
+| Port development | The Xiaomi 4C Breed preparation and download references are integrated in [PR #160](https://github.com/Andrzej1973/padavan-classic-builder/pull/160). | The full 4C image and physical acceptance remain outside the current repository-only work. The same separation applies to additional router ports. |
+
+The latest [Nilabsent scan 52350564530](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52350564530)
+completed successfully on 2026-12-28 at revision
+`18ad161daa294d2b32d850de0332950a59ab6a71`. The catalog and packaging
+changes at this checkpoint require no upstream firmware change.
