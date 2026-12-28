@@ -67,6 +67,19 @@ def verify_board_zip(path):
             verified.add(name)
         if not images or not images <= verified:
             raise ValueError(f"{path}: missing TRX checksum coverage")
+        members = set(names)
+        for image in sorted(images):
+            profile = PurePosixPath(image).parent
+            configs = (
+                PurePosixPath(image).with_suffix(".config"),
+                profile / "firmware.effective.config",
+                profile / "firmware.config",
+            )
+            if not any(candidate.as_posix() in members for candidate in configs):
+                raise ValueError(f"{path}: missing build configuration for {image}")
+            guides = ("Instructions.md", (profile / "Інструкція.md").as_posix())
+            if not any(guide in members and archive.read(guide).strip() for guide in guides):
+                raise ValueError(f"{path}: missing installation instructions for {image}")
 
 
 def main():
