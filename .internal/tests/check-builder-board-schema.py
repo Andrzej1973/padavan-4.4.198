@@ -4,8 +4,10 @@ from collections import Counter
 import json
 import re
 import runpy
+import shutil
 from pathlib import Path
 import sys
+import tempfile
 
 from jsonschema import Draft202012Validator
 
@@ -32,11 +34,58 @@ def check_wr1200js(record):
         raise SystemExit("WR1200JS USB count differs from board.mk")
 
 
+def check_readme_catalog_update_preserves_wrapper(entries):
+    with tempfile.TemporaryDirectory() as directory:
+        temporary_root = Path(directory)
+        for name in ("README.md", "builder/README.md"):
+            target = temporary_root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, target)
+
+        readme = temporary_root / "README.md"
+        before = readme.read_text(encoding="utf-8")
+        start = "<!-- BEGIN GENERATED BOARD CATALOG -->"
+        end = "<!-- END GENERATED BOARD CATALOG -->"
+        if before.count(start) != 1 or before.count(end) != 1:
+            raise SystemExit("README has invalid generated catalog markers")
+        prefix, remainder = before.split(start, 1)
+        _, suffix = remainder.split(end, 1)
+        if "<details>" not in prefix or "</details>" not in suffix:
+            raise SystemExit("README router catalog must stay inside its details wrapper")
+
+        stale = before.replace(
+            "| YOUHUA WR1200JS | `wr1200js` | Standard, SQM, IoT | 4.4.302 |",
+            "| Stale fixture | `stale` | Standard | 4.4.198 |",
+            1,
+        )
+        if stale == before:
+            raise SystemExit("README catalog fixture row changed")
+        readme.write_text(stale, encoding="utf-8")
+
+        catalog_cli = runpy.run_path(str(ROOT / "builder/cli/catalog.py"))
+        sync_readmes = catalog_cli["sync_readmes"]
+        original_root = sync_readmes.__globals__["ROOT"]
+        try:
+            sync_readmes.__globals__["ROOT"] = temporary_root
+            sync_readmes(entries, update=True)
+        finally:
+            sync_readmes.__globals__["ROOT"] = original_root
+
+        after = readme.read_text(encoding="utf-8")
+        after_prefix, remainder = after.split(start, 1)
+        _, after_suffix = remainder.split(end, 1)
+        if after_prefix != prefix or after_suffix != suffix:
+            raise SystemExit("README catalog regeneration changed the surrounding wrapper")
+        if "Stale fixture" in after or "<details>" not in after_prefix or "</details>" not in after_suffix:
+            raise SystemExit("README catalog regeneration did not preserve the collapsible catalog")
+
+
 def main():
     schema = json.loads((ROOT / "builder/schemas/board-v1.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
     entries = list(catalog())
+    check_readme_catalog_update_preserves_wrapper(entries)
     recipient_models = runpy.run_path(
         str(ROOT / "tools/package-rt-ac1200gu-three-images.py")
     )["MODELS"]
@@ -77,7 +126,7 @@ def main():
         if validator.is_valid(broken):
             raise SystemExit("Builder schema accepted an invalid board record")
 
-    print(f"PASS: {len(entries)} board records and five negative cases")
+    print(f"PASS: {len(entries)} board records, five negative cases and README wrapper regeneration")
 
 
 if __name__ == "__main__":
