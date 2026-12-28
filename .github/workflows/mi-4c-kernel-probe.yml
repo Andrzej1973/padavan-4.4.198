@@ -161,6 +161,13 @@ jobs:
               install -D -m 0644 "$probe/wireless-backport/$path" "$romfs/lib/modules/$release/extra/${path##*/}"
             done
           fi
+          for module in "$romfs/lib/modules/$release/extra/"*.ko; do
+            vermagic=$(modinfo -F vermagic "$module")
+            if [[ "${vermagic%% *}" != "$release" ]]; then
+              echo "Module ${module##*/} does not match kernel $release" >&2
+              exit 1
+            fi
+          done
           for firmware in mt7628_e1.bin mt7628_e2.bin; do
             install -D -m 0644 "$probe/mt76-firmware/$firmware" "$romfs/lib/firmware/$firmware"
           done
