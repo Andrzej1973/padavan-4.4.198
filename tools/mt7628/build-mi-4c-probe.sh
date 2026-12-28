@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Compile the Xiaomi Mi Router 4C kernel and DTB probe on a scratch SDK.
+set -euo pipefail
+
+sdk=$(realpath -- "${1:?Path to a prepared Linux 4.4.302 SDK is required}")
+compiler=$(realpath -- "${2:?Path to mipsel-linux-uclibc-gcc is required}")
+output=$(realpath -m -- "${3:?New build directory is required}")
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+kernel="$sdk/trunk/linux-4.4.x"
+dts="$kernel/arch/mips/boot/dts/ralink"
+test "$(make -s -C "$kernel" kernelversion)" = 4.4.302
+test -x "$compiler"
+test "$(basename "$compiler")" = mipsel-linux-uclibc-gcc
+mkdir -- "$output"
+# The Mi Mini source bundle contains both switch families. For MT7628, select
+# its RT3050/RT5350 frame engine instead of Mi Mini's GSW/MT7530 path.
+ethernet=$(python3 -B "$repo/overlay/padavan-4.4/candidates/mi-mini/stage-mimini-lede-ethernet.py" \
+    "$output/ethernet-source")
+# The 4C has the same six-byte Ethernet MAC location in its Factory
+# partition. Reuse the staged read and defer probing until MTD is available.
+python3 - "$ethernet/mtk_eth_soc.c" <<'PYMAC'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+source = path.read_text()
+probe = 'bool r1cm = of_machine_is_compatible("padavan,mt7620a");'
+mac = 'of_machine_is_compatible("padavan,mt7620a") ? NULL :'
+candidate = 'of_machine_is_compatible("xiaomi,mi-router-4c")'
+if source.count(probe) != 1 or source.count(mac) != 1:
+    raise SystemExit("Unexpected Factory MAC driver integration")
+source = source.replace(probe, probe[:-1] + " ||\n\t\t    " + candidate + ";", 1)
+source = source.replace(mac, '(of_machine_is_compatible("padavan,mt7620a") ||\n'
+                        '\t\t    ' + candidate + ') ? NULL :', 1)
+path.write_text(source)
+PYMAC
+cp -a -- "$ethernet/." "$kernel/drivers/net/ethernet/mediatek/"
+cp "$repo/tools/mt7628/dts/mt7628an-mi-4c-probe.dts" "$dts/"
+cp "$repo/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$output/.config"
+
+"$kernel/scripts/config" --file "$output/.config" \
+    -e SOC_MT7620 -d SOC_MT7621 -d RALINK_MT7621 -d SMP -d PCI \
+    -e BUILTIN_DTB --set-str RALINK_BUILTIN_DTB_NAME mt7628an-mi-4c-probe \
+    -e SPI -e SPI_MT7621 -d SPI_RT2880 -e MTD -e MTD_SPI_NOR -e MTD_M25P80 \
+    -d USB -d RAETH -e PHYLIB -e SWCONFIG -e NET_VENDOR_MEDIATEK \
+    -e NET_MEDIATEK_RT3050 -d NET_MEDIATEK_MT7620 -d NET_MEDIATEK_MT7621 \
+    -d MT7603E_RLT_AP_SUPPORT -d RT_SECOND_IF_MT7612E
+make_args=(-C "$kernel" O="$output" ARCH=mips "CROSS_COMPILE=${compiler%gcc}")
+if command -v ccache >/dev/null; then
+    make_args+=("CC=ccache $compiler")
+fi
+make "${make_args[@]}" olddefconfig
+grep -qx 'CONFIG_SOC_MT7620=y' "$output/.config"
+grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7628an-mi-4c-probe"' "$output/.config"
+grep -qx 'CONFIG_NET_MEDIATEK_RT3050=y' "$output/.config"
+grep -qx 'CONFIG_NET_MEDIATEK_ESW_RT3050=y' "$output/.config"
+make "${make_args[@]}" -j"${MI4C_JOBS:-2}" dtbs drivers/net/ethernet/mediatek/
+artifacts=(arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb
+           drivers/net/ethernet/mediatek/built-in.o)
+if [ "${MI4C_COMPILE_PROBE_ONLY:-false}" != true ]; then
+    make "${make_args[@]}" -j"${MI4C_JOBS:-2}" vmlinux
+    artifacts+=(vmlinux)
+fi
+(
+    cd -- "$output"
+    sha256sum -- "${artifacts[@]}" > SHA256SUMS
+)

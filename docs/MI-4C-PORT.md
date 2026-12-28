@@ -1,0 +1,67 @@
+# Xiaomi Mi Router 4C on Padavan Classic
+
+The current branch targets a compile-only Linux 4.4.302 kernel and DTB
+for Xiaomi Mi Router 4C (MT7628AN, 64 MiB DDR2, 16 MiB SPI NOR).
+The probe is a kernel integration milestone and has no flash installer,
+root filesystem or router profiles. Keep it outside the Builder matrix.
+
+## Board contract
+
+- One integrated 2.4 GHz radio, two 100 Mb/s LAN sockets and one
+  100 Mb/s WAN socket. There is no 5 GHz radio or USB port. The target
+  Classic configuration needs to hide dual-band steering and USB controls.
+- The [OpenWrt 24.10 board DTS](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/dts/mt7628an_xiaomi_mi-router-4c.dts)
+  and its [shared Xiaomi layout](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/dts/mt7628an_xiaomi_mi-router-4.dtsi)
+  document the calibration partition at `0x30000`, Ethernet MAC
+  at factory offset `0x28` and radio EEPROM at factory offset `0x00`.
+- The probe describes the firmware window from `0x160000` through the end
+  of flash, matching the OpenWrt and repository Xiaomi U-Boot references.
+  All partitions are read-only in the probe. The alternative Padavan
+  layout starts firmware at `0x50000` and moves the factory partition
+  to `0x40000`. It requires an independent loader and layout validation.
+- Reset GPIO 38 and the power LEDs on GPIOs 11 and 44 are corroborated
+  by both references. The WAN indicator has conflicting GPIO evidence.
+  It is omitted from the probe pending verification.
+
+## Local kernel build
+
+Use a scratch extraction of the SDK at
+`c25283e915a2a00a763774dd255b14aff997285e` and the repository's pinned
+`toolchain-source-ssp-v1` compiler. From the repository root:
+
+```sh
+python3 tools/prepare-linux-4.4.302.py path/to/sdk
+bash tools/mt7628/build-mi-4c-probe.sh path/to/sdk \
+  path/to/toolchain/bin/mipsel-linux-uclibc-gcc path/to/new-probe-output
+```
+
+The script takes the WR1200JS kernel configuration and selects the
+MT7620-family kernel support, whose SoC detection already recognizes
+MT7628AN. It selects a board-specific built-in DTB and uses ccache when
+installed. Set `MI4C_COMPILE_PROBE_ONLY=true` to build the DTB and Ethernet
+objects without linking `vmlinux`. The preserved SDK and toolchain assets are build inputs.
+The probe output is local and never published as a GitHub Release.
+
+## Remaining integration
+
+The Mi Mini recipe is a reference for the switch-to-userspace ABI, board
+binding, kernel parity and image checks. The probe reuses the staged
+RT3050/RT5350 Ethernet driver, with the MT7628 switch and Factory MAC
+selected explicitly. The switch-to-userspace ABI, the WAN/LAN mapping on
+hardware and the status of the reset and LED controls still need validation.
+The Mi Mini MT7620A radio driver and
+dual-band assumptions cannot be copied unchanged. The SDK includes
+MT7628 source files but its active mt76x3 AP makefile lacks an MT7628
+RBUS target. Wire up a supported MT7628 AP driver, validate radio
+calibration, verify the Ethernet driver and WAN/LAN mapping, and bind
+GPIO and flash persistence. Then build and verify Classic ROMFS and
+the loader-compatible firmware image before enabling profiles.
+
+## Local evidence
+
+With the pinned SSP compiler and Linux 4.4.302, the compile-only run
+produced a DTB and linked MIPS32 little-endian Ethernet objects. The
+decoded DTB contains all seven read-only partitions, the firmware
+window `0x160000 + 0xea0000`, and the documented switch masks
+`0x3d` and `0x29`. Both files passed their generated SHA-256 checks.
+This verifies the device-tree and Ethernet build inputs only.
