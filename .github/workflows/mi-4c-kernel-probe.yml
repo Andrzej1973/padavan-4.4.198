@@ -181,9 +181,8 @@ jobs:
               install -D -m 0644 "$probe/wireless-backport/$path" "$romfs/lib/modules/$release/extra/${path##*/}"
             done
           fi
-          install -d "$romfs/sbin"
-          install -m 0755 tools/mt7628/load-mi-4c-radio.sh tools/mt7628/render-mi-4c-ap.sh \
-            tools/mt7628/apply-mi-4c-ap.sh "$romfs/sbin/"
+          install -D -m 0755 tools/mt7628/load-mi-4c-radio.sh "$romfs/sbin/load-mi-4c-radio"
+          install -m 0755 tools/mt7628/{render,apply}-mi-4c-ap.sh "$romfs/sbin/"
           mkdir -p "$romfs/etc/mi-4c"
           bash tools/mt7628/verify-radio-module-order.sh \
             "$romfs" "$release" "$BACKPORT_COMPILE_PROBE" > "$romfs/etc/mi-4c/modules.load"

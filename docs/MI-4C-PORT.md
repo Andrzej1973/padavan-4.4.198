@@ -261,3 +261,11 @@ bound to the MT7628 platform driver. It refuses to guess when multiple
 interfaces match. The radio OFF path takes the interface from the last
 applied configuration. Host fixtures covered a renamed interface, an
 unrelated adapter, a monitor interface, ambiguity and radio OFF.
+
+[Combined run 52312270715](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52312270715)
+passed kernel linking, the embedded radio-enabled DTB gate and hostapd
+cross-compilation. Assembly stopped after verifying all input hashes:
+staging named the loader `load-mi-4c-radio.sh`, while the runtime and
+packager expect `load-mi-4c-radio`. Staging now installs that exact
+path. A host test ran the staging and assembly workflow commands
+together and verified the three executable helpers in the final tarball.
