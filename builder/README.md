@@ -54,6 +54,10 @@ build configuration and recipe workflow. Optional hardware fields are
 limit describes the image budget, not the total flash capacity.
 
 
+### Board development
+
+[Register and verify a new board](docs/adding-a-board.md).
+
 ### Repackage a verified build locally
 
 Use a checkout at the artifact's firmware revision. Extract the board
