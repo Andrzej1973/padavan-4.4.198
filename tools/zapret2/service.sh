@@ -47,18 +47,24 @@ ipv4_list() {
     size=$(wc -c <"$file") || return 1
     [ "$size" -le 4096 ] || return 1
     awk '
-        { sub(/#.*/, ""); gsub(/^[[:space:]]+|[[:space:]]+$/, "") }
-        !length { next }
         {
-            if (++count > 64 || $0 !~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+(\/[0-9]+)?$/)
-                exit 1
-            parts = split($0, ip, /[.\/]/)
-            for (i = 1; i <= parts; i++) {
-                if ((length(ip[i]) > 1 && substr(ip[i], 1, 1) == "0") ||
-                    length(ip[i]) > 3 || ip[i] > (i == 5 ? 32 : 255))
+            sub(/#.*/, "")
+            entries = split($0, entry, /[[:space:],]+/)
+            for (j = 1; j <= entries; j++) {
+                address = entry[j]
+                if (address == "") continue
+                if (++count > 64 || address !~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+(\/[0-9]+)?$/)
                     exit 1
+                fields = split(address, part, /[.\/]/)
+                for (i = 1; i <= fields; i++) {
+                    if (length(part[i]) > 3 || (length(part[i]) > 1 && part[i] ~ /^0/) ||
+                        part[i] + 0 > (i == 5 ? 32 : 255))
+                        exit 1
+                }
+                if (fields == 5 && part[5] + 0 == 0) exit 1
+                sub(/\/32$/, "", address)
+                if (!seen[address]++) print address
             }
-            if (!seen[$0]++) print
         }
     ' "$file"
 }
