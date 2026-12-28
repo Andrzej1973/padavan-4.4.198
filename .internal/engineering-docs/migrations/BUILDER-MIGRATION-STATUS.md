@@ -132,3 +132,20 @@ The shared recipient executor now lives in
 `tools/recipient/replay.py` command delegates to it. The WR1200JS workflow
 still defines the ordered recipe. The preparation plan for every recipient
 was compared before and after the move and matched byte for byte.
+## Re-inventory before the remaining migration
+
+- Remote `main` was verified at `8158fdac3a961e6906876a8823fbedf000c42a8a`.
+  The remote had 114 branch refs and 22 tag refs at this checkpoint.
+- The [Mi Router 4C branch](https://github.com/Andrzej1973/padavan-classic-builder/tree/feat/mi-4c-mt7628-linux-44302)
+  matched local HEAD at `5bddc4d323f81d3efe69f6f103e8d2acb796407e`.
+  The checkout had no tracked modifications. Existing untracked work was retained.
+- Open PRs were #148, #109, #107, #104, #103, #102, #87, #84 and #58.
+  PR #148 contains the repository rules update. Issues #113 and #80 were open.
+- The Builder and extracted engine are in `builder/` and `.internal/`.
+  The overlay, tool entry points, board registries, build profiles, source
+  lock, archives, bootloaders and historical references remain at their
+  current paths pending consumer and equivalence checks.
+- [4C backport CI](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52271297592)
+  passed at the recorded 4C revision. The next radio step is linking MT7628
+  against those wireless modules from the same kernel build. Image
+  admission still requires a complete firmware build and verification.
