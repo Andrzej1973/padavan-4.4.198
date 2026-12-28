@@ -55,6 +55,13 @@ sed -i 's/^wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o$/wifi_utility-
 if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
     "$kernel/scripts/config" --file "$output/.config" -e CFG80211 -e MAC80211
 fi
+if [[ "${MI4C_BACKPORT_COMPILE_PROBE:-false}" == true ]]; then
+    if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
+        echo "Select only one wireless probe" >&2
+        exit 1
+    fi
+    "$kernel/scripts/config" --file "$output/.config" -d CFG80211 -d MAC80211 -e CRYPTO_GCM
+fi
 make_args=(-C "$kernel" O="$output" ARCH=mips "CROSS_COMPILE=${compiler%gcc}")
 if command -v ccache >/dev/null; then
     make_args+=("CC=ccache $compiler")
@@ -128,6 +135,31 @@ fi
 if [ "${MI4C_COMPILE_PROBE_ONLY:-false}" != true ]; then
     make "${make_args[@]}" -j"${MI4C_JOBS:-2}" vmlinux
     artifacts+=(vmlinux)
+    if [[ "${MI4C_BACKPORT_COMPILE_PROBE:-false}" == true ]]; then
+        make "${make_args[@]}" -j"${MI4C_JOBS:-2}" modules
+        test -s "$output/Module.symvers"
+        curl -fsSL --retry 3 https://downloads.openwrt.org/sources/compat-wireless-2017-01-31.tar.xz \
+            -o "$output/compat-wireless.tar.xz"
+        backport="$output/wireless-backport"
+        bash "$repo/tools/mt7628/stage-mac80211-backport.sh" "$output/compat-wireless.tar.xz" "$backport"
+        cat > "$backport/defconfigs/mi4c" <<'CONFIG'
+CPTCFG_CFG80211=m
+CPTCFG_MAC80211=m
+CPTCFG_MAC80211_RC_MINSTREL=y
+CPTCFG_MAC80211_RC_MINSTREL_HT=y
+CONFIG
+        backport_args=(-C "$backport" "KLIB_BUILD=$output" ARCH=mips "CROSS_COMPILE=${compiler%gcc}")
+        if command -v ccache >/dev/null; then
+            backport_args+=("CC=ccache $compiler")
+        fi
+        make "${backport_args[@]}" defconfig-mi4c
+        grep -qx 'CPTCFG_CFG80211=m' "$backport/.config"
+        grep -qx 'CPTCFG_MAC80211=m' "$backport/.config"
+        make "${backport_args[@]}" -j"${MI4C_JOBS:-2}" modules
+        artifacts+=(wireless-backport/compat/compat.ko
+                    wireless-backport/net/wireless/cfg80211.ko
+                    wireless-backport/net/mac80211/mac80211.ko)
+    fi
     if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
         make "${make_args[@]}" -j"${MI4C_JOBS:-2}" modules
         test -s "$output/Module.symvers"

@@ -7,6 +7,10 @@ on:
         description: Compile MT7628 radio modules against the SDK kernel
         type: boolean
         default: false
+      backport_compile_probe:
+        description: Compile the paired cfg80211 and mac80211 backport
+        type: boolean
+        default: false
   push:
     branches: [feat/mi-4c-mt7628-linux-44302]
     paths:
@@ -75,6 +79,7 @@ jobs:
       - name: Compile and link the board kernel
         env:
           MI4C_RADIO_COMPILE_PROBE: ${{ inputs.radio_compile_probe || 'false' }}
+          MI4C_BACKPORT_COMPILE_PROBE: ${{ inputs.backport_compile_probe || 'false' }}
           MI4C_MT76_ARCHIVE: ${{ runner.temp }}/mi-4c-mt76.tar.gz
         run: |
           set -o pipefail
@@ -145,6 +150,9 @@ jobs:
             ${{ runner.temp }}/mi-4c-probe/mt76-source/mt7603_soc.o
             ${{ runner.temp }}/mi-4c-probe/mt76-source/mt76.ko
             ${{ runner.temp }}/mi-4c-probe/mt76-source/mt7603e.ko
+            ${{ runner.temp }}/mi-4c-probe/wireless-backport/compat/compat.ko
+            ${{ runner.temp }}/mi-4c-probe/wireless-backport/net/wireless/cfg80211.ko
+            ${{ runner.temp }}/mi-4c-probe/wireless-backport/net/mac80211/mac80211.ko
             ${{ runner.temp }}/mi-4c-probe/SHA256SUMS
             ${{ runner.temp }}/mi-4c-probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb
             ${{ runner.temp }}/mi-4c-probe/drivers/net/ethernet/mediatek/built-in.o
