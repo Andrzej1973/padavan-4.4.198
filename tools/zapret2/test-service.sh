@@ -212,10 +212,17 @@ if MOCK_PROFILE=1 run_service start >/dev/null 2>&1; then
     fail "missing profile was accepted"
 fi
 
-printf '%s\n' '192.168.20.0/24 # clients' >"$TMP/zapret2.clients-exclude"
+printf '%s\n' '192.168.20.0/24, 192.0.2.4/32 192.0.2.4 # clients' >"$TMP/zapret2.clients-exclude"
 run_service rules >"$TMP/rules.out" || fail "valid client exclusion was rejected"
 grep -qx -- 'iptables -t mangle -A ZAPRET2 -s 192.168.20.0/24 -j RETURN' "$TMP/rules.out" ||
     fail "missing source exclusion rule"
+[ "$(grep -Fxc 'iptables -t mangle -A ZAPRET2 -s 192.0.2.4 -j RETURN' "$TMP/rules.out")" -eq 1 ] ||
+    fail "duplicate IPv4 host and /32 did not normalize to one rule"
+printf '%s\n' '192.0.2.4/0' >"$TMP/zapret2.clients-exclude"
+if run_service rules >/dev/null 2>&1; then
+    fail "catch-all IPv4 prefix was accepted"
+fi
+printf '%s\n' '192.168.20.0/24 # clients' >"$TMP/zapret2.clients-exclude"
 printf '%s\n' '198.51.100.0/24' >"$TMP/zapret2.destinations-exclude"
 run_service rules >"$TMP/rules.out" || fail "valid destination exclusion was rejected"
 grep -qx -- 'iptables -t mangle -A ZAPRET2 -d 198.51.100.0/24 -j RETURN' "$TMP/rules.out" ||

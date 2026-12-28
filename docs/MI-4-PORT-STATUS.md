@@ -43,3 +43,11 @@ board and ensure you have a working recovery path before installing any image.
 
 [IoT instructions in English](WR1200JS-RA2-USER-GUIDE-EN.md) ·
 [IoT instructions in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md).
+
+## Linux 4.4.302 image evidence
+
+[CI build 72](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52184974596)
+verified Standard, SQM and IoT from revision `fffe654675ba77f4293bf2733d4bd0a3f4a1f88e`.
+The TRX sizes were 12,674,623, 12,709,981 and 13,090,685 bytes, respectively.
+The board ZIP and its internal checksums were verified locally. ZIP SHA-256:
+`b0a075dea0f2529351b2479a9ef9b6675deb2cea8441803bf3cfd5bc2a49b401`.

@@ -1,5 +1,9 @@
 # Журнал змін Padavan Classic
 
+## 2026-12-27 — ASUS RT-N56U A1, новий порт
+
+- **Перша збірка для ревізії A1 на RT3883 з ядром Linux 4.4.302.** Один профіль Standard: Classic, Band Steering, Privoxy, USB-модеми, WireGuard та AmneziaWG. Через флеш 8 МіБ немає OpenSSL, а з нею HTTPS у WebUI, Stubby й DoH. Також немає CAKE/SQM, Shadowsocks, ZeroTier і Zapret2. На роутері не перевірено. [Склад, межі й контрольні суми](docs/RT-N56U-A1-PORT.md).
+
 ## 2026-12-27 — WR1200JS №61
 
 - Резервування через USB-модем підтримує один дротовий PPPoE-канал. Окрема сесія перевіряє кабель під час роботи модема. Після трьох успішних перевірок роутер повертається до штатного PPPoE. [CI №61](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52122392613)

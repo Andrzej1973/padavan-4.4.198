@@ -17,11 +17,11 @@ WR1200JS №56 частково перевірено на фізичному р�
 IPv4-тунель WG2 після налаштування. Повне приймання всіх профілів, USB
 і MiniUPnPd ще відкрите.
 
-**Цільове ядро — Linux 4.4.302.** Трипрофільний workflow WR1200JS і рецепт
-Xiaomi Mi WiFi Mini, ASUS RT-AC1200GU та Xiaomi Mi Router 3G вже
-вибирають 4.4.302. Решта реципієнтів поки
-збираються на 4.4.198. Для переходу кожної плати потрібні окремі перевірки
-драйверів, USB, NAND/SPI, Device Tree та розміру образу.
+**Чинне ядро Builder — Linux 4.4.302.** Усі 15 моделей у
+[таблиці Builder](../README.md#routers) вибирають цю версію. Останні
+два переходи — [Mi Router 3 SPI](MI-3-SPI-PORT.md) і
+[Mi Router 3 NAND](MI-3-PORT.md). Для обох зібрано та перевірено
+Standard і SQM у CI. Фізичне тестування цих портів залишається відкритим.
 [Рецепт перенесення ядра](../overlay/padavan-4.4/ports/linux-4.4.302/README.md)
 
 - **Загальне правило toolchain.** Усі firmware workflow та пакувальники тепер вимагають архів із [toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1), SHA-256 `96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f`. Старі Release сторінки toolchain видалені. Їхні Git-теги та датовані докази залишені в історії.
@@ -32,23 +32,25 @@ Xiaomi Mi WiFi Mini, ASUS RT-AC1200GU та Xiaomi Mi Router 3G вже
 - **Сім плат MT7621 за рецептом WR1200JS.** Xiaomi Mi Router 4, ASUS RT-AC1200GU, Xiaomi Mi Router 3G v2, Xiaomi Mi Router 3G, Newifi D1, Newifi D2 і TOTOLINK A3004NS: run [№51631716220](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631716220) на `75f7797bdd5788fdb9ebd6462bd744e554b1233c` зібрав Standard, SQM та IoT, усі 21 збірка успішна. На обладнанні жодну з цих плат не тестовано. [Розміри, SHA-256 і межі перевірок](evidence/MT7621-RECIPIENTS-2026-12-24.md).
 - **SNR-CPE-ME1.** Переведено на рецепт WR1200JS. Run [№51646961856](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51646961856) на `974dcd91025948f2b765ee788a06351ded31595d` зібрав Standard, SQM та IoT. Виправлено MAC і ліміт клієнтів 5 ГГц та живлення USB. На обладнанні порт не тестувався. [Стан порту](SNR-ME1-PORT.md).
 
-**Релізи й ручне пакування.** Публікувати GitHub Release дозволено для WR1200JS і Mi Mini, коли відомих дефектів не лишилося; це роблять вручну. `router-firmware-bundle.yml` запускається лише вручну з `main`; `rebuild_all` за замовчуванням перебудовує всі тринадцять плат. Пакувальники створюють board ZIP-и, агрегатор додає manifest і контрольні суми, а Actions artifact зберігається три дні. GitHub Release, release tags і Packages не створюються. SNR входить до ZIP після успішних MT7610E WNM image gates.
+**Релізи й ручне пакування.** Публікувати GitHub Release дозволено для WR1200JS і Mi Mini, коли відомих дефектів не лишилося; це роблять вручну. `router-firmware-bundle.yml` запускається лише вручну з `main`; `rebuild_all` за замовчуванням перебудовує всі чотирнадцять плат. Пакувальники створюють board ZIP-и, агрегатор додає manifest і контрольні суми, а Actions artifact зберігається три дні. GitHub Release, release tags і Packages не створюються. SNR входить до ZIP після успішних MT7610E WNM image gates.
 
 **Спільна збірка 25 грудня 2026 року.** Run [№51794147813](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51794147813) на `main` `c57390cd7ebfd5ed16f1b757cb25526b19d084d2` успішно зібрав і запакував усі тринадцять плат, зокрема SNR-CPE-ME1 №103. Actions artifact доступний до 28 грудня 2026 року. MiniUPnPd 2.3.14 є в усіх образах; проброс портів на роутері не перевірено. [Контрольні суми](evidence/BUNDLE-2026-12-25.md).
 
 **Перевірка ручного bundle #43.** Run [№51606102163](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51606102163) на `main` SHA `e069f02921055d43da53232da66d9a07439858d1` завершився помилкою загального агрегатора. Збої MI Mini, MI-4, SNR і WR1200JS описані вище. ASUS RT-AC1200GU та Xiaomi Mi Router 3G v2 зібрали й запакували всі три профілі. Спільний `router-firmware-bundle` Artifact не створився, бо дочірні jobs інших плат завершилися помилкою. Зміни виправлень очікують злиття в `main`, після цього потрібен новий ручний bundle.
 
-**Nilabsent upstream updates.** Останній watcher [№51674168570](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51674168570) завершився успішно 24 грудня 2026 року на `main` SHA `8d87c42170962baee714d78762f1cccde6b5f53f`. Сповіщення [№80](https://github.com/Andrzej1973/padavan-4.4.198/issues/80) від 25 грудня 2026 року (`3e257a83`) додає `autoreconf` до збірки libnfnetlink. Для WR1200JS і реципієнтів зміна не потрібна: у нас цю бібліотеку компілює лише рецепт Zapret2, без `configure`. [Звірка змін Nilabsent з WR1200JS](evidence/MT7621-RECIPIENTS-2026-12-24.md#звірка-wr1200js-з-nilabsent).
+**Nilabsent upstream updates.** Останній [запуск №52238756970](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52238756970) завершився успішно. Нових відкритих сповіщень немає. Сповіщення [№80](https://github.com/Andrzej1973/padavan-4.4.198/issues/80) від 25 грудня 2026 року (`3e257a83`) додає `autoreconf` до збірки libnfnetlink. Для WR1200JS і реципієнтів зміна не потрібна: у нас цю бібліотеку компілює лише рецепт Zapret2, без `configure`. [Звірка змін Nilabsent з WR1200JS](evidence/MT7621-RECIPIENTS-2026-12-24.md#звірка-wr1200js-з-nilabsent).
 
 **Звірка WR1200JS і реципієнтів.** Локальні workflow-перевірки відстежують версії служб у final ROMFS, HTTP/3/PCRE2 за активною конфігурацією та 802.11v для відповідних радіодрайверів. Усі три SNR профілі пройшли WNM image gate в run №51446795653; runtime/roaming на фізичному роутері не підтверджено. Останні зміни інших плат ще потребують нового спільного пакувального запуску з точним SHA. [Детальний аудит](WR1200JS-RECIPIENT-UPDATE-AUDIT-2026-12-23.md).
 
 **Перевірка run #51350452872.** WR1200JS SQM зупинився у передкомпіляційній перевірці через тимчасово активний SQM selector у робочій копії профілю. Тест aggregate-release намагався валідовувати робочий конфіг як Standard. Він тепер читає каталог плат без повторної перевірки профілю. Пакування R4 не знаходило TRX через вкладений каталог `firmware-image`; пакувальник тепер читає payload з цього каталогу. Локальні перевірки для обох виправлень пройшли.
 
+**ASUS RT-N56U B1.** Ручний [запуск Builder №52220155482](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52220155482) на ревізії `d652db9d1d93b43d93b5b13a2938d898dbf00773` створив `RT-N56UB1-Classic-All-build5.zip` із Standard, SQM та IoT. Локально звірено всі 53 записи в `SHA256SUMS` і спільну ревізію в маніфесті. SHA-256 ZIP — `cc6a6040be834034dc1da72957c9db35003796aba96bc12d345c647a80745f85`. На обладнанні не тестовано.
+
 ## Наступні плати
 
 [Аудит документації та черга дев’яти моделей](POTENTIAL-FIRMWARE-RECIPIENTS.md).
 
-- **ASUS RT-N56U A1.** Оцінку порту завершено: драйвери для Linux 4.4 можна перенести, але повний склад служб не вміщується в розділ 7 929 856 байт. CAKE/SQM, Shadowsocks, ZeroTier і Zapret2 виключено, лишається один профіль Standard. Потрібне рішення власника щодо решти складу. [Оцінка](RT-N56U-A1-ASSESSMENT.md) · [Issue #113](https://github.com/Andrzej1973/padavan-4.4.198/issues/113).
+- **ASUS RT-N56U A1.** Порт на Linux 4.4.302 зібрано й перевірено в CI, на обладнанні не тестовано. Run [№52164896204](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52164896204) на `35a6c8d33052b716442e19edc63734965ad864d2`: один профіль Standard, 7 219 093 байти за межі 7 929 856. Склад скорочено за рішенням Дарії (варіант B): Classic, Band Steering, Privoxy, USB-модеми, WireGuard та AmneziaWG, без OpenSSL і служб, які від неї залежать. Відкрито: приймання на роутері та перегляд сторінок у широкому й вузькому вікні. [Порт](RT-N56U-A1-PORT.md) · [Оцінка](RT-N56U-A1-ASSESSMENT.md) · [Issue #113](https://github.com/Andrzej1973/padavan-classic-builder/issues/113).
 
 ## Збірка й робочі копії
 

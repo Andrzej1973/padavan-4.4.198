@@ -67,6 +67,29 @@ script. The service adds queue number 200 and all three pinned Lua init files.
 Strategy behavior remains provider-, network- and protocol-specific and must be
 tested with a recovery path available.
 
+## Nilabsent compatibility review
+
+The Padavan integration was reviewed at [c06078e](https://github.com/nilabsent/padavan-ng/tree/c06078e6bb0ad104407052f1841b61369a63b0fb/trunk/user/zapret)
+against the preset donor revision above and our Linux 4.4.302 Builder.
+The last Zapret-related donor update was [fdcd4fe](https://github.com/nilabsent/padavan-ng/commit/fdcd4fe486344d664ab5d3c90ca3ba42826acdf9).
+The [watcher run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52238756970)
+succeeded on 2026-12-28. This review checked the source independently.
+
+| Area | Finding and integration decision |
+| --- | --- |
+| Engine and Lua | Both projects pin Zapret2 v1.0.9. Builder already pins the original release commit and verifies all 260 files. |
+| ROMFS and presets | The donor package Makefile, configuration tree, strategies 5–9, domain and IP lists, and bundled sample payloads have identical tree IDs since the preset donor revision. Builder supplies its own ROMFS paths and keeps the existing profile numbering. |
+| IPv4 list handling | Adopted spaces, commas and newlines as separators and normalized an explicit /32 to the equivalent single host before deduplication. Malformed tokens and /0 reject the list. Existing length and entry limits apply. |
+| Service lifecycle | The donor adjusts download extraction and reporting. Builder uses firmware-pinned binaries and Lua, with its existing saved request, process and firewall status. |
+| Classic UI | The donor changes its IPv4 validation and calls the same restart handler after resetting lists or presets. Builder retains its existing firewall Apply event and settings storage. Help now describes the accepted separators. |
+| Toolchain | The donor patch removes its seccomp implementation and adapts flags for its toolchain. Builder continues to use its SSP toolchain and its own Zapret2 build recipe. |
+| Other repositories | The builder repository orchestrates builds. Nilabsent's separate zapretsh contains Linux/OpenWrt service wrappers and targets the original nfqws. |
+
+The Zapret2 service wrapper and managed IPSet helper are shared across
+board builds. New IPv4 list handling therefore applies wherever the
+existing Zapret2 profile is enabled, starting with WR1200JS. Target
+firmware and runtime acceptance are separate from host checks.
+
 ## Host checks
 
 ```text

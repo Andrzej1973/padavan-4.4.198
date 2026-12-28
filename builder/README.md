@@ -1,0 +1,72 @@
+# Padavan Classic Builder
+
+Open [Padavan Classic Builder](../.github/workflows/padavan-classic-builder.yml)
+in GitHub Actions and select **Run workflow**. Enter a model ID from the
+table and choose **All** or one supported profile. Open the completed
+run and download the **padavan-classic-builder** artifact. The inner ZIP
+contains the selected images, instructions, manifest and SHA256SUMS.
+
+Builder compiles and packages the selected profiles. Choose All to build
+every supported profile for the model. The all-board bundle remains available.
+
+## Available models
+
+<!-- BEGIN GENERATED BOARD CATALOG -->
+| Model | Builder ID | Profiles | Linux |
+| --- | --- | --- | --- |
+| YOUHUA WR1200JS | `wr1200js` | Standard, SQM, IoT | 4.4.302 |
+| Xiaomi Mi Mini | `mi-mini` | Standard, SQM | 4.4.302 |
+| Xiaomi Mi Router 4 (R4) | `mi-4` | Standard, SQM, IoT | 4.4.302 |
+| ASUS RT-AC1200GU | `rt-ac1200gu` | Standard, SQM, IoT | 4.4.302 |
+| SNR-CPE-ME1 | `snr-me1` | Standard, SQM, IoT | 4.4.302 |
+| Xiaomi Mi Router 3G v2 | `mi-r3gv2` | Standard, SQM, IoT | 4.4.302 |
+| Xiaomi Mi Router 3G | `mi-r3g` | Standard, SQM, IoT | 4.4.302 |
+| Lenovo Newifi D1 | `newifi` | Standard, SQM, IoT | 4.4.302 |
+| D-Team Newifi D2 | `newifi3` | Standard, SQM, IoT | 4.4.302 |
+| TOTOLINK A3004NS | `a3004ns` | Standard, SQM, IoT | 4.4.302 |
+| Lenovo Newifi Mini | `newifi-mini` | Standard, SQM | 4.4.302 |
+| Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | Standard, SQM | 4.4.302 |
+| Xiaomi Mi Router 3 | `mi-3` | Standard, SQM | 4.4.302 |
+| ASUS RT-N56U A1 | `rt-n56u` | Standard | 4.4.302 |
+| ASUS RT-N56U B1 | `rt-n56ub1` | Standard, SQM, IoT | 4.4.302 |
+<!-- END GENERATED BOARD CATALOG -->
+
+Run the catalog from the repository root.
+
+`python3 builder/cli/catalog.py list`
+
+`python3 builder/cli/catalog.py validate wr1200js Standard`
+
+The model and profile list comes from the current build registries.
+Use a listed model ID and the exact profile label.
+
+After changing a board registry, run `python3 builder/cli/catalog.py update-readme`
+to regenerate both catalog tables.
+
+### Inspect a board
+
+Run `python3 -B builder/cli/catalog.py describe mi-r3gv2` to see the
+versioned board record, including the firmware size limit, DTS, USB ports,
+build configuration and recipe workflow. Optional hardware fields are
+`null` when the active registry does not supply them. The firmware size
+limit describes the image budget, not the total flash capacity.
+
+
+### Repackage a verified build locally
+
+Use a checkout at the artifact's firmware revision. Extract the board
+artifact into a staging directory. Keep its `release.json` and board ZIP
+together, and leave the board ZIP intact. From the repository root, run:
+
+```sh
+python3 -B builder/commands/package.py staging output wr1200js Standard "$(git rev-parse HEAD)"
+```
+
+Replace the model and profile with your selection. The packager checks the
+artifact revision and verifies the selected TRX against its receipt before
+writing the Builder ZIP under `output/`. To verify the delivered files,
+extract that ZIP into a new directory and run `sha256sum -c SHA256SUMS`
+from inside the extracted directory.
+
+This command uses an existing verified image. Use the Builder workflow
+when a fresh cross-compiled image is needed.
