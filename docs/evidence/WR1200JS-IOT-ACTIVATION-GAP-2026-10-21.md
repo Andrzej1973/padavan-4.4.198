@@ -1889,11 +1889,11 @@ suspended thread lifecycle or adapter retirement.
 Prepared pinned originals c25283e915a2a00a763774dd255b14aff997285e from the
 local bare archive; the existing preparers verified exact blob hashes. Generated
 composition compiled with host GCC -std=c11 -Wall -Wextra -Werror -O2 and ran
-successfully. Evidence directory:
-C:/Users/ANDRZEJ/AppData/Local/Temp/iot-queue-notify-mbgqx3al.
+successfully. Its generated files were retained in temporary local storage
+outside this repository.
 The initial sandbox attempt failed at nested-directory creation with WinError 5;
 the successful attempt used the approved escalated local command. The failed
-empty workspace directory iot-queue-notify-3w6_c0t1 was retained, not removed.
+empty temporary workspace was left untouched.
 No network/router, MIPS driver compilation or firmware build was involved.
 The remaining primary dependency is shared adapter transition/lifetime admission
 for BSS open, close and reset, including eventual suspended-queue retirement.

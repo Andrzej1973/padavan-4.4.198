@@ -858,9 +858,9 @@ and do not acquire the new lock. No production source is edited.
 
 Verified generated source ordering, one allocation/free hook, extracted actual
 init/free host compilation/execution with injected lock primitives, and refusal
-of drifted source before output creation. Strict GCC passed. Evidence retained:
-C:/Users/ANDRZEJ/AppData/Local/Temp/iot-adapter-candidate-jsmcqyas.
-These are fragment/source checks, not whole-driver compilation or early-failure
+of drifted source before output creation. Strict GCC passed. Generated output
+was retained only in temporary local storage outside this repository. These
+are fragment/source checks, not whole-driver compilation or early-failure
 runtime execution. Destructor retirement/publication safety is NOT proved;
 entrypoints_bound and adapter_retirement_proven remain false in the manifest.
 The free hook assumes all users have retired and must not be installed before
@@ -881,9 +881,9 @@ unchanged; only overlap text comparison normalizes Windows CRLF/LF.
 Final assembled output retained both queue dispatch/cleanup and adapter init,
 with unique manifest paths and matching SHA256s. Its actual queue-composition
 fixture compiled with strict host GCC and ran successfully. The initial CRLF/LF
-comparison refusal was corrected and rerun into a new output. Evidence:
-C:/Users/ANDRZEJ/AppData/Local/Temp/iot-merged-adapter-07uv56fd/bundle-fixed.
-This supersedes the earlier unmerged adapter/queue status; it does not establish
+comparison refusal was corrected and rerun into a new output. The assembled
+fixture was retained in temporary local storage outside this repository. This
+supersedes the earlier unmerged adapter/queue status; it does not establish
 whole-driver compilation, real entrypoint locking, adapter retirement or device
 acceptance. The existing ABI bundle step will exercise this assembly on its
 next authorized CI run; no workflow run was started for this local check.
@@ -941,9 +941,9 @@ the shared queue/MCU/adapter output, not maintained as a disconnected patch.
 
 Strict host compilation/execution of the actual generated wrapper passed base,
 HNAT and IFUP_IN_PROBE variants, checking mutation ordering, lock release,
-NULL adapter and subsequent BSS admission refusal. Evidence:
-C:/Users/ANDRZEJ/AppData/Local/Temp/iot-merged-adapter-07uv56fd/bundle-main-close.
-The ABI workflow now includes these three sanitizer fixtures; CI was not run.
+NULL adapter and subsequent BSS admission refusal. Fixture output was retained
+in temporary local storage outside this repository. The ABI workflow now
+includes these three sanitizer fixtures; CI was not run.
 This verifies one wrapper with injected primitives, not a full target driver.
 main_close_invalidation_staged is true, while entrypoints_bound and retirement
 proof remain false. Actual open/reset/secondary-close gates and mandatory-close
