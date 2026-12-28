@@ -62,8 +62,14 @@ recipes and their output formats remain unchanged.
 
 The registry adapter now lives in `.internal/firmware/boards/board_catalog.py`.
 The existing CLI, JSON fields and Markdown output remain compatible. The root
-and recipient registries still drive recipes. Hardware metadata and schema
-migration remain open.
+`boards.json` supplies public names, admission, config paths and bundle
+metadata. `tools/recipient/boards.json` supplies recipient product keys,
+image model strings and hardware recipe fields. The adapter joins these
+sources by stable Builder ID. Public display names, firmware product keys and
+image model strings can intentionally differ, for example `mi-4` / `MI-4` /
+`Xiaomi 4` and `newifi3` / `NEWIFI3` / `NEWIFI3`. Hardware metadata and schema
+migration remain open until all recipe consumers and packagers can be replayed
+through a compatible adapter with equivalent build inputs.
 
 ## GitHub repository identity
 
@@ -78,7 +84,7 @@ links.
 
 | Stage | Evidence | Remaining |
 | --- | --- | --- |
-| Product entry point | [PR #123](https://github.com/Andrzej1973/padavan-classic-builder/pull/123) generates both README tables from the active catalog. | Verify a full Builder dispatch on current `main` for each recipe family. |
+| Product entry point | [PR #123](https://github.com/Andrzej1973/padavan-classic-builder/pull/123) generates both README tables from the active catalog. [PR #153](https://github.com/Andrzej1973/padavan-classic-builder/pull/153) collapses the root catalog; [PR #155](https://github.com/Andrzej1973/padavan-classic-builder/pull/155) tests that catalog regeneration preserves its details wrapper. | Verify a full Builder dispatch on current `main` for each recipe family. |
 | Board model | [PR #127](https://github.com/Andrzej1973/padavan-classic-builder/pull/127) adds `describe`, schema validation and WR1200JS DTS checks. | Fill verified hardware details for remaining boards and migrate recipe readers without changing profile behavior. |
 | Build engine | [PR #130](https://github.com/Andrzej1973/padavan-classic-builder/pull/130) moves all-board assembly behind the existing CLI. | Extract preparation and compilation in recipe order, then compare per-profile output and reports. |
 | CI failures | [PR #108](https://github.com/Andrzej1973/padavan-classic-builder/pull/108) runs negative regressions in the required repository check. | Continue the dependency, license, CI and board audits. |
