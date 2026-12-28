@@ -62,8 +62,14 @@ recipes and their output formats remain unchanged.
 
 The registry adapter now lives in `.internal/firmware/boards/board_catalog.py`.
 The existing CLI, JSON fields and Markdown output remain compatible. The root
-and recipient registries still drive recipes. Hardware metadata and schema
-migration remain open.
+`boards.json` supplies public names, admission, config paths and bundle
+metadata. `tools/recipient/boards.json` supplies recipient product keys,
+image model strings and hardware recipe fields. The adapter joins these
+sources by stable Builder ID. Public display names, firmware product keys and
+image model strings can intentionally differ, for example `mi-4` / `MI-4` /
+`Xiaomi 4` and `newifi3` / `NEWIFI3` / `NEWIFI3`. Hardware metadata and schema
+migration remain open until all recipe consumers and packagers can be replayed
+through a compatible adapter with equivalent build inputs.
 
 ## GitHub repository identity
 
