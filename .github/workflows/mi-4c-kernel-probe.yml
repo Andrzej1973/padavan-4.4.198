@@ -251,3 +251,58 @@ jobs:
             ${{ runner.temp }}/mi-4c-probe/SHA256SUMS
             ${{ runner.temp }}/mi-4c-probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb
             ${{ runner.temp }}/mi-4c-probe/drivers/net/ethernet/mediatek/built-in.o
+
+  assemble-radio:
+    if: inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+    needs: [compile, hostapd]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mi-4c-radio-romfs-files
+          path: inputs/radio
+      - uses: actions/download-artifact@v4
+        with:
+          name: mi-4c-hostapd-probe
+          path: inputs/hostapd
+      - uses: actions/download-artifact@v4
+        with:
+          name: mi-4c-radio-dtb
+          path: inputs/dtb
+      - uses: actions/download-artifact@v4
+        with:
+          name: mi-4c-kernel-probe
+          path: inputs/kernel
+      - name: Assemble verified radio and AP inputs
+        run: |
+          for input in radio hostapd dtb; do
+            (cd "inputs/$input" && sha256sum --check --strict SHA256SUMS)
+          done
+          (
+            cd inputs/kernel/mi-4c-probe
+            grep -E '^[0-9a-f]{64}  vmlinux$' SHA256SUMS | sha256sum --check --strict
+          )
+          mkdir -p bundle/romfs bundle/boot
+          cp -a inputs/radio/{etc,lib,sbin} bundle/romfs/
+          chmod 0755 bundle/romfs/sbin/load-mi-4c-radio
+          install -m 0755 inputs/hostapd/{hostapd,hostapd_cli} bundle/romfs/sbin/
+          for notice in hostapd libnl; do
+            install -D -m 0644 "inputs/hostapd/LICENSE.$notice" \
+              "bundle/romfs/usr/share/licenses/$notice/LICENSE"
+          done
+          install -m 0644 inputs/dtb/mt7628an-mi-4c-radio.dtb bundle/boot/
+          install -m 0644 inputs/kernel/mi-4c-probe/vmlinux bundle/boot/
+          cd bundle
+          printf 'git_sha=%s\nrun_id=%s\nrun_attempt=%s\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > BUILD-METADATA
+          find romfs boot BUILD-METADATA -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
+          # Preserve executable bits across artifact upload and download.
+          tar -czf ../mi-4c-radio-ap-inputs.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mi-4c-radio-ap-inputs
+          retention-days: 3
+          if-no-files-found: error
+          path: mi-4c-radio-ap-inputs.tar.gz

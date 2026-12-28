@@ -219,3 +219,12 @@ the linked kernel and publishes the same DTB as `mi-4c-radio-dtb`. It
 checks the read-only flash map, GPIO, UART, switch and Factory reference
 in both modes. Standalone probes keep WMAC disabled. This change still
 requires a combined CI run and does not provide a complete boot image.
+
+Enable all three manual inputs (`radio_compile_probe`,
+`backport_compile_probe` and `hostapd_compile_probe`) to assemble
+`mi-4c-radio-ap-inputs`. The job takes the kernel, verified DTB, radio
+modules, firmware, module loader, hostapd and notices from the same
+workflow run. The tarball preserves executable modes and carries the
+Git SHA, run identity and SHA-256 manifest. Local fixture checks covered
+assembly, executable modes and rejection of an altered input. This
+artifact supplies development inputs for ROMFS integration.
