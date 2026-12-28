@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Bind and syntax-check the active image checks for every recipient."""
 import subprocess
+import sys
 
 from registry import BOARDS, ROOT, board
-from replay import VERIFY, WORKFLOW, bind_checks, load_steps, named
+
+sys.path.insert(0, str(ROOT / ".internal/build-engine/prepare"))
+from recipient_recipe import VERIFY, WORKFLOW, bind_checks, load_steps, named
 
 recipe = load_steps(WORKFLOW.read_text(encoding="utf-8"))
 for product in BOARDS:
