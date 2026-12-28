@@ -50,6 +50,9 @@ SHA-256 файлу TRX: `{sha256}`.
 IOT_LINKS = "\n\n\n[IoT українською](WR1200JS-RA2-USER-GUIDE-UK.md) · [IoT in English](WR1200JS-RA2-USER-GUIDE-EN.md)\n"
 
 
+RELEASE_TAG_PREFIX = "wr1200js-classic-build"
+
+
 def one(folder, name):
     found = list(folder.rglob(name))
     if len(found) != 1:
@@ -290,7 +293,7 @@ The ZIP contains these profile folders: {", ".join(profiles)}. Each folder inclu
     (output_dir / "release-notes.md").write_text(notes, encoding="utf-8")
     (output_dir / "release.json").write_text(json.dumps({
         "build": build, "revision": revision, "archive": archive_path.name, "archive_sha256": archive_sha,
-        "tag": f"wr1200js-classic-build{build}",
+        "tag": f"{RELEASE_TAG_PREFIX}{build}",
         "title": f"WR1200JS Padavan Classic — build #{build} (NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE)",
         "prerelease": False,
         "hardware_tested": False,

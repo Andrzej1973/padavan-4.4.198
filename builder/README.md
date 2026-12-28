@@ -49,3 +49,23 @@ versioned board record, including the firmware size limit, DTS, USB ports,
 build configuration and recipe workflow. Optional hardware fields are
 `null` when the active registry does not supply them. The firmware size
 limit describes the image budget, not the total flash capacity.
+
+
+### Repackage a verified build locally
+
+Use a checkout at the artifact's firmware revision. Extract the board
+artifact into a staging directory. Keep its `release.json` and board ZIP
+together, and leave the board ZIP intact. From the repository root, run:
+
+```sh
+python3 -B builder/commands/package.py staging output wr1200js Standard "$(git rev-parse HEAD)"
+```
+
+Replace the model and profile with your selection. The packager checks the
+artifact revision and verifies the selected TRX against its receipt before
+writing the Builder ZIP under `output/`. To verify the delivered files,
+extract that ZIP into a new directory and run `sha256sum -c SHA256SUMS`
+from inside the extracted directory.
+
+This command uses an existing verified image. Use the Builder workflow
+when a fresh cross-compiled image is needed.

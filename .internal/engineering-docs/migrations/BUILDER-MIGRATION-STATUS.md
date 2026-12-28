@@ -25,8 +25,8 @@ in place. Reproduce the complete tracked inventory with
 | `configs.build` | 15 | .internal/firmware/boards/ after config-loader compatibility tests |
 | `docs` | 835 | .internal/engineering-docs/ by topic, with link compatibility |
 | `overlay` | 297 | .internal/firmware/overlay/ after recipe path replay |
-| `post-build.sh` | 1 | .internal/build-engine/package/ with root wrapper if needed |
-| `pre-build.sh` | 1 | .internal/build-engine/prepare/ with root wrapper if needed |
+| `post-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
+| `pre-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
 | `reference` | 1692 | .internal/firmware/boards/ reference evidence; historical material excluded from active input |
 | `sources` | 40 | .internal/firmware/dependencies/ after archive consumers migrate |
 | `sources.lock.json` | 1 | .internal/firmware/dependencies/ with compatibility accessor |
@@ -34,7 +34,7 @@ in place. Reproduce the complete tracked inventory with
 | `toolchains` | 2 | .internal/firmware/toolchains/ |
 | `tools` | 3013 | .internal/build-engine/ and .internal/tests/ by responsibility |
 
-All existing paths stay in place during this stage. The catalog reads
+Other legacy paths stay in place during this stage. The catalog reads
 the current bundle and recipient registries. It does not duplicate their
 selectors. Root project status links to the current engineering status.
 
@@ -74,15 +74,16 @@ remain accessible. Active workflow guards, asset URLs, and their test
 fixtures use the canonical name. Historical evidence retains its original
 links.
 
-## Next stages
+## Landed stages and remaining verification
 
-1. Trace live repository-name references, especially assets, action API
-   requests and policy fixtures. Verify the default workflow and pinned
-   toolchain fetch after changing the GitHub identity.
-2. Connect the public Builder workflow to the existing compile and
-   package recipes. Keep the existing workflows callable until the
-   outputs, manifests and failure behavior match.
-3. Move internal paths by responsibility once each consumer has an adapter.
-   Preserve the WR1200JS preparation order and recheck all board bindings.
-4. Continue [the repository audit](../tasks/repository-audit.md).
-   Record the exact revisions for image and hardware evidence separately.
+| Stage | Evidence | Remaining |
+| --- | --- | --- |
+| Product entry point | [PR #123](https://github.com/Andrzej1973/padavan-classic-builder/pull/123) generates both README tables from the active catalog. | Verify a full Builder dispatch on current `main` for each recipe family. |
+| Board model | [PR #127](https://github.com/Andrzej1973/padavan-classic-builder/pull/127) adds `describe`, schema validation and WR1200JS DTS checks. | Fill verified hardware details for remaining boards and migrate recipe readers without changing profile behavior. |
+| Build engine | [PR #130](https://github.com/Andrzej1973/padavan-classic-builder/pull/130) moves all-board assembly behind the existing CLI. | Extract preparation and compilation in recipe order, then compare per-profile output and reports. |
+| CI failures | [PR #108](https://github.com/Andrzej1973/padavan-classic-builder/pull/108) runs negative regressions in the required repository check. | Continue the dependency, license, CI and board audits. |
+| Kernel and board validation | [Current firmware status](../../../docs/PROJECT-STATUS.md) records image and hardware evidence. | Verify remaining Linux 4.4.302 ports, MiniUPnPd and MT7610E BTM at the applicable evidence levels. |
+
+The comprehensive [repository audit](../tasks/repository-audit.md) remains
+open. Preserve the WR1200JS preparation order and board-specific profile
+bindings in subsequent extractions.
