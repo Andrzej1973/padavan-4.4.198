@@ -34,7 +34,13 @@ switch_hook = """\t/* Keep Ethernet down unless the switch confirms LAN/WAN sepa
 \t\treturn;
 \t}
 """
-boot = boot.replace(bridge_anchor, switch_hook + bridge_anchor)
+bridge_hook = """\tif (init_bridge(is_ap_mode) != 0) {
+\t\tifconfig(IFNAME_MAC, 0, NULL, NULL);
+\t\tlogmessage("Mi Router 4C", "Ethernet startup stopped: bridge setup failed");
+\t\treturn;
+\t}
+"""
+boot = boot.replace(bridge_anchor, switch_hook + bridge_hook)
 
 netutils = netutils_file.read_text()
 for name, original, replacement in (
@@ -130,34 +136,49 @@ lan = lan_file.read_text()
 if lan.count('#include "switch.h"\n') != 1:
     raise SystemExit("Unexpected Classic LAN switch header")
 lan = lan.replace('#include "switch.h"\n', '#include "switch.h"\n#include <mtk_esw/ioctl.h>\n')
-bridge = re.compile(r'^init_bridge\(int is_ap_mode\)\n\{.*?^\}', re.M | re.S)
-vlan_bridge = """init_bridge(int is_ap_mode)
+bridge = re.compile(r'^void\ninit_bridge\(int is_ap_mode\)\n\{.*?^\}', re.M | re.S)
+vlan_bridge = """int
+init_bridge(int is_ap_mode)
 {
 \tchar *lan_hwaddr = nvram_safe_get("lan_hwaddr");
 
 \t/* The preceding switch setup has already verified the tagged uplink. */
-\tset_interface_hwaddr(IFNAME_MAC, lan_hwaddr);
-\tifconfig(IFNAME_MAC, IFUP, NULL, NULL);
-\tcreate_vlan_iface(IFNAME_MAC, 1, -1, -1, lan_hwaddr, 1);
-\tcreate_vlan_iface(IFNAME_MAC, 2, -1, -1, NULL, is_ap_mode);
+\tif (set_interface_hwaddr(IFNAME_MAC, lan_hwaddr) ||
+\t    ifconfig(IFNAME_MAC, IFUP, NULL, NULL))
+\t\treturn -1;
 
-\tbr_add_del_bridge(IFNAME_BR, 1);
+\tif (vconfig_add_if(IFNAME_MAC, 1) || vconfig_add_if(IFNAME_MAC, 2) ||
+\t    set_interface_hwaddr(IFNAME_LAN, lan_hwaddr) ||
+\t    ifconfig(IFNAME_LAN, IFUP, "0.0.0.0", NULL) ||
+\t    br_add_del_bridge(IFNAME_BR, 1))
+\t\treturn -1;
+
 \tbr_set_stp(IFNAME_BR, 0);
 \tbr_set_fd(IFNAME_BR, 2);
-\tset_interface_hwaddr(IFNAME_BR, lan_hwaddr);
-\tbr_add_del_if(IFNAME_BR, IFNAME_LAN, 1);
-\tif (is_ap_mode)
-\t\tbr_add_del_if(IFNAME_BR, IFNAME_WAN, 1);
-\tifconfig(IFNAME_BR, IFUP, NULL, NULL);
+\tif (set_interface_hwaddr(IFNAME_BR, lan_hwaddr) ||
+\t    br_add_del_if(IFNAME_BR, IFNAME_LAN, 1))
+\t\treturn -1;
+
+\tif (is_ap_mode &&
+\t    (ifconfig(IFNAME_WAN, IFUP, "0.0.0.0", NULL) ||
+\t     br_add_del_if(IFNAME_BR, IFNAME_WAN, 1)))
+\t\treturn -1;
+\tif (ifconfig(IFNAME_BR, IFUP, NULL, NULL))
+\t\treturn -1;
 
 \tnvram_set_int_temp("reload_svc_wl", 0);
 \tnvram_set_int_temp("reload_svc_rt", 0);
+\treturn 0;
 }"""
 lan, count = bridge.subn(lambda _: vlan_bridge, lan)
 if count != 1 or lan.count('wired_ifname = IFNAME_MAC;') != 1:
     raise SystemExit("Unexpected Classic LAN bridge layout")
 lan = lan.replace('wired_ifname = IFNAME_MAC;', 'wired_ifname = IFNAME_LAN;')
 header = rc_header.read_text()
+bridge_declaration = "void init_bridge(int is_ap_mode);"
+if header.count(bridge_declaration) != 1:
+    raise SystemExit("Unexpected Classic bridge declaration")
+header = header.replace(bridge_declaration, "int init_bridge(int is_ap_mode);")
 wan_declaration = 'int  get_wan_ether_link_direct(int is_ap_mode);\n'
 if header.count(wan_declaration) != 1:
     raise SystemExit("Unexpected Classic WAN link declaration")

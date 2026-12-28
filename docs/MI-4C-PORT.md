@@ -405,3 +405,9 @@ The Main AP is still attached by hostapd through its separate backend.
 A fresh SSP object build passed and the boot path no longer references
 `phy_ports_power`. Live bridge behavior and the remaining switch
 control operations still require verification.
+
+Classic now checks the return values from the MT7628 VLAN and bridge
+setup calls. If setup fails, startup takes the parent interface down,
+logs the failure and exits before starting LAN or WAN services. The
+staged rc and LAN objects cross-compiled against the pinned SDK.
+Failure handling has not yet been exercised on the router.
