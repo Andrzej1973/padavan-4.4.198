@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
  paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
  paths+=['tools/recipient/boards.json']
- paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+['tools/mt7620/'+n for n in MT7620_TOOLS]+['tools/mt7620/dts','tools/recipient/build.sh','tools/rt3883']+mt7620_files(root)
+ paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+['tools/mt7620/'+n for n in MT7620_TOOLS]+['tools/mt7620/dts','.internal/build-engine/compile/recipient.sh','tools/rt3883']+mt7620_files(root)
  paths+=['overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
  for name in paths:
   p=out/name;p.parent.mkdir(parents=True,exist_ok=True)

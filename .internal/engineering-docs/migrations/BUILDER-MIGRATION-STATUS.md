@@ -87,3 +87,12 @@ links.
 The comprehensive [repository audit](../tasks/repository-audit.md) remains
 open. Preserve the WR1200JS preparation order and board-specific profile
 bindings in subsequent extractions.
+
+## Recipient compilation engine
+
+The recipient workflow runs the existing compile and image-check recipe
+from `.internal/build-engine/compile/recipient.sh`. The previous
+`tools/recipient/build.sh` command delegates to that script. The
+recipe retains its command order and arguments. Host and source checks
+cover this extraction. Target and image evidence for the moved entry
+point requires a firmware run.
