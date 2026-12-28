@@ -292,3 +292,10 @@ dedicated hostapd control socket. This gives the radio scheduler and
 manual toggles the AP's actual enabled state even when the kernel
 assigns an interface name different from the vendor Ralink defaults.
 A host fixture covered enabled, disabled and missing control state.
+
+[Run #79](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52316410707)
+failed while compiling `rc.o`: the legacy Factory read lacked the
+`flash_mtd.h` declaration and the development board header omitted
+the 2.4 GHz transmit/receive stream counts. The staged source now
+includes the SDK header and defines two streams in each direction per
+[Xiaomi's 2×2 specification](https://www.mi.com/global/product/mi-router-4c/specs/).

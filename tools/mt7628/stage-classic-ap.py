@@ -51,5 +51,9 @@ wifi, count = status.subn(
 if count != 1:
     raise SystemExit("Unexpected Classic 2.4 GHz status path")
 
+header_anchor = "#include <rstats.h>\n"
+if boot.count(header_anchor) != 1:
+    raise SystemExit("Unexpected Classic rc header layout")
+boot = boot.replace(header_anchor, header_anchor + "#include <flash_mtd.h>\n")
 boot_file.write_text(boot.replace(boot_anchor, boot_anchor + boot_hook))
 wifi_file.write_text(wifi)

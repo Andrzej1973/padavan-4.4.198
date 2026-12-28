@@ -17,6 +17,8 @@ cat > "$shared/ralink_board.h" <<'BOARD'
 #define BOARD_VENDOR_NAME "Xiaomi"
 #define BOARD_HAS_EPHY_1000 0
 #define BOARD_HAS_5G_11AC 0
+#define BOARD_NUM_ANT_2G_TX 2
+#define BOARD_NUM_ANT_2G_RX 2
 BOARD
 
 cc="ccache $compiler"
