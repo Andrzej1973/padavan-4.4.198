@@ -145,3 +145,13 @@ cfg80211/mac80211, compiles the platform object first and then builds
 The ordinary kernel runs keep the radio probe disabled. The two
 expected MCU files are `mt7628_e1.bin` and `mt7628_e2.bin` under
 `/lib/firmware`. The current probe still leaves WMAC disabled in the DTB.
+
+[The first full module run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52265781588)
+found API differences in the SDK wireless stack. They include
+`max_tx_fragments`, TX A-MSDU and fragment-list capabilities,
+`wiphy_read_of_freq_limits` and the four-argument NAPI receive call.
+The [paired LEDE mac80211 recipe](https://github.com/openwrt/openwrt/blob/v17.01.7/package/kernel/mac80211/Makefile)
+pins `compat-wireless-2017-01-31.tar.xz`. Its headers expose these APIs.
+The [staging helper](../tools/mt7628/stage-mac80211-backport.sh) verifies
+the recipe's archive hash before extraction. Building that stack and
+linking the modules against it remain open.
