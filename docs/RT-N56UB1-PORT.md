@@ -2,9 +2,7 @@
 
 The development recipe uses the WR1200JS Classic Standard, SQM and IoT
 profiles on Linux 4.4.302. The recipient workflow compiles with ccache
-and verifies the image and its service reports. B1 is selectable in
-the recipient workflow. The shared firmware bundle admits it after
-candidate verification.
+and verifies the image and its service reports. B1 is selectable in Builder and in the shared firmware bundle.
 
 B1 has an MT7621, 16 MiB SPI NOR, two USB 2.0 ports, and MT7603E/MT7612E
 radios. The Padavan layout reserves the last 256 KiB for Storage and
@@ -32,3 +30,7 @@ physical validation.
 Verify the package against SHA256SUMS before selecting the model and profile. Stock loader acceptance and installation remain unverified.
 
 Check the hardware label for **RT-N56U B1** before choosing an image.
+
+## Verified candidate
+
+[Run 52183788035](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52183788035) built and packaged all three profiles at revision `de11eb5311c06d79c549e4fe7f122b3f21e9d8b4`. Standard, SQM and IoT measured 13,601,083, 13,631,953 and 13,958,901 bytes. All three TRX checksums matched the package.
