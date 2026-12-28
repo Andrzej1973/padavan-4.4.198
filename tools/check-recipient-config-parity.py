@@ -7,9 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent / "recipient"))
-from registry import BOARDS
+from registry import BOARDS, board as recipient_board
 
-CONFIGS = {name: f"configs.build/{board['id']}.config" for name, board in BOARDS.items()}
 USBLESS = {name for name, board in BOARDS.items() if not board["usb_ports"]}
 # These profiles name the package selector that the WR1200JS recipe derives.
 SHADOWSOCKS_ADDITIVE = {"RT-AC1200GU", "SNR-ME1", "MI-R3Gv2"}
@@ -77,11 +76,11 @@ def compare(board, candidate):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--board", choices=CONFIGS, required=True)
+    parser.add_argument("--board", choices=BOARDS, required=True)
     parser.add_argument("--config", type=Path)
     args = parser.parse_args()
     try:
-        compare(args.board, args.config or ROOT / CONFIGS[args.board])
+        compare(args.board, args.config or recipient_board(args.board)["config"])
     except (OSError, ValueError) as error:
         raise SystemExit(str(error)) from error
 

@@ -24,7 +24,14 @@ def board(product):
     # Services that this board leaves out by an owner decision.
     entry.setdefault("excluded", [])
     entry["limit"] = int(entry["firmware_limit"], 16)
-    entry["config"] = ROOT / "configs.build" / (entry["id"] + ".config")
+    catalogue = json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))
+    matches = [record["config"] for record in catalogue["boards"] if record["id"] == entry["id"]]
+    if len(matches) != 1:
+        raise SystemExit(f"Expected one board catalog entry for {product}")
+    path = (ROOT / matches[0]).resolve()
+    if not path.is_relative_to(ROOT) or not path.is_file():
+        raise SystemExit(f"Invalid board configuration for {product}")
+    entry["config"] = path
     return entry
 
 
