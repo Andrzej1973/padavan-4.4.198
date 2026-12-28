@@ -134,6 +134,16 @@ requires an AP process and a board-specific path for applying Main/Guest
 settings, attaching the interfaces to the appropriate bridges, and
 reading station state in the Classic WebUI.
 
+The pinned SDK contains the client-side wpa_supplicant 2.9 tree, with no
+`hostapd` build target or bundled libnl development package. The
+[upstream hostapd 2.11 archive](https://w1.fi/releases/hostapd-2.11.tar.gz)
+was downloaded as a candidate. Its SHA-256 is
+`2b3facb632fd4f65e32f4bf82a76b4b72c501f995a4f62e330219fe7aed1747a`.
+The upstream defconfig enables `CONFIG_DRIVER_NL80211` and
+`CONFIG_LIBNL32`. Cross-build the target netlink library before
+hostapd and check the ROMFS dependency closure, size and AP control path
+before adding it to a board profile.
+
 The [first radio run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52263970373)
 identified a missing Linux bitfield header. With that header and the
 Linux 4.4 band type, [run 52265183850](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52265183850)
