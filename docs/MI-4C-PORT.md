@@ -472,3 +472,12 @@ MAC table flush interface. The development rc reports unavailable
 configuration controls and relies on normal switch learning during WAN
 restart. These limits still require WebUI gating. The linked binary is
 an input to the Classic ROMFS and has not been booted on a router.
+
+The combined development tarball now stages `/sbin/rc`,
+`libshared.so` and the pinned SSP uClibc runtime with its notices.
+Assembly checks the MIPS ELF headers, interpreter paths and dynamic
+dependencies of Classic, hostapd and swconfig. A local assembly fixture
+with a downloaded probe artifact verified integrity, including the
+`ld-uClibc.so.1` loader alias required by libc. This remains a ROMFS
+input bundle. The complete filesystem, init applets and firmware
+container still require integration.

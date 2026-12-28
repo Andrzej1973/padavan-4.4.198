@@ -76,3 +76,14 @@ awk '$2 ~ /^phy_/ { if ($1 == "U") needed[$2] = 1 } $3 ~ /^phy_/ && $2 == "T" { 
 grep -Fq '[libshared.so]' "$results/rc.linked.elf.txt"
 test ! -s "$results/switch-link-dependencies.txt"
 (cd "$results" && sha256sum rc libshared.so libiw.a rc.o net_wifi.o detect_link.o net_wan.o net_lan.o rstats.o > SHA256SUMS)
+toolchain=$(dirname "$(dirname "$compiler")")
+sysroot=$("$compiler" -print-sysroot)
+licenses="$toolchain/share/licenses/uClibc-ng"
+install -D -m 0755 "$sysroot/lib/ld-uClibc.so.0" "$results/runtime/lib/ld-uClibc.so.0"
+install -m 0755 "$sysroot/lib/libc.so.0" "$results/runtime/lib/libc.so.0"
+install -D -m 0644 "$licenses/COPYING.LIB" "$results/runtime/usr/share/licenses/uClibc-ng/COPYING.LIB"
+install -m 0644 "$licenses/ldso/COPYRIGHT" "$results/runtime/usr/share/licenses/uClibc-ng/ldso.COPYRIGHT"
+(
+    cd "$results"
+    find runtime -type f -print0 | sort -z | xargs -0 sha256sum >> SHA256SUMS
+)

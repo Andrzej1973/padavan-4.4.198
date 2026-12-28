@@ -307,9 +307,13 @@ jobs:
         with:
           name: mi-4c-kernel-probe
           path: inputs/kernel
-      - name: Assemble verified radio and AP inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: mi-4c-classic-rc-diagnostics
+          path: inputs/classic
+      - name: Assemble verified Classic, radio and AP inputs
         run: |
-          for input in radio hostapd dtb; do
+          for input in radio hostapd dtb classic; do
             (cd "inputs/$input" && sha256sum --check --strict SHA256SUMS)
           done
           (
@@ -322,6 +326,22 @@ jobs:
             bundle/romfs/sbin/apply-mi-4c-ap.sh bundle/romfs/sbin/configure-mi-4c-switch \
             bundle/romfs/usr/sbin/swconfig bundle/romfs/lib/libnl-tiny.so
           install -m 0755 inputs/hostapd/{hostapd,hostapd_cli} bundle/romfs/sbin/
+          cp -a inputs/classic/runtime/. bundle/romfs/
+          install -m 0755 inputs/classic/rc bundle/romfs/sbin/rc
+          install -m 0755 inputs/classic/libshared.so bundle/romfs/lib/libshared.so
+          chmod 0755 bundle/romfs/lib/{libc.so.0,ld-uClibc.so.0}
+          ln -s ld-uClibc.so.0 bundle/romfs/lib/ld-uClibc.so.1
+          export LC_ALL=C
+          for elf in bundle/romfs/{sbin/{rc,hostapd,hostapd_cli},usr/sbin/swconfig,lib/{libshared.so,libnl-tiny.so,libc.so.0,ld-uClibc.so.0}}; do
+            readelf -h "$elf" | grep -Eq 'Machine:.*MIPS'
+            while read -r dependency; do
+              [[ "$dependency" =~ ^[[:alnum:]_.+-]+$ ]]
+              test -f "bundle/romfs/lib/$dependency"
+            done < <(readelf -d "$elf" | sed -n 's/.*(NEEDED).*\[\([^]]*\)\].*/\1/p')
+          done
+          for executable in sbin/rc sbin/hostapd sbin/hostapd_cli usr/sbin/swconfig; do
+            readelf -l "bundle/romfs/$executable" | grep -F 'Requesting program interpreter: /lib/ld-uClibc.so.0'
+          done
           for notice in hostapd libnl; do
             install -D -m 0644 "inputs/hostapd/LICENSE.$notice" \
               "bundle/romfs/usr/share/licenses/$notice/LICENSE"
@@ -331,7 +351,7 @@ jobs:
           cd bundle
           printf 'git_sha=%s\nrun_id=%s\nrun_attempt=%s\n' \
             "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > BUILD-METADATA
-          find romfs boot BUILD-METADATA -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          find romfs boot BUILD-METADATA \( -type f -o -type l \) -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
           sha256sum --check --strict SHA256SUMS
           # Preserve executable bits across artifact upload and download.
           tar -czf ../mi-4c-radio-ap-inputs.tar.gz .
