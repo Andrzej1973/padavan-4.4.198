@@ -78,6 +78,7 @@
   },
   "NEWIFI": {
     "id": "newifi",
+    "linux": "4.4.302",
     "title": "Lenovo Newifi D1",
     "macro": "BOARD_NEWIFI",
     "dts": "newifi",
