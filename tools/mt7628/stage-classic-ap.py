@@ -12,6 +12,7 @@ sdk = parser.parse_args().sdk
 rc_dir = sdk / "trunk/user/rc"
 boot_file = rc_dir / "rc.c"
 wifi_file = rc_dir / "net_wifi.c"
+link_file = rc_dir / "detect_link.c"
 netutils_file = sdk / "trunk/user/shared/netutils.h"
 boot = boot_file.read_text()
 wifi = wifi_file.read_text()
@@ -74,6 +75,44 @@ wifi, count = status.subn(
 if count != 1:
     raise SystemExit("Unexpected Classic 2.4 GHz status path")
 
+link = link_file.read_text()
+timer = re.compile(
+    r"^static void\ndl_on_timer\(void\)\n\{.*?(?=\n\tif \(!is_ap_mode\) \{\n\t\tdl_handle_link_wan)",
+    re.M | re.S,
+)
+link_poll = """static int
+mi4c_port_link(char *port)
+{
+\tchar *const argv[] = { "/sbin/configure-mi-4c-switch", "--link-exit", port, NULL };
+\tint result = _eval(argv, ">/dev/null", 1, NULL);
+
+\tif (result == 0)
+\t\treturn 1;
+\tif (result == 10)
+\t\treturn 0;
+\treturn -1;
+}
+
+static void
+dl_on_timer(void)
+{
+\tint is_ap_mode = dl_is_ap_mode;
+\tint wan = mi4c_port_link("wan");
+\tint lan1 = mi4c_port_link("lan1");
+\tint lan2 = mi4c_port_link("lan2");
+
+\tdl_counter_total++;
+\tif (wan >= 0)
+\t\tdl_status_wan = wan;
+\tif (lan1 == 1 || lan2 == 1 || (is_ap_mode && wan == 1))
+\t\tdl_status_lan = 1;
+\telse if (lan1 == 0 && lan2 == 0 && (!is_ap_mode || wan == 0))
+\t\tdl_status_lan = 0;
+"""
+link, count = timer.subn(lambda _: link_poll, link)
+if count != 1:
+    raise SystemExit("Unexpected Classic Ethernet link monitor")
+
 header_anchor = "#include <rstats.h>\n"
 if boot.count(header_anchor) != 1:
     raise SystemExit("Unexpected Classic rc header layout")
@@ -81,3 +120,4 @@ boot = boot.replace(header_anchor, header_anchor + "#include <flash_mtd.h>\n")
 boot_file.write_text(boot.replace(boot_anchor, boot_anchor + boot_hook))
 wifi_file.write_text(wifi)
 netutils_file.write_text(netutils)
+link_file.write_text(link)

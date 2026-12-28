@@ -8,7 +8,7 @@ wan_ports='1 6t'
 
 # Read one physical socket through the RT305x driver. Keep unknown
 # hardware state distinct from a disconnected cable.
-if [ "${1:-}" = --link ]; then
+if [ "${1:-}" = --link ] || [ "${1:-}" = --link-exit ]; then
     [ "$#" -eq 2 ] || exit 2
     case "$2" in
         wan) port=1 ;;
@@ -18,8 +18,10 @@ if [ "${1:-}" = --link ]; then
     esac
     status=$(swconfig dev "$switch" port "$port" get link)
     case "$status" in
-        "port:$port link:up "*) echo up ;;
-        "port:$port link:down") echo down ;;
+        "port:$port link:up "*) [ "$1" != --link ] || echo up ;;
+        "port:$port link:down")
+            [ "$1" != --link-exit ] || exit 10
+            echo down ;;
         *) exit 1 ;;
     esac
     exit 0

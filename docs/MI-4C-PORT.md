@@ -372,3 +372,11 @@ physical port. A missing driver or malformed reply returns an error
 instead of reporting a disconnected cable. Host fixtures covered both
 link states, a mismatched port response and a failed swconfig command.
 Classic's link monitor and WebUI still need to consume this backend.
+
+Classic's staged `detect_link` now polls the RT305x ports from its
+existing timer and retains the previous link state when a read fails.
+The switch helper's `--link-exit` interface gives the monitor distinct
+connected, disconnected and error results. The local SSP probe
+cross-compiled `detect_link.o` and verified all five output checksums.
+Other SWAPI callers, including WAN queries outside this monitor and the
+per-port WebUI, still require integration.
