@@ -56,6 +56,13 @@ def main():
             raise SystemExit(f"{entry['id']} tag prefix differs from its firmware packager")
         for error in validator.iter_errors(record):
             raise SystemExit(f"{entry['id']} {error.json_path}: {error.message}")
+        flash = record["flash"]
+        if not flash["type"] or not flash["capacity_bytes"] or not flash["firmware_limit_bytes"]:
+            raise SystemExit(f"{entry['id']} has incomplete flash metadata")
+        if flash["firmware_limit_bytes"] > flash["capacity_bytes"]:
+            raise SystemExit(f"{entry['id']} firmware partition exceeds flash capacity")
+        if not record["radio_2g"]:
+            raise SystemExit(f"{entry['id']} has no 2.4 GHz radio description")
         if entry["id"] == "wr1200js":
             check_wr1200js(record)
         if entry["id"] == "rt-n56u" and record["flash"]["type"] != "parallel-nor":
