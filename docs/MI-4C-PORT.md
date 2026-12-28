@@ -238,3 +238,11 @@ on success. Exit 3 means the radio is disabled. Guest isolation,
 automatic channel selection and Classic service lifecycle integration
 are still open. Host tests using a stub NVRAM command covered valid
 settings, radio OFF and rejected configurations.
+
+[Combined run 52311592355](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52311592355)
+cross-built hostapd and the kernel, but the DTB embedding gate failed.
+The effective kernel config lacked BUILTIN_DTB, and the linked DTB
+start and end addresses were equal. The SDK selects this hidden symbol
+only for MT7621. The 4C recipe now selects it for MT7620/8 in the staged
+SDK and verifies the effective config before compilation. A new
+combined CI run must verify the linked kernel.

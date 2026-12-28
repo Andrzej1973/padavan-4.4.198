@@ -44,6 +44,11 @@ if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true &&
 fi
 cp "$repo/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$output/.config"
 
+# The SDK Kconfig selects BUILTIN_DTB only for MT7621.
+ralink_config="$kernel/arch/mips/ralink/Kconfig"
+grep -Eq '^[[:space:]]*config SOC_MT7620$' "$ralink_config"
+sed -i '/^[[:space:]]*config SOC_MT7620$/a\		select BUILTIN_DTB' "$ralink_config"
+
 # The SDK utility unconditionally builds its PCI compatibility shim.
 # Keep the flash helpers available for integrated radio bring-up.
 utility="$kernel/drivers/net/wireless/wifi_utility/Makefile"
@@ -52,7 +57,7 @@ sed -i 's/^wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o$/wifi_utility-
 
 "$kernel/scripts/config" --file "$output/.config" \
     -e SOC_MT7620 -d SOC_MT7621 -d RALINK_MT7621 -d SMP -d PCI \
-    -e BUILTIN_DTB --set-str RALINK_BUILTIN_DTB_NAME mt7628an-mi-4c-probe \
+    --set-str RALINK_BUILTIN_DTB_NAME mt7628an-mi-4c-probe \
     -e INPUT -e INPUT_KEYBOARD -e KEYBOARD_GPIO_POLLED \
     -e SPI -e SPI_MT7621 -d SPI_RT2880 -e MTD -e MTD_SPI_NOR -e MTD_M25P80 \
     -d USB -d RAETH -e PHYLIB -e SWCONFIG -e NET_VENDOR_MEDIATEK \
@@ -69,6 +74,7 @@ if command -v ccache >/dev/null; then
     make_args+=("CC=ccache $compiler")
 fi
 make "${make_args[@]}" olddefconfig
+grep -qx 'CONFIG_BUILTIN_DTB=y' "$output/.config"
 grep -qx 'CONFIG_SOC_MT7620=y' "$output/.config"
 grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7628an-mi-4c-probe"' "$output/.config"
 grep -qx 'CONFIG_NET_MEDIATEK_RT3050=y' "$output/.config"
