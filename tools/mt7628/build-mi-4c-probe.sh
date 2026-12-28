@@ -97,6 +97,23 @@ if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
     platform="$radio_dir/mt7603_soc.c"
     grep -Fq 'if (!mem_base)' "$platform"
     sed -i '/if (!mem_base)/,+2 {s/if (!mem_base)/if (IS_ERR(mem_base))/; s/return -EINVAL;/return PTR_ERR(mem_base);/;}' "$platform"
+    # Probe failure must detach the IRQ handler before freeing its context.
+    python3 - "$platform" <<'PYIRQ'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+source = path.read_text()
+before = "\tret = mt7603_register_device(dev);\n\tif (ret)\n\t\tgoto error;"
+after = ("\tret = mt7603_register_device(dev);\n"
+         "\tif (ret) {\n"
+         "\t\tdevm_free_irq(dev->mt76.dev, irq, dev);\n"
+         "\t\tgoto error;\n"
+         "\t}")
+if source.count(before) != 1:
+    raise SystemExit("Unexpected MT7628 platform registration sequence")
+path.write_text(source.replace(before, after, 1))
+PYIRQ
     compat="$output/mt76-compat/include"
     mkdir -p -- "$compat/linux"
     curl -fsSL --retry 3 https://raw.githubusercontent.com/torvalds/linux/v4.9/include/linux/bitfield.h \
