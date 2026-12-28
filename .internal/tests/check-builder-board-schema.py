@@ -3,6 +3,7 @@
 from collections import Counter
 import json
 import re
+import runpy
 from pathlib import Path
 import sys
 
@@ -36,6 +37,13 @@ def main():
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
     entries = list(catalog())
+    recipient_models = runpy.run_path(
+        str(ROOT / "tools/package-rt-ac1200gu-three-images.py")
+    )["MODELS"]
+    tag_prefixes = {product: metadata[3] for product, metadata in recipient_models.items()}
+    tag_prefixes["WR1200JS"] = runpy.run_path(
+        str(ROOT / "tools/package-wr1200js-release.py")
+    )["RELEASE_TAG_PREFIX"]
     duplicates = [board_id for board_id, count in Counter(
         entry["id"] for entry in entries
     ).items() if count > 1]
@@ -44,10 +52,14 @@ def main():
 
     for entry in entries:
         record = describe(entry)
+        if record["release_tag_prefix"] != tag_prefixes.get(record["product"]):
+            raise SystemExit(f"{entry['id']} tag prefix differs from its firmware packager")
         for error in validator.iter_errors(record):
             raise SystemExit(f"{entry['id']} {error.json_path}: {error.message}")
         if entry["id"] == "wr1200js":
             check_wr1200js(record)
+        if entry["id"] == "rt-n56u" and record["flash"]["type"] != "parallel-nor":
+            raise SystemExit("RT-N56U A1 requires parallel NOR in the Builder catalog")
         for field in ("config", "workflow"):
             if not (ROOT / record[field]).is_file():
                 raise SystemExit(f"{entry['id']} references a missing {field}: {record[field]}")

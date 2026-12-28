@@ -49,6 +49,7 @@ USB_RECIPIENT_REPORTS = (*RECIPIENT_REPORTS, "usbip-settings.json")
 MODELS = {
     "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", RECIPIENT_REPORTS, "xiaomi-mi-r3gv2-classic-build", "build #1"),
     "RT-AC1200GU": ("ASUS RT-AC1200GU", "RT-AC1200GU-PORT.md", USB_RECIPIENT_REPORTS, "rt-ac1200gu-classic-build", "build #102"),
+    "RT-N56UB1": ("ASUS RT-N56U B1", "RT-N56UB1-PORT.md", USB_RECIPIENT_REPORTS, "rt-n56ub1-classic-build", None),
     "SNR-ME1": ("SNR-CPE-ME1", "SNR-ME1-PORT.md", USB_RECIPIENT_REPORTS, "snr-me1-classic-build", "build #102"),
     "MI-4": ("Xiaomi Mi Router 4 (R4)", "MI-4-PORT-STATUS.md", RECIPIENT_REPORTS, "xiaomi-r4-classic-build", "build #102"),
     "MI-R3G": ("Xiaomi Mi Router 3G", "MI-R3G-PORT.md", USB_RECIPIENT_REPORTS, "mi-r3g-classic-build", None),
@@ -73,6 +74,10 @@ MT7620_NOTES = (
     "No IoT profile. The MT7620A radio has no 802.11k/v/r, and the switch driver has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping; the pages do not offer them.",
 )
 BOARD_RELEASE_NOTES = {
+    "RT-N56UB1": (
+        "Initial Linux 4.4.302 port for ASUS RT-N56U B1 with the MT7603E and MT7612E radio pair and two USB 2.0 ports.",
+        "Standard, SQM and isolated IoT use the shared WR1200JS Classic service recipe.",
+    ),
     "RT-N56U": (
         "First build. Only for hardware revision A1 with the RT3883 processor, not for B1. 8 MiB parallel flash with firmware at 0x50000 and a limit of 0x790000 bytes, RTL8367M switch with one WAN and four LAN sockets, two USB 2.0 ports, RT3883 5 GHz and RT3092 2.4 GHz radios.",
         "Included: Privoxy, USB modems, WireGuard, AmneziaWG, USB drives with FAT, exFAT and ext4, and RAW printing (port 9100). There are no file sharing services.",

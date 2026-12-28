@@ -45,3 +45,10 @@ any image.
 
 [IoT instructions in English](WR1200JS-RA2-USER-GUIDE-EN.md) ·
 [IoT instructions in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md).
+
+## Linux 4.4.302 image evidence
+
+[CI build 69](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52184776105)
+verified Standard, SQM and IoT from revision `163efc2bc20573f88d733cab46722d0f0d8f1fa5`.
+The board ZIP and all entries in SHA256SUMS were verified locally.
+The ZIP SHA-256 is `3df8f98ccd50b8c8f41057790c631394349bd131818505707747f8fb1178ddfd`.
