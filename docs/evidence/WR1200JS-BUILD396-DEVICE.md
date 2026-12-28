@@ -2,8 +2,8 @@
 
 The user explicitly authorised remote flashing despite no person being beside
 the router. Private local backup completed before writes: full 16 MiB flash,
-live storage archive and NVRAM. Backups remain outside this repository under
-C:/Users/ANDRZEJ/Documents/Codex/private-router-backups/WR1200JS-before396-20261017-114638/.
+live storage archive and NVRAM. Backups remain outside this repository in
+owner-managed private backup storage.
 No private config values or raw logs are published here.
 
 Image 396_82233894 SHA256 matched locally and in router /tmp:
