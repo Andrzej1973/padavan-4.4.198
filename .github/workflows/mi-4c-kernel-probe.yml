@@ -76,12 +76,14 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache device-tree-compiler kmod libelf-dev libssl-dev
       - name: Configure ccache directory
         run: printf 'CCACHE_DIR=%s/mi-4c-ccache\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
+      - name: Restore kernel compiler cache
+        id: kernel-cache
+        uses: actions/cache/restore@v4
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-radio-${{ inputs.radio_compile_probe || 'false' }}-backport-${{ inputs.backport_compile_probe || 'false' }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-
+            mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-radio-${{ inputs.radio_compile_probe || 'false' }}-backport-${{ inputs.backport_compile_probe || 'false' }}-
       - name: Restore pinned SDK archive
         id: sdk-cache
         uses: actions/cache/restore@v4
@@ -183,8 +185,15 @@ jobs:
           retention-days: 3
           path: ${{ runner.temp }}/mi-4c-radio-romfs
       - name: Record compiler cache statistics
+        id: kernel-cache-stats
         if: always()
         run: ccache --show-stats > "$RUNNER_TEMP/mi-4c-ccache.txt"
+      - name: Save kernel compiler cache
+        if: ${{ !cancelled() && steps.kernel-cache.outputs.cache-primary-key != '' && steps.kernel-cache-stats.outcome == 'success' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.kernel-cache.outputs.cache-primary-key }}
       - name: Upload compilation diagnostics
         if: always()
         uses: actions/upload-artifact@v4
