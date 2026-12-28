@@ -182,7 +182,18 @@ Linux 4.4 CCM provider and the netlink and MTU API adaptations.
 Select both `backport_compile_probe` and `radio_compile_probe` to build
 the MT7628 driver with the backport headers and symbol table from the
 same kernel build. The [first combined run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52280903245)
-is the verification for that integration. After the module gates pass,
-the workflow stages the wireless modules and both MCU firmware files
-under their target ROMFS paths. This input set still requires a Classic
-root filesystem and an image validated for the board's loader and flash layout.
+failed before producing radio modules. [Run 52308794439](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52308794439)
+passed at `92eeb7a677b2b5e3bd8fdd7a36b6b70724f16354`. It verified the DTB,
+module bindings and firmware names, and uploaded `mi-4c-radio-romfs-files`
+with the modules and both MCU firmware files under their target paths.
+[Run 52309867443](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52309867443)
+repeats the combined check at `e1323e395aa20428c558f33bc1b9ededa2d3ac70`
+after subsequent backport compatibility changes.
+
+The probe DTB leaves WMAC disabled and declares Factory offset zero in
+`mediatek,mtd-eeprom`. Before enabling WMAC for a board image, verify
+that the selected mt76 driver consumes this property, treats missing or
+unreadable calibration safely, and obtains the radio MAC from the
+verified board data. Then integrate boot-time module loading and
+Classic AP management and build a bootloader-compatible image. The
+staged radio files have no on-device acceptance.
