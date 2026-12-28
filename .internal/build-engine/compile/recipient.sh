@@ -26,7 +26,11 @@ printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCON
   "$toolchain" >> "$trunk/.config"
 grep -Fxq "CONFIG_FIRMWARE_PRODUCT_ID=\"$board\"" "$trunk/.config"
 
-python3 tools/prepare-usb-media-kernel.py "$trunk/configure"
+# The shared WR1200JS preparation already installed the USB media policy.
+if ! grep -Fxq '# Classic USB media policy' "$trunk/configure"; then
+  echo "Missing Classic USB media policy from shared preparation" >&2
+  exit 1
+fi
 # The IoT source guards read the effective kernel configuration.
 make -C "$trunk" config
 make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig

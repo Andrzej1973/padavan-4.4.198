@@ -6,11 +6,13 @@ import sys
 from registry import BOARDS, ROOT, board
 
 sys.path.insert(0, str(ROOT / ".internal/build-engine/prepare"))
-from recipient_recipe import VERIFY, WORKFLOW, bind_checks, load_steps, named
+from recipient_recipe import VERIFY, WORKFLOW, bind_checks, load_steps, named, preparation
 
 recipe = load_steps(WORKFLOW.read_text(encoding="utf-8"))
 for product in BOARDS:
     target = board(product)
+    plan = preparation(recipe, target["linux"])
+    assert sum(step["run"].count("tools/prepare-usb-media-kernel.py") for step in plan) == 1, product
     for name in VERIFY:
         if target["soc"] == "MT7620" and name == "Record effective WAN switch topology":
             continue
@@ -22,6 +24,8 @@ for product in BOARDS:
 
 # Every SoC family runs its own kernel comparison, and only that one.
 source = (ROOT / ".internal/build-engine/compile/recipient.sh").read_text(encoding="utf-8")
+assert "tools/prepare-usb-media-kernel.py" not in source
+assert source.index("# Classic USB media policy") < source.index('make -C "$trunk" config')
 start = source.index('\nif [ "$soc" = MT7620 ]; then\n  python3 tools/mt7620/kernel.py')
 block = source[start:source.index('\nif [ "${RECIPIENT_PREPARE_ONLY', start)]
 for soc, checker in {"MT7620": "tools/mt7620/kernel.py", "RT3883": "tools/rt3883/kernel.py",
