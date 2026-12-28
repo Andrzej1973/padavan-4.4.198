@@ -30,9 +30,21 @@ def markdown(entries):
 def sync_readmes(entries, update):
     start = "<!-- BEGIN GENERATED BOARD CATALOG -->"
     end = "<!-- END GENERATED BOARD CATALOG -->"
-    block = f"{start}\n{markdown(entries)}\n{end}"
+    registry = json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))
     changes = {}
     for path in (ROOT / "README.md", ROOT / "builder/README.md"):
+        development = []
+        for board in registry.get("development_boards", []):
+            guide = ROOT / board["documentation"]
+            if not guide.is_file() or any(entry["id"] == board["id"] for entry in entries):
+                raise ValueError(f"Invalid development board: {board['id']}")
+            prefix = "" if path.parent == ROOT else "../"
+            development.append(
+                f"**{board['name']} ({board['soc']})** — Linux {board['kernel']} port in development. "
+                f"[Port status]({prefix}{board['documentation']})."
+            )
+        content_block = "\n\n".join([markdown(entries), *development])
+        block = f"{start}\n{content_block}\n{end}"
         content = path.read_text(encoding="utf-8")
         if content.count(start) != 1 or content.count(end) != 1 or content.index(start) >= content.index(end):
             raise ValueError(f"{path.relative_to(ROOT)} has invalid catalog markers")

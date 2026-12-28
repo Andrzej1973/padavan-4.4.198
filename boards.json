@@ -1,5 +1,14 @@
 {
   "schema_version": 1,
+  "development_boards": [
+    {
+      "id": "mi-4c",
+      "name": "Xiaomi Mi Router 4C",
+      "soc": "MT7628AN",
+      "kernel": "4.4.302",
+      "documentation": "docs/MI-4C-PORT.md"
+    }
+  ],
   "boards": [
     {
       "id": "wr1200js",
