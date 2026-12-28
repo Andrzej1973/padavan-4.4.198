@@ -135,11 +135,12 @@ function resolver_add(){
 		alert("<#Service_Stubby_Alert_Invalid#>");
 		return false;
 	}
-	if ( $j(stubby_server).val() && $j(stubby_server_ip).val() ) {
-		if(!Resolvers_List.find(i => normalize(i.host) === normalize($j(stubby_server).val()))) {
-			Resolvers_List.push({host: normalize($j(stubby_server).val()), ip: normalize($j(stubby_server_ip).val())})
-		}
+	if (Resolvers_List.some(r => normalize(r.host).toLowerCase() === host.toLowerCase() &&
+	                            normalize(r.ip) === ip)) {
+		alert("<#Service_Stubby_Alert_Invalid#>");
+		return false;
 	}
+	Resolvers_List.push({host: host, ip: ip});
 
 	stubby_update_list();
 	$j(stubby_server_ip).val('');
