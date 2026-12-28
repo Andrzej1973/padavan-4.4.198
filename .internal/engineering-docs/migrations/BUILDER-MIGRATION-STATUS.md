@@ -69,7 +69,10 @@ The control builds on `main` revision
 produced the `padavan-classic-builder-wr1200js-Standard` artifact.
 [Mi Mini All](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52252214398)
 built Standard and SQM and produced `padavan-classic-builder-mi-mini-All`.
-These runs verify Builder delivery for the selected profiles at that revision.
+Both downloaded ZIPs passed ZIP integrity checks. Every file listed in
+`SHA256SUMS` matched (17 entries for WR1200JS, 39 for Mi Mini). The ZIPs
+contained the expected TRX profiles, manifests and guides. These runs
+verify Builder delivery for the selected profiles at that revision.
 
 | Previous location | Current location |
 | --- | --- |
