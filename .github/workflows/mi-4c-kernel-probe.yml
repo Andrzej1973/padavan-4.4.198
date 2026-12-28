@@ -18,6 +18,7 @@ jobs:
     env:
       PADAVAN_COMMIT: c25283e915a2a00a763774dd255b14aff997285e
       SSP_REVISION: b029270fd2c2e0eb00b770d34b4237ab76037cc4
+      MT76_RADIO_REFERENCE: e326bc2ac4229220203c32e856dcb47d5ee5326d
     steps:
       - uses: actions/checkout@v6
         with:
@@ -44,6 +45,12 @@ jobs:
           bash tools/toolchain/fetch-ssp-candidate.sh "$RUNNER_TEMP/mi-4c-ssp"
           python3 tools/toolchain/install-candidate.py "$RUNNER_TEMP/mi-4c-ssp" "$RUNNER_TEMP/mi-4c-toolchain" \
             --ssp-revision "$SSP_REVISION"
+      - name: Verify the MT7628 radio firmware inputs
+        run: |
+          curl -fsSL --retry 3 "https://codeload.github.com/openwrt/mt76/tar.gz/$MT76_RADIO_REFERENCE" \
+            -o "$RUNNER_TEMP/mi-4c-mt76.tar.gz"
+          bash tools/mt7628/stage-radio-firmware.sh "$RUNNER_TEMP/mi-4c-mt76.tar.gz" \
+            "$RUNNER_TEMP/mi-4c-radio-firmware"
       - name: Compile and link the board kernel
         run: |
           set -o pipefail
