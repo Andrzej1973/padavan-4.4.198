@@ -7,10 +7,13 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 ## Build your firmware
 
 1. Open [Padavan Classic Builder](https://github.com/Andrzej1973/padavan-classic-builder/actions/workflows/padavan-classic-builder.yml) and select **Run workflow**.
-2. Enter the model ID from the table and select one supported profile or **All**.
+2. Open the router list below, enter its Builder ID and select one supported profile or **All**.
 3. Download the Builder artifact from the completed run. The inner ZIP includes the firmware, instructions, manifest and checksums.
 
 ## Routers
+
+<details>
+<summary>Show router models and profile IDs</summary>
 
 <!-- BEGIN GENERATED BOARD CATALOG -->
 | Model | Builder ID | Profiles | Linux |
@@ -32,9 +35,10 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 | ASUS RT-N56U B1 | `rt-n56ub1` | Standard, SQM, IoT | 4.4.302 |
 <!-- END GENERATED BOARD CATALOG -->
 
-Linux 4.4.302 is the target kernel. The table shows each model's build
-configuration. See the [kernel port evidence](overlay/padavan-4.4/ports/linux-4.4.302/README.md)
-for verification details.
+</details>
+
+All listed models target Linux 4.4.302. See the
+[kernel port evidence](overlay/padavan-4.4/ports/linux-4.4.302/README.md) for verification details.
 
 All firmware workflows now use the pinned
 [MIPS SSP toolchain](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1).
