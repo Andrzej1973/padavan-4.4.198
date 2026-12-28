@@ -163,6 +163,12 @@ jobs:
           fi
           dtb="$probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb"
           bash tools/mt7628/verify-mi-4c-dtb.sh "$dtb" "$status"
+          dts="$RUNNER_TEMP/mi-4c-sdk/trunk/linux-4.4.x/arch/mips/boot/dts/ralink"
+          candidate="$probe/mt7628an-mi-4c-breed-candidate.dtb"
+          cp tools/mt7628/dts/mt7628an-mi-4c-breed-candidate.dts "$dts/"
+          dtc -I dts -O dtb -i "$dts" -o "$candidate" "$dts/mt7628an-mi-4c-breed-candidate.dts"
+          bash tools/mt7628/verify-mi-4c-dtb.sh "$candidate" "$status" breed-candidate
+          (cd "$probe" && sha256sum mt7628an-mi-4c-breed-candidate.dtb > BREED-CANDIDATE.SHA256)
           if [[ "$status" == okay ]]; then
             python3 - "$probe/vmlinux" "$dtb" <<'PY'
           import sys
@@ -278,6 +284,8 @@ jobs:
             ${{ runner.temp }}/mi-4c-radio-module.txt
             ${{ runner.temp }}/mi-4c-probe/.config
             ${{ runner.temp }}/mi-4c-probe/vmlinux
+            ${{ runner.temp }}/mi-4c-probe/mt7628an-mi-4c-breed-candidate.dtb
+            ${{ runner.temp }}/mi-4c-probe/BREED-CANDIDATE.SHA256
             ${{ runner.temp }}/mi-4c-probe/nvram-symbols.txt
             ${{ runner.temp }}/mi-4c-probe/mt76-source/mt7603_soc.o
             ${{ runner.temp }}/mi-4c-probe/mt76-source/mt76.ko
