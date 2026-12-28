@@ -5,11 +5,26 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BOARDS = json.loads(Path(__file__).with_name("boards.json").read_text(encoding="utf-8"))
-BOARD_CONFIGS = {
-    entry["id"]: entry["config"]
-    for entry in json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))["boards"]
-}
+def read_board_catalog(root=ROOT):
+    return json.loads((root / "boards.json").read_text(encoding="utf-8"))["boards"]
+
+
+def read_recipient_registry(root=ROOT):
+    """Expose the legacy product-keyed recipe records from the board catalog."""
+    recipes = {}
+    for entry in read_board_catalog(root):
+        if entry["recipe"] != "recipient":
+            continue
+        recipe = dict(entry["recipient"])
+        product = recipe.pop("product")
+        if product in recipes:
+            raise ValueError(f"Duplicate recipient product: {product}")
+        recipes[product] = {"id": entry["id"], **recipe}
+    return recipes
+
+
+BOARDS = read_recipient_registry()
+BOARD_CONFIGS = {entry["id"]: entry["config"] for entry in read_board_catalog()}
 BOARD_MACROS = {"WR1200JS": "BOARD_WR1200JS",
                 **{name: board["macro"] for name, board in BOARDS.items()}}
 

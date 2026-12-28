@@ -1,8 +1,10 @@
 """Shared board admission validation; boards.json remains the only catalogue."""
-import ast,json,re
+import ast,json,re,sys
 from pathlib import Path
 
-RECIPIENT_REGISTRY='tools/recipient/boards.json'
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/recipient"))
+from registry import read_recipient_registry
 
 def local_file(root,name):
  p=Path(name)
@@ -23,15 +25,14 @@ def read_config(path):
 def load(root):
  data=json.loads((root/'boards.json').read_text())
  if data.get('schema_version')!=1:raise ValueError('Unsupported board catalogue schema')
+ for entry in data['boards']:
+  if ('recipient' in entry)!=(entry['recipe']=='recipient'):
+   raise ValueError('Recipient record does not match recipe: '+entry['id'])
+  if 'recipient' in entry and not entry['recipient'].get('product'):
+   raise ValueError('Missing recipient product: '+entry['id'])
  boards=data['boards'];ids=set()
- recipes=json.loads(local_file(root,RECIPIENT_REGISTRY).read_text(encoding='utf-8'))
- recipients={}
- for product,entry in recipes.items():
-  board_id=entry['id']
-  if board_id in recipients:raise ValueError('Duplicate recipient board ID: '+board_id)
-  recipients[board_id]=(product,entry)
- unknown=set(recipients)-{b['id'] for b in boards}
- if unknown:raise ValueError('Recipient IDs missing from boards.json: '+', '.join(sorted(unknown)))
+ recipients={entry['id']:(product,entry)
+             for product,entry in read_recipient_registry(root).items()}
  for b in boards:
   if not re.fullmatch('[a-z0-9-]+',b['id']) or b['id'] in ids:raise ValueError('Invalid/duplicate board ID')
   ids.add(b['id'])

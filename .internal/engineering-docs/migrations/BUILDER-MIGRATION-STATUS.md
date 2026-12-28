@@ -65,19 +65,13 @@ The input admission registry has a versioned contract in
 `builder/schemas/board-registry-v1.schema.json`; the generated `describe`
 record keeps the separate `builder/schemas/board-v1.schema.json`. Required
 Repository checks validate the input registry and reject invalid fixtures.
-The existing CLI, JSON fields and Markdown output remain compatible. The root
-`boards.json` supplies public names, admission, config paths and bundle
-metadata. `tools/recipient/boards.json` supplies recipient product keys,
-image model strings and hardware recipe fields. The adapter joins these
-sources by stable Builder ID.
-Recipient recipe lookups also read the configuration path from the root
-catalog, so the build and the Builder use the same path by ID. The
-recipient registry still supplies product identities and hardware fields. Public display names, firmware product keys and
-image model strings can intentionally differ, for example `mi-4` / `MI-4` /
-`Xiaomi 4` and `newifi3` / `NEWIFI3` / `NEWIFI3`. PR #158 added the registry
-schema without moving or rewriting those fields. Hardware metadata
-consolidation remains open until all recipe consumers and packagers can be
-replayed through compatible adapters with equivalent build inputs.
+The root `boards.json` provides admission, configuration paths, bundle
+metadata and recipient recipes. Recipient recipe data lives in the same
+entry as its Builder board ID. The compatibility reader still returns
+product-keyed records for firmware tooling. Public names, firmware
+product keys and image model strings can differ, for example
+`mi-4` / `MI-4` / `Xiaomi 4`. Artifact and recipe replay tests continue
+to check the migration independently of hardware acceptance.
 
 ## GitHub repository identity
 

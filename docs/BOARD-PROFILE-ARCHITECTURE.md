@@ -7,15 +7,15 @@ validation to [board_catalog.py](../tools/repository/board_catalog.py).
 
 ## Catalog source boundary
 
-The Builder currently joins two active sources by the stable board `id`.
-`boards.json` supplies public display names, admission, config paths, bundle
-metadata and build status. `tools/recipient/boards.json` supplies recipient
-recipe metadata, including the firmware product key, image model string,
-hardware revision, SoC, DTS, port map and USB count. The adapter exposes the
-combined record to the CLI and generates the README tables.
+Each board in `boards.json` has a stable `id`, a display name, admission
+status, config path and bundle metadata. Recipient boards carry the
+firmware product key, image model string and hardware recipe fields in
+their `recipient` object. The recipe adapter exposes these records by
+firmware product key to the build engine. The Builder CLI generates both
+README tables from the same catalog.
 
 These names have separate jobs. The `boards.json` `name` is shown to users.
-The recipient registry key selects the firmware product and config. Its
+The `recipient.product` field identifies the firmware product. Its
 `model` value is used by image checks as the image model string. For example,
 Builder ID `mi-4` is displayed as `Xiaomi Mi Router 4 (R4)`, maps to recipe
 product `MI-4`, and retains the image model string `Xiaomi 4`. Builder ID
