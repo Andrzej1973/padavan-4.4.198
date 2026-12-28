@@ -397,3 +397,11 @@ monitor objects. The local probe found 16 calls to resolve across link
 settings, VLANs, PHY power, IGMP, Ethernet options and storm control.
 This list covers the three networking objects. The complete rc link
 may reveal additional callers.
+
+The staged Classic bridge startup now consumes the verified MT7628
+VLAN topology. Router mode bridges only `eth0.1`; access-point mode
+also bridges `eth0.2`, so the former WAN socket can serve the LAN.
+The Main AP is still attached by hostapd through its separate backend.
+A fresh SSP object build passed and the boot path no longer references
+`phy_ports_power`. Live bridge behavior and the remaining switch
+control operations still require verification.

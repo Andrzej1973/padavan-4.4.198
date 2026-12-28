@@ -130,6 +130,33 @@ lan = lan_file.read_text()
 if lan.count('#include "switch.h"\n') != 1:
     raise SystemExit("Unexpected Classic LAN switch header")
 lan = lan.replace('#include "switch.h"\n', '#include "switch.h"\n#include <mtk_esw/ioctl.h>\n')
+bridge = re.compile(r'^init_bridge\(int is_ap_mode\)\n\{.*?^\}', re.M | re.S)
+vlan_bridge = """init_bridge(int is_ap_mode)
+{
+\tchar *lan_hwaddr = nvram_safe_get("lan_hwaddr");
+
+\t/* The preceding switch setup has already verified the tagged uplink. */
+\tset_interface_hwaddr(IFNAME_MAC, lan_hwaddr);
+\tifconfig(IFNAME_MAC, IFUP, NULL, NULL);
+\tcreate_vlan_iface(IFNAME_MAC, 1, -1, -1, lan_hwaddr, 1);
+\tcreate_vlan_iface(IFNAME_MAC, 2, -1, -1, NULL, is_ap_mode);
+
+\tbr_add_del_bridge(IFNAME_BR, 1);
+\tbr_set_stp(IFNAME_BR, 0);
+\tbr_set_fd(IFNAME_BR, 2);
+\tset_interface_hwaddr(IFNAME_BR, lan_hwaddr);
+\tbr_add_del_if(IFNAME_BR, IFNAME_LAN, 1);
+\tif (is_ap_mode)
+\t\tbr_add_del_if(IFNAME_BR, IFNAME_WAN, 1);
+\tifconfig(IFNAME_BR, IFUP, NULL, NULL);
+
+\tnvram_set_int_temp("reload_svc_wl", 0);
+\tnvram_set_int_temp("reload_svc_rt", 0);
+}"""
+lan, count = bridge.subn(lambda _: vlan_bridge, lan)
+if count != 1 or lan.count('wired_ifname = IFNAME_MAC;') != 1:
+    raise SystemExit("Unexpected Classic LAN bridge layout")
+lan = lan.replace('wired_ifname = IFNAME_MAC;', 'wired_ifname = IFNAME_LAN;')
 header = rc_header.read_text()
 wan_declaration = 'int  get_wan_ether_link_direct(int is_ap_mode);\n'
 if header.count(wan_declaration) != 1:
