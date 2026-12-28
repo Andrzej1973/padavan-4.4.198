@@ -102,3 +102,14 @@ HTTP fields already use it. This schema does not overwrite stored user values.
 
 Original rc.c also starts Stubby during boot, dispatches RCN_RESTART_STUBBY, and restarts DHCP/DNS after clock synchronization when encrypted DNS is enabled. This is part of the required port: authenticated TLS needs a correct clock, so inspect and preserve the narrowly scoped NTP bootstrap DNS handling in services_ex.c. Do not claim strict DNS closure before auditing these intentional exceptions. net_wan.c and firewall_ex.c contain no direct Stubby references in the inspected original source.
 
+
+## Resolver catalogue
+
+The WebUI serves the built-in choices from `/dot.json`. The current
+catalogue includes all five [public DNS4EU profiles](https://joindns4.eu/for-public)
+and [Quad9 without threat blocking](https://docs.quad9.net/services/).
+All 27 listed IPv4 and authentication-name pairs returned an A record
+for `example.com` over TCP/853 with hostname verification and the
+firmware CA bundle from the build host. The old FutureDNS endpoint
+timed out from that host and was removed from the built-in list.
+The catalogue does not rewrite saved resolver settings.
