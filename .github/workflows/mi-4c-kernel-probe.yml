@@ -1,0 +1,65 @@
+name: Xiaomi Mi Router 4C kernel probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/mi-4c-mt7628-linux-44302]
+    paths:
+      - .github/workflows/mi-4c-kernel-probe.yml
+      - tools/mt7628/**
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PADAVAN_COMMIT: c25283e915a2a00a763774dd255b14aff997285e
+      SSP_REVISION: b029270fd2c2e0eb00b770d34b4237ab76037cc4
+      CCACHE_DIR: ${{ runner.temp }}/mi-4c-ccache
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache libelf-dev libssl-dev
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-${{ hashFiles('tools/mt7628/**') }}
+      - name: Prepare pinned sources and toolchain
+        run: |
+          curl -fsSL --retry 3 "https://codeload.github.com/vipshmily/padavan-4.4/tar.gz/$PADAVAN_COMMIT" \
+            -o "$RUNNER_TEMP/mi-4c-sdk.tar.gz"
+          mkdir "$RUNNER_TEMP/mi-4c-sdk"
+          tar -xf "$RUNNER_TEMP/mi-4c-sdk.tar.gz" -C "$RUNNER_TEMP/mi-4c-sdk" --strip-components=1
+          python3 tools/prepare-linux-4.4.302.py "$RUNNER_TEMP/mi-4c-sdk"
+          bash tools/toolchain/fetch-ssp-candidate.sh "$RUNNER_TEMP/mi-4c-ssp"
+          python3 tools/toolchain/install-candidate.py "$RUNNER_TEMP/mi-4c-ssp" "$RUNNER_TEMP/mi-4c-toolchain" \
+            --ssp-revision "$SSP_REVISION"
+      - name: Compile the DTB and Ethernet probe
+        env:
+          MI4C_COMPILE_PROBE_ONLY: 'true'
+        run: |
+          set -o pipefail
+          bash tools/mt7628/build-mi-4c-probe.sh "$RUNNER_TEMP/mi-4c-sdk" \
+            "$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc" "$RUNNER_TEMP/mi-4c-probe" \
+            2>&1 | tee "$RUNNER_TEMP/mi-4c-build.log"
+          cd "$RUNNER_TEMP/mi-4c-probe"
+          sha256sum -c SHA256SUMS
+      - name: Upload compilation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-4c-kernel-probe
+          retention-days: 3
+          path: |
+            ${{ runner.temp }}/mi-4c-build.log
+            ${{ runner.temp }}/mi-4c-probe/.config
+            ${{ runner.temp }}/mi-4c-probe/SHA256SUMS
+            ${{ runner.temp }}/mi-4c-probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb
+            ${{ runner.temp }}/mi-4c-probe/drivers/net/ethernet/mediatek/built-in.o

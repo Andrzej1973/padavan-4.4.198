@@ -32,6 +32,8 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 | ASUS RT-N56U B1 | `rt-n56ub1` | Standard, SQM, IoT | 4.4.302 |
 <!-- END GENERATED BOARD CATALOG -->
 
+**Xiaomi Mi Router 4C (MT7628AN)** — Linux 4.4.302 port in development. [Port status](docs/MI-4C-PORT.md).
+
 Linux 4.4.302 is the target kernel. The table shows each model's build
 configuration. See the [kernel port evidence](overlay/padavan-4.4/ports/linux-4.4.302/README.md)
 for verification details.

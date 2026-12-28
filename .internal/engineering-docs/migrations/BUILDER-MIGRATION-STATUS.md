@@ -6,8 +6,8 @@ Complete the [Xiaomi Mi Router 4C port](../../../docs/MI-4C-PORT.md) on
 Linux 4.4.302 before resuming the other modernization tasks. Use the
 verified MT7628AN device tree and MT7620-family Ethernet work as the
 starting point. Integrate and verify the 2.4 GHz radio, Classic services
-and the loader-compatible image. Build and verify firmware locally and
-keep the outputs as local artifacts. Firmware GitHub Releases are outside
+and the loader-compatible image. Build and verify firmware in GitHub Actions and retain outputs as Actions
+artifacts. Firmware GitHub Releases are outside
 this task.
 
 The technical audit of the 41 additional vipshmily profiles remains the

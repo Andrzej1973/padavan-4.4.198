@@ -23,7 +23,14 @@ root filesystem or router profiles. Keep it outside the Builder matrix.
   by both references. The WAN indicator has conflicting GPIO evidence.
   It is omitted from the probe pending verification.
 
-## Local kernel build
+## GitHub Actions
+
+The [Xiaomi Mi Router 4C kernel probe](../.github/workflows/mi-4c-kernel-probe.yml)
+compiles the DTB and Ethernet objects with the pinned SSP toolchain and ccache.
+It uploads diagnostics, build inputs and checksums as an Actions artifact.
+The full Classic firmware remains under development.
+
+## Optional local kernel build
 
 Use a scratch extraction of the SDK at
 `c25283e915a2a00a763774dd255b14aff997285e` and the repository's pinned
@@ -40,7 +47,7 @@ MT7620-family kernel support, whose SoC detection already recognizes
 MT7628AN. It selects a board-specific built-in DTB and uses ccache when
 installed. Set `MI4C_COMPILE_PROBE_ONLY=true` to build the DTB and Ethernet
 objects without linking `vmlinux`. The preserved SDK and toolchain assets are build inputs.
-The probe output is local and never published as a GitHub Release.
+The probe is never published as a GitHub Release.
 
 ## Remaining integration
 
