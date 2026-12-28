@@ -29,6 +29,27 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
+# The pinned SDK takes a siphash key pointer for per-queue flow hashing.
+fq = root / "include/net/fq.h"
+source = fq.read_text()
+if source.count("u32 perturbation;") != 1:
+    raise SystemExit("Unexpected fair queue key declaration")
+source = source.replace("#define __NET_SCHED_FQ_H\n",
+                        "#define __NET_SCHED_FQ_H\n\n#include <linux/siphash.h>\n", 1)
+fq.write_text(source.replace("u32 perturbation;", "siphash_key_t perturbation;", 1))
+
+fq_impl = root / "include/net/fq_impl.h"
+source = fq_impl.read_text()
+for before, after in (
+    ("#include <net/fq.h>", "#include <linux/random.h>\n#include <net/fq.h>"),
+    ("skb_get_hash_perturb(skb, fq->perturbation)", "skb_get_hash_perturb(skb, &fq->perturbation)"),
+    ("fq->perturbation = prandom_u32();", "get_random_bytes(&fq->perturbation, sizeof(fq->perturbation));"),
+):
+    if source.count(before) != 1:
+        raise SystemExit("Unexpected fair queue implementation")
+    source = source.replace(before, after, 1)
+fq_impl.write_text(source)
+
 led_compat = root / "compat/backport-4.5.c"
 source = led_compat.read_text()
 start = source.index("static void devm_led_trigger_release(")
