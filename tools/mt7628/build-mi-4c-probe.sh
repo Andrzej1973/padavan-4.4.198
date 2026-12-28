@@ -86,6 +86,11 @@ if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
     bash "$repo/tools/mt7628/stage-radio-firmware.sh" "$archive" "$output/mt76-firmware"
     mkdir -- "$output/mt76-source"
     tar -xf "$archive" --strip-components=1 -C "$output/mt76-source"
+    # Linux 4.4 types ieee80211_channel.band as enum ieee80211_band.
+    # Its IEEE80211_BAND_2GHZ value aliases the newer nl80211 constant.
+    header="$output/mt76-source/mt76.h"
+    grep -Fq 'c->band == NL80211_BAND_2GHZ' "$header"
+    sed -i 's/c->band == NL80211_BAND_2GHZ/c->band == IEEE80211_BAND_2GHZ/' "$header"
     compat="$output/mt76-compat/include"
     mkdir -p -- "$compat/linux"
     curl -fsSL --retry 3 https://raw.githubusercontent.com/torvalds/linux/v4.9/include/linux/bitfield.h \
