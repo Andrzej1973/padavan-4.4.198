@@ -53,6 +53,11 @@ for binary in hostapd hostapd_cli; do
     grep -Eq 'Class:[[:space:]]+ELF32' "artifacts/$binary.elf.txt"
     grep -Eq 'Data:.*little endian' "artifacts/$binary.elf.txt"
     grep -Eq 'Machine:.*MIPS' "artifacts/$binary.elf.txt"
+    LC_ALL=C readelf -d "artifacts/$binary" > "artifacts/$binary.dynamic.txt"
+    if grep -Eq '\(NEEDED\).*\[libnl[^]]*\]' "artifacts/$binary.dynamic.txt"; then
+        echo "$binary unexpectedly requires a shared libnl library" >&2
+        exit 1
+    fi
 done
 install -m 0644 hostapd-2.11/COPYING artifacts/LICENSE.hostapd
 install -m 0644 libnl-3.11.0/COPYING artifacts/LICENSE.libnl
