@@ -26,6 +26,7 @@ printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCON
   "$toolchain" >> "$trunk/.config"
 grep -Fxq "CONFIG_FIRMWARE_PRODUCT_ID=\"$board\"" "$trunk/.config"
 
+python3 tools/prepare-usb-media-kernel.py "$trunk/configure"
 # The IoT source guards read the effective kernel configuration.
 make -C "$trunk" config
 make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
@@ -114,6 +115,21 @@ make -C "$trunk" "${make_options[@]}" romfs.post image 2>&1 | tee "$output/image
 if [ "$(get linux)" = 4.4.302 ]; then
   python3 tools/check-kernel-modules.py "$trunk" 4.4.302 --report "$output/kernel-modules.json"
 fi
+
+for media in 'UVC USB_VIDEO_CLASS uvcvideo.ko' 'AUDIO SND_USB_AUDIO snd-usb-audio.ko'; do
+  read -r feature symbol module <<< "$media"
+  module_path=$(find "$romfs/lib/modules" -type f -name "$module" -print -quit)
+  if grep -Fxq 'CONFIG_FIRMWARE_ENABLE_USB=y' "$trunk/.config" &&
+     grep -Fxq "CONFIG_FIRMWARE_INCLUDE_${feature}=y" "$trunk/.config"; then
+    grep -Fxq "CONFIG_${symbol}=m" "$kernel/.config"
+    test -s "$module_path"
+  else
+    if grep -Eq "^CONFIG_${symbol}=(y|m)$" "$kernel/.config" || [ -n "$module_path" ]; then
+      echo "$board $profile has unexpected USB media support: $symbol" >&2
+      exit 1
+    fi
+  fi
+done
 
 # The same image checks that WR1200JS passes, bound to this board.
 TOOLCHAIN_VARIANT=ssp python3 .internal/build-engine/prepare/recipient_recipe.py verify --board "$board" --profile "$profile"
