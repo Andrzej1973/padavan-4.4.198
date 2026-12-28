@@ -26,8 +26,11 @@ root filesystem or router profiles. Keep it outside the Builder matrix.
 ## GitHub Actions
 
 The [Xiaomi Mi Router 4C kernel probe](../.github/workflows/mi-4c-kernel-probe.yml)
-compiles the DTB and Ethernet objects with the pinned SSP toolchain and ccache.
-It uploads diagnostics, build inputs and checksums as an Actions artifact.
+compiles the DTB and Ethernet objects and links `vmlinux` with the pinned
+SSP toolchain and ccache. It checks the kernel's ELF architecture and
+uploads the kernel, diagnostics and checksums as an Actions artifact.
+The [initial compile-only run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52259673540)
+passed the DTB and Ethernet object checks.
 The full Classic firmware remains under development.
 
 ## Optional local kernel build

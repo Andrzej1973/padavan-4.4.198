@@ -31,7 +31,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-${{ hashFiles('tools/mt7628/**') }}
+          key: mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-
       - name: Prepare pinned sources and toolchain
         run: |
           curl -fsSL --retry 3 "https://codeload.github.com/vipshmily/padavan-4.4/tar.gz/$PADAVAN_COMMIT" \
@@ -42,9 +44,7 @@ jobs:
           bash tools/toolchain/fetch-ssp-candidate.sh "$RUNNER_TEMP/mi-4c-ssp"
           python3 tools/toolchain/install-candidate.py "$RUNNER_TEMP/mi-4c-ssp" "$RUNNER_TEMP/mi-4c-toolchain" \
             --ssp-revision "$SSP_REVISION"
-      - name: Compile the DTB and Ethernet probe
-        env:
-          MI4C_COMPILE_PROBE_ONLY: 'true'
+      - name: Compile and link the board kernel
         run: |
           set -o pipefail
           bash tools/mt7628/build-mi-4c-probe.sh "$RUNNER_TEMP/mi-4c-sdk" \
@@ -52,6 +52,13 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/mi-4c-build.log"
           cd "$RUNNER_TEMP/mi-4c-probe"
           sha256sum -c SHA256SUMS
+          LC_ALL=C readelf -h vmlinux | tee "$RUNNER_TEMP/mi-4c-elf.txt"
+          grep -Eq 'Class:[[:space:]]+ELF32' "$RUNNER_TEMP/mi-4c-elf.txt"
+          grep -Eq 'Data:.*little endian' "$RUNNER_TEMP/mi-4c-elf.txt"
+          grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/mi-4c-elf.txt"
+      - name: Record compiler cache statistics
+        if: always()
+        run: ccache --show-stats > "$RUNNER_TEMP/mi-4c-ccache.txt"
       - name: Upload compilation diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -60,7 +67,10 @@ jobs:
           retention-days: 3
           path: |
             ${{ runner.temp }}/mi-4c-build.log
+            ${{ runner.temp }}/mi-4c-ccache.txt
+            ${{ runner.temp }}/mi-4c-elf.txt
             ${{ runner.temp }}/mi-4c-probe/.config
+            ${{ runner.temp }}/mi-4c-probe/vmlinux
             ${{ runner.temp }}/mi-4c-probe/SHA256SUMS
             ${{ runner.temp }}/mi-4c-probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb
             ${{ runner.temp }}/mi-4c-probe/drivers/net/ethernet/mediatek/built-in.o
