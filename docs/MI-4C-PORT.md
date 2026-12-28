@@ -324,3 +324,16 @@ An attempt to build the full SDK rc without legacy RAETH failed in
 The 4C kernel uses the Mediatek switch driver and swconfig. The Mi Mini
 switch adapter in `tools/mt7620/` is the Linux 4.4 reference for the
 next step. Its port and VLAN mappings need independent 4C verification.
+
+The wired topology is now explicit in
+`tools/mt7628/configure-mi-4c-switch.sh`. The
+[OpenWrt 24.10 board configuration](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/mt76x8/base-files/etc/board.d/02_network)
+maps WAN to switch port 1, LAN1 to port 4 and LAN2 to port 2. That
+matches the active external ports in the probe DTB: its disable mask
+`0x29` disables ports 0, 3 and 5. The Linux 4.4 switch driver registers
+the `rt305x` alias and uses CPU port 6, tagged in both VLANs because
+this switch sets egress tag mode per port. Classic should use `eth0.1`
+for LAN and `eth0.2` for WAN after the helper applies and reads back the
+topology. This is a fixed router topology for the development port.
+Classic boot integration, switch status and port reassignment still
+require an MT7628 backend and verification.
