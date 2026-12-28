@@ -264,9 +264,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
                for profile in profiles]
     for name, data in package_helpers["dependency_notices"](packer.parent.parent, reports).items():
         files[f"Notices/{name}"] = data
-    files["SHA256SUMS"] = "".join(
-        f"{hashlib.sha256(value).hexdigest()}  {name}\n" for name, value in sorted(files.items())
-    ).encode()
+    files["SHA256SUMS"] = package_helpers["checksum_manifest"](files)
     epoch = int(subprocess.check_output(
         ["git", "-C", str(packer.parent.parent), "show", "-s", "--format=%ct", revision], text=True
     ))

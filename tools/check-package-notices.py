@@ -11,6 +11,13 @@ tools = runpy.run_path(str(ROOT / "tools/package-wr1200js-release.py"))
 expected = {"Notices/component-LICENSE": b"Exact license bytes\n"}
 name, data = next(iter(expected.items()))
 
+payload = {**expected, "Standard/router.trx": b"firmware",
+           "Standard/router.config": b"config", "Standard/Instructions.md": b"guide"}
+manifest = tools["checksum_manifest"](payload).decode().splitlines()
+assert {path: digest for digest, path in (line.split("  ", 1) for line in manifest)} == {
+    path: tools["sha256"](data) for path, data in payload.items()
+}
+
 with tempfile.TemporaryDirectory() as work:
     directory = Path(work)
     tools["write_release_zip"](directory / "valid.zip", expected, [name], (2026, 1, 1, 0, 0, 0))
