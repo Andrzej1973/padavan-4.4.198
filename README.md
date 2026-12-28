@@ -29,6 +29,7 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 | Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | Standard, SQM | 4.4.198 |
 | Xiaomi Mi Router 3 | `mi-3` | Standard, SQM | 4.4.198 |
 | ASUS RT-N56U A1 | `rt-n56u` | Standard | 4.4.302 |
+| ASUS RT-N56U B1 | `rt-n56ub1` | Standard, SQM, IoT | 4.4.302 |
 <!-- END GENERATED BOARD CATALOG -->
 
 Linux 4.4.302 is the target kernel. The table shows each model's build
