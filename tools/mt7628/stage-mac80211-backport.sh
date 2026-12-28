@@ -55,6 +55,11 @@ source = led_compat.read_text()
 start = source.index("static void devm_led_trigger_release(")
 end = source.index("EXPORT_SYMBOL_GPL(devm_led_trigger_register);", start)
 led_compat.write_text(source[:start] + source[end + len("EXPORT_SYMBOL_GPL(devm_led_trigger_register);"):])
+led_header = root / "backport-include/linux/leds.h"
+source = led_header.read_text()
+start = source.rindex("#if", 0, source.index("#define devm_led_trigger_register"))
+end = source.index("#endif", start)
+led_header.write_text(source[:start] + source[source.index("\n", end) + 1:])
 nl80211 = root / "net/wireless/nl80211.c"
 source = nl80211.read_text()
 if "genl_family_attrbuf(&nl80211_fam)" not in source or "nla_memdup(attr, GFP_KERNEL)" not in source:
