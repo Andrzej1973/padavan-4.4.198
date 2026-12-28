@@ -23,7 +23,7 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 | Xiaomi Mi Router 3G v2 | `mi-r3gv2` | Standard, SQM, IoT | 4.4.302 |
 | Xiaomi Mi Router 3G | `mi-r3g` | Standard, SQM, IoT | 4.4.302 |
 | Lenovo Newifi D1 | `newifi` | Standard, SQM, IoT | 4.4.302 |
-| D-Team Newifi D2 | `newifi3` | Standard, SQM, IoT | 4.4.198 |
+| D-Team Newifi D2 | `newifi3` | Standard, SQM, IoT | 4.4.302 |
 | TOTOLINK A3004NS | `a3004ns` | Standard, SQM, IoT | 4.4.302 |
 | Lenovo Newifi Mini | `newifi-mini` | Standard, SQM | 4.4.302 |
 | Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | Standard, SQM | 4.4.198 |
