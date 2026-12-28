@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-REPO_URL = "https://github.com/Andrzej1973/padavan-4.4.198"
+REPO_URL = "https://github.com/Andrzej1973/padavan-classic-builder"
 TOOLCHAIN_RELEASE = "toolchain-source-ssp-v1"
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
 TOOLCHAIN_REVISION = "b029270fd2c2e0eb00b770d34b4237ab76037cc4"
@@ -48,6 +48,9 @@ SHA-256 файлу TRX: `{sha256}`.
 
 """
 IOT_LINKS = "\n\n\n[IoT українською](WR1200JS-RA2-USER-GUIDE-UK.md) · [IoT in English](WR1200JS-RA2-USER-GUIDE-EN.md)\n"
+
+
+RELEASE_TAG_PREFIX = "wr1200js-classic-build"
 
 
 def one(folder, name):
@@ -81,10 +84,12 @@ def verify_toolchain(folder, inputs, profile):
     return receipt
 
 
-def collect(staging, revision):
+def collect(staging, revision, profiles=PROFILES):
     """Return per-profile TRX bytes, .config bytes and setup text, all verified."""
     builds, epochs, result = set(), set(), {}
     for profile, sqm in (("Standard", "excluded"), ("SQM", "profile")):
+        if profile not in profiles:
+            continue
         folder = staging / f"padavan-linux-4.4.198-wr1200js-{profile.lower()}"
         image = one(folder, "*.trx")
         data = image.read_bytes()
@@ -107,32 +112,36 @@ def collect(staging, revision):
                            "setup": one(folder, "SETUP_WR1200JS.md").read_text(encoding="utf-8"),
                            "build_inputs": inputs_path.read_bytes(), "toolchain_receipt": toolchain_receipt,
                            "service_versions": services_path.read_bytes()}
-    iot = staging / "iot"
-    image = one(iot, "*.trx")
-    data = image.read_bytes()
-    report = json.loads(one(iot, "isolated-image-verification.json").read_text(encoding="utf-8"))
-    if (sha256(data), len(data), report["source_revision"]) != (report["sha256"], report["bytes"], revision):
-        raise ValueError("IoT: TRX differs from the CI verification report or revision")
-    verify_kernel(data, "IoT")
-    iot_inputs_path = one(iot, "wr1200js-build-inputs.json")
-    iot_inputs = json.loads(iot_inputs_path.read_text(encoding="utf-8"))
-    iot_services_path = one(iot, "shared-service-versions.json")
-    iot_services = json.loads(iot_services_path.read_text(encoding="utf-8"))
-    if iot_services.get("board") != "WR1200JS" or iot_services.get("success") is not True:
-        raise ValueError("IoT: shared service version gate did not pass for WR1200JS")
-    # The build inputs describe the base image; the isolated TRX was checked above.
-    iot_base = json.loads(one(iot, "firmware-image-checks.json").read_text(encoding="utf-8"))
-    if (iot_inputs.get("source_sha"), iot_inputs.get("image_sha256"), iot_inputs.get("sqm_profile")) != (
-        revision, iot_base["sha256"], "excluded"
-    ):
-        raise ValueError("IoT: build inputs differ from the revision, base image or SQM profile")
-    if str(iot_inputs.get("firmware_build_number")) != next(iter(builds)):
-        raise ValueError("IoT build number differs from Standard and SQM")
-    iot_receipt = verify_toolchain(iot, iot_inputs, "IoT")
-    # The IoT image is the Standard base plus the isolated ra2 stage.
-    result["IoT"] = {"trx": data, "config": result["Standard"]["config"], "setup": result["Standard"]["setup"],
-                     "build_inputs": iot_inputs_path.read_bytes(), "toolchain_receipt": iot_receipt,
-                     "service_versions": iot_services_path.read_bytes()}
+    if "IoT" in profiles:
+        iot = staging / "iot"
+        image = one(iot, "*.trx")
+        data = image.read_bytes()
+        report = json.loads(one(iot, "isolated-image-verification.json").read_text(encoding="utf-8"))
+        if (sha256(data), len(data), report["source_revision"]) != (report["sha256"], report["bytes"], revision):
+            raise ValueError("IoT: TRX differs from the CI verification report or revision")
+        verify_kernel(data, "IoT")
+        iot_inputs_path = one(iot, "wr1200js-build-inputs.json")
+        iot_inputs = json.loads(iot_inputs_path.read_text(encoding="utf-8"))
+        iot_services_path = one(iot, "shared-service-versions.json")
+        iot_services = json.loads(iot_services_path.read_text(encoding="utf-8"))
+        if iot_services.get("board") != "WR1200JS" or iot_services.get("success") is not True:
+            raise ValueError("IoT: shared service version gate did not pass for WR1200JS")
+        # The build inputs describe the base image; the isolated TRX was checked above.
+        iot_base = json.loads(one(iot, "firmware-image-checks.json").read_text(encoding="utf-8"))
+        if (iot_inputs.get("source_sha"), iot_inputs.get("image_sha256"), iot_inputs.get("sqm_profile")) != (
+            revision, iot_base["sha256"], "excluded"
+        ):
+            raise ValueError("IoT: build inputs differ from the revision, base image or SQM profile")
+        builds.add(str(iot_inputs["firmware_build_number"]))
+        epochs.add(int(iot_inputs["squashfs_created_epoch"]))
+        iot_receipt = verify_toolchain(iot, iot_inputs, "IoT")
+        # The IoT image is the Standard base plus the isolated ra2 stage.
+        base = result.get("Standard")
+        config = base["config"] if base else one(iot, "firmware-effective.config").read_bytes()
+        setup = base["setup"] if base else one(iot, "SETUP_WR1200JS.md").read_text(encoding="utf-8")
+        result["IoT"] = {"trx": data, "config": config, "setup": setup,
+                         "build_inputs": iot_inputs_path.read_bytes(), "toolchain_receipt": iot_receipt,
+                         "service_versions": iot_services_path.read_bytes()}
     if len(builds) != 1 or not re.fullmatch(r"[0-9]+", next(iter(builds))):
         raise ValueError(f"Standard and SQM must share one build number; found {sorted(builds)}")
     # One reproducible timestamp for every archive entry.
@@ -220,13 +229,16 @@ def dependency_notices(root, reports):
     return notices
 
 
-def package(staging, output_dir, revision):
+def package(staging, output_dir, revision, profile="All"):
+    if profile != "All" and profile not in PROFILES:
+        raise ValueError(f"Unknown WR1200JS profile: {profile}")
+    profiles = PROFILES if profile == "All" else (profile,)
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("Expected the full source revision")
-    build, epoch, images = collect(staging, revision)
+    build, epoch, images = collect(staging, revision, profiles)
     stamp = time.gmtime(epoch)[:6]
     files, sums = {}, []
-    for profile in PROFILES:
+    for profile in profiles:
         base = f"WR1200JS-Classic-{profile}-{KERNEL}-build{build}"
         image = images[profile]
         digest = sha256(image["trx"])
@@ -246,8 +258,9 @@ def package(staging, output_dir, revision):
         sums.append(f"{digest}  {profile}/{base}.trx")
     expected_notices = runpy.run_path(str(Path(__file__).with_name("wr1200js-notices.py")))["expected_notices"]
     collected_notices = []
-    for profile in ("standard", "sqm"):
-        folder = staging / f"padavan-linux-4.4.198-wr1200js-{profile}"
+    for profile in profiles if profiles != PROFILES else ("Standard", "SQM"):
+        folder = (staging / "iot" / "distribution-notices" if profile == "IoT"
+                  else staging / f"padavan-linux-4.4.198-wr1200js-{profile.lower()}")
         notices = one(folder, "wr1200js-component-notices.txt").parent
         payload = {}
         for name, digest in expected_notices(notices).items():
@@ -256,7 +269,7 @@ def package(staging, output_dir, revision):
                 raise ValueError(f"{profile}: distribution notice checksum differs for {name}")
             payload[name] = data
         collected_notices.append(payload)
-    if collected_notices[0] != collected_notices[1]:
+    if any(payload != collected_notices[0] for payload in collected_notices[1:]):
         raise ValueError("Standard and SQM distribution notices differ")
     for name, data in collected_notices[0].items():
         files[f"Notices/{name}"] = data
@@ -269,7 +282,7 @@ def package(staging, output_dir, revision):
 
     output_dir.mkdir(parents=True, exist_ok=True)
     archive_path = output_dir / f"WR1200JS-Classic-{KERNEL}-build{build}.zip"
-    order = [name for profile in PROFILES for name in sorted(files) if name.startswith(profile + "/")]
+    order = [name for profile in profiles for name in sorted(files) if name.startswith(profile + "/")]
     write_release_zip(archive_path, files, order + sorted(name for name in files if name.startswith("Notices/")) + ["SHA256SUMS"], stamp)
     archive_sha = sha256(archive_path.read_bytes())
 
@@ -292,19 +305,19 @@ Toolchain archive SHA-256: `{TOOLCHAIN_SHA256}`.
 - USB port with FAT, exFAT, ext4 and FUSE; main and guest Wi-Fi; 5 GHz 802.11v; CAKE starts switched off; isolated ra2 in the IoT profile.
 - MiniUPnPd 2.3.14: port mapping has not been tried on a router.
 
-The ZIP contains **Standard**, **SQM** and **IoT** folders. Each folder includes the profile-named `.trx` image, its build `.config`, build-input report, toolchain receipt and instructions. The IoT folder includes Ukrainian and English ra2 guides. `SHA256SUMS` lists all three TRX hashes. Outer ZIP SHA-256: `{archive_sha}`.
+The ZIP contains these profile folders: {", ".join(profiles)}. Each folder includes the profile-named `.trx` image, its build `.config`, build-input report, toolchain receipt and instructions. The IoT folder includes Ukrainian and English ra2 guides. `SHA256SUMS` lists the selected TRX hashes. Outer ZIP SHA-256: `{archive_sha}`.
 
 | Profile | TRX SHA-256 |
 |---|---|
-""" + "".join(f"| {profile} | `{line.split()[0]}` |\n" for profile, line in zip(PROFILES, sums))
+""" + "".join(f"| {profile} | `{line.split()[0]}` |\n" for profile, line in zip(profiles, sums))
     (output_dir / "release-notes.md").write_text(notes, encoding="utf-8")
     (output_dir / "release.json").write_text(json.dumps({
         "build": build, "revision": revision, "archive": archive_path.name, "archive_sha256": archive_sha,
-        "tag": f"wr1200js-classic-build{build}",
+        "tag": f"{RELEASE_TAG_PREFIX}{build}",
         "title": f"WR1200JS Padavan Classic — build #{build} (NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE)",
         "prerelease": False,
         "hardware_tested": False,
-        "trx_sha256": {profile: line.split()[0] for profile, line in zip(PROFILES, sums)},
+        "trx_sha256": {profile: line.split()[0] for profile, line in zip(profiles, sums)},
         "toolchain_release": TOOLCHAIN_RELEASE,
         "toolchain_archive_sha256": TOOLCHAIN_SHA256,
         "toolchain_generator_revision": TOOLCHAIN_REVISION,
@@ -314,6 +327,6 @@ The ZIP contains **Standard**, **SQM** and **IoT** folders. Each folder includes
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5):
         raise SystemExit(__doc__)
-    package(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3])
+    package(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], *sys.argv[4:])

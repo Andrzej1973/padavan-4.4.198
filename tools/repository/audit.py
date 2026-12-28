@@ -39,6 +39,33 @@ def inventory():
  duplicates=[{'sha256':h,'paths':paths} for h,paths in hashes.items() if len(paths)>1]
  return {'head':run('git','rev-parse','HEAD'),'branch':run('git','branch','--show-current'),'tracked_files':len(tracked),'untracked_files':untracked,'directories':{g:{'purpose':v,'files':counts[g],'bytes':sizes[g]} for g,v in GROUPS.items()},'nilabsent_mentions':mentions,'duplicate_groups':duplicates,'scratch_policy':'No files deleted/moved based on duplicate/untracked status; historical/reference ownership preserved','path_dependency_counts':{prefix:sum((ROOT/n).read_bytes().count(prefix.encode()) for n in existing if (ROOT/n).stat().st_size<2000000 and not n.startswith(('sources/','reference/'))) for prefix in ['configs.build/','overlay/padavan-4.4/','reference/boards/','tools/board-catalog.py']}}
 
+def source_archive_errors():
+    """Check all tracked source archives against the canonical source lock."""
+    prefix = "sources/archives/"
+    tracked = set(run("git", "ls-files", "-z", "--", prefix).rstrip("\0").split("\0")) - {""}
+    registry = json.loads((ROOT / "sources.lock.json").read_text())["sources"]
+    by_path = collections.defaultdict(list)
+    for record in registry:
+        for path in {record.get("repository_archive"), record.get("owned_copy")} - {None}:
+            if path.startswith(prefix):
+                by_path[path].append(record)
+    errors = [f"Locked source archive is not tracked: {name}" for name in sorted(by_path.keys() - tracked)]
+    for name in sorted(tracked):
+        records = by_path[name]
+        if len(records) != 1:
+            errors.append(f"Expected one source lock record for {name}, found {len(records)}")
+            continue
+        try:
+            with (ROOT / name).open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        except OSError as error:
+            errors.append(f"Cannot read source archive {name}: {error.strerror}")
+            continue
+        if digest != records[0].get("sha256"):
+            errors.append(f"Source archive SHA-256 mismatch: {name}")
+    return errors
+
+
 def validate():
  errors=[]
  try:boards=load(ROOT)
@@ -46,6 +73,7 @@ def validate():
  for group in GROUPS:
   if not (ROOT/group).is_dir():errors.append('Missing operational directory '+group)
  errors+=navigation_errors()
+ errors+=source_archive_errors()
  registry=json.loads((ROOT/'sources.lock.json').read_text())['sources']
  for item in json.loads((ROOT/'configs/owned-build-dependencies.json').read_text()):
   path=ROOT/'sources/archives'/item['filename']
@@ -102,6 +130,7 @@ if __name__ == '__main__':
  mode = parser.add_mutually_exclusive_group()
  mode.add_argument('--inventory', action='store_true')
  mode.add_argument('--navigation', action='store_true')
+ mode.add_argument('--source-archives', action='store_true')
  parser.add_argument('--report', type=Path)
  args = parser.parse_args()
  if args.inventory:
@@ -109,6 +138,9 @@ if __name__ == '__main__':
  elif args.navigation:
   errors = navigation_errors()
   name, report = 'navigation', {'passed': not errors, 'errors': errors}
+ elif args.source_archives:
+  errors = source_archive_errors()
+  name, report = 'source-archives', {'passed': not errors, 'errors': errors}
  else:
   name, report = 'validate', validate()
  if args.report:

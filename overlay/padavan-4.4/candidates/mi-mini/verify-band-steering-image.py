@@ -3,6 +3,8 @@
 
     verify-band-steering-image.py <Mi Mini SDK root> --nm <target nm> --output <json>
 
+Another board with this code names its kernel and module drivers.
+
 Project rule: Band Steering ships only where every radio supports it. On Mi
 Mini both radios run the MT7612E steering code: the MT7612E driver as
 pinned, and the MT7620A driver (rt2860v2) with that code transplanted from
@@ -50,7 +52,7 @@ def mips_elf(path):
     return head[:6] == b"\x7fELF\x01\x01" and head[18:20] == b"\x08\x00"
 
 
-def verify(trunk, nm):
+def verify(trunk, nm, builtin, module_driver, module_file):
     romfs = trunk / "romfs"
     checks = {}
 
@@ -61,25 +63,27 @@ def verify(trunk, nm):
     kernel = (trunk / "linux-4.4.x/.config").read_text(encoding="utf-8").splitlines()
     check("firmware_selector", "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y" in firmware)
     check("kernel_selector", "CONFIG_RT_BAND_STEERING=y" in kernel)
-    drivers = {name: trunk / MEDIATEK / name for name in ("mi-mini", "mt76x2")}
+    drivers = {name: trunk / MEDIATEK / name for name in dict.fromkeys((builtin, module_driver, "mt76x2"))}
     for name, driver in drivers.items():
-        check(f"{name}_object", (driver / "ap/ap_band_steering.o").is_file())
+        if name in (builtin, module_driver):
+            check(f"{name}_object", (driver / "ap/ap_band_steering.o").is_file())
         source = (driver / "ap/ap_band_steering.c").read_text(encoding="utf-8")
         for token in EXTENSIONS[:3]:
             check(f"{name}_extension_{token[:24]}", source.count(token) == 1)
-    check("mi-mini_main_bss_by_apidx", EXTENSIONS[3] in
-          (drivers["mi-mini"] / "ap/ap_band_steering.c").read_text(encoding="utf-8"))
-    check("mi-mini_transplant_marker", (drivers["mi-mini"] / "include/band_steering.mi-mini-transplant").is_file())
-    check("shared_message_layout",
-          (drivers["mi-mini"] / "include/band_steering_def.h").read_bytes()
-          == (drivers["mt76x2"] / "include/band_steering_def.h").read_bytes())
+    for name in [name for name in drivers if name != "mt76x2"]:
+        check(f"{name}_main_bss_by_apidx", EXTENSIONS[3] in
+              (drivers[name] / "ap/ap_band_steering.c").read_text(encoding="utf-8"))
+        check(f"{name}_transplant_marker", (drivers[name] / "include/band_steering.mi-mini-transplant").is_file())
+        check(f"{name}_shared_message_layout",
+              (drivers[name] / "include/band_steering_def.h").read_bytes()
+              == (drivers["mt76x2"] / "include/band_steering_def.h").read_bytes())
     vmlinux = defined_text_symbols(nm, trunk / "linux-4.4.x/vmlinux")
-    modules = sorted(romfs.glob("lib/modules/*/kernel/drivers/net/wireless/mediatek/mt76x2_ap/mt76x2_ap.ko"))
-    check("mt76x2_module_present", len(modules) == 1)
+    modules = sorted(romfs.glob("lib/modules/*/kernel/drivers/net/wireless/mediatek/**/" + module_file))
+    check(f"{module_file}_present", len(modules) == 1)
     module = defined_text_symbols(nm, modules[0]) if modules else set()
     for symbol in ENTRY_POINTS:
         check(f"vmlinux_{symbol}", symbol in vmlinux)
-        check(f"mt76x2_ap_{symbol}", symbol in module)
+        check(f"{module_file}_{symbol}", symbol in module)
     for name in ("wr-band-steering", "wr-band-steering-ctl"):
         path = romfs / "usr/sbin" / name
         check(f"{name}_mips_elf", path.is_file() and mips_elf(path))
@@ -103,17 +107,21 @@ def verify(trunk, nm):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("sdk", type=Path, help="Mi Mini Padavan SDK root (contains trunk/)")
+    parser.add_argument("sdk", type=Path, help="Padavan SDK root (contains trunk/)")
+    parser.add_argument("--board", default="Mi Mini")
+    parser.add_argument("--builtin", default="mi-mini", help="directory of the driver inside the kernel")
+    parser.add_argument("--module", default="mt76x2", help="directory of the driver built as a module")
+    parser.add_argument("--module-file", default="mt76x2_ap.ko")
     parser.add_argument("--nm", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    checks = verify(args.sdk / "trunk", args.nm)
+    checks = verify(args.sdk / "trunk", args.nm, args.builtin, args.module, args.module_file)
     failed = sorted(name for name, ok in checks.items() if not ok)
     args.output.write_text(json.dumps({"image_verified": not failed, "runtime_verified": False,
                                        "checks": checks}, indent=2) + "\n", encoding="utf-8")
     if failed:
-        raise SystemExit("Mi Mini image Band Steering checks failed: " + ", ".join(failed))
-    print(f"PASS Mi Mini image Band Steering on both radios ({len(checks)} checks)")
+        raise SystemExit(f"{args.board} image Band Steering checks failed: " + ", ".join(failed))
+    print(f"PASS {args.board} image Band Steering on both radios ({len(checks)} checks)")
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    if: github.repository == 'Andrzej1973/padavan-4.4.198'
+    if: github.repository == 'Andrzej1973/padavan-classic-builder'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

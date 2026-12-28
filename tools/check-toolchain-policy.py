@@ -29,7 +29,11 @@ router_bundle = read(".github/workflows/router-firmware-bundle.yml")
 
 assert "default: ssp" in wr, "WR1200JS must default to the current SSP toolchain"
 assert "bash tools/toolchain/fetch-ssp-candidate.sh ssp-toolchain" in wr
-assert f"--ssp-revision {ssp_revision}" in wr
+assert f"bash .internal/build-engine/prepare/install-wr-toolchain.sh {ssp_revision}" in wr
+wr_installer = read(".internal/build-engine/prepare/install-wr-toolchain.sh")
+assert "tools/toolchain/install-candidate.py ssp-toolchain padavan-4.4/toolchain/toolchain-mipsel" in wr_installer
+assert '--ssp-revision "$revision"' in wr_installer
+assert '"$revision" > toolchain-loader-revision.txt' in wr_installer
 assert "default: source" not in wr
 assert "toolchain_variant == 'source'" not in wr
 assert "toolchain_variant == 'pinned'" not in wr

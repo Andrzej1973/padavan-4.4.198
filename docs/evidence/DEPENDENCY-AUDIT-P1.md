@@ -121,3 +121,10 @@ discards standard output and preserves grep's full scan and exit status.
 The regression covers a matching file followed by a missing file, plus
 absence, forbidden matches, and failed comparisons. The recipient replay
 check passed for all 12 boards. Target build validation remains separate.
+
+The December 27 ruleset check confirmed that `Protect main` applies
+to `refs/heads/main` without bypass actors. It requires a pull request,
+resolved review threads and the up-to-date `Repository checks` run.
+The negative predicate regression is now part of that check, so it
+runs on documentation and firmware PRs even when the firmware workflow
+does not run.

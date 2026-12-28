@@ -147,7 +147,7 @@ with (nullcontext(sys.argv[2]) if len(sys.argv)>2 else tempfile.TemporaryDirecto
     assert 'BUILD FAILED:' not in subprocess.run(adapter_cmd,capture_output=True,text=True,env=adapter_env,check=True).stdout
     # Preservation42483525613: keep the causal API denial, not only exit 1.
     denied_log=root/'release-403.log'
-    denied_log.write_text('HTTP 403: Resource not accessible by integration (https://api.github.com/repos/Andrzej1973/padavan-4.4.198/releases)\n##[error]Process completed with exit code 1.\n')
+    denied_log.write_text('HTTP 403: Resource not accessible by integration (https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases)\n##[error]Process completed with exit code 1.\n')
     fixture.write_text(json.dumps({'workflow_runs':[row(438)]}),encoding='utf-8')
     denied_env=dict(os.environ,BUILD_MONITOR_FIXTURE_JOB_LOG=str(denied_log))
     denied=subprocess.run([str(binary),'--fixture:'+str(fixture),'--state-dir:'+str(root/'release-denied')],capture_output=True,text=True,env=denied_env,check=True)
