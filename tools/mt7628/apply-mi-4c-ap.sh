@@ -6,6 +6,17 @@ umask 077
 state=/var/run/mi-4c-ap
 control="$state/control"
 config="$state/hostapd.conf"
+if [ "${1:-}" = --status ]; then
+    [ -r "$config" ] || exit 1
+    interface=$(sed -n 's/^interface=//p' "$config")
+    case "$interface" in
+        ""|*[!a-zA-Z0-9_-]*|????????????????*) exit 1 ;;
+    esac
+    [ -S "$control/$interface" ] || exit 1
+    /sbin/hostapd_cli -p "$control" -i "$interface" status 2>/dev/null |
+        grep -qx 'state=ENABLED'
+    exit "$?"
+fi
 mode=apply
 if [ "${1:-}" = --off ]; then
     mode=off

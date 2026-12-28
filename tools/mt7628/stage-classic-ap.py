@@ -40,5 +40,16 @@ wifi, count = restart.subn(lambda _: replacement, wifi)
 if count != 1:
     raise SystemExit("Unexpected Classic 2.4 GHz restart path")
 
+status = re.compile(
+    r"^is_radio_on_rt\(void\)\n\{\n#if defined\(USE_IWPRIV_RADIO_2G\).*?^\}",
+    re.M | re.S,
+)
+wifi, count = status.subn(
+    lambda _: 'is_radio_on_rt(void)\n{\n\treturn eval("/sbin/apply-mi-4c-ap.sh", "--status") == 0;\n}',
+    wifi,
+)
+if count != 1:
+    raise SystemExit("Unexpected Classic 2.4 GHz status path")
+
 boot_file.write_text(boot.replace(boot_anchor, boot_anchor + boot_hook))
 wifi_file.write_text(wifi)

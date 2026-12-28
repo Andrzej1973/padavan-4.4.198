@@ -286,3 +286,9 @@ headers, the matching `restart_wifi_rt` symbols, the backend path and
 checksums in `mi-4c-classic-rc-diagnostics`. This gate covers the two
 modified translation units. Linking the complete rc and integrating
 the Classic ROMFS are separate steps.
+
+Classic's `is_radio_on_rt()` now checks the Main AP through the
+dedicated hostapd control socket. This gives the radio scheduler and
+manual toggles the AP's actual enabled state even when the kernel
+assigns an interface name different from the vendor Ralink defaults.
+A host fixture covered enabled, disabled and missing control state.
