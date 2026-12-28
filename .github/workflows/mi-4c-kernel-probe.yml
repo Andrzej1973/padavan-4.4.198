@@ -180,6 +180,23 @@ jobs:
           fi
           diff -u <(printf '%s\n' mt7628_e1.bin mt7628_e2.bin) \
             <(modinfo -F firmware "$module" | sort -u)
+      - name: Cross-build and verify wired switch inputs
+        if: inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+        run: |
+          romfs="$RUNNER_TEMP/mi-4c-radio-romfs"
+          compiler="$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc"
+          bash overlay/padavan-4.4/candidates/mi-mini/build-mimini-swconfig.sh \
+            "$RUNNER_TEMP/mi-4c-sdk/trunk/linux-4.4.x" "$compiler" "$romfs"
+          install -D -m 0755 tools/mt7628/configure-mi-4c-switch.sh \
+            "$romfs/sbin/configure-mi-4c-switch"
+          for binary in usr/sbin/swconfig lib/libnl-tiny.so; do
+            "${compiler%gcc}readelf" -h "$romfs/$binary" > "$RUNNER_TEMP/swconfig-elf.txt"
+            grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/swconfig-elf.txt"
+          done
+          "${compiler%gcc}readelf" -d "$romfs/usr/sbin/swconfig" > "$RUNNER_TEMP/swconfig-dynamic.txt"
+          grep -F '[libnl-tiny.so]' "$RUNNER_TEMP/swconfig-dynamic.txt"
+          install -D -m 0644 /usr/share/common-licenses/GPL-2 "$romfs/usr/share/licenses/swconfig/LICENSE"
+          install -D -m 0644 /usr/share/common-licenses/LGPL-2.1 "$romfs/usr/share/licenses/libnl-tiny/LICENSE"
       - name: Stage verified radio files for ROMFS integration
         if: inputs.radio_compile_probe
         env:
@@ -206,7 +223,7 @@ jobs:
           done
           install -D -m 0644 "$probe/mt76-firmware/LICENSE" "$romfs/lib/firmware/LICENSE.mt7628"
           cd "$romfs"
-          find lib etc sbin -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          find . -type f ! -path ./SHA256SUMS -printf '%P\0' | sort -z | xargs -0 sha256sum > SHA256SUMS
           sha256sum --check SHA256SUMS
       - name: Upload radio ROMFS files
         if: inputs.radio_compile_probe
@@ -300,9 +317,10 @@ jobs:
             grep -E '^[0-9a-f]{64}  vmlinux$' SHA256SUMS | sha256sum --check --strict
           )
           mkdir -p bundle/romfs bundle/boot
-          cp -a inputs/radio/{etc,lib,sbin} bundle/romfs/
+          cp -a inputs/radio/{etc,lib,sbin,usr} bundle/romfs/
           chmod 0755 bundle/romfs/sbin/load-mi-4c-radio bundle/romfs/sbin/render-mi-4c-ap.sh \
-            bundle/romfs/sbin/apply-mi-4c-ap.sh
+            bundle/romfs/sbin/apply-mi-4c-ap.sh bundle/romfs/sbin/configure-mi-4c-switch \
+            bundle/romfs/usr/sbin/swconfig bundle/romfs/lib/libnl-tiny.so
           install -m 0755 inputs/hostapd/{hostapd,hostapd_cli} bundle/romfs/sbin/
           for notice in hostapd libnl; do
             install -D -m 0644 "inputs/hostapd/LICENSE.$notice" \

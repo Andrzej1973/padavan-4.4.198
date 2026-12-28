@@ -337,3 +337,16 @@ for LAN and `eth0.2` for WAN after the helper applies and reads back the
 topology. This is a fixed router topology for the development port.
 Classic boot integration, switch status and port reassignment still
 require an MT7628 backend and verification.
+
+[Combined run 52319510818](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52319510818)
+passed on `4bd3150064b045a5fa33f2fdb85ff52c6cc70293`, including the
+Classic AP objects and their SDK link dependencies.
+
+The combined ROMFS inputs now stage the switch helper with MIPS
+`swconfig` and `libnl-tiny.so`. The build reuses the Mi Mini recipe
+and its pinned OpenWrt commit `14fb5b4f15c2ea1d3e3912add38a4036088b93fa`.
+The recipe checks the source archive digest before extracting and uses
+ccache where available. A local SSP cross-build verified that both
+ELFs target MIPS and that swconfig requires libnl-tiny and libc.
+The combined workflow packages the GPL-2.0 and LGPL-2.1 license texts
+and includes the switch files in its checksum manifest.
