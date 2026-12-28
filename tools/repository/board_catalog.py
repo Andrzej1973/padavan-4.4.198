@@ -73,7 +73,7 @@ def validate_rt3883(root,product,entry):
  source=local_file(root,'tools/rt3883/dts/'+entry['dts']+'.dts').read_text(encoding='utf-8')
  firmware=re.search(r'label\s*=\s*"firmware";\s*reg\s*=\s*<0x50000 (0x[0-9a-f]+)>',source,re.I)
  if 'model = "'+entry['model']+'";' not in source or not firmware or int(firmware[1],16)!=int(entry['firmware_limit'],16):raise ValueError(product+' device tree model/partition drift')
- build=local_file(root,'tools/recipient/build.sh').read_text(encoding='utf-8');image=(root/'tools/rt3883/image.sh').read_text(encoding='utf-8')
+ build=local_file(root,'.internal/build-engine/compile/recipient.sh').read_text(encoding='utf-8');image=(root/'tools/rt3883/image.sh').read_text(encoding='utf-8')
  for step,text in (('tools/rt3883/image.sh "$sdk"',build),('tools/rt3883/kernel.py check',build),('verify-band-steering-image.py',image)):
   if step not in text:raise ValueError(product+' image gate missing: '+step)
 
@@ -159,6 +159,6 @@ def validate_mt7620(root,product,entry):
  if '/include/ "mt7620a-padavan.dtsi"' not in source or 'model = "'+entry['model']+'";' not in source:raise ValueError(product+' device tree model/include drift')
  # The TRX must fit the Padavan Firmware partition.
  if not firmware or int(firmware[1],16)!=int(entry['firmware_limit'],16):raise ValueError(product+' image gate/partition size mismatch')
- build=local_file(root,'tools/recipient/build.sh').read_text(encoding='utf-8');image=(root/'tools/mt7620/image.sh').read_text(encoding='utf-8')
+ build=local_file(root,'.internal/build-engine/compile/recipient.sh').read_text(encoding='utf-8');image=(root/'tools/mt7620/image.sh').read_text(encoding='utf-8')
  for step,text in (('tools/mt7620/image.sh verify',build),('tools/mt7620/kernel.py check',build),('verify-band-steering-image.py',image),('hide-unsupported-2g-roaming.py',image)):
   if step not in text:raise ValueError(product+' image gate missing: '+step)
