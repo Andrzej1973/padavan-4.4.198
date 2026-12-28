@@ -60,7 +60,7 @@ if [[ "${MI4C_BACKPORT_COMPILE_PROBE:-false}" == true ]]; then
         echo "Select only one wireless probe" >&2
         exit 1
     fi
-    "$kernel/scripts/config" --file "$output/.config" -d CFG80211 -d MAC80211 -e CRYPTO_GCM
+    "$kernel/scripts/config" --file "$output/.config" -d CFG80211 -d MAC80211 -e CRYPTO_GCM -e CRYPTO_CCM
 fi
 make_args=(-C "$kernel" O="$output" ARCH=mips "CROSS_COMPILE=${compiler%gcc}")
 if command -v ccache >/dev/null; then
@@ -157,6 +157,11 @@ CONFIG
         make -C "$backport" "KLIB_BUILD=$output" ARCH=mips "CROSS_COMPILE=${compiler%gcc}" defconfig-mi4c
         grep -qx 'CPTCFG_CFG80211=m' "$backport/.config"
         grep -qx 'CPTCFG_MAC80211=m' "$backport/.config"
+        grep -qx 'CONFIG_CRYPTO_CCM=y' "$output/.config"
+        if grep -Eq '^CPTCFG_BPAUTO_BUILD_CRYPTO_CCM=[ym]$' "$backport/.config"; then
+            echo "Backport selected duplicate CCM support" >&2
+            exit 1
+        fi
         make "${backport_args[@]}" -j"${MI4C_JOBS:-2}" modules
         test -s "$backport/Module.symvers"
         artifacts+=(wireless-backport/.config
