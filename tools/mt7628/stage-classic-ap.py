@@ -14,6 +14,7 @@ boot_file = rc_dir / "rc.c"
 wifi_file = rc_dir / "net_wifi.c"
 link_file = rc_dir / "detect_link.c"
 wan_file = rc_dir / "net_wan.c"
+lan_file = rc_dir / "net_lan.c"
 rc_header = rc_dir / "rc.h"
 netutils_file = sdk / "trunk/user/shared/netutils.h"
 boot = boot_file.read_text()
@@ -125,6 +126,10 @@ if count != 1 or wan.count('#include "switch.h"\n') != 1:
     raise SystemExit("Unexpected Classic WAN link query")
 # Remaining WAN configuration code still uses SDK constants.
 wan = wan.replace('#include "switch.h"\n', '#include "switch.h"\n#include <mtk_esw/ioctl.h>\n')
+lan = lan_file.read_text()
+if lan.count('#include "switch.h"\n') != 1:
+    raise SystemExit("Unexpected Classic LAN switch header")
+lan = lan.replace('#include "switch.h"\n', '#include "switch.h"\n#include <mtk_esw/ioctl.h>\n')
 header = rc_header.read_text()
 wan_declaration = 'int  get_wan_ether_link_direct(int is_ap_mode);\n'
 if header.count(wan_declaration) != 1:
@@ -141,3 +146,4 @@ netutils_file.write_text(netutils)
 link_file.write_text(link)
 wan_file.write_text(wan)
 rc_header.write_text(header)
+lan_file.write_text(lan)

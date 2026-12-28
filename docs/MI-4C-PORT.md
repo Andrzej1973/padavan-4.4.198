@@ -388,3 +388,12 @@ as the link monitor. Its callers retain the existing up/down/error
 contract. The local SSP probe cross-compiled `net_wan.o` and
 `detect_link.o`. Other SWAPI operations still need a backend before the
 full Classic rc can link.
+
+The SSP probe now cross-compiles `net_lan.o` with the development
+board's three Ethernet sockets. The SDK ioctl header supplies constants
+still referenced in Classic LAN configuration. The compile artifact
+also records the undefined `phy_*` symbols from the LAN, WAN and link
+monitor objects. The local probe found 16 calls to resolve across link
+settings, VLANs, PHY power, IGMP, Ethernet options and storm control.
+This list covers the three networking objects. The complete rc link
+may reveal additional callers.

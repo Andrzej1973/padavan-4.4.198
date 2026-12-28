@@ -16,6 +16,7 @@ cat > "$shared/ralink_board.h" <<'BOARD'
 #define BOARD_DESC "Xiaomi Mi Router 4C"
 #define BOARD_VENDOR_NAME "Xiaomi"
 #define BOARD_HAS_EPHY_1000 0
+#define BOARD_NUM_ETH_EPHY 3
 #define BOARD_HAS_5G_11AC 0
 #define BOARD_NUM_ANT_2G_TX 2
 #define BOARD_NUM_ANT_2G_RX 2
@@ -32,7 +33,7 @@ sdk_flags=(
     make -C "$trunk/user/wireless_tools" CC="$cc" BUILD_STATIC=y \
         AR="${cross}ar" RANLIB="${cross}ranlib" libiw.a
     CFLAGS=-DUSE_SINGLE_MAC make -C "$shared" "${sdk_flags[@]}" LD="$cc" libshared.so
-    CFLAGS="-DUSE_SINGLE_MAC -Werror=implicit-function-declaration -I$trunk/linux-4.4.x/drivers/net/ethernet/raeth" make -C "$trunk/user/rc" "${sdk_flags[@]}" rc.o net_wifi.o detect_link.o net_wan.o
+    CFLAGS="-DUSE_SINGLE_MAC -Werror=implicit-function-declaration -I$trunk/linux-4.4.x/drivers/net/ethernet/raeth" make -C "$trunk/user/rc" "${sdk_flags[@]}" rc.o net_wifi.o detect_link.o net_wan.o net_lan.o
 } 2>&1 | tee "$results/build.log"
 
 cp "$shared/libshared.so" "$trunk/user/wireless_tools/libiw.a" "$results/"
@@ -42,7 +43,7 @@ for binary in libshared.so libiw.a; do
 done
 "${cross}nm" --defined-only "$results/libiw.a" > "$results/libiw.symbols.txt"
 grep -Eq '[[:space:]]T[[:space:]]iw_get_basic_config$' "$results/libiw.symbols.txt"
-for object in rc net_wifi detect_link net_wan; do
+for object in rc net_wifi detect_link net_wan net_lan; do
     path="$trunk/user/rc/$object.o"
     "${cross}readelf" -h "$path" > "$results/$object.elf.txt"
     grep -Eq 'Machine:.*MIPS' "$results/$object.elf.txt"
@@ -57,4 +58,8 @@ grep -Eq '[[:space:]]T[[:space:]]restart_wifi_rt$' "$results/net_wifi.symbols.tx
 grep -Eq '[[:space:]]T[[:space:]]mi4c_port_link$' "$results/detect_link.symbols.txt"
 grep -Eq '[[:space:]]U[[:space:]]mi4c_port_link$' "$results/net_wan.symbols.txt"
 grep -Eq '[[:space:]]T[[:space:]]get_wan_ether_link_direct$' "$results/net_wan.symbols.txt"
-(cd "$results" && sha256sum libshared.so libiw.a rc.o net_wifi.o detect_link.o net_wan.o > SHA256SUMS)
+# List the legacy switch calls still needed by the staged networking objects.
+awk '$1 == "U" && $2 ~ /^phy_/ { print $2 }' \
+    "$results/"{net_lan,net_wan,detect_link}.symbols.txt |
+    sort -u > "$results/switch-link-dependencies.txt"
+(cd "$results" && sha256sum libshared.so libiw.a rc.o net_wifi.o detect_link.o net_wan.o net_lan.o > SHA256SUMS)
