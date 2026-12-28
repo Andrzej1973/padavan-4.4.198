@@ -358,3 +358,10 @@ the single MAC `eth0` and its LAN/WAN VLAN interfaces `eth0.1` and
 `eth0.2`. A fresh local SSP compile of the two staged objects verified
 the switch and AP helper paths. The full rc still needs an MT7628
 switch backend for link status and the remaining legacy SWAPI calls.
+
+[Combined run 52320327648](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52320327648)
+passed on `589434f776edf521ac3693d96a1ab2d96397e7f8`. The downloaded
+tarball passed every SHA-256 entry and preserved executable modes for
+the switch helper and swconfig. This run predates the Classic boot hook.
+The kernel recipe now explicitly enables and checks built-in SWCONFIG
+and 802.1Q so that the boot hook can use both before LAN startup.
