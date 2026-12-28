@@ -2,6 +2,7 @@
 """List buildable models and validate a Classic profile."""
 import argparse
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -27,13 +28,24 @@ def markdown(entries):
     return "\n".join(lines)
 
 
+def check_development_boards(development_boards, registered_ids):
+    seen = set(registered_ids)
+    for board in development_boards:
+        model_id = board.get("id", "")
+        guide = Path(board.get("documentation", ""))
+        target = (ROOT / guide).resolve()
+        if (not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", model_id) or model_id in seen
+                or not board.get("name") or not board.get("soc")
+                or not re.fullmatch(r"4\.4\.[0-9]+", board.get("kernel", ""))
+                or guide.is_absolute() or ".." in guide.parts
+                or not target.is_relative_to(ROOT) or not target.is_file()):
+            raise ValueError(f"Invalid development board: {model_id}")
+        seen.add(model_id)
+
+
 def sync_readmes(entries, development_boards, update):
     start = "<!-- BEGIN GENERATED BOARD CATALOG -->"
     end = "<!-- END GENERATED BOARD CATALOG -->"
-    active_ids = {entry["id"] for entry in entries}
-    for board in development_boards:
-        if not (ROOT / board["documentation"]).is_file() or board["id"] in active_ids:
-            raise ValueError(f"Invalid development board: {board['id']}")
     changes = {}
     for path in (ROOT / "README.md", ROOT / "builder/README.md"):
         development = []
@@ -73,6 +85,10 @@ def main():
     entries = list(catalog())
     registry = json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))
     development_boards = registry.get("development_boards", [])
+    try:
+        check_development_boards(development_boards, (board["id"] for board in registry["boards"]))
+    except ValueError as error:
+        parser.error(str(error))
     if args.command in ("check-readme", "update-readme"):
         try:
             sync_readmes(entries, development_boards, update=args.command == "update-readme")
