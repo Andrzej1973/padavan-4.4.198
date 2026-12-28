@@ -182,7 +182,8 @@ jobs:
             done
           fi
           install -d "$romfs/sbin"
-          install -m 0755 tools/mt7628/load-mi-4c-radio.sh tools/mt7628/render-mi-4c-ap.sh "$romfs/sbin/"
+          install -m 0755 tools/mt7628/load-mi-4c-radio.sh tools/mt7628/render-mi-4c-ap.sh \
+            tools/mt7628/apply-mi-4c-ap.sh "$romfs/sbin/"
           mkdir -p "$romfs/etc/mi-4c"
           bash tools/mt7628/verify-radio-module-order.sh \
             "$romfs" "$release" "$BACKPORT_COMPILE_PROBE" > "$romfs/etc/mi-4c/modules.load"
@@ -286,7 +287,8 @@ jobs:
           )
           mkdir -p bundle/romfs bundle/boot
           cp -a inputs/radio/{etc,lib,sbin} bundle/romfs/
-          chmod 0755 bundle/romfs/sbin/load-mi-4c-radio bundle/romfs/sbin/render-mi-4c-ap.sh
+          chmod 0755 bundle/romfs/sbin/load-mi-4c-radio bundle/romfs/sbin/render-mi-4c-ap.sh \
+            bundle/romfs/sbin/apply-mi-4c-ap.sh
           install -m 0755 inputs/hostapd/{hostapd,hostapd_cli} bundle/romfs/sbin/
           for notice in hostapd libnl; do
             install -D -m 0644 "inputs/hostapd/LICENSE.$notice" \

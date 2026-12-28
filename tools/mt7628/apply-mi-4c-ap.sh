@@ -1,0 +1,61 @@
+#!/bin/sh
+# Invoked by the serialized Classic radio lifecycle after LAN setup.
+set -eu
+umask 077
+
+interface=${1:?nl80211 interface required}
+case "$interface" in
+    *[!a-zA-Z0-9_-]*|????????????????*) echo "Invalid Wi-Fi interface name" >&2; exit 1 ;;
+esac
+
+state=/var/run/mi-4c-ap
+control="$state/control"
+config="$state/hostapd.conf"
+mkdir -p "$state"
+candidate=$(mktemp "$state/hostapd.XXXXXX")
+previous=
+trap 'rm -f -- "$candidate"; [ -z "$previous" ] || rm -f -- "$previous"' EXIT
+trap 'exit 1' HUP INT TERM
+
+stop_ap() {
+    [ -S "$control/$interface" ] || return 0
+    reply=$(/sbin/hostapd_cli -p "$control" -i "$interface" terminate)
+    [ "$reply" = OK ] || return 1
+    for attempt in 1 2 3 4 5; do
+        [ ! -S "$control/$interface" ] && return 0
+        sleep 1
+    done
+    echo "The 4C access point did not stop" >&2
+    return 1
+}
+
+printf 'ctrl_interface=%s\n' "$control" > "$candidate"
+if /sbin/render-mi-4c-ap.sh "$interface" >> "$candidate"; then
+    /sbin/load-mi-4c-radio
+elif [ "$?" = 3 ]; then
+    stop_ap
+    rm -f -- "$config"
+    exit 0
+else
+    exit 1
+fi
+
+if [ -S "$control/$interface" ] && cmp -s "$config" "$candidate"; then
+    exit 0
+fi
+
+if [ -f "$config" ]; then
+    previous=$(mktemp "$state/previous.XXXXXX")
+    cp -- "$config" "$previous"
+fi
+stop_ap
+mv -f -- "$candidate" "$config"
+if ! /sbin/hostapd -B "$config"; then
+    if [ -n "$previous" ]; then
+        mv -f -- "$previous" "$config"
+        /sbin/hostapd -B "$config" || echo "Could not restore the previous 4C AP configuration" >&2
+    else
+        rm -f -- "$config"
+    fi
+    exit 1
+fi

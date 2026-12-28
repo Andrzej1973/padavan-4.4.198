@@ -246,3 +246,13 @@ start and end addresses were equal. The SDK selects this hidden symbol
 only for MT7621. The 4C recipe now selects it for MT7620/8 in the staged
 SDK and verifies the effective config before compilation. A new
 combined CI run must verify the linked kernel.
+
+The development inputs include `apply-mi-4c-ap.sh` for the serialized
+Classic radio lifecycle. It renders to a root-private file, loads the
+radio modules, and applies the Main AP through a dedicated hostapd
+control socket. Radio OFF stops that AP. Invalid settings leave the
+running AP alone, and a startup failure attempts to restore the previous
+configuration. A host test using stubbed NVRAM/daemon operations covered
+configuration permissions, rejection, rollback and radio OFF. The
+Classic boot and settings-apply call sites still need to invoke it with
+the board's nl80211 interface after the LAN bridge exists.
