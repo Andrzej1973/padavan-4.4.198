@@ -35,6 +35,7 @@
 ## Поточна розробка
 
 - [IoT: реалізація, кандидати та межі перевірок](IOT-WIFI-IMPLEMENTATION-CONTRACT.md)
+- [Dropbear CVE-2026-159627: permitlisten і Unix stream forwarding](evidence/DROPBEAR-CVE-2026-159627-2026-12-28.md)
 - [План runtime-приймання](status/WR1200JS-RUNTIME-ACCEPTANCE-PLAN.md)
 - [Докази перевірок](evidence/)
 - [Компіляція ізольованого IoT-кандидата у #595](evidence/WR1200JS-IOT-V39-CI-595-TARGET-COMPILE-2026-10-25.md)
