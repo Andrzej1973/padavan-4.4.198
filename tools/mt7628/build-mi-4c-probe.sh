@@ -60,7 +60,7 @@ grep -qx 'CONFIG_SOC_MT7620=y' "$output/.config"
 grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7628an-mi-4c-probe"' "$output/.config"
 grep -qx 'CONFIG_NET_MEDIATEK_RT3050=y' "$output/.config"
 grep -qx 'CONFIG_NET_MEDIATEK_ESW_RT3050=y' "$output/.config"
-for option in SPI_MT7621 MTD_SPI_NOR MTD_M25P80 MTD_OF_PARTS NF_CONNTRACK_EVENTS; do
+for option in SPI_MT7621 MTD_SPI_NOR MTD_M25P80 MTD_OF_PARTS NF_CONNTRACK_EVENTS GPIO_MT7621; do
     grep -qx "CONFIG_${option}=y" "$output/.config"
 done
 if grep -Eq '^CONFIG_(USB|PCI|RAETH)=[ym]$' "$output/.config"; then

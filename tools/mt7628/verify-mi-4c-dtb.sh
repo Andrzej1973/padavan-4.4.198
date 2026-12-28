@@ -16,6 +16,12 @@ expect() {
 
 expect s / compatible 'xiaomi,mi-router-4c ralink,mt7628an-soc'
 expect x /memory@0 reg '0 4000000'
+gpio=/palmbus@10000000/gpio@600
+expect x "$gpio" reg '600 100'
+for bank in 0 1; do
+    expect x "$gpio/bank@$bank" reg "$bank"
+    expect x "$gpio/bank@$bank" gpio-controller ''
+done
 expect x /esw@10110000 mediatek,portmap '3d'
 expect x /esw@10110000 mediatek,portdisable '29'
 test "$(fdtget -l "$dtb" "$flash" | wc -l)" -eq 7

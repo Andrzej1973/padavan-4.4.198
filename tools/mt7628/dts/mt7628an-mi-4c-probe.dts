@@ -44,6 +44,27 @@
 	};
 
 	palmbus@10000000 {
+		gpio@600 {
+			compatible = "mtk,mt7621-gpio";
+			reg = <0x600 0x100>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			bank@0 {
+				compatible = "mtk,mt7621-gpio-bank";
+				reg = <0>;
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+
+			bank@1 {
+				compatible = "mtk,mt7621-gpio-bank";
+				reg = <1>;
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+		};
+
 		spi@b00 {
 			compatible = "mediatek,mt7621-spi";
 			reg = <0xb00 0x100>;
