@@ -93,6 +93,7 @@
   },
   "A3004NS": {
     "id": "a3004ns",
+    "linux": "4.4.302",
     "title": "TOTOLINK A3004NS",
     "macro": "BOARD_A3004NS",
     "dts": "a3004ns",
