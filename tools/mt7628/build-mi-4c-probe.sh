@@ -176,8 +176,15 @@ CONFIG
             includes+=" -I$backport/include/uapi -I$backport/include"
             includes+=" -include $backport/backport-include/backport/autoconf.h"
             includes+=" -include $backport/backport-include/backport/backport.h"
+            # Use the same metadata definitions as the backport's Kbuild.
+            backport_defines=$(make -s -f "$backport/versions" -f - print-defines <<'MAKE'
+print-defines:
+	@printf '%s\n' '-DCPTCFG_VERSION=\"$(BACKPORTS_VERSION)\" -DCPTCFG_KERNEL_VERSION=\"$(BACKPORTED_KERNEL_VERSION)\" -DCPTCFG_KERNEL_NAME=\"$(BACKPORTED_KERNEL_NAME)\"'
+MAKE
+)
             make "${make_args[@]}" -j"${MI4C_JOBS:-2}" "M=$radio_dir" \
-                "NOSTDINC_FLAGS=$includes" "KBUILD_EXTRA_SYMBOLS=$backport/Module.symvers" modules
+                "NOSTDINC_FLAGS=$includes $backport_defines" "KCFLAGS=-Wno-error=missing-attributes" \
+                "KBUILD_EXTRA_SYMBOLS=$backport/Module.symvers" modules
             artifacts+=(mt76-source/mt7603_soc.o)
         else
             make "${make_args[@]}" -j"${MI4C_JOBS:-2}" modules
