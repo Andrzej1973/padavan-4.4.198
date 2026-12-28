@@ -29,7 +29,6 @@ BOARD
 cross=${compiler%gcc}
 cc="ccache $compiler"
 rc_dir="$trunk/user/rc"
-printf '%s\n' '.PHONY: mi4c-objects' 'mi4c-objects: $(OBJS)' > "$results/mi4c-objects.mk"
 sdk_flags=(
     ROOTDIR="$trunk" LINUXDIR=linux-4.4.x CC="$cc"
     CONFIG_BOARD_RAM_SIZE=64 CONFIG_FIRST_IF_NONE=y
@@ -39,13 +38,13 @@ sdk_flags=(
     make -C "$trunk/user/wireless_tools" CC="$cc" BUILD_STATIC=y \
         AR="${cross}ar" RANLIB="${cross}ranlib" libiw.a
     CFLAGS=-DUSE_SINGLE_MAC make -C "$shared" "${sdk_flags[@]}" LD="$cc" libshared.so
-    CFLAGS="-DUSE_SINGLE_MAC -DRSTATS_SKIP_ESW -Werror=implicit-function-declaration -I$trunk/linux-4.4.x/drivers/net/ethernet/raeth" make -C "$rc_dir" -f Makefile -f "$results/mi4c-objects.mk" "${sdk_flags[@]}" mi4c-objects
+    CFLAGS="-DUSE_SINGLE_MAC -DRSTATS_SKIP_ESW -Werror=implicit-function-declaration -I$trunk/linux-4.4.x/drivers/net/ethernet/raeth" make -C "$rc_dir" "${sdk_flags[@]}" STRIP="${cross}strip" all
 } 2>&1 | tee "$results/build.log"
 
-cp "$shared/libshared.so" "$trunk/user/wireless_tools/libiw.a" "$results/"
-for binary in libshared.so libiw.a; do
-    "${cross}readelf" -h -l -d "$results/$binary" > "$results/$binary.elf.txt"
-    grep -Eq 'Machine:.*MIPS' "$results/$binary.elf.txt"
+cp "$rc_dir/rc" "$shared/libshared.so" "$trunk/user/wireless_tools/libiw.a" "$results/"
+for binary in rc libshared.so libiw.a; do
+    "${cross}readelf" -h -l -d "$results/$binary" > "$results/$binary.linked.elf.txt"
+    grep -Eq 'Machine:.*MIPS' "$results/$binary.linked.elf.txt"
 done
 "${cross}nm" --defined-only "$results/libiw.a" > "$results/libiw.symbols.txt"
 grep -Eq '[[:space:]]T[[:space:]]iw_get_basic_config$' "$results/libiw.symbols.txt"
@@ -74,4 +73,6 @@ fi
 awk '$2 ~ /^phy_/ { if ($1 == "U") needed[$2] = 1 } $3 ~ /^phy_/ && $2 == "T" { defined[$3] = 1 } END { for (name in needed) if (!(name in defined)) print name }' \
     "$results/rc-all.symbols.txt" |
     sort -u > "$results/switch-link-dependencies.txt"
-(cd "$results" && sha256sum libshared.so libiw.a rc.o net_wifi.o detect_link.o net_wan.o net_lan.o rstats.o > SHA256SUMS)
+grep -Fq '[libshared.so]' "$results/rc.linked.elf.txt"
+test ! -s "$results/switch-link-dependencies.txt"
+(cd "$results" && sha256sum rc libshared.so libiw.a rc.o net_wifi.o detect_link.o net_wan.o net_lan.o rstats.o > SHA256SUMS)

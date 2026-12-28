@@ -247,6 +247,23 @@ lan, count = link_config.subn(lambda _: link_replace, lan)
 if count != 1:
     raise SystemExit("Unexpected Classic Ethernet link configuration path")
 
+for function, body in (
+    ("switch_config_base",
+     '\tupdate_ether_leds();\n'
+     '\tlogmessage("Mi Router 4C", "Legacy jumbo, green Ethernet and EEE controls are unavailable");'),
+    ("switch_config_storm",
+     '\tlogmessage("Mi Router 4C", "Per-class storm limits are unavailable on the RT305x backend");'),
+):
+    pattern = re.compile(rf'^{function}\(void\)\n\{{.*?^\}}', re.M | re.S)
+    lan, count = pattern.subn(lambda _: f'{function}(void)\n{{\n{body}\n}}', lan)
+    if count != 1:
+        raise SystemExit(f"Unexpected Classic switch configuration: {function}")
+
+flush_call = "\tphy_clear_mac_table();\n"
+if wan.count(flush_call) != 1:
+    raise SystemExit("Unexpected Classic WAN switch table flush")
+wan = wan.replace(flush_call, "\t/* RT305x learns MAC addresses without a userspace flush hook. */\n")
+
 header = rc_header.read_text()
 bridge_declaration = "void init_bridge(int is_ap_mode);"
 if header.count(bridge_declaration) != 1:

@@ -463,3 +463,12 @@ swconfig. The helper verifies the driver state. Other fixed speed and
 flow settings are reported as unsupported, and the WebUI still needs
 to reflect these constraints. Local cross-compilation and host switch
 fixtures passed. Eight unresolved switch functions remain at link time.
+
+The development probe now links the Classic `rc` executable. The
+local SSP build verified MIPS ELF, the uClibc interpreter, dynamic
+dependencies and checksums. The RT305x driver does not implement the
+vendor jumbo, Green Ethernet, EEE, per-class storm rate or explicit
+MAC table flush interface. The development rc reports unavailable
+configuration controls and relies on normal switch learning during WAN
+restart. These limits still require WebUI gating. The linked binary is
+an input to the Classic ROMFS and has not been booted on a router.
