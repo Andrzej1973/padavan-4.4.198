@@ -22,6 +22,8 @@
 
 ## Збірка й доставка
 
+- [Xiaomi Mi Router 4C — підготовка до Breed і завантаження файлів](MI-4C-BREED.md)
+
 - [Система збірки та toolchain](BUILD-SYSTEM.md)
 - [Розробка, портування та пакування firmware](FIRMWARE-DEVELOPMENT-AND-PORTING.md)
 - [Черга дев’яти портів і статуси](POTENTIAL-FIRMWARE-RECIPIENTS.md)
