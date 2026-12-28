@@ -15,15 +15,21 @@ cat > "$shared/ralink_board.h" <<'BOARD'
 #define BOARD_NAME "MI-4C"
 #define BOARD_DESC "Xiaomi Mi Router 4C"
 #define BOARD_VENDOR_NAME "Xiaomi"
+#define BOARD_VENDOR_URL "https://www.mi.com/"
+#define BOARD_MODEL_URL "https://www.mi.com/global/product/mi-router-4c/"
 #define BOARD_HAS_EPHY_1000 0
 #define BOARD_NUM_ETH_EPHY 3
 #define BOARD_HAS_5G_11AC 0
 #define BOARD_NUM_ANT_2G_TX 2
 #define BOARD_NUM_ANT_2G_RX 2
+#define BOARD_NUM_ANT_5G_TX 0
+#define BOARD_NUM_ANT_5G_RX 0
 BOARD
 
 cross=${compiler%gcc}
 cc="ccache $compiler"
+rc_dir="$trunk/user/rc"
+printf '%s\n' '.PHONY: mi4c-objects' 'mi4c-objects: $(OBJS)' > "$results/mi4c-objects.mk"
 sdk_flags=(
     ROOTDIR="$trunk" LINUXDIR=linux-4.4.x CC="$cc"
     CONFIG_BOARD_RAM_SIZE=64 CONFIG_FIRST_IF_NONE=y
@@ -33,7 +39,7 @@ sdk_flags=(
     make -C "$trunk/user/wireless_tools" CC="$cc" BUILD_STATIC=y \
         AR="${cross}ar" RANLIB="${cross}ranlib" libiw.a
     CFLAGS=-DUSE_SINGLE_MAC make -C "$shared" "${sdk_flags[@]}" LD="$cc" libshared.so
-    CFLAGS="-DUSE_SINGLE_MAC -Werror=implicit-function-declaration -I$trunk/linux-4.4.x/drivers/net/ethernet/raeth" make -C "$trunk/user/rc" "${sdk_flags[@]}" rc.o net_wifi.o detect_link.o net_wan.o net_lan.o
+    CFLAGS="-DUSE_SINGLE_MAC -Werror=implicit-function-declaration -I$trunk/linux-4.4.x/drivers/net/ethernet/raeth" make -C "$rc_dir" -f Makefile -f "$results/mi4c-objects.mk" "${sdk_flags[@]}" mi4c-objects
 } 2>&1 | tee "$results/build.log"
 
 cp "$shared/libshared.so" "$trunk/user/wireless_tools/libiw.a" "$results/"
@@ -58,8 +64,9 @@ grep -Eq '[[:space:]]T[[:space:]]restart_wifi_rt$' "$results/net_wifi.symbols.tx
 grep -Eq '[[:space:]]T[[:space:]]mi4c_port_link$' "$results/detect_link.symbols.txt"
 grep -Eq '[[:space:]]U[[:space:]]mi4c_port_link$' "$results/net_wan.symbols.txt"
 grep -Eq '[[:space:]]T[[:space:]]get_wan_ether_link_direct$' "$results/net_wan.symbols.txt"
-# List the legacy switch calls still needed by the staged networking objects.
+# List unresolved switch calls across the full SDK rc object list.
+"${cross}nm" "$rc_dir/"*.o > "$results/rc-all.symbols.txt"
 awk '$2 ~ /^phy_/ { if ($1 == "U") needed[$2] = 1 } $3 ~ /^phy_/ && $2 == "T" { defined[$3] = 1 } END { for (name in needed) if (!(name in defined)) print name }' \
-    "$results/"{net_lan,net_wan,detect_link}.symbols.txt |
+    "$results/rc-all.symbols.txt" |
     sort -u > "$results/switch-link-dependencies.txt"
 (cd "$results" && sha256sum libshared.so libiw.a rc.o net_wifi.o detect_link.o net_wan.o net_lan.o > SHA256SUMS)

@@ -439,3 +439,12 @@ The switch helper serializes VLAN updates and LAN PHY cycling because
 swconfig stages both in shared driver state. Link reads remain
 independent. Host fixtures covered rejection of a concurrent writer,
 lock release and port recovery after an apply failure.
+
+[Combined run 52331993021](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52331993021)
+passed on `6fd6b42e01`. The updated Classic probe uses the SDK rc
+Makefile object list to cross-compile the complete target. The
+development board header supplies the advertised manufacturer and
+model URLs and explicitly declares zero 5 GHz streams. A local
+link attempt identified ten remaining switch symbols, including
+`phy_status_port_bytes` used by Classic traffic accounting. All
+rc translation units now compile with the development settings.
