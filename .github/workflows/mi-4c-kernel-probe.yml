@@ -132,9 +132,27 @@ jobs:
           grep -Eq 'Data:.*little endian' "$RUNNER_TEMP/mi-4c-elf.txt"
           grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/mi-4c-elf.txt"
       - name: Verify the compiled board device tree
+        env:
+          RADIO_PROBE: ${{ inputs.radio_compile_probe }}
+          BACKPORT_PROBE: ${{ inputs.backport_compile_probe }}
         run: |
-          bash tools/mt7628/verify-mi-4c-dtb.sh \
-            "$RUNNER_TEMP/mi-4c-probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb"
+          probe="$RUNNER_TEMP/mi-4c-probe"
+          status=disabled
+          if [[ "$RADIO_PROBE" == true && "$BACKPORT_PROBE" == true ]]; then
+            status=okay
+          fi
+          dtb="$probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb"
+          bash tools/mt7628/verify-mi-4c-dtb.sh "$dtb" "$status"
+          if [[ "$status" == okay ]]; then
+            python3 - "$probe/vmlinux" "$dtb" <<'PY'
+          import sys
+          from pathlib import Path
+
+          kernel, dtb = (Path(path).read_bytes() for path in sys.argv[1:])
+          if dtb not in kernel:
+              raise SystemExit("Radio-enabled DTB was not linked into vmlinux")
+          PY
+          fi
       - name: Verify MT7628 module bindings and firmware names
         if: inputs.radio_compile_probe
         run: |
@@ -188,7 +206,6 @@ jobs:
           mkdir -p "$dtb"
           name=mt7628an-mi-4c-radio.dtb
           cp "$RUNNER_TEMP/mi-4c-probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb" "$dtb/$name"
-          fdtput -t s "$dtb/$name" /wmac@10300000 status okay
           bash tools/mt7628/verify-mi-4c-dtb.sh "$dtb/$name" okay
           cd "$dtb"
           sha256sum "$name" > SHA256SUMS

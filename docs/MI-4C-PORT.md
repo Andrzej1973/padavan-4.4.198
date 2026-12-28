@@ -213,11 +213,9 @@ module operations covered success, repeated loading, a missing module
 and an invalid path. A board boot hook and Classic AP management still
 need integration. The staged radio files have no on-device acceptance.
 
-For a combined build, CI prepares a separate `mi-4c-radio-dtb` artifact
-by enabling only the WMAC node in the compiled probe DTB. It verifies
-the same read-only flash map, GPIO, UART, switch and Factory reference,
-and records the DTB checksum. The default probe keeps WMAC disabled.
-The two validation modes passed against the downloaded DTB from
-[run 52310585268](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52310585268)
-and its locally generated radio-enabled copy. The default validation
-also rejected the radio-enabled copy as expected.
+The combined kernel build enables WMAC in the board DTS before linking
+`vmlinux`. CI checks that the verified DTB is embedded byte for byte in
+the linked kernel and publishes the same DTB as `mi-4c-radio-dtb`. It
+checks the read-only flash map, GPIO, UART, switch and Factory reference
+in both modes. Standalone probes keep WMAC disabled. This change still
+requires a combined CI run and does not provide a complete boot image.

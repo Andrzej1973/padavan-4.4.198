@@ -36,6 +36,12 @@ path.write_text(source)
 PYMAC
 cp -a -- "$ethernet/." "$kernel/drivers/net/ethernet/mediatek/"
 cp "$repo/tools/mt7628/dts/mt7628an-mi-4c-probe.dts" "$dts/"
+if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true &&
+      "${MI4C_BACKPORT_COMPILE_PROBE:-false}" == true ]]; then
+    board_dts="$dts/mt7628an-mi-4c-probe.dts"
+    grep -Fq 'status = "disabled";' "$board_dts"
+    sed -i '/^[[:space:]]*wmac@10300000 {/,/^[[:space:]]*};/s/status = "disabled";/status = "okay";/' "$board_dts"
+fi
 cp "$repo/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$output/.config"
 
 # The SDK utility unconditionally builds its PCI compatibility shim.
