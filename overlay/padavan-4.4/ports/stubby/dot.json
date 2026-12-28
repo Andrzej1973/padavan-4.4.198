@@ -45,6 +45,11 @@
   "dns": "9.9.9.9"
 },
 {
+  "name": "Quad9: unfiltered",
+  "url": "dns10.quad9.net",
+  "dns": "9.9.9.10"
+},
+{
   "name": "Ali DNS",
   "url": "dns.alidns.com",
   "dns": "223.5.5.5"
@@ -105,8 +110,28 @@
   "dns": "76.76.2.11"
 },
 {
-  "name": "FutureDNS",
-  "url": "dns.de.futuredns.eu.org",
-  "dns": "162.55.52.228"
+  "name": "DNS4EU: protective",
+  "url": "protective.joindns4.eu",
+  "dns": "86.54.11.1"
+},
+{
+  "name": "DNS4EU: child protection",
+  "url": "child.joindns4.eu",
+  "dns": "86.54.11.12"
+},
+{
+  "name": "DNS4EU: ad blocking",
+  "url": "noads.joindns4.eu",
+  "dns": "86.54.11.13"
+},
+{
+  "name": "DNS4EU: child protection + ad blocking",
+  "url": "child-noads.joindns4.eu",
+  "dns": "86.54.11.11"
+},
+{
+  "name": "DNS4EU: unfiltered",
+  "url": "unfiltered.joindns4.eu",
+  "dns": "86.54.11.100"
 }
 ]
