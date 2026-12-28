@@ -11,6 +11,10 @@ on:
         description: Compile the paired cfg80211 and mac80211 backport
         type: boolean
         default: false
+      hostapd_compile_probe:
+        description: Cross-build hostapd and libnl for the board
+        type: boolean
+        default: false
   push:
     branches: [feat/mi-4c-mt7628-linux-44302]
     paths:
@@ -21,7 +25,40 @@ permissions:
   contents: read
 
 jobs:
+  hostapd:
+    if: inputs.hostapd_compile_probe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential bison flex ccache pkg-config
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: mi-4c-hostapd-ssp-${{ hashFiles('tools/mt7628/build-hostapd-probe.sh') }}-${{ github.run_id }}
+          restore-keys: |
+            mi-4c-hostapd-ssp-${{ hashFiles('tools/mt7628/build-hostapd-probe.sh') }}-
+      - name: Cross-build AP service
+        run: |
+          bash tools/toolchain/fetch-ssp-candidate.sh "$RUNNER_TEMP/mi-4c-ssp"
+          python3 tools/toolchain/install-candidate.py "$RUNNER_TEMP/mi-4c-ssp" "$RUNNER_TEMP/mi-4c-toolchain" \
+            --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
+          bash tools/mt7628/build-hostapd-probe.sh \
+            "$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc" "$RUNNER_TEMP/mi-4c-ap"
+          ccache --show-stats
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mi-4c-hostapd-probe
+          retention-days: 3
+          if-no-files-found: error
+          path: ${{ runner.temp }}/mi-4c-ap/artifacts/
   compile:
+    if: ${{ !inputs.hostapd_compile_probe || inputs.radio_compile_probe || inputs.backport_compile_probe }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
