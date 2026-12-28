@@ -39,4 +39,18 @@ with tempfile.TemporaryDirectory() as work:
         else:
             assert valid, f"Accepted {case} archive"
 
+package = Path(__file__).resolve().parents[1] / "package-rt-ac1200gu-three-images.py"
+public_files = runpy.run_path(str(package))["public_profile_files"]
+verified = {"router.trx": image, "firmware.effective.config": b"CONFIG_FIXTURE=y",
+            "kernel.effective.config": b"CONFIG_KERNEL=y"}
+for profile in ("Standard", "SQM", "IoT"):
+    files = public_files(profile, verified)
+    assert files[f"{profile}/router.trx"] == image
+    assert files[f"{profile}/router.config"] == verified["firmware.effective.config"]
+    assert files[f"{profile}/kernel.effective.config"] == verified["kernel.effective.config"]
+    assert f"{profile}/firmware.effective.config" not in files
+    guide = files[f"{profile}/Інструкція.md"].decode()
+    assert "../Instructions.md" in guide
+    assert ("RA2-UK.md" in guide and "RA2-EN.md" in guide) == (profile == "IoT")
+
 print("PASS: bundle validates inner TRX checksum coverage, payload, configuration and installation instructions")
