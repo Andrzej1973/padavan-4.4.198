@@ -119,6 +119,52 @@ if source.count(before) != 1:
     raise SystemExit("Unexpected MT7628 platform registration sequence")
 path.write_text(source.replace(before, after, 1))
 PYIRQ
+
+    # The 4C requires board-specific Factory calibration and a valid radio MAC.
+    python3 - "$radio_dir/mt7603_eeprom.c" <<'PYEEPROM'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+source = path.read_text()
+
+def replace_once(before, after):
+    global source
+    if source.count(before) != 1:
+        raise SystemExit("Unexpected MT7603 EEPROM source")
+    source = source.replace(before, after, 1)
+
+replace_once('#include "mt7603.h"', '#include <linux/etherdevice.h>\n\n#include "mt7603.h"')
+replace_once(
+    "\treturn mt7603_efuse_init(dev);",
+    "\tif (is_mt7628(dev) && ret == 0) {\n"
+    "\t\tdev_err(dev->mt76.dev, \"Factory EEPROM read failed\\n\");\n"
+    "\t\treturn -EINVAL;\n"
+    "\t}\n\n\treturn mt7603_efuse_init(dev);",
+)
+replace_once(
+    "\tif (mt7603_check_eeprom(&dev->mt76) == 0)\n"
+    "\t\tmt7603_apply_cal_free_data(dev, dev->mt76.otp.data);",
+    "\tif (is_mt7628(dev)) {\n"
+    "\t\tconst u8 *eeprom = dev->mt76.eeprom.data;\n\n"
+    "\t\tif (get_unaligned_le16(eeprom) != 0x7628 ||\n"
+    "\t\t    !is_valid_ether_addr(eeprom + MT_EE_MAC_ADDR)) {\n"
+    "\t\t\tdev_err(dev->mt76.dev, \"Invalid MT7628 Factory EEPROM\\n\");\n"
+    "\t\t\treturn -EINVAL;\n"
+    "\t\t}\n"
+    "\t\tif (dev->mt76.otp.data)\n"
+    "\t\t\tmt7603_apply_cal_free_data(dev, dev->mt76.otp.data);\n"
+    "\t} else if (mt7603_check_eeprom(&dev->mt76) == 0 && dev->mt76.otp.data) {\n"
+    "\t\tmt7603_apply_cal_free_data(dev, dev->mt76.otp.data);\n"
+    "\t}",
+)
+replace_once(
+    "\telse\n\t\tmemcpy(dev->mt76.eeprom.data, dev->mt76.otp.data,",
+    "\telse if (dev->mt76.otp.data)\n"
+    "\t\tmemcpy(dev->mt76.eeprom.data, dev->mt76.otp.data,",
+)
+path.write_text(source)
+PYEEPROM
     if [[ "${MI4C_BACKPORT_COMPILE_PROBE:-false}" != true ]]; then
     compat="$output/mt76-compat/include"
     mkdir -p -- "$compat/linux"

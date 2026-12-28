@@ -191,9 +191,14 @@ repeats the combined check at `e1323e395aa20428c558f33bc1b9ededa2d3ac70`
 after subsequent backport compatibility changes.
 
 The probe DTB leaves WMAC disabled and declares Factory offset zero in
-`mediatek,mtd-eeprom`. Before enabling WMAC for a board image, verify
-that the selected mt76 driver consumes this property, treats missing or
-unreadable calibration safely, and obtains the radio MAC from the
-verified board data. Then integrate boot-time module loading and
-Classic AP management and build a bootloader-compatible image. The
-staged radio files have no on-device acceptance.
+`mediatek,mtd-eeprom`. The pinned driver's `mt76_get_of_eeprom()` resolves
+the partition label and reads the EEPROM via MTD. The probe build now
+requires a complete Factory read, the MT7628 EEPROM signature and a valid
+radio MAC before accepting board calibration. It retains the upstream
+OTP calibration overlay when OTP data is available. The source transform
+was checked against the pinned driver. Cross-compilation of this change
+and acceptance with real Factory data remain open.
+
+Before enabling WMAC for a board image, integrate boot-time module
+loading and Classic AP management, then verify the bootloader-compatible
+image. The staged radio files have no on-device acceptance.
