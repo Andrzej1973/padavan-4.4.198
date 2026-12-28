@@ -65,3 +65,12 @@ decoded DTB contains all seven read-only partitions, the firmware
 window `0x160000 + 0xea0000`, and the documented switch masks
 `0x3d` and `0x29`. Both files passed their generated SHA-256 checks.
 This verifies the device-tree and Ethernet build inputs only.
+
+The [LEDE 17.01.7 mt76 recipe](https://github.com/openwrt/openwrt/blob/v17.01.7/package/kernel/mt76/Makefile)
+pins [mt76 e326bc2a](https://github.com/openwrt/mt76/tree/e326bc2ac4229220203c32e856dcb47d5ee5326d).
+Its source has a platform match for `mediatek,mt7628-wmac` and separate
+MT7628 E1/E2 firmware. It is an alternative for driver evaluation on
+Linux 4.4. The LEDE recipe expects a mac80211 backport and uses nl80211.
+The current Classic radio backend expects the vendor interface, so a
+driver build alone would leave Wi-Fi configuration and runtime
+integration incomplete.
