@@ -3,14 +3,41 @@
 set -eu
 umask 077
 
-interface=${1:?nl80211 interface required}
-case "$interface" in
-    *[!a-zA-Z0-9_-]*|????????????????*) echo "Invalid Wi-Fi interface name" >&2; exit 1 ;;
-esac
-
 state=/var/run/mi-4c-ap
 control="$state/control"
 config="$state/hostapd.conf"
+interface=${1:-}
+radio_loaded=0
+
+if [ -z "$interface" ]; then
+    if [ "$(nvram get rt_radio_x)" = 1 ]; then
+        /sbin/load-mi-4c-radio
+        radio_loaded=1
+        for netdev in /sys/class/net/*; do
+            [ -d "$netdev/phy80211" ] || continue
+            driver=$(readlink "$netdev/phy80211/device/driver") || continue
+            [ "${driver##*/}" = mt76_wmac ] || continue
+            [ "$(cat "$netdev/type")" = 1 ] || continue
+            if [ -n "$interface" ]; then
+                echo "Multiple MT7628 interfaces found; Main AP interface is ambiguous" >&2
+                exit 1
+            fi
+            interface=${netdev##*/}
+        done
+        if [ -z "$interface" ]; then
+            echo "No MT7628 wireless interface registered" >&2
+            exit 1
+        fi
+    elif [ -f "$config" ]; then
+        interface=$(sed -n 's/^interface=//p' "$config")
+    else
+        exit 0
+    fi
+fi
+case "$interface" in
+    ""|*[!a-zA-Z0-9_-]*|????????????????*) echo "Invalid Wi-Fi interface name" >&2; exit 1 ;;
+esac
+
 mkdir -p "$state"
 candidate=$(mktemp "$state/hostapd.XXXXXX")
 previous=
@@ -31,7 +58,7 @@ stop_ap() {
 
 printf 'ctrl_interface=%s\n' "$control" > "$candidate"
 if /sbin/render-mi-4c-ap.sh "$interface" >> "$candidate"; then
-    /sbin/load-mi-4c-radio
+    [ "$radio_loaded" = 1 ] || /sbin/load-mi-4c-radio
 elif [ "$?" = 3 ]; then
     stop_ap
     rm -f -- "$config"

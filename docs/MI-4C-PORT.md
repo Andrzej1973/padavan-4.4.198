@@ -254,5 +254,10 @@ control socket. Radio OFF stops that AP. Invalid settings leave the
 running AP alone, and a startup failure attempts to restore the previous
 configuration. A host test using stubbed NVRAM/daemon operations covered
 configuration permissions, rejection, rollback and radio OFF. The
-Classic boot and settings-apply call sites still need to invoke it with
-the board's nl80211 interface after the LAN bridge exists.
+Classic boot and settings-apply call sites still need to invoke it
+after the LAN bridge exists. When no interface is passed, the script
+loads the radio and selects the single Ethernet-type wireless interface
+bound to the MT7628 platform driver. It refuses to guess when multiple
+interfaces match. The radio OFF path takes the interface from the last
+applied configuration. Host fixtures covered a renamed interface, an
+unrelated adapter, a monitor interface, ambiguity and radio OFF.
