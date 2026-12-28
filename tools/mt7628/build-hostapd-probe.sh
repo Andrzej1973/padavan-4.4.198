@@ -48,8 +48,10 @@ CONFIG
 )
 
 mkdir -- artifacts
+strip_tool=$("$compiler" -print-prog-name=strip)
 for binary in hostapd hostapd_cli; do
     install -m 0755 "hostapd-2.11/hostapd/$binary" "artifacts/$binary"
+    "$strip_tool" --strip-unneeded "artifacts/$binary"
     LC_ALL=C readelf -h "artifacts/$binary" > "artifacts/$binary.elf.txt"
     grep -Eq 'Class:[[:space:]]+ELF32' "artifacts/$binary.elf.txt"
     grep -Eq 'Data:.*little endian' "artifacts/$binary.elf.txt"
