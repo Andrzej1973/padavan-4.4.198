@@ -24,7 +24,14 @@ def load(root):
  data=json.loads((root/'boards.json').read_text())
  if data.get('schema_version')!=1:raise ValueError('Unsupported board catalogue schema')
  boards=data['boards'];ids=set()
- recipients={entry['id']:(product,entry) for product,entry in json.loads(local_file(root,RECIPIENT_REGISTRY).read_text(encoding='utf-8')).items()}
+ recipes=json.loads(local_file(root,RECIPIENT_REGISTRY).read_text(encoding='utf-8'))
+ recipients={}
+ for product,entry in recipes.items():
+  board_id=entry['id']
+  if board_id in recipients:raise ValueError('Duplicate recipient board ID: '+board_id)
+  recipients[board_id]=(product,entry)
+ unknown=set(recipients)-{b['id'] for b in boards}
+ if unknown:raise ValueError('Recipient IDs missing from boards.json: '+', '.join(sorted(unknown)))
  for b in boards:
   if not re.fullmatch('[a-z0-9-]+',b['id']) or b['id'] in ids:raise ValueError('Invalid/duplicate board ID')
   ids.add(b['id'])
