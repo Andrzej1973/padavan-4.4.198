@@ -37,6 +37,13 @@ expect x /leds/power-yellow gpios "$gpio1 c 1"
 expect x /esw@10110000 mediatek,portmap '3d'
 expect x /esw@10110000 mediatek,portdisable '29'
 test "$(fdtget -l "$dtb" "$flash" | wc -l)" -eq 7
+wmac=/wmac@10300000
+factory=$(fdtget -t x "$dtb" "$flash/partition@30000" phandle)
+expect s "$wmac" compatible 'mediatek,mt7628-wmac'
+expect x "$wmac" reg '10300000 100000'
+expect x "$wmac" interrupts '6'
+expect x "$wmac" mediatek,mtd-eeprom "$factory 0"
+expect s "$wmac" status 'disabled'
 
 while read -r offset size label; do
     node="$flash/partition@$offset"

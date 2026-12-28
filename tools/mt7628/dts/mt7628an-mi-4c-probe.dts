@@ -93,6 +93,15 @@
 		mediatek,portdisable = <0x29>;
 	};
 
+	wmac@10300000 {
+		compatible = "mediatek,mt7628-wmac";
+		reg = <0x10300000 0x100000>;
+		interrupt-parent = <&cpuintc>;
+		interrupts = <6>;
+		mediatek,mtd-eeprom = <&factory 0>;
+		status = "disabled";
+	};
+
 	palmbus@10000000 {
 		board_uart: uartlite@c00 {
 			compatible = "ns16550a";
@@ -152,7 +161,7 @@
 						read-only;
 					};
 
-					partition@30000 {
+					factory: partition@30000 {
 						label = "Factory";
 						reg = <0x30000 0x10000>;
 						read-only;
