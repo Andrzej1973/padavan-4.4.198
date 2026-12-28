@@ -147,6 +147,8 @@ jobs:
             <(modinfo -F firmware "$module" | sort -u)
       - name: Stage verified radio files for ROMFS integration
         if: inputs.radio_compile_probe
+        env:
+          BACKPORT_COMPILE_PROBE: ${{ inputs.backport_compile_probe }}
         run: |
           probe="$RUNNER_TEMP/mi-4c-probe"
           release=$(<"$probe/include/config/kernel.release")
@@ -154,6 +156,11 @@ jobs:
           romfs="$RUNNER_TEMP/mi-4c-radio-romfs"
           install -D -m 0644 "$probe/mt76-source/mt76.ko" "$romfs/lib/modules/$release/extra/mt76.ko"
           install -D -m 0644 "$probe/mt76-source/mt7603e.ko" "$romfs/lib/modules/$release/extra/mt7603e.ko"
+          if [[ "$BACKPORT_COMPILE_PROBE" == true ]]; then
+            for path in compat/compat.ko net/wireless/cfg80211.ko net/mac80211/mac80211.ko; do
+              install -D -m 0644 "$probe/wireless-backport/$path" "$romfs/lib/modules/$release/extra/${path##*/}"
+            done
+          fi
           for firmware in mt7628_e1.bin mt7628_e2.bin; do
             install -D -m 0644 "$probe/mt76-firmware/$firmware" "$romfs/lib/firmware/$firmware"
           done

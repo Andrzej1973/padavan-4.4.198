@@ -52,14 +52,10 @@ sed -i 's/^wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o$/wifi_utility-
     -d USB -d RAETH -e PHYLIB -e SWCONFIG -e NET_VENDOR_MEDIATEK \
     -e NET_MEDIATEK_RT3050 -d NET_MEDIATEK_MT7620 -d NET_MEDIATEK_MT7621 \
     -e NF_CONNTRACK_EVENTS -d MT7603E_RLT_AP_SUPPORT -d RT_SECOND_IF_MT7612E
-if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
+if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true && "${MI4C_BACKPORT_COMPILE_PROBE:-false}" != true ]]; then
     "$kernel/scripts/config" --file "$output/.config" -e CFG80211 -e MAC80211
 fi
 if [[ "${MI4C_BACKPORT_COMPILE_PROBE:-false}" == true ]]; then
-    if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
-        echo "Select only one wireless probe" >&2
-        exit 1
-    fi
     "$kernel/scripts/config" --file "$output/.config" -d CFG80211 -d MAC80211 -e CRYPTO_GCM -e CRYPTO_CCM
 fi
 make_args=(-C "$kernel" O="$output" ARCH=mips "CROSS_COMPILE=${compiler%gcc}")
@@ -84,7 +80,6 @@ make "${make_args[@]}" -j"${MI4C_JOBS:-2}" dtbs drivers/net/ethernet/mediatek/
 artifacts=(arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb
            drivers/net/ethernet/mediatek/built-in.o)
 if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
-    grep -qx 'CONFIG_MAC80211=y' "$output/.config"
     archive=${MI4C_MT76_ARCHIVE:?Pinned mt76 archive required for the radio probe}
     bash "$repo/tools/mt7628/stage-radio-firmware.sh" "$archive" "$output/mt76-firmware"
     mkdir -- "$output/mt76-source"
@@ -92,10 +87,13 @@ if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
     # Linux 4.4 types ieee80211_channel.band as enum ieee80211_band.
     # Its IEEE80211_BAND_2GHZ value aliases the newer nl80211 constant.
     radio_dir="$output/mt76-source"
+    if [[ "${MI4C_BACKPORT_COMPILE_PROBE:-false}" != true ]]; then
+    grep -qx 'CONFIG_MAC80211=y' "$output/.config"
     grep -Fq 'c->band == NL80211_BAND_2GHZ' "$radio_dir/mt76.h"
     sed -i -e 's/\bNL80211_BAND_2GHZ\b/IEEE80211_BAND_2GHZ/g' \
         -e 's/\bNL80211_BAND_5GHZ\b/IEEE80211_BAND_5GHZ/g' \
         "$radio_dir/mt76.h" "$radio_dir/mac80211.c" "$radio_dir"/mt7603*.c
+    fi
     # The platform driver is sufficient for MT7628. Drop the PCI-only objects.
     grep -Fxq 'obj-m := mt76.o mt76x2e.o mt7603e.o' "$radio_dir/Makefile"
     sed -i -e 's/^obj-m := mt76.o mt76x2e.o mt7603e.o$/obj-m := mt76.o mt7603e.o/' \
@@ -121,6 +119,7 @@ if source.count(before) != 1:
     raise SystemExit("Unexpected MT7628 platform registration sequence")
 path.write_text(source.replace(before, after, 1))
 PYIRQ
+    if [[ "${MI4C_BACKPORT_COMPILE_PROBE:-false}" != true ]]; then
     compat="$output/mt76-compat/include"
     mkdir -p -- "$compat/linux"
     curl -fsSL --retry 3 https://raw.githubusercontent.com/torvalds/linux/v4.9/include/linux/bitfield.h \
@@ -131,6 +130,7 @@ PYIRQ
     make "${make_args[@]}" -j"${MI4C_JOBS:-2}" "M=$output/mt76-source" \
         "KCFLAGS=-I$compat" mt7603_soc.o
     artifacts+=(mt76-source/mt7603_soc.o)
+    fi
 fi
 if [ "${MI4C_COMPILE_PROBE_ONLY:-false}" != true ]; then
     make "${make_args[@]}" -j"${MI4C_JOBS:-2}" vmlinux
@@ -171,9 +171,19 @@ CONFIG
                     wireless-backport/net/mac80211/mac80211.ko)
     fi
     if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
-        make "${make_args[@]}" -j"${MI4C_JOBS:-2}" modules
-        test -s "$output/Module.symvers"
-        make "${make_args[@]}" -j"${MI4C_JOBS:-2}" "M=$radio_dir" "KCFLAGS=-I$compat" modules
+        if [[ "${MI4C_BACKPORT_COMPILE_PROBE:-false}" == true ]]; then
+            includes="-I$backport/backport-include/uapi -I$backport/backport-include"
+            includes+=" -I$backport/include/uapi -I$backport/include"
+            includes+=" -include $backport/backport-include/backport/autoconf.h"
+            includes+=" -include $backport/backport-include/backport/backport.h"
+            make "${make_args[@]}" -j"${MI4C_JOBS:-2}" "M=$radio_dir" \
+                "NOSTDINC_FLAGS=$includes" "KBUILD_EXTRA_SYMBOLS=$backport/Module.symvers" modules
+            artifacts+=(mt76-source/mt7603_soc.o)
+        else
+            make "${make_args[@]}" -j"${MI4C_JOBS:-2}" modules
+            test -s "$output/Module.symvers"
+            make "${make_args[@]}" -j"${MI4C_JOBS:-2}" "M=$radio_dir" "KCFLAGS=-I$compat" modules
+        fi
         artifacts+=(mt76-source/mt76.ko mt76-source/mt7603e.ko)
     fi
 fi
