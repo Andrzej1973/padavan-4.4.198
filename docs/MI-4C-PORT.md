@@ -448,3 +448,11 @@ model URLs and explicitly declares zero 5 GHz streams. A local
 link attempt identified ten remaining switch symbols, including
 `phy_status_port_bytes` used by Classic traffic accounting. All
 rc translation units now compile with the development settings.
+
+The development rc build now selects the SDK's `RSTATS_SKIP_ESW`
+path. Classic collects interface counters from `/proc/net/dev`,
+including WAN VLAN `eth0.2`, without probing the legacy switch
+counter ioctl. Physical per-socket statistics still need an RT305x
+backend. A fresh SSP compile verified that `rstats.o` has no
+`phy_status_port_bytes` reference and that `libshared.so` includes
+the WAN VLAN name. Nine unresolved switch dependencies remain.
