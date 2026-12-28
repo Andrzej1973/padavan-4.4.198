@@ -52,6 +52,9 @@ sed -i 's/^wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o$/wifi_utility-
     -d USB -d RAETH -e PHYLIB -e SWCONFIG -e NET_VENDOR_MEDIATEK \
     -e NET_MEDIATEK_RT3050 -d NET_MEDIATEK_MT7620 -d NET_MEDIATEK_MT7621 \
     -e NF_CONNTRACK_EVENTS -d MT7603E_RLT_AP_SUPPORT -d RT_SECOND_IF_MT7612E
+if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
+    "$kernel/scripts/config" --file "$output/.config" -e CFG80211 -e MAC80211
+fi
 make_args=(-C "$kernel" O="$output" ARCH=mips "CROSS_COMPILE=${compiler%gcc}")
 if command -v ccache >/dev/null; then
     make_args+=("CC=ccache $compiler")
@@ -76,6 +79,14 @@ artifacts=(arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb
 if [ "${MI4C_COMPILE_PROBE_ONLY:-false}" != true ]; then
     make "${make_args[@]}" -j"${MI4C_JOBS:-2}" vmlinux
     artifacts+=(vmlinux)
+fi
+if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
+    grep -qx 'CONFIG_MAC80211=y' "$output/.config"
+    archive=${MI4C_MT76_ARCHIVE:?Pinned mt76 archive required for the radio probe}
+    bash "$repo/tools/mt7628/stage-radio-firmware.sh" "$archive" "$output/mt76-firmware"
+    mkdir -- "$output/mt76-source"
+    tar -xf "$archive" --strip-components=1 -C "$output/mt76-source"
+    make "${make_args[@]}" -j"${MI4C_JOBS:-2}" "M=$output/mt76-source" mt7603_soc.o
 fi
 (
     cd -- "$output"

@@ -2,6 +2,11 @@ name: Xiaomi Mi Router 4C kernel probe
 
 on:
   workflow_dispatch:
+    inputs:
+      radio_compile_probe:
+        description: Compile MT7628 radio objects against the SDK kernel
+        type: boolean
+        default: false
   push:
     branches: [feat/mi-4c-mt7628-linux-44302]
     paths:
@@ -52,6 +57,9 @@ jobs:
           bash tools/mt7628/stage-radio-firmware.sh "$RUNNER_TEMP/mi-4c-mt76.tar.gz" \
             "$RUNNER_TEMP/mi-4c-radio-firmware"
       - name: Compile and link the board kernel
+        env:
+          MI4C_RADIO_COMPILE_PROBE: ${{ inputs.radio_compile_probe || 'false' }}
+          MI4C_MT76_ARCHIVE: ${{ runner.temp }}/mi-4c-mt76.tar.gz
         run: |
           set -o pipefail
           bash tools/mt7628/build-mi-4c-probe.sh "$RUNNER_TEMP/mi-4c-sdk" \
