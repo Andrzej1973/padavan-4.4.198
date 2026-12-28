@@ -19,13 +19,17 @@ def digest(data):
 with tempfile.TemporaryDirectory() as directory:
     staging = Path(directory)
     source = staging / "recipe.zip"
-    payload = {"Standard/a.trx": b"standard", "SQM/b.trx": b"sqm"}
-    with zipfile.ZipFile(source, "w") as archive:
-        for name, data in payload.items():
-            archive.writestr(name, data)
-        archive.writestr("SHA256SUMS", "".join(
-            f"{digest(data)}  {name}\n" for name, data in payload.items()
-        ))
+    payload = {"Standard/a.trx": b"standard", "SQM/b.trx": b"sqm", "Instructions.md": b"Install guide"}
+
+    def write_recipe(files, checksum_names):
+        with zipfile.ZipFile(source, "w") as archive:
+            for name, data in files.items():
+                archive.writestr(name, data)
+            archive.writestr("SHA256SUMS", "".join(
+                f"{digest(files[name])}  {name}\n" for name in checksum_names
+            ))
+
+    write_recipe(payload, payload)
     receipt = {
         "archive": source.name, "archive_sha256": digest(source.read_bytes()),
         "revision": REVISION, "build": "1", "tag": "fixture-classic-build1", "toolchain_release": "fixture",
@@ -56,5 +60,21 @@ with tempfile.TemporaryDirectory() as directory:
             assert not (staging / "rejected").exists()
         else:
             raise AssertionError(f"Accepted invalid receipt: {changes}")
+
+    for files, names in (
+        (payload, ["Standard/a.trx"]),
+        (payload, ["SQM/b.trx", "SQM/b.trx"]),
+        ({name: data for name, data in payload.items() if name != "Instructions.md"},
+         ["Standard/a.trx", "SQM/b.trx"]),
+    ):
+        write_recipe(files, names)
+        receipt_path.write_text(json.dumps(receipt | {"archive_sha256": digest(source.read_bytes())}),
+                                encoding="utf-8")
+        try:
+            PACK(staging, staging / "rejected", selection, REVISION)
+        except ValueError:
+            assert not (staging / "rejected").exists()
+        else:
+            raise AssertionError("Accepted invalid recipe ZIP")
 
 print("PASS: Builder profile selection, manifest, checksums and invalid receipts")
