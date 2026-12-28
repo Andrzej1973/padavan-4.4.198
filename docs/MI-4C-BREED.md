@@ -54,10 +54,10 @@ before marking the procedure usable.
 
 ## Inventory of supplied files
 
-SHA-256 values identify the supplied bytes. The local archives were
-inspected without running their contents. Redistribution permission and
-authenticity are unverified, so the repository records the inventory and
-retains a link to the original historical source.
+The [original files and SHA-256 manifest](../reference/bootloaders/mi-4c/)
+are archived as user-supplied reference material. The checksums identify
+the supplied bytes. The archives were inspected without running their
+contents. Upstream authenticity and hardware compatibility remain unverified.
 
 | Filename | ZIP member, if applicable | SHA-256 |
 | --- | --- | --- |
