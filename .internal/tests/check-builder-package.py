@@ -28,14 +28,15 @@ with tempfile.TemporaryDirectory() as directory:
         ))
     receipt = {
         "archive": source.name, "archive_sha256": digest(source.read_bytes()),
-        "revision": REVISION, "build": "1", "toolchain_release": "fixture",
+        "revision": REVISION, "build": "1", "tag": "fixture-classic-build1", "toolchain_release": "fixture",
         "toolchain_archive_sha256": "b" * 64,
         "trx_sha256": {"Standard": digest(b"standard"), "SQM": digest(b"sqm")},
     }
     receipt_path = staging / "release.json"
     receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
     selection = {"profile": "SQM", "profiles": ["Standard", "SQM"],
-                 "product": "FIXTURE", "model": "Fixture router"}
+                 "product": "FIXTURE", "model": "Fixture router",
+                 "release_tag_prefix": "fixture-classic-build"}
     output = staging / "output"
     PACK(staging, output, selection, REVISION)
     with zipfile.ZipFile(next(output.glob("*.zip"))) as archive:
@@ -46,7 +47,8 @@ with tempfile.TemporaryDirectory() as directory:
             assert digest(archive.read(name)) == checksum
 
     for changes in ({"revision": "c" * 40}, {"archive_sha256": "d" * 64},
-                    {"trx_sha256": {"SQM": "e" * 64}}):
+                    {"trx_sha256": {"SQM": "e" * 64}},
+                    {"tag": "different-board-classic-build1"}, {"build": "../1"}):
         receipt_path.write_text(json.dumps(receipt | changes), encoding="utf-8")
         try:
             PACK(staging, staging / "rejected", selection, REVISION)

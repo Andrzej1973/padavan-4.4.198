@@ -21,13 +21,14 @@ every supported profile for the model. The all-board bundle remains available.
 | SNR-CPE-ME1 | `snr-me1` | Standard, SQM, IoT | 4.4.302 |
 | Xiaomi Mi Router 3G v2 | `mi-r3gv2` | Standard, SQM, IoT | 4.4.302 |
 | Xiaomi Mi Router 3G | `mi-r3g` | Standard, SQM, IoT | 4.4.302 |
-| Lenovo Newifi D1 | `newifi` | Standard, SQM, IoT | 4.4.198 |
+| Lenovo Newifi D1 | `newifi` | Standard, SQM, IoT | 4.4.302 |
 | D-Team Newifi D2 | `newifi3` | Standard, SQM, IoT | 4.4.198 |
-| TOTOLINK A3004NS | `a3004ns` | Standard, SQM, IoT | 4.4.198 |
-| Lenovo Newifi Mini | `newifi-mini` | Standard, SQM | 4.4.198 |
+| TOTOLINK A3004NS | `a3004ns` | Standard, SQM, IoT | 4.4.302 |
+| Lenovo Newifi Mini | `newifi-mini` | Standard, SQM | 4.4.302 |
 | Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | Standard, SQM | 4.4.198 |
 | Xiaomi Mi Router 3 | `mi-3` | Standard, SQM | 4.4.198 |
 | ASUS RT-N56U A1 | `rt-n56u` | Standard | 4.4.302 |
+| ASUS RT-N56U B1 | `rt-n56ub1` | Standard, SQM, IoT | 4.4.302 |
 <!-- END GENERATED BOARD CATALOG -->
 
 Run the catalog from the repository root.
@@ -49,3 +50,23 @@ versioned board record, including the firmware size limit, DTS, USB ports,
 build configuration and recipe workflow. Optional hardware fields are
 `null` when the active registry does not supply them. The firmware size
 limit describes the image budget, not the total flash capacity.
+
+
+### Repackage a verified build locally
+
+Use a checkout at the artifact's firmware revision. Extract the board
+artifact into a staging directory. Keep its `release.json` and board ZIP
+together, and leave the board ZIP intact. From the repository root, run:
+
+```sh
+python3 -B builder/commands/package.py staging output wr1200js Standard "$(git rev-parse HEAD)"
+```
+
+Replace the model and profile with your selection. The packager checks the
+artifact revision and verifies the selected TRX against its receipt before
+writing the Builder ZIP under `output/`. To verify the delivered files,
+extract that ZIP into a new directory and run `sha256sum -c SHA256SUMS`
+from inside the extracted directory.
+
+This command uses an existing verified image. Use the Builder workflow
+when a fresh cross-compiled image is needed.
