@@ -51,6 +51,9 @@ The full Classic firmware remains under development.
 The workflow checks the codeload SDK archive before extraction. Its hash
 is specific to the compressed archive format and separate from the
 uncompressed Git snapshot recorded in `sources.lock.json`.
+[Run 52264720085](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52264720085)
+restored the pinned archive from cache, checked its SHA-256 and verified the
+linked kernel's checksum.
 
 ## Optional local kernel build
 
