@@ -32,6 +32,7 @@ on:
     paths:
       - '.github/workflows/mt7621-recipient-firmware.yml'
       - '.github/workflows/build-padavan-4.4-wr1200js.yml'
+      - 'boards.json'
       - 'tools/recipient/**'
       - '.internal/build-engine/compile/**'
       - '.internal/build-engine/prepare/**'

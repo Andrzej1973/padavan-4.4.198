@@ -165,6 +165,31 @@ for changed, available, force, expected in (
     result = select_bundle(original['boards'], 'next', previous, force, 'example/repo')
     assert result['numbers'] == expected, result
     assert all(entry['build'] == '105' for entry in result['reuse'].values())
+for change_kind in ("description", "recipient", "legacy layout"):
+    old = copy.deepcopy(original)
+    recipes = {}
+    if change_kind == "description":
+        old["boards"][1]["name"] = "Old display name"
+    elif change_kind == "recipient":
+        old["boards"][1]["recipient"]["firmware_limit"] = "0x10000"
+    else:
+        for record in old["boards"]:
+            if "recipient" in record:
+                recipe = record.pop("recipient")
+                product = recipe.pop("product")
+                recipes[product] = {"id": record["id"], **recipe}
+
+    def catalog_git(*args):
+        if args[0] == "show":
+            data = recipes if args[-1].endswith("tools/recipient/boards.json") else old
+            return SimpleNamespace(returncode=0, stdout=json.dumps(data))
+        return SimpleNamespace(returncode=0, stdout="boards.json" if args[0] == "diff" else "")
+
+    context["git"] = catalog_git
+    context["artifact_available"] = lambda *_: True
+    result = select_bundle(original["boards"], "next", previous, False, "example/repo")
+    expected = {"mi-mini": "106"} if change_kind == "recipient" else {}
+    assert result["numbers"] == expected, (change_kind, result)
 print('PASS independent board numbering and stable numbers for unchanged firmware')
 
 for dependency_input in (

@@ -105,6 +105,26 @@ def next_build(prefix, tags, entry, floor=0):
     return str(max([floor, *found]) + 1)
 
 
+def board_build_inputs(board):
+    return {key: board[key] for key in ("config", "recipe", "hardware", "recipient") if key in board}
+
+
+def historical_board_inputs(revision):
+    catalog = git("show", f"{revision}:boards.json")
+    if catalog.returncode:
+        return {}
+    boards = json.loads(catalog.stdout)["boards"]
+    if any(board["recipe"] == "recipient" and "recipient" not in board for board in boards):
+        legacy = git("show", f"{revision}:tools/recipient/boards.json")
+        if not legacy.returncode:
+            by_id = {entry["id"]: {"product": product, **{k: v for k, v in entry.items() if k != "id"}}
+                     for product, entry in json.loads(legacy.stdout).items()}
+            for board in boards:
+                if board["id"] in by_id:
+                    board.setdefault("recipient", by_id[board["id"]])
+    return {board["id"]: board_build_inputs(board) for board in boards}
+
+
 def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
     prefixes = {b['id']: b['bundle'].get('release_tag_prefix') for b in boards
                 if b['build_enabled'] and 'bundle' in b}
@@ -114,6 +134,7 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
     entries = (previous or {}).get('boards', {})
     selection = {'head': head, 'rebuild': [], 'reuse': {}, 'reasons': {}, 'numbers': {}}
     recipients = read_recipient_registry(ROOT)
+    previous_catalogs = {}
     board_files = {
         board['config']: board['id'] for board in boards
     }
@@ -155,9 +176,12 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
             diff = git('diff', '--name-only', entry['revision'], head)
             if diff.returncode:
                 raise SystemExit(diff.stderr.strip())
+            changed_paths = diff.stdout.split()
+            catalog_paths = {"boards.json", "tools/recipient/boards.json"}
             relevant = [
-                name for name in matches(bundle['paths'], diff.stdout.split())
-                if board_files.get(name, board_id) == board_id
+                name for name in matches(bundle['paths'], changed_paths)
+                if name not in catalog_paths
+                and board_files.get(name, board_id) == board_id
                 and not any(
                     name.startswith(directory) and owner != board_id
                     for owner, directory in board_directories.items()
@@ -165,6 +189,12 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
                 and not name.startswith('tools/repository/')
             ]
             changed = [name for name in relevant if not name.startswith('docs/')]
+            if catalog_paths.intersection(changed_paths):
+                revision = entry['revision']
+                if revision not in previous_catalogs:
+                    previous_catalogs[revision] = historical_board_inputs(revision)
+                if previous_catalogs[revision].get(board_id) != board_build_inputs(board):
+                    changed.append("boards.json")
             if changed:
                 reason = f"{len(changed)} changed firmware inputs since {entry['revision'][:8]}, e.g. {changed[0]}"
             elif numbered and previous_number is None:
