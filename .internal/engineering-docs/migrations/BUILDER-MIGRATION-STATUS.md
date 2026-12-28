@@ -63,6 +63,14 @@ Newifi D1 #47 artifacts plus negative receipt fixtures.
 
 ## Package engine extraction
 
+The control builds on `main` revision
+`5c0d76485c256dabd0cb0f32a8cf069205ad3cd1` passed both recipe families.
+[WR1200JS Standard](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52252213851)
+produced the `padavan-classic-builder-wr1200js-Standard` artifact.
+[Mi Mini All](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52252214398)
+built Standard and SQM and produced `padavan-classic-builder-mi-mini-All`.
+These runs verify Builder delivery for the selected profiles at that revision.
+
 | Previous location | Current location |
 | --- | --- |
 | `builder/commands/package.py` verification and ZIP assembly | `.internal/build-engine/package/verified_profiles.py` |
