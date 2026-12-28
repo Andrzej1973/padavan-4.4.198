@@ -40,18 +40,25 @@ def package(staging, output, selection, revision):
             if name in files:
                 raise ValueError(f"Duplicate archive entry {name}")
             files[name] = archive.read(entry)
+    checked = set()
     for line in files.pop("SHA256SUMS").decode("utf-8").splitlines():
         digest, name = line.split(None, 1)
-        if name not in files or sha256(files[name]) != digest:
+        if name in checked or name not in files or sha256(files[name]) != digest:
             raise ValueError(f"Recipe checksum failed for {name}")
+        checked.add(name)
 
     images = {}
     for selected in profiles:
         image, = (name for name in files if name.startswith(selected + "/") and name.endswith(".trx"))
         digest = sha256(files[image])
-        if receipt["trx_sha256"][selected] != digest:
+        if image not in checked or receipt["trx_sha256"][selected] != digest:
             raise ValueError(f"TRX checksum failed for {selected}")
-        images[selected] = {"path": image, "sha256": digest, "verification": "passed in recipe"}
+        guide = next((name for name in ("Instructions.md", f"{selected}/Інструкція.md")
+                      if files.get(name, b"").strip()), None)
+        if guide is None:
+            raise ValueError(f"Recipe installation guide is missing for {selected}")
+        images[selected] = {"path": image, "sha256": digest, "instructions": guide,
+                            "verification": "passed in recipe"}
     files = {name: data for name, data in files.items()
              if name in ("Instructions.md",) or name.split("/", 1)[0] in ("Notices", *profiles)}
     files["manifest.json"] = (json.dumps({
