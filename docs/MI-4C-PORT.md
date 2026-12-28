@@ -186,6 +186,12 @@ failed before producing radio modules. [Run 52308794439](https://github.com/Andr
 passed at `92eeb7a677b2b5e3bd8fdd7a36b6b70724f16354`. It verified the DTB,
 module bindings and firmware names, and uploaded `mi-4c-radio-romfs-files`
 with the modules and both MCU firmware files under their target paths.
+The staging step now verifies each module's declared dependencies and
+kernel release, and records the verified order in `modules.load`. This
+list is included in `SHA256SUMS`. For the backport build the order is
+compat, cfg80211, mac80211, mt76 and mt7603e. Validation against the
+downloaded artifact from run 52308794439 accepted that sequence and
+rejected a sequence that omitted the required backport modules.
 [Run 52309867443](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52309867443)
 repeats the combined check at `e1323e395aa20428c558f33bc1b9ededa2d3ac70`
 after subsequent backport compatibility changes.
