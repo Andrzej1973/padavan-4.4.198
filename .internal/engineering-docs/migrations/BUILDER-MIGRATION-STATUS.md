@@ -96,3 +96,11 @@ from `.internal/build-engine/compile/recipient.sh`. The previous
 recipe retains its command order and arguments. Host and source checks
 cover this extraction. Target and image evidence for the moved entry
 point requires a firmware run.
+
+## Recipient preparation and verification
+
+The shared recipient executor now lives in
+`.internal/build-engine/prepare/recipient_recipe.py`. The previous
+`tools/recipient/replay.py` command delegates to it. The WR1200JS workflow
+still defines the ordered recipe. The preparation plan for every recipient
+was compared before and after the move and matched byte for byte.
