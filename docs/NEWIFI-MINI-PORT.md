@@ -40,3 +40,11 @@ numbers, for example `dd if=/dev/mtdN of=/tmp/factory.bin`.
   and reboot. For the automatic band configure both bands.
 - The only button is **WPS**, as in Padavan 3.4. Reset the settings in the web
   interface.
+
+## Linux 4.4.302 image evidence
+
+[CI build 67](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52184625498)
+verified Standard and SQM at revision `580688f814b2d3db3303c9da3a2175e095c24034`.
+The TRX sizes were 12,970,333 and 13,005,833 bytes, respectively.
+The local board ZIP passed SHA256SUMS verification. Its SHA-256 is
+`e823800658cb2833f2bf254f76c1ae3f0c8134b8e0ea1702eb5b9790124c9c3b`.
