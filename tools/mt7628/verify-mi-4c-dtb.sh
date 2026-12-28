@@ -16,6 +16,11 @@ expect() {
 
 expect s / compatible 'xiaomi,mi-router-4c ralink,mt7628an-soc'
 expect x /memory@0 reg '0 4000000'
+uart=/palmbus@10000000/uartlite@c00
+expect s /aliases serial0 "$uart"
+expect s /chosen stdout-path 'serial0:115200n8'
+expect x "$uart" interrupts '14'
+expect x "$uart" reg-io-width '4'
 gpio=/palmbus@10000000/gpio@600
 expect x "$gpio" reg '600 100'
 for bank in 0 1; do

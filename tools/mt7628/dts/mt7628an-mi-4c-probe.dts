@@ -13,8 +13,13 @@
 		reg = <0x0 0x04000000>;
 	};
 
+	aliases {
+		serial0 = &board_uart;
+	};
+
 	chosen {
 		bootargs = "console=ttyS0,115200";
+		stdout-path = "serial0:115200n8";
 	};
 
 	pinctrl {
@@ -26,6 +31,13 @@
 			gpio-mux {
 				mtk,group = "gpio", "wdt", "wled_an";
 				mtk,function = "gpio";
+			};
+		};
+
+		board_uart_pins: uart0 {
+			serial-mux {
+				mtk,group = "uart0";
+				mtk,function = "uart0";
 			};
 		};
 	};
@@ -82,6 +94,15 @@
 	};
 
 	palmbus@10000000 {
+		board_uart: uartlite@c00 {
+			compatible = "ns16550a";
+			reg-io-width = <4>;
+			no-loopback-test;
+			interrupts = <20>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&board_uart_pins>;
+		};
+
 		gpio@600 {
 			compatible = "mtk,mt7621-gpio";
 			reg = <0x600 0x100>;
