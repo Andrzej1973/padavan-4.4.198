@@ -313,3 +313,14 @@ development board header separate from a firmware board definition.
 Validate the linked binary and its runtime dependencies before staging
 it with the radio files and Classic WebUI. A bootloader-compatible
 image and hardware runtime remain unverified.
+
+The link-preparation probe now cross-builds `libshared.so` and the SDK
+static Wireless Tools library `libiw.a`. It includes both libraries
+in the checksum manifest alongside the two Classic rc objects. A local
+compile and checksum check passed with the SSP toolchain.
+
+An attempt to build the full SDK rc without legacy RAETH failed in
+`net_lan.c`, which still expects SWAPI port, link and VLAN constants.
+The 4C kernel uses the Mediatek switch driver and swconfig. The Mi Mini
+switch adapter in `tools/mt7620/` is the Linux 4.4 reference for the
+next step. Its port and VLAN mappings need independent 4C verification.

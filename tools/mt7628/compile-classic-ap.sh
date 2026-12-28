@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compile the staged Classic AP call sites with the SDK rc build rules.
+# Cross-compile the Classic AP call sites and their SDK link dependencies.
 set -euo pipefail
 
 trunk="$(realpath "$1")/trunk"
@@ -21,13 +21,27 @@ cat > "$shared/ralink_board.h" <<'BOARD'
 #define BOARD_NUM_ANT_2G_RX 2
 BOARD
 
-cc="ccache $compiler"
-CFLAGS=-Werror=implicit-function-declaration make -C "$trunk/user/rc" -j2 rc.o net_wifi.o ROOTDIR="$trunk" \
-    LINUXDIR=linux-4.4.x CC="$cc" CONFIG_BOARD_RAM_SIZE=64 \
-    CONFIG_FIRST_IF_NONE=y BOARD_HAS_2G_RADIO=1 BOARD_2G_IN_SOC=1 \
-    2>&1 | tee "$results/build.log"
-
 cross=${compiler%gcc}
+cc="ccache $compiler"
+sdk_flags=(
+    ROOTDIR="$trunk" LINUXDIR=linux-4.4.x CC="$cc"
+    CONFIG_BOARD_RAM_SIZE=64 CONFIG_FIRST_IF_NONE=y
+    BOARD_HAS_2G_RADIO=1 BOARD_2G_IN_SOC=1
+)
+{
+    make -C "$trunk/user/wireless_tools" CC="$cc" BUILD_STATIC=y \
+        AR="${cross}ar" RANLIB="${cross}ranlib" libiw.a
+    make -C "$shared" "${sdk_flags[@]}" LD="$cc" libshared.so
+    CFLAGS=-Werror=implicit-function-declaration make -C "$trunk/user/rc" "${sdk_flags[@]}" rc.o net_wifi.o
+} 2>&1 | tee "$results/build.log"
+
+cp "$shared/libshared.so" "$trunk/user/wireless_tools/libiw.a" "$results/"
+for binary in libshared.so libiw.a; do
+    "${cross}readelf" -h -l -d "$results/$binary" > "$results/$binary.elf.txt"
+    grep -Eq 'Machine:.*MIPS' "$results/$binary.elf.txt"
+done
+"${cross}nm" --defined-only "$results/libiw.a" > "$results/libiw.symbols.txt"
+grep -Eq '[[:space:]]T[[:space:]]iw_get_basic_config$' "$results/libiw.symbols.txt"
 for object in rc net_wifi; do
     path="$trunk/user/rc/$object.o"
     "${cross}readelf" -h "$path" > "$results/$object.elf.txt"
@@ -38,4 +52,4 @@ done
 grep -Eq '[[:space:]]U[[:space:]]restart_wifi_rt$' "$results/rc.symbols.txt"
 grep -Eq '[[:space:]]T[[:space:]]restart_wifi_rt$' "$results/net_wifi.symbols.txt"
 "${cross}strings" "$results/net_wifi.o" | grep -Fx '/sbin/apply-mi-4c-ap.sh'
-(cd "$results" && sha256sum rc.o net_wifi.o > SHA256SUMS)
+(cd "$results" && sha256sum libshared.so libiw.a rc.o net_wifi.o > SHA256SUMS)
