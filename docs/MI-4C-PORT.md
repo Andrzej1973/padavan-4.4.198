@@ -125,6 +125,15 @@ The current Classic radio backend expects the vendor interface, so a
 driver build alone would leave Wi-Fi configuration and runtime
 integration incomplete.
 
+The pinned SDK's `user/rc/net_wifi.c` controls vendor radio interfaces
+and launches the Ralink AP authentication service. Its
+`user/httpd/ralink.c` reads station tables through private Ralink ioctls.
+The packaged `wpa_supplicant` is used by existing client-side
+authentication and does not provide an AP service. An nl80211 port
+requires an AP process and a board-specific path for applying Main/Guest
+settings, attaching the interfaces to the appropriate bridges, and
+reading station state in the Classic WebUI.
+
 The kernel workflow's manual `radio_compile_probe` input enables the
 SDK's cfg80211/mac80211 and attempts to compile the pinned
 `mt7603_soc.o` against those headers. Use [the first radio run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52263970373)
