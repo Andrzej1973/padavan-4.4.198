@@ -62,7 +62,17 @@ hardware and the status of the reset and LED controls still need validation.
 The Mi Mini MT7620A radio driver and
 dual-band assumptions cannot be copied unchanged. The SDK includes
 MT7628 source files but its active mt76x3 AP makefile lacks an MT7628
-RBUS target. Wire up a supported MT7628 AP driver, validate radio
+RBUS target. Its shared `rt_pci_rbus` files are selected under
+`CONFIG_MT7603E_RTMP_PCI_SUPPORT`; there is no native RBUS entry point
+in the mt76x3 Linux glue. The separate mt76x2 AP Makefile selects
+`rbus_main_dev.o` for MT7620. That provides a reference for the
+bus-registration boundary, while MT7628 still needs its own probe,
+register resources and calibration wiring.
+
+The next driver build needs to prove that the MT7628 chip implementation
+is compiled with an integrated-bus entry point and can link with PCI
+disabled. Keep the existing MT7603E PCI object selection intact.
+Then wire the driver's Factory calibration into the board and validate radio
 calibration, verify the Ethernet driver and WAN/LAN mapping, and bind
 GPIO and flash persistence. Then build and verify Classic ROMFS and
 the loader-compatible firmware image before enabling profiles.
