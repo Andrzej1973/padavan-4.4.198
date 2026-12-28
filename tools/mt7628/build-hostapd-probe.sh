@@ -40,7 +40,10 @@ CONFIG
 (
     unset PKG_CONFIG_PATH
     export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
-    make -C hostapd-2.11/hostapd -j"${MI4C_JOBS:-2}" CC="$cc" hostapd hostapd_cli
+    libnl_flags=$(pkg-config --libs-only-L libnl-3.0 libnl-genl-3.0)
+    test -n "$libnl_flags"
+    LDFLAGS="$libnl_flags" make -C hostapd-2.11/hostapd -j"${MI4C_JOBS:-2}" \
+        CC="$cc" hostapd hostapd_cli
 )
 
 mkdir -- artifacts
