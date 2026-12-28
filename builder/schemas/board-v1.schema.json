@@ -23,9 +23,25 @@
     "profiles",
     "usb_ports",
     "flash",
-    "radio_2g"
+    "radio_2g",
+    "image",
+    "excluded_services"
   ],
   "properties": {
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "artifact"],
+      "properties": {
+        "format": {"const": "trx"},
+        "artifact": {"type": "string", "minLength": 1}
+      }
+    },
+    "excluded_services": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
     "release_tag_prefix": {"type": "string", "minLength": 1},
     "id": {
       "type": "string",
