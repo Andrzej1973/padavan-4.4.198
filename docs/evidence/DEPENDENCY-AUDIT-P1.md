@@ -98,3 +98,19 @@ The shared ZIP writer now checks that each intended notice is present
 exactly once and matches its source bytes. The local CI fixture rejects
 missing, extra, duplicate and altered notices. It also checks that the
 writer removes a ZIP when its notice verification fails.
+
+### CI read-error regression
+
+GNU grep's quiet mode can return success when one configuration file
+matches and another cannot be read. The shared workflow predicate now
+discards standard output and preserves grep's full scan and exit status.
+The regression covers a matching file followed by a missing file, plus
+absence, forbidden matches, and failed comparisons. The recipient replay
+check passed for all 12 boards. Target build validation remains separate.
+
+The December 27 ruleset check confirmed that `Protect main` applies
+to `refs/heads/main` without bypass actors. It requires a pull request,
+resolved review threads and the up-to-date `Repository checks` run.
+The negative predicate regression is now part of that check, so it
+runs on documentation and firmware PRs even when the firmware workflow
+does not run.

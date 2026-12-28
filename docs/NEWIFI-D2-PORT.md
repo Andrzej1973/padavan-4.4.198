@@ -48,3 +48,11 @@ any image.
 
 [IoT instructions in English](WR1200JS-RA2-USER-GUIDE-EN.md) ·
 [IoT instructions in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md).
+
+## Linux 4.4.302 image evidence
+
+[CI build 70](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52184843003)
+verified Standard, SQM and IoT from revision `ac46e6aa9a1e5c87524c12cb51ac1162887ef688`.
+The TRX sizes were 13,701,301, 13,736,079 and 14,027,975 bytes, respectively.
+The locally assembled ZIP passed SHA256SUMS verification. Its SHA-256 is
+`0c38b07c977c63bbbf974b16e8f42540c7942f0b1f6083dbe6450dfa532596e8`.

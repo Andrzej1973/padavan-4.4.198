@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Bind and syntax-check the active image checks for every recipient."""
 import subprocess
+import sys
 
-from registry import BOARDS, board
-from replay import VERIFY, WORKFLOW, bind_checks, load_steps, named
+from registry import BOARDS, ROOT, board
+
+sys.path.insert(0, str(ROOT / ".internal/build-engine/prepare"))
+from recipient_recipe import VERIFY, WORKFLOW, bind_checks, load_steps, named
 
 recipe = load_steps(WORKFLOW.read_text(encoding="utf-8"))
 for product in BOARDS:
@@ -16,5 +19,16 @@ for product in BOARDS:
             assert "for utility in e2fsck mke2fs dosfsck;" in step["run"], product
             assert "test ! -e \"trunk/romfs/sbin/$utility\"" in step["run"], product
         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
+
+# Every SoC family runs its own kernel comparison, and only that one.
+source = (ROOT / ".internal/build-engine/compile/recipient.sh").read_text(encoding="utf-8")
+start = source.index('\nif [ "$soc" = MT7620 ]; then\n  python3 tools/mt7620/kernel.py')
+block = source[start:source.index('\nif [ "${RECIPIENT_PREPARE_ONLY', start)]
+for soc, checker in {"MT7620": "tools/mt7620/kernel.py", "RT3883": "tools/rt3883/kernel.py",
+                     "MT7621": "tools/recipient/check-kernel.py"}.items():
+    stubs = f"soc={soc} board=x profile=x output=x trunk=x kernel=x sdk=x dtb=x\n" \
+            'get() { echo False; }\nfdtget() { echo okay; }\npython3() { echo "$1"; }\n'
+    called = subprocess.run(["bash", "-eu"], input=stubs + block, text=True, check=True, stdout=subprocess.PIPE).stdout.split()
+    assert called == [checker], (soc, called)
 
 print(f"PASS: bound image checks for all {len(BOARDS)} recipient boards")

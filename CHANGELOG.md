@@ -1,5 +1,9 @@
 # Журнал змін Padavan Classic
 
+## 2026-12-27 — ASUS RT-N56U A1, новий порт
+
+- **Перша збірка для ревізії A1 на RT3883 з ядром Linux 4.4.302.** Один профіль Standard: Classic, Band Steering, Privoxy, USB-модеми, WireGuard та AmneziaWG. Через флеш 8 МіБ немає OpenSSL, а з нею HTTPS у WebUI, Stubby й DoH. Також немає CAKE/SQM, Shadowsocks, ZeroTier і Zapret2. На роутері не перевірено. [Склад, межі й контрольні суми](docs/RT-N56U-A1-PORT.md).
+
 ## 2026-12-25 — Linux 4.4.302: YOUHUA WR1200JS №56 і Xiaomi Mi WiFi Mini №101
 
 - **[WR1200JS №56](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build56) і [Mi Mini №101](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/mi-mini-r1cm-build101).** Ядро оновлено з 4.4.198 до 4.4.302, останнього випуску гілки 4.4. Драйвери Wi-Fi й Ethernet та служби ті самі, що в №55 і №100. WR1200JS №56 частково перевірено на роутері: запуск, Classic WebUI і повний IPv4-тунель WG2. Mi Mini №101 на обладнанні не перевірено. [Докази](docs/evidence/LINUX-4.4.302-2026-12-25.md).
