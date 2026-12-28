@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check Builder board records against the public schema and recipe paths."""
 from collections import Counter
+import copy
 import json
 import re
 import runpy
@@ -80,9 +81,56 @@ def check_readme_catalog_update_preserves_wrapper(entries):
             raise SystemExit("README catalog regeneration did not preserve the collapsible catalog")
 
 
+def check_registry_schema():
+    schema = json.loads((ROOT / "builder/schemas/board-registry-v1.schema.json").read_text())
+    Draft202012Validator.check_schema(schema)
+    validator = Draft202012Validator(schema)
+    registry = json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))
+    errors = list(validator.iter_errors(registry))
+    if errors:
+        raise SystemExit(f"Board admission registry violates its schema: {errors[0].message}")
+
+    invalid_registries = []
+    candidate = copy.deepcopy(registry)
+    candidate["schema_version"] = 2
+    invalid_registries.append(candidate)
+
+    candidate = copy.deepcopy(registry)
+    candidate["boards"][0]["build_enabled"] = "true"
+    invalid_registries.append(candidate)
+
+    candidate = copy.deepcopy(registry)
+    candidate["boards"][0]["bundle"].pop("artifact")
+    invalid_registries.append(candidate)
+
+    candidate = copy.deepcopy(registry)
+    candidate["boards"][0]["id"] = "../outside"
+    invalid_registries.append(candidate)
+
+    candidate = copy.deepcopy(registry)
+    candidate["boards"][0]["bundle"]["paths"].append(candidate["boards"][0]["bundle"]["paths"][0])
+    invalid_registries.append(candidate)
+
+    candidate = copy.deepcopy(registry)
+    candidate["boards"][0]["hardware"]["usb_ports"] = -1
+    invalid_registries.append(candidate)
+
+    for candidate in invalid_registries:
+        if validator.is_valid(candidate):
+            raise SystemExit("Board admission schema accepted an invalid registry fixture")
+
+    pending = copy.deepcopy(registry)
+    pending["boards"][0]["build_enabled"] = False
+    pending["boards"][0]["recipe"] = None
+    pending["boards"][0].pop("bundle")
+    if not validator.is_valid(pending):
+        raise SystemExit("Board admission schema rejected a pending board without a recipe")
+
+
 def main():
     schema = json.loads((ROOT / "builder/schemas/board-v1.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
+    check_registry_schema()
     validator = Draft202012Validator(schema)
     entries = list(catalog())
     check_readme_catalog_update_preserves_wrapper(entries)
@@ -126,7 +174,7 @@ def main():
         if validator.is_valid(broken):
             raise SystemExit("Builder schema accepted an invalid board record")
 
-    print(f"PASS: {len(entries)} board records, five negative cases and README wrapper regeneration")
+    print(f"PASS: {len(entries)} board records, registry schema, five record negatives and README wrapper regeneration")
 
 
 if __name__ == "__main__":
