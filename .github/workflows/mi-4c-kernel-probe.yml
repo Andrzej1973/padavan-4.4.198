@@ -22,6 +22,7 @@ jobs:
     timeout-minutes: 45
     env:
       PADAVAN_COMMIT: c25283e915a2a00a763774dd255b14aff997285e
+      PADAVAN_ARCHIVE_SHA256: 962a2a7e151adae5e3845d8589e638560ceaa471392d41e834a5107225f52279
       SSP_REVISION: b029270fd2c2e0eb00b770d34b4237ab76037cc4
       MT76_RADIO_REFERENCE: e326bc2ac4229220203c32e856dcb47d5ee5326d
     steps:
@@ -44,6 +45,7 @@ jobs:
         run: |
           curl -fsSL --retry 3 "https://codeload.github.com/vipshmily/padavan-4.4/tar.gz/$PADAVAN_COMMIT" \
             -o "$RUNNER_TEMP/mi-4c-sdk.tar.gz"
+          printf '%s  %s\n' "$PADAVAN_ARCHIVE_SHA256" "$RUNNER_TEMP/mi-4c-sdk.tar.gz" | sha256sum --check
           mkdir "$RUNNER_TEMP/mi-4c-sdk"
           tar -xf "$RUNNER_TEMP/mi-4c-sdk.tar.gz" -C "$RUNNER_TEMP/mi-4c-sdk" --strip-components=1
           python3 tools/prepare-linux-4.4.302.py "$RUNNER_TEMP/mi-4c-sdk"

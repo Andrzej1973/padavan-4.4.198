@@ -43,6 +43,10 @@ also linked the kernel and verified both GPIO banks in the compiled DTB.
 This run predates the Reset, power LED and UART0 bindings.
 The full Classic firmware remains under development.
 
+The workflow checks the codeload SDK archive before extraction. Its hash
+is specific to the compressed archive format and separate from the
+uncompressed Git snapshot recorded in `sources.lock.json`.
+
 ## Optional local kernel build
 
 Use a scratch extraction of the SDK at
