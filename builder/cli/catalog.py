@@ -27,17 +27,17 @@ def markdown(entries):
     return "\n".join(lines)
 
 
-def sync_readmes(entries, update):
+def sync_readmes(entries, development_boards, update):
     start = "<!-- BEGIN GENERATED BOARD CATALOG -->"
     end = "<!-- END GENERATED BOARD CATALOG -->"
-    registry = json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))
+    active_ids = {entry["id"] for entry in entries}
+    for board in development_boards:
+        if not (ROOT / board["documentation"]).is_file() or board["id"] in active_ids:
+            raise ValueError(f"Invalid development board: {board['id']}")
     changes = {}
     for path in (ROOT / "README.md", ROOT / "builder/README.md"):
         development = []
-        for board in registry.get("development_boards", []):
-            guide = ROOT / board["documentation"]
-            if not guide.is_file() or any(entry["id"] == board["id"] for entry in entries):
-                raise ValueError(f"Invalid development board: {board['id']}")
+        for board in development_boards:
             prefix = "" if path.parent == ROOT else "../"
             development.append(
                 f"**{board['name']} ({board['soc']})** — Linux {board['kernel']} port in development. "
@@ -71,12 +71,16 @@ def main():
     validate.add_argument("profile")
     args = parser.parse_args()
     entries = list(catalog())
+    registry = json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))
+    development_boards = registry.get("development_boards", [])
     if args.command in ("check-readme", "update-readme"):
         try:
-            sync_readmes(entries, update=args.command == "update-readme")
+            sync_readmes(entries, development_boards, update=args.command == "update-readme")
         except ValueError as error:
             parser.error(str(error))
     elif args.command == "validate":
+        if any(board["id"] == args.model for board in development_boards):
+            parser.error(f"{args.model} is in development and has no buildable firmware profiles")
         try:
             print(json.dumps(select(entries, args.model, args.profile)))
         except ValueError as error:
