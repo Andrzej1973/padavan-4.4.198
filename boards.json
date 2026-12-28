@@ -341,6 +341,7 @@
         "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
         "artifact": "mi-4-classic-three-images",
         "release_tag_prefix": "xiaomi-r4-classic-build",
+        "build_number_floor": 100,
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
@@ -376,6 +377,7 @@
         "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
         "artifact": "rt-ac1200gu-classic-three-images",
         "release_tag_prefix": "rt-ac1200gu-classic-build",
+        "build_number_floor": 100,
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
@@ -411,6 +413,7 @@
         "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
         "artifact": "snr-me1-classic-three-images",
         "release_tag_prefix": "snr-me1-classic-build",
+        "build_number_floor": 100,
         "paths": [
           ".github/workflows/mt7621-recipient-firmware.yml",
           ".internal/build-engine/compile/recipient.sh",
