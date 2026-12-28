@@ -41,6 +41,11 @@ and ELF32 little-endian MIPS `vmlinux`. The kernel SHA-256 is
 The [GPIO controller run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52262559306)
 also linked the kernel and verified both GPIO banks in the compiled DTB.
 This run predates the Reset, power LED and UART0 bindings.
+The [UART0 build](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52263077363)
+verified the console path, IRQ and register width along with the reset
+and power LED bindings in the DTB. The [WMAC description build](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52263834680)
+also verified the radio's MMIO range, IRQ and Factory EEPROM reference.
+The WMAC node remains disabled during these kernel probes.
 The full Classic firmware remains under development.
 
 The workflow checks the codeload SDK archive before extraction. Its hash
@@ -116,3 +121,9 @@ Linux 4.4. The LEDE recipe expects a mac80211 backport and uses nl80211.
 The current Classic radio backend expects the vendor interface, so a
 driver build alone would leave Wi-Fi configuration and runtime
 integration incomplete.
+
+The kernel workflow's manual `radio_compile_probe` input enables the
+SDK's cfg80211/mac80211 and attempts to compile the pinned
+`mt7603_soc.o` against those headers. Use [the first radio run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52263970373)
+for the initial compatibility result. The ordinary kernel runs keep
+the radio probe disabled.
