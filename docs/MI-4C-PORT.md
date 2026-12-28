@@ -228,3 +228,13 @@ workflow run. The tarball preserves executable modes and carries the
 Git SHA, run identity and SHA-256 manifest. Local fixture checks covered
 assembly, executable modes and rejection of an altered input. This
 artifact supplies development inputs for ROMFS integration.
+
+The staging tarball also includes `render-mi-4c-ap.sh`. This backend
+adapter reads the Classic `rt_*` settings and renders Main AP settings
+for nl80211 and the LAN bridge `br0`. It supports open and WPA2-Personal
+AES configurations with a fixed 2.4 GHz channel. The calling service
+must write stdout to a private configuration file and start hostapd only
+on success. Exit 3 means the radio is disabled. Guest isolation,
+automatic channel selection and Classic service lifecycle integration
+are still open. Host tests using a stub NVRAM command covered valid
+settings, radio OFF and rejected configurations.
