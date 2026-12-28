@@ -32,7 +32,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache device-tree-compiler libelf-dev libssl-dev
+          sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache device-tree-compiler kmod libelf-dev libssl-dev
       - name: Configure ccache directory
         run: printf 'CCACHE_DIR=%s/mi-4c-ccache\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
@@ -91,6 +91,18 @@ jobs:
         run: |
           bash tools/mt7628/verify-mi-4c-dtb.sh \
             "$RUNNER_TEMP/mi-4c-probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb"
+      - name: Verify MT7628 module bindings and firmware names
+        if: inputs.radio_compile_probe
+        run: |
+          module="$RUNNER_TEMP/mi-4c-probe/mt76-source/mt7603e.ko"
+          modinfo "$module" | tee "$RUNNER_TEMP/mi-4c-radio-module.txt"
+          modinfo -F alias "$module" | grep -F 'mediatek,mt7628-wmac'
+          if modinfo -F alias "$module" | grep '^pci:'; then
+            echo 'Unexpected PCI binding in the MT7628 radio module' >&2
+            exit 1
+          fi
+          diff -u <(printf '%s\n' mt7628_e1.bin mt7628_e2.bin) \
+            <(modinfo -F firmware "$module" | sort -u)
       - name: Record compiler cache statistics
         if: always()
         run: ccache --show-stats > "$RUNNER_TEMP/mi-4c-ccache.txt"
@@ -104,6 +116,7 @@ jobs:
             ${{ runner.temp }}/mi-4c-build.log
             ${{ runner.temp }}/mi-4c-ccache.txt
             ${{ runner.temp }}/mi-4c-elf.txt
+            ${{ runner.temp }}/mi-4c-radio-module.txt
             ${{ runner.temp }}/mi-4c-probe/.config
             ${{ runner.temp }}/mi-4c-probe/vmlinux
             ${{ runner.temp }}/mi-4c-probe/mt76-source/mt7603_soc.o
