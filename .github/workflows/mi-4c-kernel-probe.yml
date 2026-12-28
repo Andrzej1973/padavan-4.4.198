@@ -278,6 +278,7 @@ jobs:
             ${{ runner.temp }}/mi-4c-radio-module.txt
             ${{ runner.temp }}/mi-4c-probe/.config
             ${{ runner.temp }}/mi-4c-probe/vmlinux
+            ${{ runner.temp }}/mi-4c-probe/nvram-symbols.txt
             ${{ runner.temp }}/mi-4c-probe/mt76-source/mt7603_soc.o
             ${{ runner.temp }}/mi-4c-probe/mt76-source/mt76.ko
             ${{ runner.temp }}/mi-4c-probe/mt76-source/mt7603e.ko

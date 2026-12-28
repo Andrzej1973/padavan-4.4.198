@@ -12,6 +12,7 @@ test "$(make -s -C "$kernel" kernelversion)" = 4.4.302
 test -x "$compiler"
 test "$(basename "$compiler")" = mipsel-linux-uclibc-gcc
 mkdir -- "$output"
+python3 "$repo/tools/mt7628/stage-volatile-nvram.py" "$kernel"
 # The Mi Mini source bundle contains both switch families. For MT7628, select
 # its RT3050/RT5350 frame engine instead of Mi Mini's GSW/MT7530 path.
 ethernet=$(python3 -B "$repo/overlay/padavan-4.4/candidates/mi-mini/stage-mimini-lede-ethernet.py" \
@@ -192,7 +193,14 @@ PYEEPROM
 fi
 if [ "${MI4C_COMPILE_PROBE_ONLY:-false}" != true ]; then
     make "${make_args[@]}" -j"${MI4C_JOBS:-2}" vmlinux
-    artifacts+=(vmlinux)
+    nvram="$output/drivers/nvram/nvram_linux.o"
+    "${compiler%gcc}nm" "$nvram" > "$output/nvram-symbols.txt"
+    grep -Eq '[[:space:]]T[[:space:]]nvram_commit$' "$output/nvram-symbols.txt"
+    if grep -Eq '[[:space:]]U[[:space:]]mt_mtd_(read|write)_nm_wifi$' "$output/nvram-symbols.txt"; then
+        echo 'Unexpected flash I/O in the Mi Router 4C NVRAM driver' >&2
+        exit 1
+    fi
+    artifacts+=(vmlinux nvram-symbols.txt)
     if [[ "${MI4C_BACKPORT_COMPILE_PROBE:-false}" == true ]]; then
         make "${make_args[@]}" -j"${MI4C_JOBS:-2}" modules
         test -s "$output/Module.symvers"

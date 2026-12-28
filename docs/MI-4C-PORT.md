@@ -496,5 +496,15 @@ the SDK BusyBox with the existing target configuration. It enables
 `readlink` and `od`. Local cross-build and extraction verified the
 BusyBox shell, applet links, uClibc dependency and separate Classic
 init. A bootable ROMFS still needs the SDK userspace services and a
-compatible NVRAM backend. The probe kernel does not expose the SDK
-`/dev/nvram` interface used by Classic.
+compatible persistent NVRAM backend.
+
+
+The linked kernel from run 52320327648 contains the SDK NVRAM driver,
+and Classic init creates `/dev/nvram` at major 228. The driver expects
+a writable Padavan partition called `Config`. The 4C DTS instead
+protects the OEM `config` partition. To preserve it during bring-up,
+the development recipe now starts with an empty RAM table and returns
+`EROFS` for commits. The source check rejects flash read and write
+calls in that driver. Combined CI verifies the resulting object
+symbols. Settings persistence still needs a separately validated
+storage layout.
