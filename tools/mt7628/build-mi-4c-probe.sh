@@ -76,10 +76,6 @@ fi
 make "${make_args[@]}" -j"${MI4C_JOBS:-2}" dtbs drivers/net/ethernet/mediatek/
 artifacts=(arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb
            drivers/net/ethernet/mediatek/built-in.o)
-if [ "${MI4C_COMPILE_PROBE_ONLY:-false}" != true ]; then
-    make "${make_args[@]}" -j"${MI4C_JOBS:-2}" vmlinux
-    artifacts+=(vmlinux)
-fi
 if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
     grep -qx 'CONFIG_MAC80211=y' "$output/.config"
     archive=${MI4C_MT76_ARCHIVE:?Pinned mt76 archive required for the radio probe}
@@ -97,9 +93,14 @@ if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
         -o "$compat/linux/bitfield.h"
     printf '%s  %s\n' 08c6293be94546a7959adea0806679066af4416d2507c8826189acb6d3c7d306 \
         "$compat/linux/bitfield.h" | sha256sum --check
+    make "${make_args[@]}" -j"${MI4C_JOBS:-2}" modules_prepare
     make "${make_args[@]}" -j"${MI4C_JOBS:-2}" "M=$output/mt76-source" \
         "KCFLAGS=-I$compat" mt7603_soc.o
     artifacts+=(mt76-source/mt7603_soc.o)
+fi
+if [ "${MI4C_COMPILE_PROBE_ONLY:-false}" != true ]; then
+    make "${make_args[@]}" -j"${MI4C_JOBS:-2}" vmlinux
+    artifacts+=(vmlinux)
 fi
 (
     cd -- "$output"
