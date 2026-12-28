@@ -699,9 +699,9 @@ jobs:
             python3 tools/prepare-usb-qmi-client.py padavan-4.4 amnezia-source
           fi
           python3 tools/prepare-legacy-vpn-kernel.py padavan-4.4/trunk
-          python3 tools/prepare-usb-media-kernel.py padavan-4.4/trunk/configure
           python3 tools/prepare-wg-protocol-web.py padavan-4.4
           python3 tools/check-wr-vpn-pruning.py padavan-4.4
+          python3 tools/prepare-usb-media-kernel.py padavan-4.4/trunk/configure
           python3 tools/prepare-vpn-qr.py padavan-4.4
           python3 tools/check-wg-server-ui.py padavan-4.4
           node tools/vpn-status/check-qr-export.js
@@ -1114,6 +1114,18 @@ jobs:
               readelf -h "trunk/romfs/usr/bin/$tool" | grep -q 'Machine:.*MIPS'
             done
           fi
+          for media in 'UVC USB_VIDEO_CLASS uvcvideo.ko' 'AUDIO SND_USB_AUDIO snd-usb-audio.ko'; do
+            read -r feature symbol module <<< "$media"
+            media_module="$(find "trunk/romfs/lib/modules/$kernel_release" -type f -name "$module" -print -quit)"
+            if ci_grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' trunk/.config &&
+               ci_grep -qx "CONFIG_FIRMWARE_INCLUDE_${feature}=y" trunk/.config; then
+              grep -qx "CONFIG_${symbol}=m" trunk/linux-4.4.x/.config
+              test -s "$media_module"
+            else
+              require_exit_status 1 grep -Eq "^CONFIG_${symbol}=(y|m)$" trunk/linux-4.4.x/.config
+              test -z "$media_module"
+            fi
+          done
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_QRENCODE=y$' trunk/.config; then
             test -x trunk/romfs/usr/bin/qrencode
             readelf -h trunk/romfs/usr/bin/qrencode | grep -q 'Machine:.*MIPS'
@@ -1141,18 +1153,6 @@ jobs:
               modinfo -F alias "${qmi_modules[0]}" | grep -Fi "v2c7cp${product}" >/dev/null
             done
           fi
-          for media in 'UVC USB_VIDEO_CLASS uvcvideo.ko' 'AUDIO SND_USB_AUDIO snd-usb-audio.ko'; do
-            read -r feature symbol module <<< "$media"
-            media_module="$(find "trunk/romfs/lib/modules/$kernel_release" -type f -name "$module" -print -quit)"
-            if ci_grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' trunk/.config &&
-               ci_grep -qx "CONFIG_FIRMWARE_INCLUDE_${feature}=y" trunk/.config; then
-              grep -qx "CONFIG_${symbol}=m" trunk/linux-4.4.x/.config
-              test -s "$media_module"
-            else
-              require_exit_status 1 grep -Eq "^CONFIG_${symbol}=(y|m)$" trunk/linux-4.4.x/.config
-              test -z "$media_module"
-            fi
-          done
           grep -q '^CONFIG_FIRMWARE_ENABLE_EXT4=y$' trunk/.config
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' ../configs.build/wr1200js.config; then
             grep -q '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' trunk/.config
