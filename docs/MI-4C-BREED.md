@@ -70,3 +70,17 @@ The HiWiFi files identify another board by name. The Xiaomi-named file is
 a candidate for identification. The supplied manual describes generic
 Breed behavior. None establishes that its layout matches the irisvn
 binary or our Linux 4.4.302 image.
+
+## Optional English Breed interface
+
+An English-language Breed build may be installed later as a separate
+bootloader update. First verify the replacement binary for the exact
+Xiaomi Mi Router 4C revision, flash chip, reset behavior and existing
+flash layout. Match the bootloader write region and preserve the original
+flash and Factory backups. In Breed, use only its bootloader update
+option once those checks pass. After reboot, confirm that recovery opens,
+the layout is unchanged and the installed firmware still boots.
+
+The English label describes the interface language. Compatibility of the
+supplied Xiaomi-named English binary remains unverified. Keep the current
+working Breed installation until the replacement is validated.
