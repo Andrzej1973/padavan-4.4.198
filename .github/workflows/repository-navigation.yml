@@ -61,6 +61,8 @@ jobs:
         run: python3 -B tools/repository/audit.py --navigation
       - name: Check board catalogue and bundle selection
         run: python3 -B tools/repository/check-audit.py
+      - name: Check BusyBox audit coverage of firmware selectors
+        run: python3 -B tools/check-target-busybox-map.py
       - name: Check negative CI predicates
         run: bash tools/check-ci-negative-checks.sh
       - name: Check firmware bundle archive integrity
