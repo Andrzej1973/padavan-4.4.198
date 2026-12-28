@@ -301,6 +301,8 @@ selector_classes={
     'CONFIG_FIRMWARE_INCLUDE_WPAD':('web_feature','wpad'),
     'CONFIG_FIRMWARE_INCLUDE_FS_TOOLS':('component','filesystem_tools'),
     'CONFIG_FIRMWARE_INCLUDE_HID':('component','usb_hid'),
+    'CONFIG_FIRMWARE_INCLUDE_UVC':('component','usb_video'),
+    'CONFIG_FIRMWARE_INCLUDE_AUDIO':('component','usb_audio'),
     'CONFIG_FIRMWARE_INCLUDE_XFRM':('component','ipsec_xfrm'),
     'CONFIG_FIRMWARE_INCLUDE_IMQ':('component','qos'),
     'CONFIG_FIRMWARE_INCLUDE_IFB':('component','qos'),
