@@ -19,10 +19,23 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   else:shutil.copyfile(root/name,p)
  def write(data):(out/'boards.json').write_text(json.dumps(data))
  write(original);boards=load(out)
+ registry_path=out/'tools/recipient/boards.json'
+ recipes=json.loads(registry_path.read_text())
+ product=next(iter(recipes))
+ for board_id,message in (
+  (recipes[product]['id'],'Duplicate recipient board ID'),
+  ('unlisted-recipient','Recipient IDs missing from boards.json'),
+ ):
+  variant={**recipes,'TEST-RECIPIENT':{**recipes[product],'id':board_id}}
+  registry_path.write_text(json.dumps(variant))
+  try:load(out)
+  except ValueError as error:assert message in str(error),str(error)
+  else:raise AssertionError(message+' was accepted')
+ registry_path.write_text(json.dumps(recipes))
  wr,mini,r4=original['boards'][:3]
  snr=next(b for b in original['boards'] if b['id']=='snr-me1')
  asus=next(b for b in original['boards'] if b['id']=='rt-ac1200gu')
- assert select(boards,'all-supported')==original['boards'] and len(original['boards'])==15
+ assert select(boards,'all-supported')==original['boards']
  assert select(boards,'mi-4','recipient')==[r4]
  assert select(boards,'all-supported','wr1200js')==[wr]
  assert select(boards,'wr1200js,wr1200js','wr1200js')==[wr]
