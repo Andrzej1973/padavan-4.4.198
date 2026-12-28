@@ -60,7 +60,7 @@ sed -i 's/^wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o$/wifi_utility-
     --set-str RALINK_BUILTIN_DTB_NAME mt7628an-mi-4c-probe \
     -e INPUT -e INPUT_KEYBOARD -e KEYBOARD_GPIO_POLLED \
     -e SPI -e SPI_MT7621 -d SPI_RT2880 -e MTD -e MTD_SPI_NOR -e MTD_M25P80 \
-    -d USB -d RAETH -e PHYLIB -e SWCONFIG -e VLAN_8021Q -e NET_VENDOR_MEDIATEK \
+    -d USB -d RAETH -e PHYLIB -e SWCONFIG -e VLAN_8021Q -e BRIDGE -e BRIDGE_IGMP_SNOOPING -e NET_VENDOR_MEDIATEK \
     -e NET_MEDIATEK_RT3050 -d NET_MEDIATEK_MT7620 -d NET_MEDIATEK_MT7621 \
     -e NF_CONNTRACK_EVENTS -d MT7603E_RLT_AP_SUPPORT -d RT_SECOND_IF_MT7612E
 if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true && "${MI4C_BACKPORT_COMPILE_PROBE:-false}" != true ]]; then
@@ -79,7 +79,7 @@ grep -qx 'CONFIG_SOC_MT7620=y' "$output/.config"
 grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7628an-mi-4c-probe"' "$output/.config"
 grep -qx 'CONFIG_NET_MEDIATEK_RT3050=y' "$output/.config"
 grep -qx 'CONFIG_NET_MEDIATEK_ESW_RT3050=y' "$output/.config"
-for option in SPI_MT7621 MTD_SPI_NOR MTD_M25P80 MTD_OF_PARTS NF_CONNTRACK_EVENTS GPIO_MT7621 SWCONFIG VLAN_8021Q; do
+for option in SPI_MT7621 MTD_SPI_NOR MTD_M25P80 MTD_OF_PARTS NF_CONNTRACK_EVENTS GPIO_MT7621 SWCONFIG VLAN_8021Q BRIDGE BRIDGE_IGMP_SNOOPING; do
     grep -qx "CONFIG_${option}=y" "$output/.config"
 done
 grep -qx 'CONFIG_KEYBOARD_GPIO_POLLED=y' "$output/.config"

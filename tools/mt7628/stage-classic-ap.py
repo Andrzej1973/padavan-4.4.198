@@ -171,9 +171,28 @@ init_bridge(int is_ap_mode)
 \treturn 0;
 }"""
 lan, count = bridge.subn(lambda _: vlan_bridge, lan)
-if count != 1 or lan.count('wired_ifname = IFNAME_MAC;') != 1:
+if count != 1:
     raise SystemExit("Unexpected Classic LAN bridge layout")
-lan = lan.replace('wired_ifname = IFNAME_MAC;', 'wired_ifname = IFNAME_LAN;')
+
+multicast = re.compile(r'^config_bridge\(int is_ap_mode\)\n\{.*?^\}', re.M | re.S)
+multicast_replace = """config_bridge(int is_ap_mode)
+{
+\tint use_proxy = !is_ap_mode && nvram_match("mr_enable_x", "1");
+\tint snooping = nvram_get_int("ether_igmp") != 0;
+\tint m2u = snooping && nvram_get_int("ether_m2u") == 1;
+
+\tbr_set_param_int(IFNAME_BR, "multicast_router", is_ap_mode ? 0 : (use_proxy ? 2 : 1));
+\tbr_set_param_int(IFNAME_BR, "multicast_querier", !use_proxy);
+\tbr_set_param_int(IFNAME_BR, "multicast_query_use_ifaddr", 1);
+\tbr_set_param_int(IFNAME_BR, "multicast_snooping", snooping);
+\tbrport_set_m2u(IFNAME_LAN, m2u);
+\tif (is_ap_mode)
+\t\tbrport_set_m2u(IFNAME_WAN, m2u);
+}"""
+lan, count = multicast.subn(lambda _: multicast_replace, lan)
+if count != 1:
+    raise SystemExit("Unexpected Classic multicast bridge configuration")
+
 cycle = "\tphy_ports_lan_power(0);\n\tsleep(1);\n\tphy_ports_lan_power(1);"
 if lan.count(cycle) != 1:
     raise SystemExit("Unexpected Classic LAN port restart path")

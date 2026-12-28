@@ -426,3 +426,11 @@ implement user-defined VLANs or WAN socket reassignment. The SSP
 object probe resolved the PVID symbol and reported 11 remaining
 switch dependencies after accounting for definitions in the staged
 objects.
+
+Classic multicast configuration now uses the Linux bridge for the
+querier, snooping and software multicast-to-unicast setting. AP mode
+applies multicast-to-unicast to both wired bridge VLANs. This does not
+provide per-socket snooping for frames switched directly between LAN
+sockets. The kernel recipe explicitly requires bridge IGMP snooping.
+The SSP compile passed and the networking objects no longer reference
+the two legacy IGMP switch calls.
