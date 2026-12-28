@@ -4,6 +4,10 @@
 
 ## vipshmily/padavan-4.4 porting queue
 
+The owner deferred the technical audit of the 41 additional profiles to the
+final stage of Builder modernization. Complete the active-board migration,
+Build Engine validation and repository audit before starting this queue.
+
 The [upstream board tree](https://github.com/vipshmily/padavan-4.4/tree/c25283e915a2a00a763774dd255b14aff997285e/trunk/configs/boards)
 contains 46 profile directories that match the reference inventory in this repository.
 Five are already represented in Builder. The other 41 enter the porting queue,
