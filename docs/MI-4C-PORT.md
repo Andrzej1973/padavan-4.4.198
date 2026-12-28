@@ -254,8 +254,7 @@ control socket. Radio OFF stops that AP. Invalid settings leave the
 running AP alone, and a startup failure attempts to restore the previous
 configuration. A host test using stubbed NVRAM/daemon operations covered
 configuration permissions, rejection, rollback and radio OFF. The
-Classic boot and settings-apply call sites still need to invoke it
-after the LAN bridge exists. When no interface is passed, the script
+Classic boot and settings-apply hooks are staged in the 4C SDK. When no interface is passed, the script
 loads the radio and selects the single Ethernet-type wireless interface
 bound to the MT7628 platform driver. It refuses to guess when multiple
 interfaces match. The radio OFF path takes the interface from the last
@@ -269,3 +268,14 @@ staging named the loader `load-mi-4c-radio.sh`, while the runtime and
 packager expect `load-mi-4c-radio`. Staging now installs that exact
 path. A host test ran the staging and assembly workflow commands
 together and verified the three executable helpers in the final tarball.
+
+[Run 52313067989](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52313067989)
+produced the combined inputs at `59d1bbd224`. The downloaded tarball
+passed its checksum manifest and executable-mode checks.
+
+The combined workflow now stages a 4C-specific Classic boot hook after
+LAN setup and routes `restart_wifi_rt()` to the new Main AP backend.
+The effective radio state can stop the AP without changing the saved
+radio setting. Source checks passed against the pinned SDK files.
+Cross-compiling the staged rc changes and validating them in the final
+ROMFS remain open.

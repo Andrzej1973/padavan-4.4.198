@@ -6,11 +6,16 @@ umask 077
 state=/var/run/mi-4c-ap
 control="$state/control"
 config="$state/hostapd.conf"
+mode=apply
+if [ "${1:-}" = --off ]; then
+    mode=off
+    shift
+fi
 interface=${1:-}
 radio_loaded=0
 
 if [ -z "$interface" ]; then
-    if [ "$(nvram get rt_radio_x)" = 1 ]; then
+    if [ "$mode" = apply ] && [ "$(nvram get rt_radio_x)" = 1 ]; then
         /sbin/load-mi-4c-radio
         radio_loaded=1
         for netdev in /sys/class/net/*; do
@@ -55,6 +60,12 @@ stop_ap() {
     echo "The 4C access point did not stop" >&2
     return 1
 }
+
+if [ "$mode" = off ]; then
+    stop_ap
+    rm -f -- "$config"
+    exit 0
+fi
 
 printf 'ctrl_interface=%s\n' "$control" > "$candidate"
 if /sbin/render-mi-4c-ap.sh "$interface" >> "$candidate"; then

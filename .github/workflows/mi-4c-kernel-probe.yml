@@ -109,6 +109,9 @@ jobs:
         with:
           path: ${{ runner.temp }}/mi-4c-sdk.tar.gz
           key: ${{ env.PADAVAN_ARCHIVE_SHA256 != '' && format('mi-4c-sdk-{0}', env.PADAVAN_ARCHIVE_SHA256) }}
+      - name: Stage Classic access point lifecycle sources
+        if: inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+        run: python3 tools/mt7628/stage-classic-ap.py "$RUNNER_TEMP/mi-4c-sdk"
       - name: Verify the MT7628 radio firmware inputs
         run: |
           curl -fsSL --retry 3 "https://codeload.github.com/openwrt/mt76/tar.gz/$MT76_RADIO_REFERENCE" \
