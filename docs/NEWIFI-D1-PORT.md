@@ -2,7 +2,7 @@
 
 Образи збирає [спільний workflow](../.github/workflows/mt7621-recipient-firmware.yml).
 Він відтворює рецепт WR1200JS і прив'язує результат до плати за
-[реєстром](../tools/recipient/boards.json). Тому склад служб, Classic, Band
+[реєстром](../boards.json). Тому склад служб, Classic, Band
 Steering та 802.11v збігаються з відповідним профілем WR1200JS. Відмінності
 обмежено обладнанням плати.
 

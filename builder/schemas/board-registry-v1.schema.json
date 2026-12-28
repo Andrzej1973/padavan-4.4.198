@@ -64,13 +64,20 @@
         },
         "hardware": {
           "$ref": "#/$defs/hardware"
+        },
+        "recipient": {
+          "$ref": "#/$defs/recipient"
         }
       },
       "allOf": [
         {
           "if": {
-            "dependentRequired": {"build_number_floor": ["release_tag_prefix"]},
-      "properties": {
+            "dependentRequired": {
+              "build_number_floor": [
+                "release_tag_prefix"
+              ]
+            },
+            "properties": {
               "build_enabled": {
                 "const": true
               }
@@ -100,6 +107,30 @@
               "recipe": {
                 "type": "null"
               }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "recipe": {
+                "const": "recipient"
+              }
+            },
+            "required": [
+              "recipe"
+            ]
+          },
+          "then": {
+            "required": [
+              "recipient"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "recipient"
+              ]
             }
           }
         }
@@ -184,6 +215,98 @@
         "evidence": {
           "type": "string",
           "minLength": 1
+        }
+      }
+    },
+    "recipient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "macro",
+        "dts",
+        "model",
+        "source",
+        "firmware_limit",
+        "usb_ports",
+        "linux"
+      ],
+      "properties": {
+        "product": {
+          "type": "string",
+          "pattern": "^[A-Z0-9][A-Za-z0-9-]*$"
+        },
+        "dts": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "excluded": {
+          "type": "array"
+        },
+        "firmware": {
+          "type": "object"
+        },
+        "firmware_limit": {
+          "type": "string"
+        },
+        "flash_capacity_bytes": {
+          "type": "integer"
+        },
+        "flash_type": {
+          "type": "string"
+        },
+        "hardware_revision": {
+          "type": "string"
+        },
+        "kernel": {
+          "type": "object"
+        },
+        "linux": {
+          "type": "string"
+        },
+        "macro": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "nand": {
+          "type": "boolean"
+        },
+        "partitions": {
+          "type": "string"
+        },
+        "ports": {
+          "type": "array"
+        },
+        "profiles": {
+          "type": "array"
+        },
+        "radio_2g": {
+          "type": "string"
+        },
+        "radio_5g": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "soc": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "usb_ports": {
+          "type": "integer"
         }
       }
     }
