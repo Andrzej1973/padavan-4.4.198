@@ -1,5 +1,18 @@
 # Padavan Classic Builder migration
 
+## First priority: Xiaomi Mi Router 4C
+
+Complete the [Xiaomi Mi Router 4C port](../../../docs/MI-4C-PORT.md) on
+Linux 4.4.302 before resuming the other modernization tasks. Use the
+verified MT7628AN device tree and MT7620-family Ethernet work as the
+starting point. Integrate and verify the 2.4 GHz radio, Classic services
+and the loader-compatible image. Build and verify firmware locally and
+keep the outputs as local artifacts. Firmware GitHub Releases are outside
+this task.
+
+The technical audit of the 41 additional vipshmily profiles remains the
+final modernization stage.
+
 ## Inventory and public catalog
 
 Inventory baseline: `97c0d42d273d58518dc21ba11282d48470c8dd64`. Git tree: 6,192 tracked entries.
