@@ -18,7 +18,6 @@ jobs:
     env:
       PADAVAN_COMMIT: c25283e915a2a00a763774dd255b14aff997285e
       SSP_REVISION: b029270fd2c2e0eb00b770d34b4237ab76037cc4
-      CCACHE_DIR: ${{ runner.temp }}/mi-4c-ccache
     steps:
       - uses: actions/checkout@v6
         with:
@@ -27,6 +26,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache libelf-dev libssl-dev
+      - name: Configure ccache directory
+        run: printf 'CCACHE_DIR=%s/mi-4c-ccache\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
         with:
           path: ${{ env.CCACHE_DIR }}
