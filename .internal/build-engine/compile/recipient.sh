@@ -116,7 +116,7 @@ if [ "$(get linux)" = 4.4.302 ]; then
 fi
 
 # The same image checks that WR1200JS passes, bound to this board.
-TOOLCHAIN_VARIANT=ssp python3 tools/recipient/replay.py verify --board "$board" --profile "$profile"
+TOOLCHAIN_VARIANT=ssp python3 .internal/build-engine/prepare/recipient_recipe.py verify --board "$board" --profile "$profile"
 if [ "$soc" = MT7620 ]; then
   bash tools/mt7620/image.sh verify "$board" "$sdk" "$cross" "$output"
 elif [ "$soc" = RT3883 ]; then
