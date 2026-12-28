@@ -187,14 +187,14 @@ passed at `92eeb7a677b2b5e3bd8fdd7a36b6b70724f16354`. It verified the DTB,
 module bindings and firmware names, and uploaded `mi-4c-radio-romfs-files`
 with the modules and both MCU firmware files under their target paths.
 The staging step now verifies each module's declared dependencies and
-kernel release, and records the verified order in `modules.load`. This
+kernel release, and records the verified order in `/etc/mi-4c/modules.load`. This
 list is included in `SHA256SUMS`. For the backport build the order is
 compat, cfg80211, mac80211, mt76 and mt7603e. Validation against the
 downloaded artifact from run 52308794439 accepted that sequence and
 rejected a sequence that omitted the required backport modules.
 [Run 52309867443](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52309867443)
 repeats the combined check at `e1323e395aa20428c558f33bc1b9ededa2d3ac70`
-after subsequent backport compatibility changes.
+after subsequent backport compatibility changes and passed.
 
 The probe DTB leaves WMAC disabled and declares Factory offset zero in
 `mediatek,mtd-eeprom`. The pinned driver's `mt76_get_of_eeprom()` resolves
@@ -205,6 +205,9 @@ OTP calibration overlay when OTP data is available. The source transform
 was checked against the pinned driver. Cross-compilation of this change
 and acceptance with real Factory data remain open.
 
-Before enabling WMAC for a board image, integrate boot-time module
-loading and Classic AP management, then verify the bootloader-compatible
-image. The staged radio files have no on-device acceptance.
+The development ROMFS inputs include `/sbin/load-mi-4c-radio`. It validates
+the complete list for the running kernel before loading anything, skips
+modules already loaded and stops on a load error. A host test with stubbed
+module operations covered success, repeated loading, a missing module
+and an invalid path. A board boot hook and Classic AP management still
+need integration. The staged radio files have no on-device acceptance.
