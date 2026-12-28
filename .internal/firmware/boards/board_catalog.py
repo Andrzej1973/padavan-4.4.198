@@ -60,5 +60,10 @@ def describe(entry):
         "config": source["config"],
         "recipe": source["recipe"],
         "workflow": source["bundle"]["workflow"],
+        "image": {
+            "format": "trx",
+            "artifact": source["bundle"]["artifact"],
+        },
+        "excluded_services": recipe.get("excluded", []),
         "hardware_evidence": recipe.get("evidence"),
     }

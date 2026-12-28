@@ -70,12 +70,14 @@ def main():
     for broken in (
         {**record, "profiles": []},
         {**record, "profiles": ["All"]},
+        {**record, "image": {**record["image"], "format": "bin"}},
+        {**record, "excluded_services": ["USBIP", "USBIP"]},
         {**record, "flash": {**record["flash"], "firmware_limit_bytes": 0}},
     ):
         if validator.is_valid(broken):
             raise SystemExit("Builder schema accepted an invalid board record")
 
-    print(f"PASS: {len(entries)} board records and three negative cases")
+    print(f"PASS: {len(entries)} board records and five negative cases")
 
 
 if __name__ == "__main__":
