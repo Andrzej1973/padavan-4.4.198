@@ -9,7 +9,6 @@ on:
       - .internal/firmware/boards/**
       - .internal/tests/check-builder-board-schema.py
       - boards.json
-      - tools/recipient/boards.json
       - configs.build/README.md
       - docs/README.md
       - docs/LOCAL-NIM-HELPER-NOTES.md

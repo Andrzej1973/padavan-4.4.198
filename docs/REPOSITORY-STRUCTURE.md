@@ -17,8 +17,7 @@ builder/                          model catalog CLI, public schemas, package ent
   build-engine/                   selection, preparation, compilation and packaging
   engineering-docs/               migration records and engineering audits
   tests/                          Builder and repository regression checks
-boards.json                       build admission, config paths and bundle metadata
-tools/recipient/boards.json        recipient product keys and hardware recipe fields
+boards.json                       admission, config paths, bundle metadata and recipient recipes
 configs.build/                    requested board configs + donor reference/
 configs/                          owned dependency manifests
 sources.lock.json                 provenance, revisions, hashes, owned copies
