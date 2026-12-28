@@ -40,11 +40,13 @@ Actions cannot approve pull requests. The two explicit write grants
 in the table above remain the only ones in that revision.
 
 [Nilabsent scan 52238756970](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52238756970)
-succeeded. Issue #80 is still the only open upstream notification and
-requires no change to the WR1200JS or recipient recipes.
+succeeded. At that earlier scan, Issue #80 was the only open
+upstream notification and required no change to the WR1200JS or
+recipient recipes.
 
-The older open proposals remain relevant to the audit. PRs #84, #107 and
-#109 hold hardware or runtime evidence. PRs #103 and #104 change USB
+At that earlier PR checkpoint, the following proposals remained
+open. PRs #84, #107 and #109 hold hardware or runtime evidence.
+PRs #103 and #104 change USB
 capabilities and need per-profile image checks. PR #87 changes service
 behavior and needs targeted tests. PR #102 extends release notice
 validation. Draft PR #58 overlaps the Builder ZIP work and needs a
@@ -109,6 +111,9 @@ following host/source checks passed without compiling or changing firmware:
   resolved
 - `tools/repository/check-bundle-archive.py`: valid inner TRX checksum passed;
   modified, missing and duplicate checksum cases were rejected
+- `tools/repository/check-audit.py`: catalog admission, board drift, bundle
+  dependency and build-number regressions passed
+- `tools/repository/audit.py`: full local validation passed with no errors
 
 This verification changes no board profile, device-tree, driver, image recipe,
 firmware workflow or physical router state.
