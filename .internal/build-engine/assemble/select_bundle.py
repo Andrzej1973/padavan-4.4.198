@@ -32,6 +32,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools/recipient"))
+from registry import read_recipient_registry
 
 
 def pattern_regex(pattern):
@@ -111,7 +113,7 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
             raise SystemExit(f'No tagged build number to keep for board: {board_id}')
     entries = (previous or {}).get('boards', {})
     selection = {'head': head, 'rebuild': [], 'reuse': {}, 'reasons': {}, 'numbers': {}}
-    recipients = json.loads((ROOT / 'tools/recipient/boards.json').read_text(encoding='utf-8'))
+    recipients = read_recipient_registry(ROOT)
     board_files = {
         board['config']: board['id'] for board in boards
     }

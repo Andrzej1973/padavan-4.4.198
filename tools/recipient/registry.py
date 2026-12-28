@@ -5,7 +5,16 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BOARDS = json.loads(Path(__file__).with_name("boards.json").read_text(encoding="utf-8"))
+RECIPIENT_REGISTRY = Path("tools/recipient/boards.json")
+
+
+def read_recipient_registry(root=ROOT):
+    """Read the recipe records used by recipient tools and bundle selection."""
+    path = root / RECIPIENT_REGISTRY
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+BOARDS = read_recipient_registry()
 BOARD_CONFIGS = {
     entry["id"]: entry["config"]
     for entry in json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))["boards"]

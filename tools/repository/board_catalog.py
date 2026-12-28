@@ -1,8 +1,10 @@
 """Shared board admission validation; boards.json remains the only catalogue."""
-import ast,json,re
+import ast,json,re,sys
 from pathlib import Path
 
-RECIPIENT_REGISTRY='tools/recipient/boards.json'
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/recipient"))
+from registry import RECIPIENT_REGISTRY, read_recipient_registry
 
 def local_file(root,name):
  p=Path(name)
@@ -24,7 +26,8 @@ def load(root):
  data=json.loads((root/'boards.json').read_text())
  if data.get('schema_version')!=1:raise ValueError('Unsupported board catalogue schema')
  boards=data['boards'];ids=set()
- recipes=json.loads(local_file(root,RECIPIENT_REGISTRY).read_text(encoding='utf-8'))
+ local_file(root,str(RECIPIENT_REGISTRY))
+ recipes=read_recipient_registry(root)
  recipients={}
  for product,entry in recipes.items():
   board_id=entry['id']
