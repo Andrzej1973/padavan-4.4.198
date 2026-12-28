@@ -19,7 +19,14 @@ def digest(data):
 with tempfile.TemporaryDirectory() as directory:
     staging = Path(directory)
     source = staging / "recipe.zip"
-    payload = {"Standard/a.trx": b"standard", "SQM/b.trx": b"sqm", "Instructions.md": b"Install guide"}
+    payload = {
+        "Standard/a.trx": b"standard", "SQM/b.trx": b"sqm",
+        "SQM/b.config": b"CONFIG_FIRMWARE_INCLUDE_SQM=y",
+        "SQM/kernel.effective.config": b"CONFIG_NET=y",
+        "SQM/image.json": b"{}",
+        "Instructions.md": b"Install guide",
+        "Notices/example-LICENSE.txt": b"Notice",
+    }
 
     def write_recipe(files, checksum_names):
         with zipfile.ZipFile(source, "w") as archive:
@@ -46,6 +53,11 @@ with tempfile.TemporaryDirectory() as directory:
     with zipfile.ZipFile(next(output.glob("*.zip"))) as archive:
         assert set(json.loads(archive.read("manifest.json"))["images"]) == {"SQM"}
         assert "Standard/a.trx" not in archive.namelist()
+        assert archive.read("SQM/b.config") == payload["SQM/b.config"]
+        assert archive.read("Notices/example-LICENSE.txt")
+        assert "SQM/kernel.effective.config" not in archive.namelist()
+        assert "SQM/image.json" not in archive.namelist()
+        assert json.loads(archive.read("manifest.json"))["images"]["SQM"]["config"] == "SQM/b.config"
         for line in archive.read("SHA256SUMS").decode().splitlines():
             checksum, name = line.split(None, 1)
             assert digest(archive.read(name)) == checksum
@@ -64,6 +76,8 @@ with tempfile.TemporaryDirectory() as directory:
     for files, names in (
         (payload, ["Standard/a.trx"]),
         (payload, ["SQM/b.trx", "SQM/b.trx"]),
+        ({name: data for name, data in payload.items() if name != "SQM/b.config"},
+         ["Standard/a.trx", "SQM/b.trx"]),
         ({name: data for name, data in payload.items() if name != "Instructions.md"},
          ["Standard/a.trx", "SQM/b.trx"]),
     ):

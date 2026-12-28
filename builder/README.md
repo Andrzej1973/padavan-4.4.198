@@ -4,7 +4,9 @@ Open [Padavan Classic Builder](../.github/workflows/padavan-classic-builder.yml)
 in GitHub Actions and select **Run workflow**. Enter a model ID from the
 table and choose **All** or one supported profile. Open the completed
 run and download the **padavan-classic-builder** artifact. The inner ZIP
-contains the selected images, instructions, manifest and SHA256SUMS.
+contains the selected images, firmware build configs, instructions, component
+notices, manifest and SHA256SUMS. The underlying board artifacts retain the
+kernel configs and verification reports.
 
 Builder compiles and packages the selected profiles. Choose All to build
 every supported profile for the model. The all-board bundle remains available.

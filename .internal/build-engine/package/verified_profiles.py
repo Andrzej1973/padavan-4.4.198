@@ -48,19 +48,29 @@ def package(staging, output, selection, revision):
         checked.add(name)
 
     images = {}
+    delivery = {name for name in files if name == "Instructions.md" or name.startswith("Notices/")}
     for selected in profiles:
         image, = (name for name in files if name.startswith(selected + "/") and name.endswith(".trx"))
         digest = sha256(files[image])
         if image not in checked or receipt["trx_sha256"][selected] != digest:
             raise ValueError(f"TRX checksum failed for {selected}")
-        guide = next((name for name in ("Instructions.md", f"{selected}/Інструкція.md")
+        config = next((name for name in (
+            str(PurePosixPath(image).with_suffix(".config")),
+            f"{selected}/firmware.effective.config",
+            f"{selected}/firmware.config",
+        ) if files.get(name, b"").strip()), None)
+        if config is None:
+            raise ValueError(f"Recipe build configuration is missing for {selected}")
+        guide = next((name for name in (f"{selected}/Інструкція.md", "Instructions.md")
                       if files.get(name, b"").strip()), None)
         if guide is None:
             raise ValueError(f"Recipe installation guide is missing for {selected}")
-        images[selected] = {"path": image, "sha256": digest, "instructions": guide,
-                            "verification": "passed in recipe"}
-    files = {name: data for name, data in files.items()
-             if name in ("Instructions.md",) or name.split("/", 1)[0] in ("Notices", *profiles)}
+        images[selected] = {"path": image, "sha256": digest, "config": config,
+                            "instructions": guide, "verification": "passed in recipe"}
+        delivery.update((image, config, guide))
+        delivery.update(name for name in files
+                        if name.startswith(selected + "/") and name.endswith(".md"))
+    files = {name: files[name] for name in delivery}
     files["manifest.json"] = (json.dumps({
         "builder": "Padavan Classic Builder", "builder_version": BUILDER_VERSION,
         "firmware_revision": revision, "build": receipt["build"],
