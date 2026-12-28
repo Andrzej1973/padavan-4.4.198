@@ -6,6 +6,26 @@ switch=rt305x
 lan_ports='2 4 6t'
 wan_ports='1 6t'
 
+# Read one physical socket through the RT305x driver. Keep unknown
+# hardware state distinct from a disconnected cable.
+if [ "${1:-}" = --link ]; then
+    [ "$#" -eq 2 ] || exit 2
+    case "$2" in
+        wan) port=1 ;;
+        lan1) port=4 ;;
+        lan2) port=2 ;;
+        *) exit 2 ;;
+    esac
+    status=$(swconfig dev "$switch" port "$port" get link)
+    case "$status" in
+        "port:$port link:up "*) echo up ;;
+        "port:$port link:down") echo down ;;
+        *) exit 1 ;;
+    esac
+    exit 0
+fi
+[ "$#" -eq 0 ] || exit 2
+
 # Both VLANs tag the CPU port. RT305x has a single tag mode per port.
 # The WAN socket must be isolated before Classic brings up LAN and WAN.
 swconfig dev "$switch" vlan 1 set ports "$lan_ports"

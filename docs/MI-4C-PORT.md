@@ -365,3 +365,10 @@ tarball passed every SHA-256 entry and preserved executable modes for
 the switch helper and swconfig. This run predates the Classic boot hook.
 The kernel recipe now explicitly enables and checks built-in SWCONFIG
 and 802.1Q so that the boot hook can use both before LAN startup.
+
+The switch helper also accepts `--link wan|lan1|lan2`. It returns
+`up` or `down` only for a valid RT305x link report from the requested
+physical port. A missing driver or malformed reply returns an error
+instead of reporting a disconnected cable. Host fixtures covered both
+link states, a mismatched port response and a failed swconfig command.
+Classic's link monitor and WebUI still need to consume this backend.
