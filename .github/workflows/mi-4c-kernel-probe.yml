@@ -25,7 +25,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache libelf-dev libssl-dev
+          sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache device-tree-compiler libelf-dev libssl-dev
       - name: Configure ccache directory
         run: printf 'CCACHE_DIR=%s/mi-4c-ccache\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
@@ -56,6 +56,10 @@ jobs:
           grep -Eq 'Class:[[:space:]]+ELF32' "$RUNNER_TEMP/mi-4c-elf.txt"
           grep -Eq 'Data:.*little endian' "$RUNNER_TEMP/mi-4c-elf.txt"
           grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/mi-4c-elf.txt"
+      - name: Verify the compiled board device tree
+        run: |
+          bash tools/mt7628/verify-mi-4c-dtb.sh \
+            "$RUNNER_TEMP/mi-4c-probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb"
       - name: Record compiler cache statistics
         if: always()
         run: ccache --show-stats > "$RUNNER_TEMP/mi-4c-ccache.txt"

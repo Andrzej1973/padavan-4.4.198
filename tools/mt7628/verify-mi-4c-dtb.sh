@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Check the compiled probe's OEM flash and Ethernet contract.
+set -euo pipefail
+
+dtb=${1:?Compiled Mi Router 4C DTB is required}
+flash=/palmbus@10000000/spi@b00/flash@0/partitions
+
+expect() {
+    local type=$1 node=$2 property=$3 expected=$4 actual
+    actual=$(fdtget -t "$type" "$dtb" "$node" "$property")
+    if [[ "$actual" != "$expected" ]]; then
+        printf '%s %s: expected "%s", got "%s"\n' "$node" "$property" "$expected" "$actual" >&2
+        return 1
+    fi
+}
+
+expect s / compatible 'xiaomi,mi-router-4c ralink,mt7628an-soc'
+expect x /memory@0 reg '0 4000000'
+expect x /esw@10110000 mediatek,portmap '3d'
+expect x /esw@10110000 mediatek,portdisable '29'
+test "$(fdtget -l "$dtb" "$flash" | wc -l)" -eq 7
+
+while read -r offset size label; do
+    node="$flash/partition@$offset"
+    expect x "$node" reg "$offset $size"
+    expect s "$node" label "$label"
+    expect x "$node" read-only ''
+done <<'PARTITIONS'
+0 20000 bootloader
+20000 10000 config
+30000 10000 Factory
+40000 10000 crash
+50000 10000 cfg_bak
+60000 100000 overlay
+160000 ea0000 firmware
+PARTITIONS
