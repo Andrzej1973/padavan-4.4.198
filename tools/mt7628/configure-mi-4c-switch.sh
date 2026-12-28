@@ -26,6 +26,44 @@ if [ "${1:-}" = --link ] || [ "${1:-}" = --link-exit ]; then
     esac
     exit 0
 fi
+if [ "${1:-}" = --cycle-lan ]; then
+    [ "$#" -eq 2 ] || exit 2
+    case "$2" in
+        router) ports='2 4' ;;
+        ap) ports='1 2 4' ;;
+        *) exit 2 ;;
+    esac
+
+    # Only cycle ports which were enabled. Preserve administratively
+    # disabled ports and restore the original state on failure.
+    active=
+    for port in $ports; do
+        case "$(swconfig dev "$switch" port "$port" get disable)" in
+            0) active="$active $port" ;;
+            1) ;;
+            *) exit 1 ;;
+        esac
+    done
+    [ -n "$active" ] || exit 0
+
+    set_disabled()
+    {
+        for port in $active; do
+            swconfig dev "$switch" port "$port" set disable "$1" || return 1
+        done
+        swconfig dev "$switch" set apply || return 1
+        for port in $active; do
+            [ "$(swconfig dev "$switch" port "$port" get disable)" = "$1" ] || return 1
+        done
+    }
+
+    trap 'set_disabled 0 || echo "Mi Router 4C: could not restore LAN ports" >&2' EXIT
+    set_disabled 1
+    sleep 1
+    set_disabled 0
+    trap - EXIT
+    exit 0
+fi
 [ "$#" -eq 0 ] || exit 2
 
 # Both VLANs tag the CPU port. RT305x has a single tag mode per port.

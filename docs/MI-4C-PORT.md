@@ -411,3 +411,10 @@ setup calls. If setup fails, startup takes the parent interface down,
 logs the failure and exits before starting LAN or WAN services. The
 staged rc and LAN objects cross-compiled against the pinned SDK.
 Failure handling has not yet been exercised on the router.
+
+Classic LAN restarts now cycle the MT7628 LAN PHYs through swconfig.
+Router mode targets LAN1 and LAN2; AP mode also includes the former
+WAN socket. The helper preserves previously disabled ports, verifies
+the applied state and attempts recovery on error. Local fixtures
+covered router-port scope and rollback after an apply failure. The
+staged cross-build no longer references `phy_ports_lan_power`.

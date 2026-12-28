@@ -174,6 +174,14 @@ lan, count = bridge.subn(lambda _: vlan_bridge, lan)
 if count != 1 or lan.count('wired_ifname = IFNAME_MAC;') != 1:
     raise SystemExit("Unexpected Classic LAN bridge layout")
 lan = lan.replace('wired_ifname = IFNAME_MAC;', 'wired_ifname = IFNAME_LAN;')
+cycle = "\tphy_ports_lan_power(0);\n\tsleep(1);\n\tphy_ports_lan_power(1);"
+if lan.count(cycle) != 1:
+    raise SystemExit("Unexpected Classic LAN port restart path")
+lan = lan.replace(
+    cycle,
+    '\tif (eval("/sbin/configure-mi-4c-switch", "--cycle-lan", is_ap_mode ? "ap" : "router"))\n'
+    '\t\tlogmessage("Mi Router 4C", "Could not cycle the LAN ports");',
+)
 header = rc_header.read_text()
 bridge_declaration = "void init_bridge(int is_ap_mode);"
 if header.count(bridge_declaration) != 1:
