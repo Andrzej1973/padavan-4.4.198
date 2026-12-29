@@ -41,7 +41,7 @@
 | Межа | Канонічне джерело | Призначення та поточний стан |
 |---|---|---|
 | Build admission | `.internal/firmware/boards/boards.json` | Дозволяє image job лише для явно прийнятої плати; зараз увімкнено WR1200JS. |
-| Запитана конфігурація | `configs.build/` | Визначає пакети та налаштування; сама по собі не доводить підтримку плати. |
+| Запитана конфігурація | `.internal/firmware/boards/profiles/` | Визначає пакети та налаштування; сама по собі не доводить підтримку плати. |
 | Board hardware | `overlay/padavan-4.4/trunk/configs/boards/` | Board ID, GPIO, kernel config та специфічні апаратні параметри. |
 | Kernel/SoC integration | `overlay/padavan-4.4/trunk/linux-4.4.x/` | Локальні DTS/layout та вибрані source replacements навколо pinned base. |
 | Firmware та служби | `overlay/padavan-4.4/trunk/`, `overlay/padavan-4.4/ports/` | Явно підключені shared services і самостійні package ports. |
@@ -146,7 +146,7 @@ Ubuntu 24.04, клонує `nilabsent/padavan-ng` у контейнер та з�
 | Область | Підхід upstream | Що застосувати в Padavan 4.4.198 NG |
 |---|---|---|
 | Корінь і source tree | Повні `trunk/`, `toolchain/` та bootloader source. | Зберегти assembly-layer і власну історію; не копіювати повний trunk або uboot. |
-| Плати | Великий набір `trunk/configs/boards/` і templates. | Розвивати чинний `.internal/firmware/boards/boards.json` + `configs.build/` та per-board hardware/capability evidence; не заводити другий каталог admission. |
+| Плати | Великий набір `trunk/configs/boards/` і templates. | Розвивати чинний `.internal/firmware/boards/boards.json` + `.internal/firmware/boards/profiles/` та per-board hardware/capability evidence; не заводити другий каталог admission. |
 | Kernel і Wi-Fi | Linux 3.4 та vendor drivers. | Не переносити kernel configs, driver assumptions або flash constants між 3.4/4.4 і різними платами. |
 | Toolchain | crosstool-NG source у upstream repository. | Утримувати існуючі pinned 4.4-compatible toolchain profiles; закрити їхню provenance й відтворюваність окремими доказами. |
 | Packages/services | Компонентні джерела, recipes і web controls. | Переносити лише конкретну потрібну реалізацію з pinned provenance, залежностями, capability gates, service lifecycle та image checks. |
