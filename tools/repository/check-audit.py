@@ -151,7 +151,7 @@ previous = {'boards': {
     for board in original['boards']
 }}
 for changed, available, force, expected in (
-    ('configs.build/snr-me1.config', True, False, {'snr-me1': '106'}),
+    ('.internal/firmware/boards/profiles/snr-me1.config', True, False, {'snr-me1': '106'}),
     ('docs/SNR-ME1-PORT.md', True, False, {'snr-me1': '105'}),
     ('overlay/padavan-4.4/trunk/configs/boards/A3004NS/board.h', True, False, {'a3004ns': '106'}),
     ('tools/prepare-mi-r3gv2.py', True, False, {'mi-r3gv2': '106'}),
