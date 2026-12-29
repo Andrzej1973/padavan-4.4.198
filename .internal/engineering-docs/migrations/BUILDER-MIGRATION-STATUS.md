@@ -16,10 +16,10 @@ in place. Reproduce the complete tracked inventory with
 | `.github` | 15 | Keep workflows in the required GitHub location |
 | `.gitignore` | 1 | Keep root ignore rules |
 | `AGENTS.md` | 1 | Keep root agent instructions |
-| `CHANGELOG.md` | 1 | Keep root changelog |
+| `docs/history/CHANGELOG.md` | 1 | Keep root changelog |
 | `CONTRIBUTING.md` | 1 | Keep contributor entry point |
 | `README.md` | 1 | Keep product entry point |
-| `boards.json` | 1 | .internal/firmware/boards/ via an adapter |
+| `.internal/firmware/boards/boards.json` | 1 | .internal/firmware/boards/ via an adapter |
 | `bootloaders` | 2 | PBR-M1 reference files moved to .internal/firmware/bootloaders/ |
 | `configs` | 4 | .internal/firmware/dependencies/ and toolchains/ after path audit |
 | `configs.build` | 15 | .internal/firmware/boards/ after config-loader compatibility tests |
@@ -29,7 +29,7 @@ in place. Reproduce the complete tracked inventory with
 | `pre-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
 | `reference` | 1692 | .internal/firmware/boards/ reference evidence; historical material excluded from active input |
 | `sources` | 40 | .internal/firmware/dependencies/ after archive consumers migrate |
-| `sources.lock.json` | 1 | .internal/firmware/dependencies/ with compatibility accessor |
+| `.internal/firmware/dependencies/sources.lock.json` | 1 | .internal/firmware/dependencies/ with compatibility accessor |
 | `third_party` | 265 | .internal/firmware/third_party/ |
 | `toolchains` | 2 | .internal/firmware/toolchains/ |
 | `tools` | 3013 | .internal/build-engine/ and .internal/tests/ by responsibility |
@@ -70,7 +70,7 @@ The input admission registry has a versioned contract in
 `builder/schemas/board-registry-v1.schema.json`; the generated `describe`
 record keeps the separate `builder/schemas/board-v1.schema.json`. Required
 Repository checks validate the input registry and reject invalid fixtures.
-The root `boards.json` provides admission, configuration paths, bundle
+The root `.internal/firmware/boards/boards.json` provides admission, configuration paths, bundle
 metadata and recipient recipes. Recipient recipe data lives in the same
 entry as its Builder board ID. The compatibility reader still returns
 product-keyed records for firmware tooling. Public names, firmware
