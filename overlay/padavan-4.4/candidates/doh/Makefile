@@ -1,6 +1,6 @@
 # Candidate only: source/build registration and service/UI integration are pending.
 SRC_NAME = https_dns_proxy-0ba0525
-SRC_ARCHIVE = $(ROOTDIR)/../../sources/archives/$(SRC_NAME).tar.gz
+SRC_ARCHIVE = $(ROOTDIR)/../../.internal/firmware/dependencies/.internal/firmware/dependencies/sources/archives/$(SRC_NAME).tar.gz
 SRC_SHA256 = d3723d0e14612d2d2cab1f64150558a2a9804b54b2108afbb3e08949b4220ba6
 
 .PHONY: all source-check configure romfs
