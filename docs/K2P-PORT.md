@@ -117,3 +117,18 @@ The local Linux 4.4.302 probe produced and decoded k2p.dtb, SHA-256
 7488e78d28dfff57c97cc3b8e4f0d7ae57c7a8f234101865db3303d9280a834e.
 It retains the conflicting donor layout described above. This establishes
 DTB construction with the pinned SDK and SSP toolchain only.
+
+## Wired and image integration checkpoints
+
+The donor DTS includes mt7621-raeth-gmac2.dtsi. It stages two gigabit
+GMACs and uses eth2 for LAN and eth3 for WAN. The pinned OpenWrt DTS
+maps LAN1 through LAN4 to switch ports 0 through 3 and WAN to PHY 4.
+Use those as explicit port-order checks when adapting the Classic switch
+backend. The name mapping alone does not establish physical port behavior.
+
+The SDK vendors/Ralink/Makefile invokes mkimage to put a U-Boot uImage
+header before the aligned compressed kernel and rootfs, even though its
+output filename ends in .trx. The effective K2P kernel enables the
+uImage MTD parser, which bounds rootfs to the firmware partition.
+Check the actual container header and rootfs offset before packaging.
+The SDK format does not establish acceptance by the stock WebUI.
