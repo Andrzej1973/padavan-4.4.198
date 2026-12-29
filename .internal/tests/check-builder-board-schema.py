@@ -18,7 +18,7 @@ from board_catalog import catalog, describe
 
 
 def check_wr1200js(record):
-    overlay = ROOT / "overlay/padavan-4.4/trunk"
+    overlay = ROOT / ".internal/firmware/overlay/padavan-4.4/trunk"
     dts_dir = overlay / "linux-4.4.x/arch/mips/boot/dts/ralink"
     dts = (dts_dir / f"{record['dts']}.dts").read_text()
     layout = (dts_dir / "mt7621-spi-16m-wr1200js-layout.dtsi").read_text()
