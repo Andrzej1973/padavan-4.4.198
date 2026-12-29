@@ -24,3 +24,28 @@ The next gate is a K2P-specific kernel/radio probe. After the probe,
 verify Classic AP control, ROMFS, image header and size, then use
 the existing packager and artifact checks for the supported profiles.
 No image or physical test evidence exists for this Builder port yet.
+
+## Pinned SDK and flash findings
+
+The pinned SDK contains the MediaTek vendor MT7615 driver and its
+MT7615_AP build entry. The Makefile selects PCI support for
+CONFIG_CHIP_MT7615E and has a CONFIG_DBDC_MODE path. The identity
+match to firmware supplied for K2P A1/A2 remains unverified. The
+pinned driver file chips/mt7615.c (Git blob
+ee7332c88a345656bf77cab4d2be0ca3ab3cb124) carries a prior-written-consent
+notice for source changes. Review applicable permissions before any
+driver adaptation. No replacement driver has been selected.
+
+The pinned DTS gives the following half-open ranges for 16 MiB SPI NOR.
+
+| Region | Start | End | DTS policy |
+| --- | ---: | ---: | --- |
+| U-Boot | 0x000000 | 0x030000 | Read-only |
+| U-Boot environment | 0x030000 | 0x040000 | Read-only |
+| Factory | 0x040000 | 0x050000 | Read-only |
+| permanent_config | 0x050000 | 0x0A0000 | Read-only |
+| firmware | 0x0A0000 | 0x1000000 | uImage split |
+
+The firmware region is 0xF60000 bytes (16,121,856 bytes). That is the
+OpenWrt partition size. The Padavan image cap and OEM upgrade container
+remain open until the stock loader and persistent storage layout are verified.
