@@ -2,7 +2,7 @@
 
 Imported from the user-provided local extraction of [Plumbum-13/padavan-4.4-tplink](https://github.com/Plumbum-13/padavan-4.4-tplink), on 2026-10-04. The upstream README attributes the proto-project to sereja8. Original configuration/board bytes and upstream license are retained. No Git metadata was supplied; the precise source commit is unknown. [manifest.json](manifest.json) records hashes, board definitions and provenance.
 
-These are reference profiles from that source, not verified device support in this project. They are outside configs.build, the build overlay and boards.json; importing them does not add targets to the build matrix. Future adaptation requires matching hardware revision, flash layout, drivers, build and runtime verification.
+These are reference profiles from that source, not verified device support in this project. They are outside configs.build, the build overlay and .internal/firmware/boards/boards.json; importing them does not add targets to the build matrix. Future adaptation requires matching hardware revision, flash layout, drivers, build and runtime verification.
 
 | Board ID | SoC in template | Template |
 |---|---|---|
