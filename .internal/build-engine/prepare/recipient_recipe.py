@@ -231,7 +231,7 @@ def request_config(target, profile):
         if text.splitlines().count(old) != 1:
             raise SystemExit(f"{target['config'].name} needs exactly one line: {old}")
         text = text.replace(old + "\n", new + "\n")
-    (ROOT / "configs.build/wr1200js.config").write_text(text, encoding="utf-8", newline="\n")
+    (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(text, encoding="utf-8", newline="\n")
 
 
 def main():
