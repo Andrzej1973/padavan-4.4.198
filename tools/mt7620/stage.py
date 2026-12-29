@@ -21,7 +21,7 @@ import kernel as kernel_options
 
 ROOT = Path(__file__).resolve().parents[2]
 PORT = ROOT / "overlay/padavan-4.4/candidates/mi-mini"
-REFERENCE = ROOT / "reference/boards/nilabsent-padavan-ng/trunk/configs/boards"
+REFERENCE = ROOT / ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards"
 DONOR_SOURCE = ROOT / "amnezia-source"
 RADIO = "trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2"
 WIRELESS = "drivers/net/wireless/mediatek"
