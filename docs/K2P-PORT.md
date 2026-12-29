@@ -49,3 +49,22 @@ The pinned DTS gives the following half-open ranges for 16 MiB SPI NOR.
 The firmware region is 0xF60000 bytes (16,121,856 bytes). That is the
 OpenWrt partition size. The Padavan image cap and OEM upgrade container
 remain open until the stock loader and persistent storage layout are verified.
+
+## Padavan donor layout divergence
+
+The pinned Padavan SDK already supplies k2p.dts. Its K2P kernel
+configuration selects that DTB, the MT7615E first radio, DBDC and
+MT7615_AP as a module. This is a candidate for an isolated compile
+probe with the driver sources unchanged.
+
+The donor DTB includes mt7621-spi-16m-layout.dtsi. This layout treats
+0x030000 as Config where the pinned OpenWrt DTS protects U-Boot
+environment. The donor firmware starts at 0x050000, overlapping the
+entire permanent_config region reserved in the OpenWrt DTS. The donor
+then reserves 0x0F80000–0x1000000 for Storage, inside the OpenWrt
+firmware region. The donor table does not mark its Bootloader, Factory
+or whole-flash partition read-only. Consequently the donor layout does
+not establish a safe writable map for stock A1/A2. Verify the actual
+stock partition table and loader header before enabling image packaging
+or persistent writes. A compile probe may inspect the existing DTB
+without publishing a flashable image.
