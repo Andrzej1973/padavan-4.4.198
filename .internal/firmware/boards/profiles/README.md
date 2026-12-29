@@ -17,7 +17,7 @@ dispatches a single WR1200JS profile.
 
 The requested WR1200JS firmware options live in [`wr1200js.config`](wr1200js.config).
 Board-specific hardware and kernel settings live in the
-[WR1200JS SDK overlay](../../../../overlay/padavan-4.4/trunk/configs/boards/WR1200JS/).
+[WR1200JS SDK overlay](../../overlay/padavan-4.4/trunk/configs/boards/WR1200JS/).
 The runner assembles both inputs into the SDK. See the
 [repository map](../../../../docs/REPOSITORY-STRUCTURE.md#build-entry-points) for the
 source lock and the workflow that consumes these inputs.
