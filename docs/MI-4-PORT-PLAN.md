@@ -6,7 +6,7 @@ Padavan Classic на Linux 4.4.198. Збірка №39 задає базу сп�
 
 ## Вхідні дані
 
-- `.internal/firmware/boards/boards.json` містить запис `mi-4` із вимкненою збіркою. `configs.build/mi-4.config` містить пакетний профіль. Потрібен окремий рецепт.
+- `.internal/firmware/boards/boards.json` містить запис `mi-4` із вимкненою збіркою. `.internal/firmware/boards/profiles/mi-4.config` містить пакетний профіль. Потрібен окремий рецепт.
 - [Збережені дані плати](MI-4-PORT-STATUS.md) описують MT7621, 128 МіБ RAM, MT7603E на 2,4 ГГц, MT7612E на 5 ГГц, NAND/UBI і відсутність зовнішнього USB. Цільова модель — R4. Модельні перевірки мають відхиляти профілі 4A, 4C і Mi Mini. [Довідковий порт OpenWrt](https://lists.infradead.org/pipermail/lede-commits/2021-January/009081.html).
 - SDK `c25283e915a2a00a763774dd255b14aff997285e` містить `mi-4.dts` із розділом `firmware` за офсетом `0x600000`, довжина `0x1400000` (20 МіБ). Ці параметри належать DTS SDK. Сумісність із завантажувачем і картою конкретного пристрою лишається непідтвердженою.
 
