@@ -25,7 +25,7 @@ text = path.read_text()
 if "CONFIG_FIRMWARE_INCLUDE_EOIP=" in text:
     raise SystemExit("EoIP selector already exists")
 path.write_text(text.rstrip() + "\nCONFIG_FIRMWARE_INCLUDE_EOIP=n\n")
-requested = Path("configs.build/wr1200js.config").read_text().splitlines()
+requested = Path(".internal/firmware/boards/profiles/wr1200js.config").read_text().splitlines()
 path = root / "configs/boards/WR1200JS/kernel-4.4.x.config"
 text = path.read_text()
 if "CONFIG_NET_EOIP=" in text:
