@@ -261,7 +261,7 @@ context["git"] = lambda *args: SimpleNamespace(
     returncode=0,
     stdout=f"{canonical_pair[0]}\ndifferent\n" if args[0] == "rev-parse" else "",
 )
-assert not selector["catalog_migration_only"]("previous", "head", canonical_path)
+assert not context["catalog_migration_only"]("previous", "head", canonical_path)
 
 print('PASS independent board numbering and stable numbers for unchanged firmware')
 
