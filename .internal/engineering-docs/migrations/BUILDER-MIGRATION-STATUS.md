@@ -18,12 +18,13 @@ in place. Reproduce the complete tracked inventory with
 | `AGENTS.md` | 1 | Keep root agent instructions |
 | `docs/history/CHANGELOG.md` | 1 | Keep the changelog under the documentation history; no root-level file |
 | `.github/CONTRIBUTING.md` | 1 | GitHub contributor guidance in the supported `.github` location |
-| `README.md` | 1 | Keep product entry point |
+| `README.md` | 1 | Keep short product entry point |
+| `builder` | 5 | Keep the stable Builder CLI, schemas and user-facing instructions as a small entry point |
 | `.internal/firmware/boards/boards.json` | 1 | Canonical admission registry under the firmware board area |
 | `.internal/firmware/bootloaders` | 2 | PBR-M1 reference binary and recovery notes; root redirect removed after link migration |
 | `.internal/firmware/dependencies/manifests` | 4 | Owned dependency manifests, moved after path audit |
 | `.internal/firmware/boards/profiles` | 15 profiles + README + donor reference | Requested board configs; profile paths updated in catalog, recipes and CI |
-| `docs` | 835 | .internal/engineering-docs/ by topic, with link compatibility |
+| `docs` | 842 | Public documentation and navigation; retained as the stable documentation entry path |
 | `.internal/firmware/overlay` | 301 | Active firmware overlay, historical migration inputs and isolated candidates; paths migrated in CI, tools and docs |
 | `post-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
 | `pre-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
@@ -32,7 +33,9 @@ in place. Reproduce the complete tracked inventory with
 | `.internal/firmware/dependencies/sources.lock.json` | 1 | Canonical source provenance manifest under the firmware dependency area |
 | `.internal/firmware/third_party` | 265 | Vendored components with original notices; source snapshots kept in their internal location |
 | `.internal/firmware/toolchains` | 2 | Source-build compiler recipe/config, now grouped with firmware dependencies |
-| `tools` | 3013 | .internal/build-engine/ and .internal/tests/ by responsibility |
+| `tools` | 3,025 | Stable command paths used by workflows, recipes and tests; reusable engine modules are extracted under `.internal/build-engine/`; broad relocation is deferred until wrapper and workflow replay is complete |
+
+The root now contains only six directories (`.agents`, `.github`, `.internal`, `builder`, `docs`, `tools`) and four files (`README.md`, `AGENTS.md`, `.gitignore`, `.gitattributes`). `builder`, `docs` and `tools` remain visible because they are active entry points or stable paths consumed by workflows and documentation; moving them requires a separate complete path-compatibility audit.
 
 Other legacy paths stay in place during this stage. The catalog reads
 the current bundle and recipient registries. It does not duplicate their
