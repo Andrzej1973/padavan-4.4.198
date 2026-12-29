@@ -24,13 +24,13 @@ in place. Reproduce the complete tracked inventory with
 | `.internal/firmware/dependencies/manifests` | 4 | Owned dependency manifests, moved after path audit |
 | `.internal/firmware/boards/profiles` | 15 profiles + README + donor reference | Requested board configs; profile paths updated in catalog, recipes and CI |
 | `docs` | 835 | .internal/engineering-docs/ by topic, with link compatibility |
-| `.internal/firmware/overlay` | 297 | Active firmware overlay, ports, scripts and isolated candidates; paths migrated in CI, tools and docs |
+| `.internal/firmware/overlay` | 301 | Active firmware overlay, historical migration inputs and isolated candidates; paths migrated in CI, tools and docs |
 | `post-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
 | `pre-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
 | `.internal/firmware/reference` | 1,697 | Read-only donor snapshots; no automatic build discovery; Linux 3.4 material is archive-only and excluded from porting |
 | `.internal/firmware/dependencies/sources` | 40 | Source archives, license notices and source-specific lock files; all 40 blobs preserved with unchanged SHA |
 | `.internal/firmware/dependencies/sources.lock.json` | 1 | Canonical source provenance manifest under the firmware dependency area |
-| `third_party` | 265 | .internal/firmware/third_party/ |
+| `.internal/firmware/third_party` | 265 | Vendored components with original notices; source snapshots kept in their internal location |
 | `.internal/firmware/toolchains` | 2 | Source-build compiler recipe/config, now grouped with firmware dependencies |
 | `tools` | 3013 | .internal/build-engine/ and .internal/tests/ by responsibility |
 
