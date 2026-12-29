@@ -142,3 +142,25 @@ the implementation requires the conntrack event notifier API.
 Use NF_CONNTRACK_EVENTS=y, consistent with the Builder recipient
 binding, so the existing Full Cone NAT selection is preserved. The
 retry reuses the same SDK and compiler after the first make terminates.
+
+Reproduce the corrected compile probe from the repository root with a
+fresh copy of the pinned SDK at sdk/ and the verified SSP compiler on PATH.
+
+```sh
+set -eu
+python3 tools/prepare-linux-4.4.302.py sdk
+trunk="$PWD/sdk/trunk"
+kernel="$trunk/linux-4.4.x"
+export ARCH=mips CROSS_COMPILE=mipsel-linux-uclibc-
+cp "$trunk/configs/boards/K2P/kernel-4.4.x.config" "$kernel/.config"
+"$kernel/scripts/config" --file "$kernel/.config" -e NF_CONNTRACK_EVENTS
+make -C "$kernel" olddefconfig
+for option in 'CONFIG_RALINK_BUILTIN_DTB_NAME="k2p"' CONFIG_MT7615_AP=m CONFIG_DBDC_MODE=y CONFIG_NF_CONNTRACK_EVENTS=y; do
+    grep -Fx "$option" "$kernel/.config"
+done
+make -C "$kernel" -j4 vmlinux dtbs modules
+sha256sum "$kernel/vmlinux" "$kernel/arch/mips/boot/dts/ralink/k2p.dtb"
+```
+
+Record the MT7615 module checksum and target ELF metadata separately.
+These commands do not run ROMFS or firmware packaging.
