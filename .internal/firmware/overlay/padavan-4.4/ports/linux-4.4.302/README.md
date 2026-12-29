@@ -13,7 +13,7 @@ The file name and the firmware version page show 4.4.302.
 Linux 4.4.302 is the last 4.4 release of kernel.org (3 February 2022).
 `update.patch.xz` is the difference between the pinned SDK kernel (4.4.198 with
 vendor and Android changes) and its three-way merge with 4.4.302. The merge base
-is the unmodified 4.4.198. [The preparation script](../../../../tools/prepare-linux-4.4.302.py)
+is the unmodified 4.4.198. [The preparation script](../../../../../../tools/prepare-linux-4.4.302.py)
 checks the SHA-256 and applies the patch to the untouched SDK checkout.
 
 Left as in the SDK: `Documentation/` and `arch/` other than MIPS, `drivers/android`,
@@ -30,7 +30,7 @@ SHA-256 and module vermagic must come from each candidate build.
 |---|---|---|---:|---:|---:|---|
 | `wr1200js` | YOUHUA WR1200JS | MT7621 | SPI NOR, 16 MiB | 1 | 16,187,392 | 4.4.302 |
 | `mi-mini` | MI-MINI | MT7620 | SPI NOR, 16 MiB | 1 | 16,187,392 | 4.4.302 |
-| `mi-4` | MI-4 | MT7621 | nand, 128 MiB | 0 | 20,971,520 | 4.4.302 |
+| `mi-4` | MI-4 | MT7621 | NAND, 128 MiB | 0 | 20,971,520 | 4.4.302 |
 | `rt-ac1200gu` | RT-AC1200GU | MT7621 | SPI NOR, 16 MiB | 1 | 16,187,392 | 4.4.302 |
 | `snr-me1` | SNR-ME1 | MT7621 | SPI NOR, 16 MiB | 1 | 16,187,392 | 4.4.302 |
 | `mi-r3gv2` | MI-R3Gv2 | MT7621 | SPI NOR, 16 MiB | 0 | 15,204,352 | 4.4.302 |
@@ -55,8 +55,8 @@ Record the TRX size and SHA-256 for each profile before promotion.
 The original staged rollout sequence is historical. The current Builder
 registry has 16 enabled board IDs and selects Linux 4.4.302 for all of them.
 The table above records recipe inputs, not hardware acceptance. Check each
-board's [port notes](../../../../../docs/BOARD-PROFILE-ARCHITECTURE.md) and
-[project status](../../../../../docs/PROJECT-STATUS.md) for image and device
+board's [port notes](../../../../../../docs/BOARD-PROFILE-ARCHITECTURE.md) and
+[project status](../../../../../../docs/PROJECT-STATUS.md) for image and device
 evidence; do not infer loader compatibility from a successful build.
 
 ### ASUS RT-AC1200GU image evidence
