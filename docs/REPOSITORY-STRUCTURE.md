@@ -26,7 +26,7 @@ builder/                          model catalog CLI, public schemas, package ent
 .internal/firmware/boards/profiles/                    requested board configs + donor reference/
 .internal/firmware/dependencies/manifests/ owned dependency manifests
 .internal/firmware/dependencies/sources.lock.json                 provenance, revisions, hashes, owned copies
-.internal/firmware/dependencies/.internal/firmware/dependencies/sources/archives/                 exact durable source inputs, not build output
+.internal/firmware/dependencies/sources/archives/                 exact durable source inputs, not build output
 .internal/firmware/toolchains/wr1200js/ source-build compiler recipe/config
 overlay/padavan-4.4/
   trunk/                          active source replacements and board/DTS files
