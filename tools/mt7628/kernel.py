@@ -63,10 +63,29 @@ EXPLAINED_SINGLE_RADIO = {
         "DEVPORT PCI_DOMAINS PCI_QUIRKS PCI_DISABLE_COMMON_QUIRKS OF_ADDRESS_PCI OF_PCI OF_PCI_IRQ "
         "GENERIC_PCI_IOMAP NO_GENERIC_PCI_IOPORT_MAP"),
 }
-# Kernel options that the SDK drops together with a service the board leaves out.
-SERVICES = {"WIREGUARD": ("WIREGUARD", "NET_UDP_TUNNEL")}
+# Kernel options that nothing uses when the board leaves a service out, and their children.
+# The SDK itself drops WireGuard. FS_TOOLS stands for USB drives, so only for boards without USB.
+SERVICES = {
+    "WIREGUARD": ("WIREGUARD", "NET_UDP_TUNNEL"),
+    "FS_TOOLS": ("EXT3_FS EXT4_FS VFAT_FS EXFAT_FS FUSE_FS NLS",
+                 r"EXT[34]_\w+|JBD2|FS_MBCACHE|V?FAT_\w+|EXFAT_\w+|CUSE|NLS_\w+|CRC16|LIBCRC32C|CRYPTO_CRC32C"),
+    "QOS": ("NET_SCH_HTB NET_SCH_HFSC NET_SCH_TBF NET_SCH_INGRESS NET_CLS_TCINDEX NET_CLS_ROUTE4 NET_CLS_FW "
+            "NET_CLS_U32 NET_CLS_FLOW NET_EMATCH NET_ACT_MIRRED NET_ACT_SKBEDIT",
+            r"NET_EMATCH_\w+|NET_CLS|NET_CLS_IND"),
+    "IMQ": ("IMQ NETFILTER_XT_TARGET_IMQ", r"IMQ_\w+"),
+    "IFB": ("IFB", ""),
+    "XFRM": ("CRYPTO_AUTHENC CRYPTO_ECHAINIV CRYPTO_CBC CRYPTO_CMAC CRYPTO_DES CRYPTO_MD5 CRYPTO_SHA256 "
+             "CRYPTO_SHA512 CRYPTO_HMAC CRYPTO_DRBG_MENU",
+             r"CRYPTO_(?:RNG|RNG_DEFAULT|DRBG\w*|JITTERENTROPY|NULL)"),
+}
 # Drivers and file systems that only a USB port can use.
 USB_ONLY = re.compile(r"USB|SCSI|EXT[34]_|JBD2|FS_MBCACHE|FUSE_FS|CUSE|V?FAT_|EXFAT_")
+
+
+def left_out(target):
+    """The services of SERVICES that this board does not have."""
+    return [name for name in SERVICES
+            if name in target["excluded"] and not (name == "FS_TOOLS" and target["usb_ports"])]
 
 
 def choices(target):
@@ -82,6 +101,7 @@ def choices(target):
         values.update(NO_USB)
     # xt_FULLCONENAT uses the conntrack notifier. The SDK turns it on only for some services.
     values["NF_CONNTRACK_EVENTS"] = "y"
+    values.update({key: "n" for name in left_out(target) for key in SERVICES[name][0].split()})
     return {**values, **{key[7:]: value for key, value in target.get("kernel", {}).items()}}
 
 
@@ -98,11 +118,12 @@ def check(expected, actual, target, profile):
     chosen = choices(target)
     explained = ({key for keys in explanations(target).values() for key in keys.split()}
                  | mt7620.PROFILE_OPTIONS | set(chosen))
-    unused = {key for name, keys in SERVICES.items() if name in target["excluded"] for key in keys}
-    problems = [f"belongs to a service the board leaves out: {key}"
-                for key in sorted(unused) if actual.get(key, "n") != "n"]
+    # One of the two is set by the profile; see the end of this function.
+    explained |= {"CC_OPTIMIZE_FOR_SIZE", "CC_OPTIMIZE_FOR_PERFORMANCE"}
+    unused = re.compile("|".join(filter(None, (SERVICES[name][1] for name in left_out(target)))) or r"(?!)")
+    problems = []
     for key, value in sorted(expected.items()):
-        if value == "n" or key in explained or key in unused or key.startswith("MT7603E_"):
+        if value == "n" or key in explained or unused.fullmatch(key) or key.startswith("MT7603E_"):
             continue
         if key.startswith("MT76X2_AP"):
             continue
@@ -125,6 +146,8 @@ def check(expected, actual, target, profile):
     lines = profile_config(target, profile).read_text(encoding="utf-8").splitlines()
     if (actual.get("CC_OPTIMIZE_FOR_SIZE", "n") == "y") != ("CONFIG_CC_OPTIMIZE_FOR_SIZE=y" in lines):
         problems.append("CC_OPTIMIZE_FOR_SIZE does not match the profile")
+    if actual.get("CC_OPTIMIZE_FOR_SIZE", "n") == actual.get("CC_OPTIMIZE_FOR_PERFORMANCE", "n"):
+        problems.append("the kernel is optimized neither for size nor for speed")
     if problems:
         raise SystemExit("MT7628 kernel options:\n  " + "\n  ".join(problems))
 
