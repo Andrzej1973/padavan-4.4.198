@@ -150,6 +150,18 @@ that parity check. Some image gates also require specific default services.
 Arbitrary supported service selections therefore need implementation and
 image-level verification.
 
+### Test evidence
+
+The manual [Mi Mini build 17](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52487418762)
+at `a18f5d4baf8295242588807074e051dca2d024dc` produced Standard and SQM
+from a board config with iPerf3 switched off. The downloaded ZIP passed
+its checksum manifest. Both effective configs exclude iPerf3, and only
+the SQM config includes CAKE/SQM. ZIP SHA-256:
+`4567058b838f237f8507d34b8c98bb2abd106b067c57a223544b89d0fcedbfa6`.
+This run covers the iPerf3 change on these two recipient profiles.
+The [WR1200JS follow-up](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52495961565)
+covers Standard, SQM and IoT and includes the updated package checks.
+
 ### Build and verification contract
 
 1. Read the selected board's configuration at the dispatched SHA. Validate
