@@ -27,7 +27,7 @@ in place. Reproduce the complete tracked inventory with
 | `overlay` | 297 | .internal/firmware/overlay/ after recipe path replay |
 | `post-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
 | `pre-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
-| `reference` | 1692 | .internal/firmware/boards/ reference evidence; historical material excluded from active input |
+| `.internal/firmware/reference` | 1,697 | Read-only donor snapshots; no automatic build discovery; Linux 3.4 material is archive-only and excluded from porting |
 | `.internal/firmware/dependencies/sources` | 40 | Source archives, license notices and source-specific lock files; all 40 blobs preserved with unchanged SHA |
 | `.internal/firmware/dependencies/sources.lock.json` | 1 | Canonical source provenance manifest under the firmware dependency area |
 | `third_party` | 265 | .internal/firmware/.internal/firmware/third_party/ |
