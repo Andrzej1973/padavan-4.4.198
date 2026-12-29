@@ -348,6 +348,9 @@
         "radio_2g": {
           "type": "string"
         },
+        "romfs_only": {
+          "type": "boolean"
+        },
         "radio_5g": {
           "type": "string"
         },

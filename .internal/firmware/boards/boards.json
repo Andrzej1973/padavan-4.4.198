@@ -1,6 +1,45 @@
 {
   "schema_version": 1,
-  "development_boards": [],
+  "development_boards": [
+    {
+      "id": "phicomm-k2p",
+      "name": "Phicomm K2P A1/A2",
+      "soc": "MT7621",
+      "kernel": "4.4.302",
+      "documentation": "docs/K2P-PORT.md",
+      "config": ".internal/firmware/boards/profiles/reference/k2p.config",
+      "recipient": {
+        "product": "K2P",
+        "linux": "4.4.302",
+        "title": "Phicomm K2P A1/A2",
+        "macro": "BOARD_K2P",
+        "dts": "k2p",
+        "model": "Phicomm K2P",
+        "soc": "MT7621",
+        "source": "sdk",
+        "firmware_limit": "0xed0000",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 16777216,
+        "hardware_revision": "A1/A2",
+        "nand": false,
+        "usb_ports": 0,
+        "radio_2g": "MT7615D",
+        "radio_5g": "MT7615D",
+        "ports": [
+          4,
+          3,
+          2,
+          1,
+          0
+        ],
+        "profiles": [
+          "Standard"
+        ],
+        "evidence": "docs/K2P-PORT.md",
+        "romfs_only": true
+      }
+    }
+  ],
   "boards": [
     {
       "id": "wr1200js",

@@ -70,6 +70,7 @@ jobs:
           BOARD: ${{ inputs.board }}
           PROFILE: ${{ inputs.profile }}
           MESSAGE: ${{ github.event.head_commit.message }}
+          ROMFS_ONLY: ${{ inputs.romfs_only || 'false' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
@@ -85,6 +86,8 @@ jobs:
           unknown = set(requested) - set(BUILDABLE)
           if unknown:
               raise SystemExit("Unknown recipient boards: " + ", ".join(sorted(unknown)))
+          if os.environ["ROMFS_ONLY"] != "true" and any(board(name)["romfs_only"] for name in requested):
+              raise SystemExit("The selected development board requires romfs_only")
           alone = os.environ["BOARD"] or re.search(r"^Firmware-Boards-Only:", os.environ["MESSAGE"], re.M)
           prepare = [] if alone else [name for name in BUILDABLE if name not in requested]
           # The last profile of a board is the one with the most source changes.

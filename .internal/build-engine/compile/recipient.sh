@@ -8,6 +8,12 @@ output=$(realpath -m "${3:?Output directory is required}")
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
 cd "$repo"
 get() { python3 tools/recipient/registry.py --get "$board" "$1"; }
+if [ "$(get romfs_only)" = True ] &&
+   [ "${RECIPIENT_ROMFS_ONLY:-false}" != true ] &&
+   [ "${RECIPIENT_PREPARE_ONLY:-false}" != true ]; then
+  echo "$board is only eligible for a ROMFS probe" >&2
+  exit 1
+fi
 sdk="$repo/padavan-4.4"
 trunk="$sdk/trunk"
 romfs="$trunk/romfs"

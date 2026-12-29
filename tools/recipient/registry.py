@@ -52,6 +52,7 @@ def board(product):
         raise SystemExit(f"Recipient board {product} has no Linux version in the registry")
     # Services that this board leaves out by an owner decision.
     entry.setdefault("excluded", [])
+    entry.setdefault("romfs_only", False)
     entry["limit"] = int(entry["firmware_limit"], 16)
     config = BOARD_CONFIGS.get(entry["id"])
     if not config:
