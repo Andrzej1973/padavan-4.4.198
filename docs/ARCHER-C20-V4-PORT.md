@@ -128,9 +128,17 @@ shared page checks need its dictionary.
 
 Left out because of the flash: VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy,
 QoS and CAKE, DDNS over HTTPS, zram, tcpdump, socat, iperf3 and vlmcsd. Not
-possible on this hardware or with these drivers: USB, Band Steering, IoT,
+possible on this hardware or with these drivers: USB, IoT,
 hardware NAT, IPTV port and tagged WAN, 802.11v on 2.4 GHz, 802.11k and
 802.11r on 5 GHz.
+
+Band Steering is off because it is not integrated, not because the radios cannot
+do it. Both drivers have the code. The MT7628 driver has an older version than
+the MT7603E driver of WR1200JS: its message has 32 bytes and the command numbers
+of the MT76X2 protocol, which the steering service already speaks. Still needed
+are the driver extensions of this project (grant query, confirmed switch-off,
+main network only), a check of the pair MT7628 and MT7610E, and room in the
+Performance image.
 
 The first image was 537,495 bytes over the limit. It fits because of these
 changes; none of them removes one of the services above:

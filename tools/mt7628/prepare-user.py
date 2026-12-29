@@ -83,7 +83,7 @@ def switch(user, sockets):
 
 
 def steering(user):
-    """The driver has no Band Steering; its service is not built, so its control goes too."""
+    """Band Steering is not integrated for MT7628; its service is not built, so its control goes too."""
     for band, name in (("2g", "Advanced_WAdvanced2g_Content.asp"), ("5g", "Advanced_WAdvanced_Content.asp")):
         path = user / PAGES / name
         source, count = STEERING_ROW.subn("", path.read_text(encoding="utf-8"))
