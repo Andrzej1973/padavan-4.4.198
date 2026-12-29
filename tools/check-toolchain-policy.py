@@ -87,7 +87,7 @@ for path in direct_firmware_workflows:
     assert "bash tools/toolchain/fetch-ssp-candidate.sh" in text, f"{path}: missing SSP fetch"
     assert f"--ssp-revision {ssp_revision}" in text, f"{path}: missing pinned SSP revision"
 
-owned = json.loads(read("configs/owned-ssp-toolchain.json"))
+owned = json.loads(read(".internal/firmware/dependencies/manifests/owned-ssp-toolchain.json"))
 assert owned["release"].endswith("/releases/tag/" + ssp_release)
 assert {f["filename"] for f in owned["files"]} == {
     "result.json", "mipsel-linux-uclibc-source-candidate.tar.xz"
@@ -172,7 +172,7 @@ for path in (
     ".github/workflows/zapret2-candidate.yml",
     ".github/workflows/band-steering-abi.yml",
     ".github/workflows/build-owned-toolchain.yml",
-    "configs/owned-ssp-toolchain.json",
+    ".internal/firmware/dependencies/manifests/owned-ssp-toolchain.json",
     "docs/BUILD-SYSTEM.md",
     "docs/BUILD-TOOLCHAIN-FROM-SOURCE.md",
     "docs/BUILD-TOOLCHAIN-PRESERVATION.md",
