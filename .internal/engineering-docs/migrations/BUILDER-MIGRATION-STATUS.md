@@ -16,10 +16,10 @@ in place. Reproduce the complete tracked inventory with
 | `.github` | 15 | Keep workflows in the required GitHub location |
 | `.gitignore` | 1 | Keep root ignore rules |
 | `AGENTS.md` | 1 | Keep root agent instructions |
-| `docs/history/CHANGELOG.md` | 1 | Keep root changelog |
-| `CONTRIBUTING.md` | 1 | Keep contributor entry point |
+| `docs/history/CHANGELOG.md` | 1 | Keep the changelog under the documentation history; no root-level file |
+| `.github/CONTRIBUTING.md` | 1 | GitHub contributor guidance in the supported `.github` location |
 | `README.md` | 1 | Keep product entry point |
-| `.internal/firmware/boards/boards.json` | 1 | .internal/firmware/boards/ via an adapter |
+| `.internal/firmware/boards/boards.json` | 1 | Canonical admission registry under the firmware board area |
 | `bootloaders` | 2 | PBR-M1 reference files moved to .internal/firmware/bootloaders/ |
 | `configs` | 4 | .internal/firmware/dependencies/ and toolchains/ after path audit |
 | `configs.build` | 15 | .internal/firmware/boards/ after config-loader compatibility tests |
@@ -29,7 +29,7 @@ in place. Reproduce the complete tracked inventory with
 | `pre-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
 | `reference` | 1692 | .internal/firmware/boards/ reference evidence; historical material excluded from active input |
 | `sources` | 40 | .internal/firmware/dependencies/ after archive consumers migrate |
-| `.internal/firmware/dependencies/sources.lock.json` | 1 | .internal/firmware/dependencies/ with compatibility accessor |
+| `.internal/firmware/dependencies/sources.lock.json` | 1 | Canonical source provenance manifest under the firmware dependency area |
 | `third_party` | 265 | .internal/firmware/third_party/ |
 | `toolchains` | 2 | .internal/firmware/toolchains/ |
 | `tools` | 3013 | .internal/build-engine/ and .internal/tests/ by responsibility |
