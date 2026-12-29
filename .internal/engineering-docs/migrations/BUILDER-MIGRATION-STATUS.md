@@ -165,3 +165,11 @@ The downloaded manifest records 15 rebuilt board packages, all at the
 workflow revision, with 45 files across the board entries. This run covers
 the receipt gate for freshly built packages. It does not exercise reuse
 of a package from a previous run.
+
+[Incremental bundle run 52485500184](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52485500184)
+completed on `75909bcf7516cc11fd8d52719be6ac21ba10f846`. The aggregate job
+reported reuse receipts for all 15 boards from run 52472835457 at
+`707abd95da56b066cae51cb796486ce13052b90a`. The board build jobs were skipped
+and the workflow uploaded a `router-firmware-bundle` artifact. This covers
+a run that reuses every board package. A run combining rebuilt and reused
+packages still needs separate evidence.
