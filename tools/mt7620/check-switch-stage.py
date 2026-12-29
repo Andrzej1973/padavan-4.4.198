@@ -4,6 +4,7 @@ import itertools
 import os
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,12 +44,13 @@ def check(sockets):
             return subprocess.run([str(work / "mimini-switch-stage"), *arguments], env=env,
                                   capture_output=True, text=True).returncode
 
-        modes = ("0", "1", "2", "repeater")
+        modes = (*(str(socket) for socket in range(sockets.count(",") + 1)), "repeater")
         assert run("0") == 0 and subprocess.run(["swconfig", "dev", "mt7620", "set", "apply"], env=env).returncode == 0
         for old, new in itertools.product(modes, modes):
             assert run("--set", old) == 0 and run("--verify", old) == 0, (old, new)
             assert run("--set", new) == 0 and run("--verify", new) == 0, (old, new)
             assert not any(run("--verify", other) == 0 for other in modes if other != new), (old, new)
+        assert run("--set", str(len(modes) - 1)) != 0, "a socket that the board does not have"
         (work / "state/applied/vlan-1-ports").write_text("9 ")
         assert run("--change", "0", "1") != 0, "a change from a topology that is not applied"
         assert run("--set", "0") == 0 and run("--verify", "0") == 0, "an unknown topology was not replaced"
@@ -57,9 +59,9 @@ def check(sockets):
 
 
 def main():
-    # Socket orders of the registered boards.
-    for sockets in ("4,1,0", "0,4,1"):
-        check(sockets)
+    # Socket orders of the registered boards; each has its own folder.
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(check, ("4,1,0", "0,4,1", "1,4,2", "0,1,2,3,4")))
     print("PASS the switch script moves the WAN socket between all modes")
 
 

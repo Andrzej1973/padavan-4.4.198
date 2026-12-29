@@ -114,7 +114,7 @@ grep -qx 'switch=rt305x' "$romfs/usr/bin/mimini-switch-stage" || fail 'the switc
 test -s "$romfs/lib/libnl-tiny.so" || fail 'libnl-tiny is missing'
 grep -aFq /usr/bin/mimini-switch-stage "$romfs/sbin/rc" || fail 'rc does not set the switch'
 rm -rf "$output/plan" && mkdir "$output/plan"
-for mode in 0 1 2 repeater; do
+for mode in $(seq 0 $(($(get ports | tr -cd , | wc -c)))) repeater; do
   timeout 15s qemu-mipsel-static -L "$romfs" "$romfs/usr/bin/mimini-switch-plan" "$mode" > "$output/plan/$mode.txt"
 done
 python3 - "$output/plan" "$(get ports)" <<'PY' || failed=1
@@ -123,7 +123,7 @@ import sys
 from pathlib import Path
 
 folder, sockets = Path(sys.argv[1]), json.loads(sys.argv[2])
-for mode in range(3):
+for mode in range(len(sockets)):
     wan = (folder / f"{mode}.txt").read_text().splitlines()[1]
     if wan != f"vlan 2: {sockets[mode]} 6t":
         raise SystemExit(f"socket {mode} is not the WAN port of this board: {wan}")

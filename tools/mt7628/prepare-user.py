@@ -58,8 +58,10 @@ def drop_settings(path, *patterns):
     path.write_text(source, encoding="utf-8", newline="\n")
 
 
-def switch(user):
+def switch(user, sockets):
     mt7620.switch(user)
+    edit(user / "rc/net_lan.c", ('strcmp(mode, "1") != 0 && strcmp(mode, "2") != 0',
+                                 f"(mode[0] < '1' || mode[0] > '{sockets - 1}' || mode[1])"))
     edit(user / "shared/cflags.mk", ("CFLAGS += -DUSE_HW_NAT\n", ""), ("CFLAGS += -DUSE_IPV6_HW_NAT\n", ""))
     drop_settings(user / "httpd/variables.c", r"wan_stb_\w+", r"vlan_(?:filter|(?:vid|pri|tag)_\w+)",
                   "hw_nat_mode", "ether_jumbo", "ether_eee", *STORM)
@@ -139,7 +141,7 @@ def no_vpn(user):
 def main():
     sdk, target = Path(sys.argv[1]).resolve(), board(sys.argv[2])
     user = sdk / "trunk/user"
-    switch(user)
+    switch(user, len(target["ports"]))
     radio(user)
     if target["radio_5g"] == "none":
         single_radio(user)
