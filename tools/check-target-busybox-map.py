@@ -67,7 +67,7 @@ map_complete_assignment = next((node for node in ast.walk(tree)
 if map_complete_assignment is None or ast.unparse(map_complete_assignment.value) != \
         "service_map['complete']":
     raise SystemExit('FAIL selected_service_entrypoint_map_complete must report actual active service maps')
-active = {line.split('=', 1)[0] for line in Path('configs.build/wr1200js.config')
+active = {line.split('=', 1)[0] for line in Path('.internal/firmware/boards/profiles/wr1200js.config')
           .read_text(encoding='utf-8').splitlines()
           if line.startswith('CONFIG_FIRMWARE_INCLUDE_') and line.endswith('=y')}
 required_groups = {group for selector, (kind, group) in classifier.items()
@@ -196,7 +196,7 @@ if qos_image_gate_status(True, {path.replace('xt_IMQ.ko', 'xt_imq.ko')
 print('PASS QoS exact-image gate requires tc, selected IMQ/IFB/qdisc modules and core config; rejects every missing file and invalid core symbol')
 
 # Guard exhaustive classification against every active firmware INCLUDE selector.
-config = Path('configs.build/wr1200js.config').read_text(encoding='utf-8').splitlines()
+config = Path('.internal/firmware/boards/profiles/wr1200js.config').read_text(encoding='utf-8').splitlines()
 active = {line.split('=', 1)[0] for line in config
           if line.startswith('CONFIG_FIRMWARE_INCLUDE_') and line.endswith('=y')}
 missing = sorted(active - set(classifier))
