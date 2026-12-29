@@ -126,10 +126,11 @@ fi
 # The capabilities that httpd reports hide the 5 GHz and USB pages.
 command=$(grep -E 'gcc .* -c .*web_ex\.c$' "$output/build.log" | sed 's/ -c / -E -P /; s/ -o [^ ]*//')
 if [ "$(wc -l <<< "$command")" -eq 1 ] && [ -n "$command" ]; then
-  (cd "$sdk/trunk/user/httpd" && PATH="$(dirname "$cross"):$PATH" bash -c "$command") > "$output/capabilities.c"
-  grep -Eq 'has_5g_radio = 0' "$output/capabilities.c" || fail 'httpd reports a 5 GHz radio'
-  grep -Eq 'has_2g_radio = 1' "$output/capabilities.c" || fail 'httpd reports no 2.4 GHz radio'
-  rm "$output/capabilities.c"
+  capabilities=$(cd "$sdk/trunk/user/httpd" && PATH="$(dirname "$cross"):$PATH" bash -c "$command" | tr -s '[:space:]' ' ')
+  # The arguments of support_2g_radio() and support_5g_radio(), of support_num_usb(), and of support_num_ephy().
+  grep -Fq ' has_inic_mii, 1, 0, has_5g_vht,' <<< "$capabilities" || fail 'httpd does not report exactly one 2.4 GHz radio'
+  grep -Fq ' has_usb3, 0, has_stor, has_switch_type, 3,' <<< "$capabilities" || fail 'httpd reports USB or other sockets'
+  ! grep -Fq 'has_2g_band_steering = 1' <<< "$capabilities" || fail 'httpd reports Band Steering'
 else
   fail 'the compiler command of web_ex.c is not in the build log'
 fi
