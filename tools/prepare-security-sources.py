@@ -41,7 +41,7 @@ def prepare(sdk, source_lock):
         pending.append((archive, sdk / directory))
     recipe.write_text(text, encoding="utf-8", newline="\n")
     # The overlay owns the NTFS-3G recipe; every image recipe installs the same file.
-    shutil.copyfile(ROOT / "overlay/padavan-4.4/trunk/user/ntfs-3g/Makefile", sdk / "trunk/user/ntfs-3g/Makefile")
+    shutil.copyfile(ROOT / ".internal/firmware/overlay/padavan-4.4/trunk/user/ntfs-3g/Makefile", sdk / "trunk/user/ntfs-3g/Makefile")
     for archive, directory in pending:
         shutil.copyfile(archive, directory / archive.name)
         print(f"Prepared {archive.name}")
