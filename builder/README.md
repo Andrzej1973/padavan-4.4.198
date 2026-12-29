@@ -45,7 +45,7 @@ Use a listed model ID and the exact profile label.
 After adding a board or changing its configuration, run `python3 builder/cli/catalog.py update-readme`
 to regenerate both catalog tables.
 
-The input admission registry in `boards.json` is checked against
+The input admission registry in `.internal/firmware/boards/boards.json` is checked against
 `builder/schemas/board-registry-v1.schema.json`. Output from `catalog describe`
 uses `builder/schemas/board-v1.schema.json`. A registry may hold a
 pending board with `build_enabled: false`, a null recipe and no bundle entry.
