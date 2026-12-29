@@ -6,9 +6,13 @@ Canonical architecture: [REPOSITORY-ARCHITECTURE.md](REPOSITORY-ARCHITECTURE.md)
 tracks the remaining work and compatibility paths.
 
 The repository root is intentionally kept small: only `README.md`, `AGENTS.md`,
-`.gitignore` and `.gitattributes` remain there. Contributor guidance is under
-`.github/`, the changelog is under `docs/history/`, and operational manifests
-are grouped under `.internal/firmware/`.
+`.gitignore` and `.gitattributes` remain as files. The six remaining directories are
+`.agents/`, `.github/`, `.internal/`, `builder/`, `docs/` and `tools/`. The first three
+hold agent instructions, GitHub automation and the hidden implementation tree;
+`builder/`, `docs/` and `tools/` remain stable user/developer entry paths until a
+separate compatibility audit proves they can be moved safely. Contributor guidance
+is under `.github/`, the changelog is under `docs/history/`, and operational
+firmware materials are grouped under `.internal/firmware/`.
 
 WR1200JS uses Classic in all three released profiles. Standard includes Main and
 Guest Wi-Fi. The SQM image adds CAKE/SQM with factory OFF. The IoT image adds
