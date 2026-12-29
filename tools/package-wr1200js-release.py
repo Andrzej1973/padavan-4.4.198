@@ -203,7 +203,8 @@ def dependency_notices(root, reports):
         for report in reports:
             entry = report["services"].get(service)
             if entry is None:
-                if service == "pcre2" and not report.get("features", {}).get("dnsmasq_regex"):
+                features = report.get("features", {})
+                if service == "pcre2" and not features.get("pcre2", features.get("dnsmasq_regex")):
                     continue
                 raise ValueError(f"Firmware report does not identify {service}")
             if service == "pcre2" and report.get("features", {}).get("dnsmasq_regex") and not entry["enabled"]:

@@ -44,6 +44,11 @@ BOARD_CHANGES = {
         "MiniUPnPd 2.3.14: port mapping has not been tried on a router.",
     ),
     "RT-N56U": SMALL_FLASH_CHANGES,
+    "TL_C20-V4": (
+        "Linux 4.4.302, the last 4.4 release of kernel.org.",
+        "Shared software of WR1200JS that fits this flash: OpenSSL 3.5.10, curl 8.24.0 with QUIC, Inadyn 2.13.0, Dropbear 2026.95 and MiniUPnPd 2.3.14.",
+        SMALL_FLASH_CHANGES[2],
+    ),
 }
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
