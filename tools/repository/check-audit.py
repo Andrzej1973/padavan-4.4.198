@@ -149,10 +149,10 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  else:raise AssertionError('Recipient reusable workflow board input is not a string')
  recipient_workflow.write_text(recipient_before)
  assert select(load(out),'rt-ac1200gu','recipient')==[asus]
- recipe.write_text(rbefore.replace(', rt-ac1200gu, snr-me1, ', ', snr-me1, '))
+ recipe.write_text(rbefore.replace('needs: [select, wr1200js, recipients]', 'needs: [select, wr1200js]'))
  try:load(out)
- except ValueError as error:assert 'does not wait for rt-ac1200gu' in str(error)
- else:raise AssertionError('ASUS admitted without a bundle dependency')
+ except ValueError as error:assert 'must wait for select, WR1200JS and the recipient matrix' in str(error),str(error)
+ else:raise AssertionError('Recipient matrix admitted without an aggregate bundle dependency')
  recipe.write_text(rbefore)
  write(original)
  (out/'a.md').write_text('[valid](.internal/firmware/boards/boards.json) [missing](absent.md) [external](https://example.com)')
