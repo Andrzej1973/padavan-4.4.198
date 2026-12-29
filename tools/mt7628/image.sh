@@ -156,9 +156,21 @@ if ! has SSREDIR; then absent+=(usr/bin/ss-redir usr/bin/ss-local); fi
 if ! has ZEROTIER; then absent+=(usr/bin/zerotier-one); fi
 if ! has PRIVOXY; then absent+=(usr/sbin/privoxy); fi
 if ! has STUBBY; then absent+=(usr/sbin/stubby); fi
+if ! has HTTPS; then absent+=(usr/bin/https-cert.sh); fi
+if ! has OPENSSL_EXE; then absent+=(usr/bin/openssl); fi
 for path in "${absent[@]}"; do
   test ! -e "$romfs/$path" && test ! -L "$romfs/$path" || fail "$path is in the image"
 done
+if has ZAPRET2; then
+  bash "$repo/tools/zapret2/check-image.sh" "$romfs" "$kernel/.config" || failed=1
+fi
+# The address lists of IPSet, also those for Zapret2, come over HTTPS.
+if has CURL; then
+  curl=$(timeout 15s qemu-mipsel-static -L "$romfs" "$romfs/usr/bin/curl" --version) || true
+  grep -Eq '^Protocols:.* https( |$)' <<< "$curl" || fail 'curl does not support HTTPS'
+  tar tzf "$romfs/etc_ro/certs.tgz" | grep -x certs/ca-certificates.crt > /dev/null || fail 'curl has no root certificates'
+  if ! has QUIC && grep -q HTTP3 <<< "$curl"; then fail 'curl was built with QUIC'; fi
+fi
 options='USB|MT76X2_AP|MT76X3_AP' radios=1,\ 1
 if has WR_BAND_STEERING; then
   # The shared checks of the image cover the files, rc and the page of the service.

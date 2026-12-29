@@ -121,24 +121,20 @@ and the same MediaTek 2.4 GHz driver 4.1.0.0. New for this board:
 | Standard | [archer-c20-v4.config](../.internal/firmware/boards/profiles/reference/archer-c20-v4.config) | for size, `-Os` |
 | Performance | [archer-c20-v4-performance.config](../.internal/firmware/boards/profiles/reference/archer-c20-v4-performance.config) | for speed, `-O2` |
 
-Both have the same services: HTTPS and SSH access, IPSet, Zapret2, curl with
-QUIC, Lua, DNS filters with regular expressions, and English, Ukrainian and
-Russian pages. Ukrainian was added to the set of pull request 184, because the
-shared page checks need its dictionary.
+Both have the same services, chosen for Zapret2: Zapret2, IPSet, curl with
+OpenSSL 3.5 for downloads over HTTPS, SSH access, Lua, DNS filters with regular
+expressions, and English, Ukrainian and Russian pages. Ukrainian was added to
+the set of pull request 184, because the shared page checks need its dictionary.
+
+Left out by the choice of the owner: the web page over HTTPS, the `openssl`
+program that makes its certificate, and QUIC in curl. The web page opens over
+HTTP only. Zapret2 handles the QUIC traffic of the clients without the last one.
 
 Left out because of the flash: VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy,
 QoS and CAKE, DDNS over HTTPS, zram, tcpdump, socat, iperf3 and vlmcsd. Not
 possible on this hardware or with these drivers: USB, IoT,
 hardware NAT, IPTV port and tagged WAN, 802.11v on 2.4 GHz, 802.11k and
 802.11r on 5 GHz.
-
-Band Steering is off because it is not integrated, not because the radios cannot
-do it. Both drivers have the code. The MT7628 driver has an older version than
-the MT7603E driver of WR1200JS: its message has 32 bytes and the command numbers
-of the MT76X2 protocol, which the steering service already speaks. Still needed
-are the driver extensions of this project (grant query, confirmed switch-off,
-main network only), a check of the pair MT7628 and MT7610E, and room in the
-Performance image.
 
 The first image was 537,495 bytes over the limit. It fits because of these
 changes; none of them removes one of the services above:
@@ -154,6 +150,54 @@ changes; none of them removes one of the services above:
 
 For a first test **Standard** is the better choice: more free space, and a crash
 log that can be read directly.
+
+## Band Steering
+
+Band Steering is in both profiles and is off until the user turns it on. Both
+bands need the same name and password. Only the main network takes part; guest
+networks do not.
+
+Each radio keeps its own vendor code. The MT7628 driver has the generation of
+MT7612E, a 32-byte message, and the service drives it with the MT76X2 protocol.
+MT7610E has the older one with 24 bytes, the MT7610 protocol.
+[prepare-steering.py](../tools/mt7628/prepare-steering.py) adds what the service
+needs:
+
+| Change | MT7628 | MT7610E |
+| --- | --- | --- |
+| answer whether a client has a permit | added | as on SNR-CPE-ME1 |
+| confirm OFF, also before the first start | added | added |
+| only the main network | added | added |
+| no reports about probe requests | added | added |
+
+Without the confirmed OFF the feature could not be turned on from the web page.
+Without the last change the phones of the neighbours fill the 64 places of the
+service, and it stops.
+
+[steering-check](../tools/mt7628/steering-check) compiles the prepared steering
+file of each driver for the build computer and lets the service work with them:
+turning on, a client with a good and with a weak 5 GHz signal, a 2.4 GHz client,
+a guest, 200 foreign devices, ageing and turning off. It runs whenever the sources are
+prepared. It fails when either driver is left without these changes. It does not
+replace a test with real clients on a router.
+
+## Zapret2
+
+Zapret2 is off by default. It needs a strategy: one of the five built-in ones,
+which also needs a list of domains, or arguments of the user. All TCP and UDP
+packets to the Internet then pass the queue 200 of `nfqws2`.
+
+Until this change `nfqws2` stopped at once in the images of every board. The
+image has Lua 5.1, but `zapret-lib.lua` of the pinned release uses `goto`, which
+Lua has only since 5.2. [prepare-package.py](../tools/zapret2/prepare-package.py)
+now replaces it in the copy for the image and refuses a library that uses it
+elsewhere. The ported function gave the same result as the original with Lua 5.4
+for 9144 whole, split and cut TLS records.
+
+[check-image.sh](../tools/zapret2/check-image.sh) starts `nfqws2` of the finished
+image under QEMU with each built-in strategy, reads split TLS records with its
+library, and checks the queue and the address sets of the kernel and `iptables`.
+It does not show whether a strategy works against the blocking of a provider.
 
 ## Evidence
 
@@ -182,15 +226,17 @@ firmware; the firmware inside it is the same.
 
 The workflow checks the effective kernel options, the device tree and its
 writable areas, the services and pages in ROMFS, the switch plan of five
-sockets, the absence of VPN pages, Band Steering and USB, the TP-Link header and
-the size limit. The downloaded ZIP was checked again outside the workflow: all
-39 entries of `SHA256SUMS` match, both files name hardware `0x0c200004`, and the
+sockets, Band Steering in both drivers and its service, the absence of VPN pages
+and USB, the TP-Link header and the size limit. The downloaded ZIP was checked
+again outside the workflow: all 39 entries of `SHA256SUMS` match, both files name hardware `0x0c200004`, and the
 recovery file holds the update file at `0x20000`.
 
 ## Open questions
 
 - Hardware: start from the stock bootloader, sockets, MAC addresses, both
   radios, LEDs, buttons and saving of settings.
+- Band Steering with real clients: turning on and off from the web page, moving
+  to 5 GHz, and networks for guests.
 - A serial log with the revision, and a dump that confirms the flash map.
 
 ## Using the Classic profiles
@@ -221,5 +267,6 @@ before trying.
   image for v4 is needed.
 - The largest accepted image is `0x760000` (7 733 248) bytes.
 - The router has no USB port, so Classic has no printer or storage settings.
-  Band Steering and IoT are not included.
+  IoT is not included. Band Steering is on the page of the advanced 2.4 GHz
+  settings and is off at first.
 - Do not hold Reset while Padavan starts: the level at boot counts as released.
