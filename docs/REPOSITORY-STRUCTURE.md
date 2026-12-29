@@ -5,6 +5,11 @@ Canonical architecture: [REPOSITORY-ARCHITECTURE.md](REPOSITORY-ARCHITECTURE.md)
 [internal migration report](../.internal/engineering-docs/migrations/BUILDER-MIGRATION-STATUS.md)
 tracks the remaining work and compatibility paths.
 
+The repository root is intentionally kept small: only `README.md`, `AGENTS.md`,
+`.gitignore` and `.gitattributes` remain there. Contributor guidance is under
+`.github/`, the changelog is under `docs/history/`, and operational manifests
+are grouped under `.internal/firmware/`.
+
 WR1200JS uses Classic in all three released profiles. Standard includes Main and
 Guest Wi-Fi. The SQM image adds CAKE/SQM with factory OFF. The IoT image adds
 isolated ra2 without CAKE/SQM. Physical IoT acceptance is based on build #1704.
@@ -13,7 +18,7 @@ See [release changes and verification](../docs/history/CHANGELOG.md).
 ```text
 builder/                          model catalog CLI, public schemas, package entry point
 .internal/
-  firmware/boards/                adapter for the active board and recipe registries
+  firmware/boards/                canonical board manifest and catalog adapter
   build-engine/                   selection, preparation, compilation and packaging
   engineering-docs/               migration records and engineering audits
   tests/                          Builder and repository regression checks
