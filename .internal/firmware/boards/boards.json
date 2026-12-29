@@ -329,8 +329,8 @@
           "tools/**",
           "docs/setup/**",
           "docs/MI-MINI-PORT.md",
-          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-MINI/**",
-          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-MINI/**",
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
         ]
       },
       "recipient": {
@@ -846,8 +846,8 @@
           "tools/**",
           "docs/setup/**",
           "docs/NEWIFI-MINI-PORT.md",
-          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/NEWIFI/NEWIFI-MINI/**",
-          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/NEWIFI/NEWIFI-MINI/**",
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
         ]
       },
       "recipient": {
@@ -913,8 +913,8 @@
           "tools/**",
           "docs/setup/**",
           "docs/MI-3-SPI-PORT.md",
-          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-3_SPI/**",
-          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-3_SPI/**",
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
         ]
       },
       "recipient": {
@@ -976,8 +976,8 @@
           "tools/**",
           "docs/setup/**",
           "docs/MI-3-PORT.md",
-          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-3/**",
-          "reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/pt_xiaomi_128m_smalluboot.config"
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-3/**",
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/pt_xiaomi_128m_smalluboot.config"
         ]
       },
       "recipient": {
@@ -1045,7 +1045,7 @@
           "tools/**",
           "docs/setup/**",
           "docs/RT-N56U-A1-PORT.md",
-          "reference/boards/asus-rt-n56u/**"
+          ".internal/firmware/reference/boards/asus-rt-n56u/**"
         ]
       },
       "recipient": {
