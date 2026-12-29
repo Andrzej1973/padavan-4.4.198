@@ -29,7 +29,8 @@ with tempfile.TemporaryDirectory() as work:
     config = Path(work) / "firmware.config"
     target = {**board("MI-MINI"), "config": config, "profiles": ["Standard", "SQM", "IoT"]}
     original = ('CONFIG_FIRMWARE_PRODUCT_ID="MI-MINI"\n'
-                'CONFIG_FIRMWARE_INCLUDE_SQM=y\nCONFIG_FIRMWARE_INCLUDE_IPERF3=n\n')
+                'CONFIG_FIRMWARE_ENABLE_USB=y\nCONFIG_FIRMWARE_INCLUDE_SQM=y\n'
+                'CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n')
     config.write_text(original, encoding="utf-8")
     for profile, value in (("Standard", "n"), ("SQM", "y"), ("IoT", "n")):
         result = profile_config(target, profile)
@@ -39,6 +40,7 @@ with tempfile.TemporaryDirectory() as work:
     for text, profile, diagnostic in (
         (original + "CONFIG_FIRMWARE_INCLUDE_SQM=n\n", "Standard", "CONFIG_FIRMWARE_INCLUDE_SQM"),
         (original.replace('="MI-MINI"', '="OTHER"'), "Standard", "product ID"),
+        (original.replace("ENABLE_USB=y", "ENABLE_USB=n"), "Standard", "CONFIG_FIRMWARE_ENABLE_USB"),
         (original, "Unsupported", "does not support Unsupported"),
     ):
         config.write_text(text, encoding="utf-8")
@@ -48,8 +50,14 @@ with tempfile.TemporaryDirectory() as work:
             assert diagnostic in str(error)
         else:
             raise AssertionError(f"Invalid profile input accepted: {diagnostic}")
-    config.write_text('CONFIG_FIRMWARE_INCLUDE_SQM=n\nCONFIG_FIRMWARE_PRODUCT_ID="MI-MINI"', encoding="utf-8")
+    config.write_text('CONFIG_FIRMWARE_ENABLE_USB=y\nCONFIG_FIRMWARE_INCLUDE_SQM=n\nCONFIG_FIRMWARE_PRODUCT_ID="MI-MINI"', encoding="utf-8")
     assert 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n' in profile_config(target, "Standard")
+
+
+for product in BOARDS:
+    target = board(product)
+    for profile in target["profiles"]:
+        assert profile_config(target, profile), (product, profile)
 
 
 # Every SoC family runs its own kernel comparison, and only that one.

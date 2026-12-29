@@ -234,6 +234,11 @@ def profile_config(target, profile):
     if len(identities) != 1 or lines[identities[0]].rstrip("\n") != identity:
         raise SystemExit(f"{config.name} needs exactly one product ID matching {target['product']}")
 
+    usb = "y" if target["usb_ports"] else "n"
+    usb_settings = [line.rstrip("\n") for line in lines if line.startswith("CONFIG_FIRMWARE_ENABLE_USB=")]
+    if usb_settings != [f"CONFIG_FIRMWARE_ENABLE_USB={usb}"]:
+        raise SystemExit(f"{config.name}: {target['product']} requires CONFIG_FIRMWARE_ENABLE_USB={usb}")
+
     settings = [index for index, line in enumerate(lines) if
                 line.startswith("CONFIG_FIRMWARE_INCLUDE_SQM=") or
                 line.rstrip("\n") == "# CONFIG_FIRMWARE_INCLUDE_SQM is not set"]
