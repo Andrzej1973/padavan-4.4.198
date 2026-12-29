@@ -12,7 +12,7 @@ def api(endpoint, *options):
 
 def main():
     repository = os.environ["GITHUB_REPOSITORY"]
-    baseline = json.loads(Path("configs/nilabsent-watch.json").read_text())
+    baseline = json.loads(Path(".internal/firmware/dependencies/manifests/nilabsent-watch.json").read_text())
     source = "nilabsent/padavan-ng"
     builder = "nilabsent/padavan-ng-builder"
     head = api(f"repos/{source}/commits/master")["sha"]
