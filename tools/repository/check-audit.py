@@ -6,7 +6,7 @@ sys.dont_write_bytecode=True
 from board_catalog import load,select,MT7620_TOOLS,mt7620_files
 from audit import links
 root=Path(__file__).resolve().parents[2]
-original=json.loads((root/'boards.json').read_text())
+original=json.loads((root/'.internal/firmware/boards/boards.json').read_text())
 with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
  paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   p=out/name;p.parent.mkdir(parents=True,exist_ok=True)
   if (root/name).is_dir():shutil.copytree(root/name,p,dirs_exist_ok=True)
   else:shutil.copyfile(root/name,p)
- def write(data):(out/'boards.json').write_text(json.dumps(data))
+ def write(data):(out/'.internal/firmware/boards/boards.json').write_text(json.dumps(data))
  write(original);boards=load(out)
  recipients=[b for b in original['boards'] if b['recipe']=='recipient']
  for message, change in (
@@ -98,7 +98,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   except ValueError:pass
   else:raise AssertionError('Missing Mi Mini source accepted: '+name)
   path.write_bytes(before)
- catalogue=out/'boards.json';cbefore=catalogue.read_text()
+ catalogue=out/'.internal/firmware/boards/boards.json';cbefore=catalogue.read_text()
  for name,change in (('missing bundle',lambda b:b.pop('bundle')),
                      ('bundle without its config',lambda b:b['bundle']['paths'].remove(b['config'])),
                      ('bundle escaping path',lambda b:b['bundle']['paths'].append('../outside')),
@@ -132,7 +132,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  else:raise AssertionError('ASUS admitted without a bundle dependency')
  recipe.write_text(rbefore)
  write(original)
- (out/'a.md').write_text('[valid](boards.json) [missing](absent.md) [external](https://example.com)')
+ (out/'a.md').write_text('[valid](.internal/firmware/boards/boards.json) [missing](absent.md) [external](https://example.com)')
  assert links(out,['a.md'])==['a.md -> absent.md']
 print('PASS board catalogue compatibility, Mi Mini recipe admission/drift/missing workflow and #include files, per-workflow recipe filter, pending/unknown denial, bundle build-number drift, duplicate/path/SoC/schema/missing-source failures and moved-link detection')
 
@@ -181,9 +181,9 @@ for change_kind in ("description", "recipient", "legacy layout"):
 
     def catalog_git(*args):
         if args[0] == "show":
-            data = recipes if args[-1].endswith("tools/recipient/boards.json") else old
+            data = recipes if args[-1].endswith("tools/recipient/.internal/firmware/boards/boards.json") else old
             return SimpleNamespace(returncode=0, stdout=json.dumps(data))
-        return SimpleNamespace(returncode=0, stdout="boards.json" if args[0] == "diff" else "")
+        return SimpleNamespace(returncode=0, stdout=".internal/firmware/boards/boards.json" if args[0] == "diff" else "")
 
     context["git"] = catalog_git
     context["artifact_available"] = lambda *_: True
