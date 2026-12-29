@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - .internal/firmware/boards/boards.json
-      - 'configs.build/**'
+      - '.internal/firmware/boards/profiles/**'
       - 'tools/repository/**'
       - 'tools/package-*.py'
       - 'tools/check-package-notices.py'
