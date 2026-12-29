@@ -141,4 +141,15 @@ landed at `33d4f603c70c80af561f4d9d733cac16807f8ec1`. Its Builder ZIP
 keeps the TRX, build configuration, guides, notices, manifest and checksums.
 Build reports and kernel configurations remain in the recipe artifacts.
 [WR1200JS All run 52451238695](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52451238695)
-is the follow-up validation for the packaging change.
+completed successfully for all three profiles at that revision. The
+downloaded `WR1200JS-Classic-All-build13.zip` had SHA-256
+`a799d64d457409ec3c1af63deeaf4bd5e9266dc077aeae3519a268ecac6f3f10`.
+All 27 listed hashes matched. Each profile included its TRX, build
+configuration and instructions. The ZIP also contained both ra2 guides and
+component notices.
+
+[PR #181](https://github.com/Andrzej1973/padavan-classic-builder/pull/181)
+binds downloaded per-board ZIPs to the selected revision, archive name and
+SHA-256 in the recipe receipt. The regression check covers all three fields.
+[Incremental bundle run 52472835457](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52472835457)
+is the integration check for the updated assembler.
