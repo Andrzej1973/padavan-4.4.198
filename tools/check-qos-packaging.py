@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 
-source = Path(__file__).resolve().parents[1] / 'overlay/padavan-4.4/ports/qos/prepare-packaging.py'
+source = Path(__file__).resolve().parents[1] / '.internal/firmware/overlay/padavan-4.4/ports/qos/prepare-packaging.py'
 spec = importlib.util.spec_from_file_location('qos_packaging', source)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
