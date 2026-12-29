@@ -1,29 +1,100 @@
 # Xiaomi Mi Router 4C on Padavan Classic
 
-The current branch targets a compile-only Linux 4.4.302 kernel and DTB
-for Xiaomi Mi Router 4C (MT7628AN, 64 MiB DDR2, 16 MiB SPI NOR).
-The probe is a kernel integration milestone and has no flash installer,
-root filesystem or router profiles. Keep it outside the Builder matrix.
+Port of Padavan Classic on Linux 4.4.302 to Xiaomi Mi Router 4C (R4CM:
+MT7628AN, 64 MiB DDR2, 16 MiB SPI NOR).
+
+**NOT TESTED ON HARDWARE.** The board is in development: the
+[recipient firmware workflow](../.github/workflows/mt7621-recipient-firmware.yml)
+builds its images for testing, the Builder catalogue does not offer it. The
+results of the builds are in [Evidence](#evidence).
 
 ## Board contract
 
-- One integrated 2.4 GHz radio, two 100 Mb/s LAN sockets and one
-  100 Mb/s WAN socket. There is no 5 GHz radio or USB port. The target
-  Classic configuration needs to hide dual-band steering and USB controls.
-- The [OpenWrt 24.10 board DTS](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/dts/mt7628an_xiaomi_mi-router-4c.dts)
-  and its [shared Xiaomi layout](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/dts/mt7628an_xiaomi_mi-router-4.dtsi)
-  document the calibration partition at `0x30000`, Ethernet MAC
-  at factory offset `0x28` and radio EEPROM at factory offset `0x00`.
-- The probe describes the firmware window from `0x160000` through the end
-  of flash, matching the OpenWrt and repository Xiaomi U-Boot references.
-  All partitions are read-only in the probe. The alternative Padavan
-  layout starts firmware at `0x50000` and moves the factory partition
-  to `0x40000`. It requires an independent loader and layout validation.
-- Reset GPIO 38 and the power LEDs on GPIOs 11 and 44 are corroborated
-  by both references. The probe describes Reset as an active-low polled
-  input and the two power LEDs as active-low GPIO outputs. Classic's
-  reset actions still need userspace integration. The WAN indicator has
-  conflicting GPIO evidence and is omitted pending verification.
+| Item | Value | Source |
+| --- | --- | --- |
+| Radio | one, 2.4 GHz, inside the SoC; EEPROM and calibration at Factory `0x0` | OpenWrt, Padavan 3.4 board profile |
+| MAC addresses | LAN at Factory `0x28`; `rc` checks WAN at `0x22` and falls back to the LAN address; radio at `0x4` | OpenWrt, SDK `rc` |
+| Switch | 5 PHY inside the SoC; WAN on port 1, LAN1 on 4, LAN2 on 2, CPU on 6; ports 0 and 3 unused | OpenWrt, Padavan 3.4 board profile |
+| Reset | GPIO 38, active low | both |
+| LEDs | GPIO 44 yellow and GPIO 11 blue, active low | both |
+| WAN indicator | the sources disagree, so it is not described | — |
+| USB, 5 GHz | none | both |
+
+The OpenWrt sources are the [24.10 board DTS](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/dts/mt7628an_xiaomi_mi-router-4c.dts)
+and its [shared Xiaomi layout](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/dts/mt7628an_xiaomi_mi-router-4.dtsi).
+The Padavan 3.4 profile, used only for these facts, is
+[XIAOMI-U-Boot/MI-4C](../.internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI-U-Boot/MI-4C).
+No serial log or flash dump of a real router was available, so the board
+revision and these values are not confirmed on a device.
+
+### Flash layout
+
+The image keeps the layout of the stock bootloader:
+
+| Partition | Start | Size | Access |
+| --- | ---: | ---: | --- |
+| Bootloader | `0x0` | `0x20000` | read-only |
+| Bootenv | `0x20000` | `0x10000` | read-only |
+| Factory | `0x30000` | `0x10000` | read-only |
+| Stock (crash, cfg_bak, overlay) | `0x40000` | `0x120000` | read-only |
+| firmware | `0x160000` | `0xe50000` | writable, limit of the image |
+| Config | `0xfb0000` | `0x10000` | writable, Padavan settings |
+| Storage | `0xfc0000` | `0x40000` | writable, `/etc/storage` |
+
+Config and Storage take the last `0x50000` bytes of the stock firmware area
+`0x160000–0xffffff`, so nothing outside that area is written. The image check
+reads the device tree and fails when another partition is writable.
+
+## How the image is built
+
+The board takes the WR1200JS recipe, like the other recipient boards. The
+hardware half is in [tools/mt7628](../tools/mt7628):
+
+| File | Purpose |
+| --- | --- |
+| `stage.py` | board files, device tree, Ethernet and radio drivers |
+| `kernel.py` | WR1200JS kernel options with the hardware exchanged, and the check of the effective options |
+| `mt7628_esw.c`, `prepare-switch.py` | `/dev/mtk_esw` for `rc` and `httpd` on the RT3050 switch driver |
+| `prepare-user.py` | Classic pages and settings reduced to this hardware |
+| `image.sh` | swconfig and the VLAN plan in ROMFS; checks of the finished image |
+
+**Radio.** The MediaTek MT7628 driver, AP version 4.1.0.0, is the factory
+driver family that Padavan uses for this chip. The recipe fetches it from
+[Plumbum-13/padavan-4.4-tplink](https://github.com/Plumbum-13/padavan-4.4-tplink)
+at `d2e524049fa4c41f5c445d17eefc1d27ce65c6a1` and compares the Git trees of
+both folders with [sources.lock.json](../.internal/firmware/dependencies/sources.lock.json).
+Of its 374 files, 366 are identical to the driver of
+[nilabsent/padavan-ng](https://github.com/nilabsent/padavan-ng/tree/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtsoc/4.1.X.X)
+for Linux 3.4; 8 are adapted to Linux 4.4. The files carry the same Ralink and
+MediaTek notices as the MT7603E and MT7612E drivers of the SDK; the driver is
+not copied into this repository.
+
+**Ethernet.** The frame engine and switch driver of LEDE 17.01, as in the
+kernel probe and the MT7620 boards. The factory `raeth` driver of the 4.4 SDK
+supports MT7621, MT7622, MT7623 and Leopard only and has no MT7628 port.
+
+**Services.** Standard and SQM have the WR1200JS services. Differences:
+
+- no 5 GHz pages, Band Steering, USB, storage or printers: the board has one
+  radio and no USB port;
+- the radio driver has 802.11k and 802.11r, but no 802.11v;
+- the switch has no IPTV port, tagged WAN, hardware NAT, hardware IGMP
+  snooping, jumbo frames, energy efficient Ethernet or storm limits in Mbit/s;
+  the pages and `httpd` do not offer them;
+- no IoT profile: it needs an MT7603E radio.
+
+## Evidence
+
+EVIDENCE
+
+## Open questions
+
+- Hardware: start from the stock bootloader, WAN and LAN sockets, MAC
+  addresses, radio calibration, LEDs, Reset and saving of settings.
+- The WAN indicator GPIO, and a serial log with the board revision and the
+  stock partition map.
+- Breed: its firmware address, write areas and image format are unknown. See
+  the [Breed notes](MI-4C-BREED.md).
 
 ## Breed flash-layout candidate
 
@@ -36,7 +107,10 @@ the device tree. An exact Breed loader and its available write range
 still need independent validation before selecting an image size or
 attempting installation. The existing kernel probe links the OEM DTB.
 
-## GitHub Actions
+## Earlier kernel probe
+
+The probe came before the full image. It stays available for comparing the
+stock-layout device tree with the Breed candidate.
 
 The [Xiaomi Mi Router 4C kernel probe](../.github/workflows/mi-4c-kernel-probe.yml)
 compiles the DTB and Ethernet objects and links `vmlinux` with the pinned
@@ -85,40 +159,10 @@ installed. Set `MI4C_COMPILE_PROBE_ONLY=true` to build the DTB and Ethernet
 objects without linking `vmlinux`. The preserved SDK and toolchain assets are build inputs.
 The probe is never published as a GitHub Release.
 
-## Remaining integration
+## Earlier mt76 and hostapd evaluation
 
-The Mi Mini recipe is a reference for the switch-to-userspace ABI, board
-binding, kernel parity and image checks. The probe reuses the staged
-RT3050/RT5350 Ethernet driver, with the MT7628 switch and Factory MAC
-selected explicitly. The switch-to-userspace ABI, the WAN/LAN mapping on
-hardware and the status of the reset and LED controls still need validation.
-The Mi Mini MT7620A radio driver and
-dual-band assumptions cannot be copied unchanged. The SDK includes
-MT7628 source files but its active mt76x3 AP makefile lacks an MT7628
-RBUS target. Its shared `rt_pci_rbus` files are selected under
-`CONFIG_MT7603E_RTMP_PCI_SUPPORT`; there is no native RBUS entry point
-in the mt76x3 Linux glue. The separate mt76x2 AP Makefile selects
-`rbus_main_dev.o` for MT7620. That provides a reference for the
-bus-registration boundary, while MT7628 still needs its own probe,
-register resources and calibration wiring.
-
-The pinned SDK also lacks the two headers included by
-`mt76x3/chips/mt7628.c`: `mcu/mt7628_firmware.h` supplies the MCU
-image and `eeprom/mt7628_e2p.h` supplies the default EEPROM image.
-The AP Makefiles do not select `mt7628.o`. An RBUS-only Makefile change
-would therefore expose missing build inputs. A native vendor-driver
-build requires matching MT7628 firmware and a verified calibration
-path for the board's Factory partition.
-
-The next driver build needs to prove that the MT7628 chip implementation
-is compiled with an integrated-bus entry point and can link with PCI
-disabled. Keep the existing MT7603E PCI object selection intact.
-Then wire the driver's Factory calibration into the board and validate radio
-calibration, verify the Ethernet driver and WAN/LAN mapping, and bind
-GPIO and flash persistence. Then build and verify Classic ROMFS and
-the loader-compatible firmware image before enabling profiles.
-
-## Local evidence
+This route is superseded by the MediaTek driver. The notes and scripts stay as
+evidence.
 
 With the pinned SSP compiler and Linux 4.4.302, the compile-only run
 produced a DTB and linked MIPS32 little-endian Ethernet objects. The
@@ -519,3 +563,28 @@ the development recipe now starts with an empty RAM table and returns
 calls in that driver. Combined CI verifies the resulting object
 symbols. Settings persistence still needs a separately validated
 storage layout.
+
+## Using the Classic profiles
+
+**NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
+
+These images target Xiaomi Mi Router 4C (R4CM) with 16 MiB flash and the stock
+bootloader. Do not use them on Mi Router 4, 4A or 4Q. No image has been started
+on a router and the stock bootloader has not been seen accepting it, so have an
+SPI programmer or UART ready before trying.
+
+- Before anything else save the whole flash, and separately **Bootloader**,
+  **Bootenv** and **Factory**. Factory holds the calibration and the MAC
+  addresses of this one router; keep the copy private and never use another
+  router's copy.
+- The image belongs at `0x160000`, the stock partition OS1. It must not touch
+  `0x0–0x15ffff`. The largest accepted image is `0xe50000` (15 007 744) bytes;
+  the area behind it holds the Padavan settings.
+- The image is not for Breed or other loaders that start the firmware from
+  `0x50000`.
+- Standard provides the main and guest 2.4 GHz networks.
+- SQM adds CAKE, which starts disabled by default.
+- The router has no 5 GHz radio and no USB port, so Classic has no Band
+  Steering, 5 GHz, printer or storage settings.
+- Do not hold Reset while the router starts: the level at boot counts as
+  released.

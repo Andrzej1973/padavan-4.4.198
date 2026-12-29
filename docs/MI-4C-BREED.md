@@ -34,15 +34,15 @@ Linux 4.4.302 build inputs. [Historical source](https://github.com/irisvn/Xiaomi
 
 | Layout | Start of Factory | Start of firmware | Firmware window on 16 MiB SPI NOR |
 | --- | ---: | ---: | ---: |
-| OEM-compatible Linux 4.4.302 probe | `0x30000` | `0x160000` | `0xea0000` bytes |
+| Stock layout, used by our full image | `0x30000` | `0x160000` | `0xe50000` bytes; the last `0x50000` hold the Padavan settings |
 | Alternative Padavan layout, candidate for Breed validation | `0x40000` | `0x50000` | At most `0xfb0000` bytes before checking reserved regions |
 
 The alternative offsets are recorded in the existing port notes. The
 specific Breed binary's effective layout remains unverified. Confirm its
 actual write window and reserved regions, then match the Linux DTS, EEPROM
 location, image header, payload offsets and maximum size to that layout.
-The OEM probe uses read-only partitions. Its DTB and kernel outputs cannot
-be used as a Breed install image. [Linux 4.4.302 port notes](https://github.com/Andrzej1973/padavan-classic-builder/blob/39f478ab24d4d9e10572f3cbe84931ecee7ec724/docs/MI-4C-PORT.md)
+The kernel probe uses read-only partitions; its outputs cannot be used as
+an install image. [Linux 4.4.302 port notes](https://github.com/Andrzej1973/padavan-classic-builder/blob/39f478ab24d4d9e10572f3cbe84931ecee7ec724/docs/MI-4C-PORT.md)
 
 After a matching full image passes those checks, verify the downloaded
 artifact against its manifest and SHA-256. In Breed, select the matching
@@ -67,7 +67,7 @@ this board. The HiWiFi downloads are reference files for a different model.
 
 ## Inventory of supplied files
 
-The [original files and SHA-256 manifest](../reference/bootloaders/mi-4c/)
+The [original files and SHA-256 manifest](../.internal/firmware/reference/bootloaders/mi-4c/)
 are archived as user-supplied reference material. The checksums identify
 the supplied bytes. The archives were inspected without running their
 contents. Upstream authenticity and hardware compatibility remain unverified.
@@ -83,6 +83,38 @@ The HiWiFi files identify another board by name. The Xiaomi-named file is
 a candidate for identification. The supplied manual describes generic
 Breed behavior. None establishes that its layout matches the irisvn
 binary or our Linux 4.4.302 image.
+
+### Static contents of the Xiaomi-named file
+
+`xiaomi_4c_breed_en.bin` from the ZIP was read without running it on
+2026-12-29. SHA-256 of the binary:
+`e85c4f5908dbe1d49bf24db2686054c20a543dcde4d7ad32d9ce8b2e5e24127b`.
+
+| Range in the file | Contents |
+| --- | --- |
+| `0x0–0x1634b` | Breed 1.1 r1280, build date 2020-01-14, `git-b25d507`, with a compressed payload |
+| `0x1634c–0x2ffeb` | erased (`0xff`) |
+| `0x2ffec–0x2ffff` | the mark `ENV` in the last four bytes |
+
+The file is `0x30000` bytes long, so it looks like a copy of the first three
+64 KiB blocks of a flash rather than a bare loader. What follows from it:
+
+- the loader itself fits the stock 128 KiB Bootloader partition;
+- writing the whole file also overwrites the stock Bootenv partition at
+  `0x20000–0x2ffff`, where the `ENV` mark suggests a Breed environment block;
+- the file ends where the stock Factory partition starts, so writing exactly
+  this file at `0x0` does not reach the calibration at `0x30000`.
+
+The payload is compressed in a form that the static check did not recognise.
+Still open: from which address this Breed starts a firmware, which areas its
+update page writes, whether it can use the stock layout with firmware at
+`0x160000`, which image header it accepts and whether Reset on GPIO 38 opens
+it. The HC5661A files are 89 598 and 90 078 bytes long and hold Breed 1.1
+r1338 for another board.
+
+Our image is built for the stock layout. It must not be written to `0x50000`:
+the built-in device tree reads the calibration at `0x30000` and keeps its
+settings at `0xfb0000`.
 
 ## Optional English Breed interface
 
