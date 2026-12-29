@@ -27,7 +27,7 @@ configs.build/                    requested board configs + donor reference/
 configs/                          owned dependency manifests
 .internal/firmware/dependencies/sources.lock.json                 provenance, revisions, hashes, owned copies
 sources/archives/                 exact durable source inputs, not build output
-toolchains/wr1200js/               source-build compiler recipe/config
+.internal/firmware/toolchains/wr1200js/ source-build compiler recipe/config
 overlay/padavan-4.4/
   trunk/                          active source replacements and board/DTS files
   ports/                          explicitly integrated package ports
@@ -69,7 +69,7 @@ directories expose the firmware source, compiler and bootloader. In this
 repository the corresponding entry points are:
 
 - Firmware source and board changes: [SDK overlay](../overlay/padavan-4.4/trunk/) and [pinned sources](../.internal/firmware/dependencies/sources.lock.json).
-- Compiler: [WR1200JS toolchain recipe](../toolchains/wr1200js/) and [build system](BUILD-SYSTEM.md).
+- Compiler: [WR1200JS toolchain recipe](../.internal/firmware/toolchains/wr1200js/) and [build system](BUILD-SYSTEM.md).
 - Bootloader materials: [bootloaders](../bootloaders/).
 - User instructions and changes: [documentation index](README.md) and [changelog](../docs/history/CHANGELOG.md).
 
