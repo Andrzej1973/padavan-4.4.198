@@ -43,7 +43,7 @@
         },
         "config": {
           "type": "string",
-          "pattern": "^configs\\.build/.+\\.config$"
+          "pattern": "^\\.internal/firmware/boards/profiles/.+\\.config$"
         },
         "build_enabled": {
           "type": "boolean"
