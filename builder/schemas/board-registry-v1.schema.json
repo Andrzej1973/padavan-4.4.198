@@ -59,6 +59,15 @@
           "type": "string",
           "minLength": 1
         },
+        "profile_evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "url"],
+          "properties": {
+            "label": {"type": "string", "minLength": 1},
+            "url": {"type": "string", "pattern": "^https://github[.]com/"}
+          }
+        },
         "bundle": {
           "$ref": "#/$defs/bundle"
         },

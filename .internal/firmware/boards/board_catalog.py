@@ -25,6 +25,7 @@ def catalog():
             kernel = recipe["linux"]
         yield dict(id=entry["id"], model=entry["name"], product=product,
                    profiles=profiles, kernel=kernel, status=entry["status"],
+                   config=entry["config"], profile_evidence=entry.get("profile_evidence"),
                    release_tag_prefix=entry["bundle"]["release_tag_prefix"])
 
 
@@ -43,7 +44,7 @@ def describe(entry):
     if flash_type is None and recipe.get("nand") is True:
         flash_type = "nand"
     return {
-        **entry,
+        **{key: value for key, value in entry.items() if key != "profile_evidence"},
         "schema_version": 1,
         "manufacturer": entry["model"].split(maxsplit=1)[0],
         "hardware_revision": recipe.get("hardware_revision"),

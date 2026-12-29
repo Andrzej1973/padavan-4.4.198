@@ -54,8 +54,15 @@ def check_readme_catalog_update_preserves_wrapper(entries):
         if "<details>" not in prefix or "</details>" not in suffix:
             raise SystemExit("README router catalog must stay inside its details wrapper")
 
+        for entry in entries:
+            config = entry["config"]
+            target = temporary_root / config
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / config, target)
+        (temporary_root / "docs").mkdir()
+
         stale = before.replace(
-            "| YOUHUA WR1200JS | `wr1200js` | Standard, SQM, IoT | 4.4.302 |",
+            next(row for row in before.splitlines() if row.startswith("| YOUHUA WR1200JS |")),
             "| Stale fixture | `stale` | Standard | 4.4.198 |",
             1,
         )
@@ -71,6 +78,17 @@ def check_readme_catalog_update_preserves_wrapper(entries):
             sync_readmes(entries, update=True)
         finally:
             sync_readmes.__globals__["ROOT"] = original_root
+
+        guide = (temporary_root / catalog_cli["PROFILE_GUIDE"]).read_text(encoding="utf-8")
+        for entry in entries:
+            for profile in entry["profiles"]:
+                anchor = f"{entry['id']}-{profile.lower()}"
+                if f"### {anchor}\n" not in guide:
+                    raise SystemExit(f"Missing generated profile section: {anchor}")
+                for relative, link_prefix in (("README.md", ""), ("builder/README.md", "../")):
+                    readme_text = (temporary_root / relative).read_text(encoding="utf-8")
+                    if f"[{profile}]({link_prefix}{catalog_cli['PROFILE_GUIDE']}#{anchor})" not in readme_text:
+                        raise SystemExit(f"{relative} lacks a link to {anchor}")
 
         after = readme.read_text(encoding="utf-8")
         after_prefix, remainder = after.split(start, 1)
