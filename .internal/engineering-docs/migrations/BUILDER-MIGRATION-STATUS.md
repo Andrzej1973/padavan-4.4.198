@@ -48,6 +48,11 @@ The manifest records the Builder and toolchain versions, firmware revision,
 selected images and verified hashes. Local validation used WR1200JS #61 and
 Newifi D1 #47 artifacts plus negative receipt fixtures.
 
+The [manual board configuration contract](../../../docs/BUILD-SYSTEM.md#manually-edited-board-configurations)
+is part of Builder acceptance. The maintained-default parity check currently
+rejects user service changes before a custom recipient image can be built.
+Config-driven validation and image-level acceptance for that path remain open.
+
 ## Package engine extraction
 
 | Previous location | Current location |
@@ -152,4 +157,8 @@ component notices.
 binds downloaded per-board ZIPs to the selected revision, archive name and
 SHA-256 in the recipe receipt. The regression check covers all three fields.
 [Incremental bundle run 52472835457](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52472835457)
-is the integration check for the updated assembler.
+completed successfully at `707abd95da56b066cae51cb796486ce13052b90a`.
+The downloaded manifest records 15 rebuilt board packages, all at the
+workflow revision, with 45 files across the board entries. This run covers
+the receipt gate for freshly built packages. It does not exercise reuse
+of a package from a previous run.
