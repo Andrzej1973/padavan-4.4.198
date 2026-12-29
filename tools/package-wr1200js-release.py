@@ -173,7 +173,7 @@ def write_release_zip(archive_path, files, order, stamp):
 
 
 def dependency_notices(root, reports):
-    records = json.loads((root / "sources.lock.json").read_text(encoding="utf-8"))["sources"]
+    records = json.loads((root / ".internal/firmware/dependencies/sources.lock.json").read_text(encoding="utf-8"))["sources"]
     notices = {}
     for service, version, archive_name, members in (
         ("curl", "8.24.0", "curl-8.24.0.tar.xz",
