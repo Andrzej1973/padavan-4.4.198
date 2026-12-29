@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent / "recipient"))
 from registry import BOARDS
 
-CONFIGS = {name: f"configs.build/{board['id']}.config" for name, board in BOARDS.items()}
+CONFIGS = {name: f".internal/firmware/boards/profiles/{board['id']}.config" for name, board in BOARDS.items()}
 USBLESS = {name for name, board in BOARDS.items() if not board["usb_ports"]}
 # These profiles name the package selector that the WR1200JS recipe derives.
 SHADOWSOCKS_ADDITIVE = {"RT-AC1200GU", "SNR-ME1", "MI-R3Gv2"}
@@ -39,7 +39,7 @@ def values(path):
 
 
 def compare(board, candidate):
-    baseline = values(ROOT / "configs.build/wr1200js.config")
+    baseline = values(ROOT / ".internal/firmware/boards/profiles/wr1200js.config")
     actual = values(candidate)
     expected_product = f'"{board}"'
     if actual.get("CONFIG_FIRMWARE_PRODUCT_ID") != expected_product:
