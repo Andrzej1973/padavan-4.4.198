@@ -151,8 +151,33 @@ log that can be read directly.
 
 | Level | Result |
 | --- | --- |
-| Standard and Performance images, image checks, ZIP | not run yet |
+| Standard and Performance images, image checks, ZIP | passed, [run 52590135779](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52590135779) |
+| Preparation of all recipient boards with the shared changes | passed, [run 52588683176](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52588683176) |
 | Start, Ethernet, Wi-Fi and settings on a router | not tested |
+
+The images are from revision `796c9322d9fb3345a3898bb3646c447ae4f44638`, the preparation from
+`d166fd1d70018bae40335f2c5d653539084da146`; both Linux 4.4.302 with the pinned SSP
+toolchain. The package is the artifact `archer-c20-v4-classic-two-images`, kept
+until 2027-01-01. It holds `TL_C20-V4-Classic-build2-untested.zip`, SHA-256
+`4c842e8c81f627681838568e31d760481234e326c131e80954e5b6ccb67037b4`.
+The artifacts of the single profiles are kept until 2027-03-29.
+
+| Profile | File | Bytes | Free of 7,733,248 | SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| Standard | update `.bin` | 7,221,292 | 511,956 | `ea2135c8490316f611023e6fce54161769fbe2a41941814430796d3099b876ca` |
+| Standard | `tp_recovery.bin` | 8,126,464 | — | `fa7bf6823af77ed25ca13aa45e3721d393ba4bc3400e53bda93ba0802d1588c1` |
+| Performance | update `.bin` | 7,639,788 | 93,460 | `e46002c4d0f2433181a8347b3cdc91f68654c16c3f16a5465c10d633e9b264a1` |
+| Performance | `tp_recovery.bin` | 8,126,464 | — | `6a07cc44fcdc98c2f36badf52b94bdcc8822300ea98fc4858c547d221101366a` |
+
+`tp_recovery.bin` is larger, because it also holds the empty area in front of the
+firmware; the firmware inside it is the same.
+
+The workflow checks the effective kernel options, the device tree and its
+writable areas, the services and pages in ROMFS, the switch plan of five
+sockets, the absence of VPN pages, Band Steering and USB, the TP-Link header and
+the size limit. The downloaded ZIP was checked again outside the workflow: all
+39 entries of `SHA256SUMS` match, both files name hardware `0x0c200004`, and the
+recovery file holds the update file at `0x20000`.
 
 ## Open questions
 
