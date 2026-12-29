@@ -66,10 +66,14 @@ def package(staging, output, selection, revision):
         if guide is None:
             raise ValueError(f"Recipe installation guide is missing for {selected}")
         images[selected] = {"path": image, "sha256": digest, "config": config,
+                            "config_sha256": sha256(files[config]),
                             "instructions": guide, "verification": "passed in recipe"}
         delivery.update((image, config, guide))
         delivery.update(name for name in files
                         if name.startswith(selected + "/") and name.endswith(".md"))
+    unchecked = delivery - checked
+    if unchecked:
+        raise ValueError(f"Recipe lacks checksums for delivered files: {', '.join(sorted(unchecked))}")
     files = {name: files[name] for name in delivery}
     files["manifest.json"] = (json.dumps({
         "builder": "Padavan Classic Builder", "builder_version": BUILDER_VERSION,
