@@ -138,7 +138,7 @@ def check_registry_schema():
     candidate["development_boards"] = [{
         "id": "fixture", "name": "Fixture", "product": "FIXTURE", "platform": "MT7628",
         "linux": "4.4.302", "documentation": "docs/FIXTURE.md", "config": ".internal/firmware/boards/profiles/reference/archer-c20-v4.config",
-        "hardware": {"soc": "MT7628AN"},
+        "hardware": {"soc": "MT7628AN"}, "build_enabled": True,
     }]
     invalid_registries.append(candidate)
 
