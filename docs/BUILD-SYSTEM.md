@@ -243,7 +243,7 @@ workflow compares two host builds using this same pinned compiler.
 
 Follow the [port build regression rules](PORT-BUILD-REGRESSION-RULES.md) when adding a router based on WR1200JS. They cover SDK configuration, patch order, compiler cache and image checks.
 
-[Owned dependency manifest](../configs/owned-build-dependencies.json) pins
+[Owned dependency manifest](../.internal/firmware/dependencies/manifests/owned-build-dependencies.json) pins
 mbedTLS, libqrencode, PCRE2 and AmneziaWG. Their small source archives are in
 [sources/archives](../sources/archives/); the preparer verifies SHA256 and seeds
 package caches without a network fallback. This does not imply that all other
@@ -252,7 +252,7 @@ base/donor inputs are offline or mirrored.
 ### Prepare package archives offline
 
 Given an assembled SDK tree and a local directory containing the files in the
-[WR1200JS nested source manifest](../configs/wr1200js-nested-source-archives.json),
+[WR1200JS nested source manifest](../.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json),
 run from the project root:
 
 ```sh
