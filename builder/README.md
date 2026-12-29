@@ -8,10 +8,12 @@ contains the selected images, firmware build configs, instructions, component
 notices, manifest and SHA256SUMS. The underlying board artifacts retain the
 kernel configs and verification reports.
 
-Builder compiles and packages the selected profiles. Choose All to build
-every supported profile for the model. The all-board bundle remains available.
+Builder compiles and packages profiles admitted by the board catalogue. Choose All to build
+every Builder-enabled profile for the model. A successful image build does not imply
+physical-device acceptance or compatibility with every bootloader; check the board's
+status and port notes before installation. The all-board bundle remains available.
 
-## Available models
+## CI-buildable models
 
 <!-- BEGIN GENERATED BOARD CATALOG -->
 | Model | Builder ID | Profiles | Linux |
@@ -31,7 +33,7 @@ every supported profile for the model. The all-board bundle remains available.
 | Xiaomi Mi Router 3 | `mi-3` | [Standard](../docs/ROUTER-PROFILES.md#mi-3-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-3-sqm) | 4.4.302 |
 | ASUS RT-N56U A1 | `rt-n56u` | [Standard](../docs/ROUTER-PROFILES.md#rt-n56u-standard) | 4.4.302 |
 | ASUS RT-N56U B1 | `rt-n56ub1` | [Standard](../docs/ROUTER-PROFILES.md#rt-n56ub1-standard), [SQM](../docs/ROUTER-PROFILES.md#rt-n56ub1-sqm), [IoT](../docs/ROUTER-PROFILES.md#rt-n56ub1-iot) | 4.4.302 |
-| Xiaomi Mi Router 4C (R4CM) | `mi-4c` | [Standard](../docs/ROUTER-PROFILES.md#mi-4c-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-4c-sqm); [CI verified](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531119637) | 4.4.302 |
+| Xiaomi Mi Router 4C (R4CM) | `mi-4c` | [Standard](../docs/ROUTER-PROFILES.md#mi-4c-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-4c-sqm); [CI verified](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) | 4.4.302 |
 <!-- END GENERATED BOARD CATALOG -->
 
 Run the catalog from the repository root.

@@ -1216,10 +1216,10 @@
       "config": ".internal/firmware/boards/profiles/mi-4c.config",
       "build_enabled": true,
       "recipe": "recipient",
-      "status": "two-profile-candidate; not-tested-on-hardware",
+      "status": "ci-image-verified; stock-bootloader-only; device-runtime-pending; breed-image-pending",
       "profile_evidence": {
         "label": "CI verified",
-        "url": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531119637"
+        "url": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969"
       },
       "bundle": {
         "workflow": ".github/workflows/mt7621-recipient-firmware.yml",

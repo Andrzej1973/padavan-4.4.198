@@ -45,9 +45,13 @@ partition or kernel/Wi-Fi runtime path is moved or changed in Phase 1.
 
 ## Intentional limits
 
-WR1200JS is the active image-build reference, not a claim of complete production
-IoT acceptance. Mi Mini and Mi-4 remain pending. SoC similarity cannot authorize
-another board's flash layout, GPIO, Factory addresses, Wi-Fi chip or USB controls.
-Common/SoC/board boundaries are explicit ownership rules on existing files;
-empty common/SoC directories are not created. Future extraction requires proven
-shared code, callers and tests. See [board architecture](BOARD-PROFILE-ARCHITECTURE.md).
+This Phase 1 audit records the board state at its original 2026-11-08 baseline;
+its statement that Mi Mini and Mi-4 were pending is historical, not the current
+Builder admission list. Current CI-build and hardware-acceptance levels are
+maintained in [PROJECT-STATUS.md](PROJECT-STATUS.md). In particular, Mi Router 4C
+is now build-enabled for Standard/SQM with stock-bootloader-only image verification;
+physical-device and Breed acceptance remain pending. SoC similarity cannot
+authorize another board's flash layout, GPIO, Factory addresses, Wi-Fi chip or USB
+controls. Common/SoC/board boundaries are explicit ownership rules on existing
+files; empty common/SoC directories are not created. Future extraction requires
+proven shared code, callers and tests. See [board architecture](BOARD-PROFILE-ARCHITECTURE.md).
