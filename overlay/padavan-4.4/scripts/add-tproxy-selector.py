@@ -7,7 +7,7 @@ text = config.read_text()
 if "CONFIG_FIRMWARE_INCLUDE_TPROXY=" in text:
     raise SystemExit("TPROXY selector already exists")
 config.write_text(text.rstrip() + "\n\n### Include transparent proxy target; no interception rules enabled by default.\nCONFIG_FIRMWARE_INCLUDE_TPROXY=n\n")
-source = Path("configs.build/wr1200js.config").read_text().splitlines()
+source = Path(".internal/firmware/boards/profiles/wr1200js.config").read_text().splitlines()
 enabled = "CONFIG_FIRMWARE_INCLUDE_TPROXY=y" in source
 path = root / "configs/boards/WR1200JS/kernel-4.4.x.config"
 lines = path.read_text().splitlines()
