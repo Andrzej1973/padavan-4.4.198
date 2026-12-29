@@ -3,7 +3,7 @@
 The published WR1200JS and Xiaomi Mi Mini images use this kernel. WR1200JS
 selects it with `linux_update: true` in the three-image workflow. The
 recipient recipe selects it with `"linux": "4.4.302"` in
-`tools/recipient/boards.json`. ASUS RT-AC1200GU passed the three-profile image checks.
+`tools/recipient/.internal/firmware/boards/boards.json`. ASUS RT-AC1200GU passed the three-profile image checks.
 The table below lists the kernel selected by each recipient recipe.
 
 The image header stores each version number in one byte, so 302 appears there as
