@@ -130,7 +130,7 @@ report['feature_image_gates']={}
 report['entrypoint_gaps']=[]
 zapret2_enabled='CONFIG_FIRMWARE_INCLUDE_ZAPRET2=y' in effective_config
 if zapret2_enabled:
-    manifest_path=Path(__file__).resolve().parents[1]/'third_party/bol-van/zapret2-source-manifest.json'
+    manifest_path=Path(__file__).resolve().parents[1]/'.internal/firmware/third_party/bol-van/zapret2-source-manifest.json'
     source_hashes={entry['path']:entry['sha256']
                    for entry in json.loads(manifest_path.read_text())['files']}
     zapret2_hashes={
