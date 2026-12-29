@@ -229,6 +229,19 @@ def profile_config(target, profile):
     if profile not in target["profiles"]:
         raise SystemExit(f"{target['product']} does not support {profile}")
     lines = config.read_text(encoding="utf-8").splitlines(keepends=True)
+    toggles = set()
+    for line in lines:
+        active = re.fullmatch(r"(CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+)=(.*)", line.rstrip())
+        disabled = re.fullmatch(r"# (CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+) is not set", line.rstrip())
+        if active and active[2] not in ("y", "n"):
+            raise SystemExit(f"{config.name}: {active[1]} requires y or n")
+        setting = active or disabled
+        if setting:
+            key = setting[1]
+            if key in toggles:
+                raise SystemExit(f"{config.name}: duplicate {key}")
+            toggles.add(key)
+
     identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
     identities = [index for index, line in enumerate(lines) if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")]
     if len(identities) != 1 or lines[identities[0]].rstrip("\n") != identity:
