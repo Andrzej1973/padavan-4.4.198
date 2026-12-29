@@ -47,7 +47,7 @@ def stage(sdk, donor):
         shutil.copyfile(OVERLAY / "configs/boards" / BOARD / name, folder / name)
     (folder / "kernel-4.4.x.config").write_text(kernel_config(), encoding="utf-8", newline="\n")
     shutil.copyfile(OVERLAY / device_tree, trunk / device_tree)
-    shutil.copyfile(ROOT / "configs.build/snr-me1.config", trunk / ".config")
+    shutil.copyfile(ROOT / ".internal/firmware/boards/profiles/snr-me1.config", trunk / ".config")
     ralink.write_text(source, encoding="utf-8", newline="\n")
 
     wireless = trunk / "linux-4.4.x/drivers/net/wireless/mediatek"
