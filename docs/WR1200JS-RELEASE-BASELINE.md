@@ -197,7 +197,7 @@ One enabled dependency outside the five owned build archives is
 `vlmcsd-svn1113.tar.gz`. When absent from the assembled SDK, the workflow
 fetches it from Wind4's GitHub `svn1113` tag and verifies SHA-256
 `62f55c48f5de1249c2348ab6b96dabbe7e38899230954b0c8774efb01d9c42cc`.
-The verified local SDK archive recorded in `sources.lock.json` already
+The verified local SDK archive recorded in `.internal/firmware/dependencies/sources.lock.json` already
 contains `trunk/user/vlmcsd/vlmcsd-svn1113.tar.gz`. Its embedded archive
 matches the expected digest, so this SDK supplies the package offline.
 
@@ -332,7 +332,7 @@ qualifying a release package.
 | `trunk/libs/libngtcp2` | `7f3f480606c3458c4f3f4319b953ff754a9c988d` |
 | `trunk/user/www/logo` | `1f03d65459787a69794b0260a1bca6f162803730` |
 | `trunk/user/dnsmasq` | `e86d5afd3e21079cd4f8d0889854436981def891` |
-See [sources.lock.json](../sources.lock.json) for source pins and
+See [.internal/firmware/dependencies/sources.lock.json](../.internal/firmware/dependencies/sources.lock.json) for source pins and
 the recorded self-contained build status.
 
 ### Build evidence for 363346cc
