@@ -22,7 +22,7 @@ in place. Reproduce the complete tracked inventory with
 | `.internal/firmware/boards/boards.json` | 1 | Canonical admission registry under the firmware board area |
 | `bootloaders` | 2 | PBR-M1 reference files moved to .internal/firmware/bootloaders/ |
 | `.internal/firmware/dependencies/manifests` | 4 | Owned dependency manifests, moved after path audit |
-| `configs.build` | 15 | .internal/firmware/boards/ after config-loader compatibility tests |
+| `.internal/firmware/boards/profiles` | 16 | Requested board configs, README and donor reference config; paths updated in recipes and CI |
 | `docs` | 835 | .internal/engineering-docs/ by topic, with link compatibility |
 | `overlay` | 297 | .internal/firmware/overlay/ after recipe path replay |
 | `post-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
