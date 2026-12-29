@@ -29,6 +29,17 @@ has() { [[ "$excluded" != *"'$1'"* ]]; }
 failed=0
 fail() { echo "MT7628 image: $*" >&2; failed=1; }
 
+# Band Steering is in both radio drivers or in none.
+steering_symbols() {
+  if has WR_BAND_STEERING; then
+    for symbol in BndStrg_{Init,CheckConnectionReq,MsgHandle}; do
+      grep -Eq " [tT] $symbol$" "$output/radio-symbols.txt" || fail "the $1 driver lacks $symbol"
+    done
+  else
+    ! grep -Eiq 'bndstrg|band_?steering' "$output/radio-symbols.txt" || fail "the $1 driver contains Band Steering"
+  fi
+}
+
 # Kernel: Ethernet, switch and the radio modules of the board.
 "${cross}nm" "$kernel/vmlinux" > "$output/vmlinux-symbols.txt"
 for symbol in mt7628_esw_start rt305x_esw_set_bc_status mt_mtd_read_nm_wifi fe_probe; do
@@ -52,12 +63,12 @@ test -s "$module" || fail 'the 2.4 GHz driver is missing'
 for symbol in RRM_CfgInit FT_CfgInitial ApCliIfUp Set_GreenAP_Proc Set_AP_KickStaRssiLow_Proc; do
   grep -Eq " [tT] $symbol$" "$output/radio-symbols.txt" || fail "the 2.4 GHz driver lacks $symbol"
 done
-! grep -Eiq 'bndstrg|band_?steering' "$output/radio-symbols.txt" || fail 'the 2.4 GHz driver contains Band Steering'
+steering_symbols '2.4 GHz'
 if [ "$radio_5g" = MT7610E ]; then
   module=$(find "$romfs/lib/modules" -name mt7610_ap.ko)
   test -s "$module" || fail 'the 5 GHz driver is missing'
   "${cross}nm" "$module" > "$output/radio-symbols.txt"
-  ! grep -Eiq 'bndstrg|band_?steering' "$output/radio-symbols.txt" || fail 'the 5 GHz driver contains Band Steering'
+  steering_symbols '5 GHz'
 fi
 rm "$output/radio-symbols.txt"
 modules=(ip_set ip_set_hash_net ip6table_nat)
@@ -135,9 +146,10 @@ for name in 'mt76x2*' 'mt76x3*' 'mt7603*' 'mt7612*' 'mt7615*' 'usbcore*' 'xhci*'
   found=$(find "$romfs/lib/modules" -name "$name.ko" -print -quit)
   test -z "$found" || fail "the image has a module for absent hardware: ${found##*/}"
 done
-absent=(usr/sbin/wr-band-steering usr/sbin/wr-band-steering-ctl sbin/usbip usr/sbin/p910nd usr/sbin/u2ec usr/sbin/lpd)
+absent=(sbin/usbip usr/sbin/p910nd usr/sbin/u2ec usr/sbin/lpd)
 if [ "$radio_5g" = none ]; then absent+=(sbin/radio5_toggle); fi
-# Services that the board leaves out because of its flash.
+# Services that the board leaves out, most of them because of its flash.
+if ! has WR_BAND_STEERING; then absent+=(usr/sbin/wr-band-steering usr/sbin/wr-band-steering-ctl); fi
 if ! has WIREGUARD; then absent+=(usr/bin/wg usr/bin/wgc.sh usr/bin/wgs.sh www/vpnsrv.asp www/vpncli.asp www/vpn_clients.asp); fi
 if ! has AMNEZIAWG; then absent+=(usr/bin/awg); fi
 if ! has SSREDIR; then absent+=(usr/bin/ss-redir usr/bin/ss-local); fi
@@ -147,13 +159,23 @@ if ! has STUBBY; then absent+=(usr/sbin/stubby); fi
 for path in "${absent[@]}"; do
   test ! -e "$romfs/$path" && test ! -L "$romfs/$path" || fail "$path is in the image"
 done
-if grep -rlaE 'wr_bs_enable|wr-band-status' "$www" "$romfs/usr/sbin/httpd" "$romfs/sbin/rc"; then
-  fail 'Band Steering is still offered'
+options='USB|MT76X2_AP|MT76X3_AP' radios=1,\ 1
+if has WR_BAND_STEERING; then
+  # The shared checks of the image cover the files, rc and the page of the service.
+  protocols=$(timeout 15s qemu-mipsel-static -L "$romfs" "$romfs/usr/sbin/wr-band-steering" --help) || true
+  for line in '2.4 GHz driver protocol: WR_MT76X2' '5 GHz driver protocol: WR_MT7610'; do
+    grep -Fxq "$line" <<< "$protocols" || fail "the Band Steering service was not built for \"$line\""
+  done
+  grep -Fxq CONFIG_RT_BAND_STEERING=y "$kernel/.config" || fail 'the kernel has no Band Steering'
+else
+  if grep -rlaE 'wr_bs_enable|wr-band-status' "$www" "$romfs/usr/sbin/httpd" "$romfs/sbin/rc"; then
+    fail 'Band Steering is still offered'
+  fi
+  options="RT_BAND_STEERING|$options"
 fi
-options='USB|RT_BAND_STEERING|MT76X2_AP|MT76X3_AP' radios=1,\ 1
 if [ "$radio_5g" = none ]; then options="PCI|$options" radios=1,\ 0; fi
 if grep -Eq "^CONFIG_($options)=" "$kernel/.config"; then
-  fail 'the kernel has USB, Band Steering, or a bus or radio that the board does not have'
+  fail 'the kernel has USB, a bus, a radio or Band Steering that the board does not have'
 fi
 # The capabilities that httpd reports hide the pages of absent hardware.
 command=$(grep -E 'gcc .* -c .*web_ex\.c$' "$output/build.log" | sed 's/ -c / -E -P /; s/ -o [^ ]*//')
@@ -163,7 +185,12 @@ if [ "$(wc -l <<< "$command")" -eq 1 ] && [ -n "$command" ]; then
   grep -Fq " has_inic_mii, $radios, has_5g_vht," <<< "$capabilities" || fail 'httpd reports other radios'
   sockets=$(get ports | tr -cd , | wc -c)
   grep -Fq " has_usb3, 0, has_stor, has_switch_type, $((sockets + 1))," <<< "$capabilities" || fail 'httpd reports USB or other sockets'
-  ! grep -Eq 'has_[25]g_band_steering = 1' <<< "$capabilities" || fail 'httpd reports Band Steering'
+  # The page of 2.4 GHz has the control for both bands.
+  if has WR_BAND_STEERING; then
+    grep -Fq 'has_2g_band_steering = 1; has_5g_band_steering = 0;' <<< "$capabilities" || fail 'httpd does not report Band Steering'
+  else
+    ! grep -Eq 'has_[25]g_band_steering = 1' <<< "$capabilities" || fail 'httpd reports Band Steering'
+  fi
 else
   fail 'the compiler command of web_ex.c is not in the build log'
 fi
@@ -183,4 +210,5 @@ if [ "$image_format" = tplink-v3 ]; then
   grep -aFq 'TP-Link image' "$romfs/usr/sbin/httpd" || fail 'the update page does not check a TP-Link image'
 fi
 [ "$failed" = 0 ] || exit 1
-echo "PASS $board: only the MT7628 hardware of the board in the image; no Band Steering or USB"
+if has WR_BAND_STEERING; then steering='Band Steering in both drivers'; else steering='no Band Steering'; fi
+echo "PASS $board: only the MT7628 hardware of the board in the image; $steering, no USB"

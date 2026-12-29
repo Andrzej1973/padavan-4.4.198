@@ -52,9 +52,6 @@
         "kernel": {
           "CONFIG_MTD_SPLIT_TPLINK_FW": "y"
         },
-        "firmware": {
-          "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "n"
-        },
         "excluded": [
           "AMNEZIAWG",
           "DDNS_SSL",
@@ -79,7 +76,6 @@
           "VLMCSD",
           "WIREGUARD",
           "WPAD",
-          "WR_BAND_STEERING",
           "XFRM",
           "ZEROTIER",
           "ZRAM"

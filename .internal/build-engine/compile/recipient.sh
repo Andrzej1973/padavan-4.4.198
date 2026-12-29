@@ -180,8 +180,8 @@ fi
 if [ "$(get usb_ports)" != 0 ] && [[ "$(get excluded)" != *"'USBIP'"* ]]; then
   python3 tools/usbip/verify-settings-image.py "$sdk" --output "$output/usbip-settings.json"
 fi
-# The MT7628 radio driver rules out Band Steering, also with a 5 GHz radio.
-if [ "$soc" != MT7628 ]; then cp firmware-steering-status-image.json "$output/steering-status.json"; fi
+# Boards with one radio have no Band Steering.
+if [[ "$(get excluded)" != *"'WR_BAND_STEERING'"* ]]; then cp firmware-steering-status-image.json "$output/steering-status.json"; fi
 # The RT3883 drivers have no 802.11k/v/r, the MT7620 has them on 5 GHz only.
 if [ "$soc" != RT3883 ] && [ "$(get radio_5g)" != none ]; then cp wifi-5g-wnm-image.json "$output/"; fi
 if [ "$soc" = MT7621 ]; then cp wifi-kvr-image.json "$output/"; fi
