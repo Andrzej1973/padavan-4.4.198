@@ -21,10 +21,10 @@ See [build system and toolchain](BUILD-SYSTEM.md) and the
 |---|---|---|
 | Build admission | [.internal/firmware/boards/boards.json](../.internal/firmware/boards/boards.json) | Only explicitly enabled boards receive image jobs |
 | Requested policy | [board profiles](../.internal/firmware/boards/profiles/) | Board package/config requests, not proof of support |
-| Board hardware | [WR1200JS board](../overlay/padavan-4.4/trunk/configs/boards/WR1200JS/) | ID, GPIO, kernel configuration |
-| Kernel/SoC integration | [kernel overlay](../overlay/padavan-4.4/trunk/linux-4.4.x/) | DTS/layout, selected source replacements |
-| Shared firmware/services | [overlay trunk](../overlay/padavan-4.4/trunk/), [ports](../overlay/padavan-4.4/ports/), [tools](../tools/) | Shared implementation and explicit generators |
-| Experimental board/driver work | [candidates](../overlay/padavan-4.4/candidates/), [IoT tools](../tools/iot/) | Isolated source candidates, not automatic image inclusion |
+| Board hardware | [WR1200JS board](../.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/) | ID, GPIO, kernel configuration |
+| Kernel/SoC integration | [kernel overlay](../.internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/) | DTS/layout, selected source replacements |
+| Shared firmware/services | [overlay trunk](../.internal/firmware/overlay/padavan-4.4/trunk/), [ports](../.internal/firmware/overlay/padavan-4.4/ports/), [tools](../tools/) | Shared implementation and explicit generators |
+| Experimental board/driver work | [candidates](../.internal/firmware/overlay/padavan-4.4/candidates/), [IoT tools](../tools/iot/) | Isolated source candidates, not automatic image inclusion |
 | Source preservation | [sources](../.internal/firmware/dependencies/sources/), [toolchain profiles](../.internal/firmware/toolchains/) | Owned exact archives, provenance and compiler recipes |
 | Donor evidence | [reference](../.internal/firmware/reference/) | Read-only comparison snapshots; no automatic target discovery |
 | Evidence/coordination | [docs](./), [project status](PROJECT-STATUS.md) | Dated results and single-writer context |
