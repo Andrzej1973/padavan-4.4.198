@@ -140,9 +140,9 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  else:raise AssertionError('Manual recipient dispatch retained a hard-coded choice list')
  recipient_workflow.write_text(recipient_before)
  call_input=recipient_before.split('  workflow_call:',1)[1]
- assert call_input.count('        type: string\\n')>=1
+ assert call_input.count('        type: string\n')>=1
  recipient_workflow.write_text(recipient_before.replace(
-  '        type: string\\n','        type: choice\\n',1))
+  '        type: string\n','        type: choice\n',1))
  try:load(out)
  except ValueError as error:assert 'reusable workflow must accept' in str(error),str(error)
  else:raise AssertionError('Recipient reusable workflow board input is not a string')
