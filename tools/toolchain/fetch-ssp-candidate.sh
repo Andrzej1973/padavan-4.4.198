@@ -4,7 +4,7 @@ set -euo pipefail
 
 destination=${1:?output directory required}
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
-manifest=${SSP_TOOLCHAIN_MANIFEST:-$repo/configs/owned-ssp-toolchain.json}
+manifest=${SSP_TOOLCHAIN_MANIFEST:-$repo/.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json}
 mkdir -p "$destination"
 
 mapfile -t manifest_rows < <(python3 - "$manifest" <<'PY'
