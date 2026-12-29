@@ -67,6 +67,12 @@ board is also part of the
 The size build leaves 521,208 more bytes available in the firmware partition.
 Both compact builds use the same service selectors and remain hardware-untested.
 
+The downloaded Standard Builder ZIP from the size run passed all 12 payload
+checksums. Its manifest revision, TRX size and TRX hash match the CI report.
+Its effective configuration includes Zapret2 and excludes HTTPS WebUI,
+SFE and curl/QUIC. ZIP SHA-256:
+`3e50b3c080bec05ed301fcc32fd1a94ada4fb9dfaecc6a10092bc9007e989b31`.
+
 Checked in this image: header and payload checksums, size limit, all files
 against the build tree, 159 kernel modules against Linux 4.4.302, versions of
 the shared services, WebUI routes and dictionaries, Band Steering in both radio
