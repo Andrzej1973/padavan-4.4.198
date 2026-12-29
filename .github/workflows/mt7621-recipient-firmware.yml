@@ -39,7 +39,7 @@ on:
       - 'tools/mt7620/**'
       - 'tools/rt3883/**'
       - '.internal/firmware/boards/profiles/*.config'
-      - 'overlay/padavan-4.4/**'
+      - '.internal/firmware/overlay/padavan-4.4/**'
 
 permissions:
   contents: read
