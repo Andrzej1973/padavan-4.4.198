@@ -812,7 +812,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .cache/owned-build-dependencies
-          key: owned-build-deps-${{ runner.os }}-${{ hashFiles('configs/owned-build-dependencies.json') }}
+          key: owned-build-deps-${{ runner.os }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-build-dependencies.json') }}
       - name: Seed verified owned source archives
         run: |
           python3 tools/check-owned-build-dependencies.py
@@ -2307,7 +2307,7 @@ jobs:
           if (len(toolchain_receipt) != 2 or toolchain_receipt[0] != expected_toolchain
                   or toolchain_revision != expected_revision):
               raise SystemExit('Firmware build did not use the current pinned SSP toolchain')
-          paths = ('.internal/firmware/dependencies/sources.lock.json', 'configs/owned-build-dependencies.json',
+          paths = ('.internal/firmware/dependencies/sources.lock.json', '.internal/firmware/dependencies/manifests/owned-build-dependencies.json',
                    'firmware-requested.config', 'firmware-effective.config',
                    'kernel-effective.config')
           contents = json.loads(Path('final-content-check.json').read_text())
