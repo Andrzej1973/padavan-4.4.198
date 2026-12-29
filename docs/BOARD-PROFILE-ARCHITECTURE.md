@@ -1,7 +1,7 @@
 # Board profile architecture
 
 The admission registry is [.internal/firmware/boards/boards.json](../.internal/firmware/boards/boards.json). Package selection in
-[configs.build](../configs.build/) does not by itself supply a board port.
+[configs.build](../.internal/firmware/boards/profiles/) does not by itself supply a board port.
 The stable selector [board-catalog.py](../tools/board-catalog.py) delegates
 validation to [board_catalog.py](../tools/repository/board_catalog.py).
 
