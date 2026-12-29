@@ -26,19 +26,19 @@ the presence of the files, but the program was not started.
 **Change.** A variable and two `break` replace the jump:
 
 ```diff
- 	local encrypted = false
-+	local truncated = false
- 	while is_tls_record(tls, off, nil, partialOK) do
+   local encrypted = false
++  local truncated = false
+   while is_tls_record(tls, off, nil, partialOK) do
  ...
--					goto endrec
-+					truncated = true
-+					break
- 				end
+-          goto endrec
++          truncated = true
++          break
+         end
  ...
-+			if truncated then break end
- 		end
- 		off = off + 5 + len
- 	end
++      if truncated then break end
+     end
+     off = off + 5 + len
+   end
 -::endrec::
 ```
 
