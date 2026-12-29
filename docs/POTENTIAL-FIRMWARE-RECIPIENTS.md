@@ -1,6 +1,19 @@
 # Potential Firmware Recipients
 
-Після аудиту документації послідовно підготувати дев’ять моделей: ASUS RT-AC1200GU, Xiaomi Mi Router 3G v2, TOTOLINK A3004NS, Xiaomi Mi Router 3G (R3G), Lenovo Newifi D1, Lenovo Newifi D2, Xiaomi Mi Router 3 (MI-3 SPI), Xiaomi Mi Router 3 (MI-3) і Lenovo Newifi-Mini. Для кожної потрібні незалежний профіль і рецепт, успішна програмна перевірка образу в CI, оновлений запис у реєстрі та ZIP у ручному Actions Artifact. Перед переходом до наступної моделі зафіксувати Git SHA, CI run, розміри та SHA-256 образів. Firmware Releases, пакети й теги не створювати.
+## Завершений етап: початкові дев’ять портів — 2026-12-29
+
+Початковий перелік дев’яти моделей — ASUS RT-AC1200GU, Xiaomi Mi Router 3G v2,
+TOTOLINK A3004NS, Xiaomi Mi Router 3G (R3G), Lenovo Newifi D1, Lenovo Newifi D2,
+Xiaomi Mi Router 3 (SPI), Xiaomi Mi Router 3 (NAND) і Lenovo Newifi Mini — більше
+не є чергою незавершених Builder-портів. Усі ці моделі присутні в canonical
+board registry та доступні в Builder. Поточний перелік 16 build-enabled моделей
+і розмежування CI/device acceptance наведені в
+[архітектурі профілів плат](BOARD-PROFILE-ARCHITECTURE.md) та
+[стані проєкту](PROJECT-STATUS.md).
+
+Цей список збережено як історію початкового етапу. Він не означає, що кожну
+плату перевірено на фізичному обладнанні або що всі завантажувачі приймають
+зібрані образи.
 
 ## Наступний порт після Xiaomi Mi Router 4C
 
@@ -29,9 +42,13 @@ final stage of Builder modernization. Complete the active-board migration,
 Build Engine validation and repository audit before starting this queue.
 
 The [upstream board tree](https://github.com/vipshmily/padavan-4.4/tree/c25283e915a2a00a763774dd255b14aff997285e/trunk/configs/boards)
-contains 46 profile directories that match the reference inventory in this repository.
-Five are already represented in Builder. The other 41 enter the porting queue,
-including separate USB, SPI and PB variants until their hardware differences are verified.
+contains 46 source profile directories in the preserved donor inventory. Five of
+those upstream profiles are already represented by donor references in Builder;
+the other 41 remain research candidates. These are counts of upstream profile
+directories, not counts of Builder models: the canonical Builder registry now has
+16 enabled IDs, including ports sourced from SDK and other reviewed overlays.
+Several donor profiles may describe hardware variants that need separate identity
+and flash-layout validation.
 
 Use the saved profiles as reference evidence. Before enabling a build, confirm the
 SoC, flash layout and image limit, bootloader, radio calibration, GPIO, USB and

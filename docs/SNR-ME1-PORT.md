@@ -1,4 +1,6 @@
-# SNR-CPE-ME1 — аудит порту Linux 4.4.198
+# SNR-CPE-ME1 — аудит порту Linux 4.4.302
+
+**Kernel baseline:** the canonical Builder registry selects Linux 4.4.302 for this board. Historical CI links below may point to the former `padavan-4.4.198` repository name; preserve them as evidence for those exact historical runs, not as the current build location.
 
 **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
 
