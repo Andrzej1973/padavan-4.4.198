@@ -120,3 +120,25 @@ The reference binary and its recovery notes now live under
 redirects to the new location. Firmware recovery links continue to use
 the existing `breed-mt7621-pbr-m1-r1337` tag, and the moved binary retains
 its recorded SHA-256.
+
+## Builder image and package verification
+
+| Recipe | Builder run and source revision | Verified download |
+| --- | --- | --- |
+| WR1200JS Standard | [52385999099](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52385999099), `f8bd1bed3341e942e276341567f9347c799aa4c2` | `WR1200JS-Classic-Standard-build12.zip`, SHA-256 `91a7f7eeb02e97c1a78fc2039dc019b99d571410182008fdc51e132b3d2409eb` |
+| Mi Mini Standard | [52381809741](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52381809741), `ee086c5a31c7b0000ae7454aa004fa7cd5da9309` | `MI-MINI-Classic-Standard-build11.zip`, SHA-256 `b7d8bcf87f222d9eea0a8ff933d7c382daf0f1c4fa1c55398f857d9c005f1505` |
+
+Both downloaded ZIPs passed manifest revision and checksum verification and
+contained a TRX, build configuration and instructions. The WR1200JS TRX
+SHA-256 was `abb9a178df53b8f0d0ad581316ece52c4cadde6dbe51988d11b70891e53aad7b`.
+The Mi Mini TRX SHA-256 was
+`fe4d34f27ab472fe23a8b17735b0a37e668d26a3236e1a194f493eb148478a58`.
+These results cover the two Standard packages and their exact revisions.
+Hardware acceptance remains separate.
+
+[PR #175](https://github.com/Andrzej1973/padavan-classic-builder/pull/175)
+landed at `33d4f603c70c80af561f4d9d733cac16807f8ec1`. Its Builder ZIP
+keeps the TRX, build configuration, guides, notices, manifest and checksums.
+Build reports and kernel configurations remain in the recipe artifacts.
+[WR1200JS All run 52451238695](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52451238695)
+is the follow-up validation for the packaging change.
