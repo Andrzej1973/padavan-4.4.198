@@ -68,3 +68,11 @@ not establish a safe writable map for stock A1/A2. Verify the actual
 stock partition table and loader header before enabling image packaging
 or persistent writes. A compile probe may inspect the existing DTB
 without publishing a flashable image.
+
+The [original K2P board support commit](https://github.com/openwrt/openwrt/commit/a4c84b2d734f0cba40b3d0a2183dbf221e7356e5)
+already uses these same five SPI regions and identifies the PCIe MT7615D
+as a single chip serving both bands concurrently in DBDC mode. This
+corroborates the boundary conflict with the Padavan donor. The original
+commit describes U-Boot UART/TFTP loading, which does not establish the
+stock WebUI upgrade container or a safe placement for Padavan Config
+and Storage on an unmodified A1/A2.
