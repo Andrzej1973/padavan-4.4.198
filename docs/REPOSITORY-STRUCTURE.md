@@ -23,7 +23,7 @@ builder/                          model catalog CLI, public schemas, package ent
   engineering-docs/               migration records and engineering audits
   tests/                          Builder and repository regression checks
 .internal/firmware/boards/boards.json                       admission, config paths, bundle metadata and recipient recipes
-configs.build/                    requested board configs + donor reference/
+.internal/firmware/boards/profiles/                    requested board configs + donor reference/
 .internal/firmware/dependencies/manifests/ owned dependency manifests
 .internal/firmware/dependencies/sources.lock.json                 provenance, revisions, hashes, owned copies
 sources/archives/                 exact durable source inputs, not build output
@@ -58,7 +58,7 @@ docs/PROJECT-STATUS.md current project coordination
 | Build the three WR1200JS profiles and package one ZIP | [WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml) |
 | Manually build a single WR1200JS firmware profile | [Build selected router firmware](../.github/workflows/build-multiple-boards.yml) |
 | Build WR1200JS from the selected revision and publish checks and artifacts | [WR1200JS reusable workflow](../.github/workflows/build-padavan-4.4-wr1200js.yml) |
-| Inspect the requested profile | [WR1200JS build configuration](../configs.build/wr1200js.config) |
+| Inspect the requested profile | [WR1200JS build configuration](../.internal/firmware/boards/profiles/wr1200js.config) |
 | Trace pinned source inputs and the compiler | [Source lock](../.internal/firmware/dependencies/sources.lock.json) and [build system](BUILD-SYSTEM.md) |
 | Inspect the overlay applied to the SDK | [Padavan 4.4 overlay](../overlay/padavan-4.4/) |
 
