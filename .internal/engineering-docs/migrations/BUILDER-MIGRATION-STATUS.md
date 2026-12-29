@@ -24,7 +24,7 @@ in place. Reproduce the complete tracked inventory with
 | `.internal/firmware/dependencies/manifests` | 4 | Owned dependency manifests, moved after path audit |
 | `.internal/firmware/boards/profiles` | 15 profiles + README + donor reference | Requested board configs; profile paths updated in catalog, recipes and CI |
 | `docs` | 835 | .internal/engineering-docs/ by topic, with link compatibility |
-| `overlay` | 297 | .internal/firmware/overlay/ after recipe path replay |
+| `.internal/firmware/overlay` | 297 | Active firmware overlay, ports, scripts and isolated candidates; paths migrated in CI, tools and docs |
 | `post-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
 | `pre-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
 | `.internal/firmware/reference` | 1,697 | Read-only donor snapshots; no automatic build discovery; Linux 3.4 material is archive-only and excluded from porting |
