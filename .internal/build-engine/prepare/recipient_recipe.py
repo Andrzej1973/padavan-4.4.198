@@ -158,6 +158,9 @@ def bind_checks(step, target):
             # tools/mt7628/image.sh checks the only radio module, mt7628_ap.ko.
             script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in; do")
             script = drop(script, "verify-wifi-kvr-image.py", "verify-wifi-5g-wnm-image.py")
+        if target["radio_5g"] == "none":
+            for checker in ("shared-wifi/verify-ui-image.py", "verify-wifi-qr-image.py"):
+                script = replace(script, checker + " trunk/romfs", checker + " trunk/romfs --single-radio")
         if "SSLOCAL" in target["excluded"]:
             script = drop(script, "verify-shadowsocks-status-image.py", "prepare-shadowsocks-localization.py")
         if "ZEROTIER" in target["excluded"]:

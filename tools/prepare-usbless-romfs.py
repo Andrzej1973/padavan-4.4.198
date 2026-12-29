@@ -51,12 +51,14 @@ for array, entries in (
         raise SystemExit(f"Unexpected Classic storage navigation: {array}")
 state.write_text(navigation)
 
-# The device map has a native fallback for this board. Keep it as the
+# The router status page is the native fallback; a board without a 5 GHz radio
+# has only the 2.4 GHz one. Keep it as the
 # destination if a stale peripheral icon event ever reaches the page.
 index = www / "index.asp"
 device_map = index.read_text()
-fallback = "device-map/router.asp"
-if not (www / fallback).is_file():
+fallback = next((page for page in ("device-map/router.asp", "device-map/router2g.asp")
+                 if (www / page).is_file()), None)
+if fallback is None:
     raise SystemExit("Missing Classic router status frame fallback")
 for page in peripheral_pages:
     if page.startswith("device-map/"):
