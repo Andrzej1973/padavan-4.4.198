@@ -23,7 +23,7 @@ COMPILE = "Build WR1200JS firmware"
 COMPILER_ANCHOR = 'if [[ "${{ inputs.evidence_only }}" == true ]]; then\n'
 # The caller restores this cache itself.
 SKIPPED = {"Restore verified source dependency cache"}
-# Only for boards with "linux": "4.4.302" in boards.json.
+# Only for boards with "linux": "4.4.302" in .internal/firmware/boards/boards.json.
 KERNEL_UPDATE = "Update the kernel to Linux 4.4.302"
 VERIFY = (
     "Verify the tcpdump executable and SSP runtime in ROMFS",
