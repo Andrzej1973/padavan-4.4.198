@@ -250,13 +250,13 @@ for head_blob, expected in ((expected_blobs[1], False), ("different", True)):
     result = select_bundle(original["boards"], "next", previous, False, "example/repo")
     assert bool(result["numbers"]) == expected, result
 # The canonical adapter migration changes no recipient recipe/build inputs.
-canonical_migration = selector["CANONICAL_CATALOG_MIGRATION_BLOBS"]
+canonical_migration = context["CANONICAL_CATALOG_MIGRATION_BLOBS"]
 canonical_path, canonical_pair = next(iter(canonical_migration.items()))
 context["git"] = lambda *args: SimpleNamespace(
     returncode=0,
     stdout=f"{canonical_pair[0]}\n{canonical_pair[1]}\n" if args[0] == "rev-parse" else "",
 )
-assert selector["catalog_migration_only"]("previous", "head", canonical_path)
+assert context["catalog_migration_only"]("previous", "head", canonical_path)
 context["git"] = lambda *args: SimpleNamespace(
     returncode=0,
     stdout=f"{canonical_pair[0]}\ndifferent\n" if args[0] == "rev-parse" else "",

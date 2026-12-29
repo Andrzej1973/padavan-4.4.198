@@ -73,7 +73,7 @@
         },
         "macro": {
           "type": "string",
-          "pattern": "^BOARD_[A-Z0-9_]+$"
+          "pattern": "^BOARD_[A-Za-z0-9_]+$"
         },
         "profiles": {
           "type": "array",
@@ -211,7 +211,7 @@
         },
         "macro": {
           "type": "string",
-          "pattern": "^BOARD_[A-Z0-9_]+$"
+          "pattern": "^BOARD_[A-Za-z0-9_]+$"
         },
         "platform": {
           "type": "string",
