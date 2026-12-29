@@ -14,6 +14,6 @@ Padavan Classic firmware for supported routers, based on [Padavan Linux 4.4](htt
 - [Build instructions](builder/README.md)
 - [Firmware profiles](docs/ROUTER-PROFILES.md)
 - [Documentation](docs/README.md)
-- [Project status](PROJECT-STATUS.md)
+- [Project status](docs/PROJECT-STATUS.md)
 
 Builds are provided as workflow artifacts for local use. Firmware releases are not published automatically.
