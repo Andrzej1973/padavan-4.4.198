@@ -17,7 +17,7 @@ WR1200JS №56 частково перевірено на фізичному р�
 IPv4-тунель WG2 після налаштування. Повне приймання всіх профілів, USB
 і MiniUPnPd ще відкрите.
 
-**Чинне ядро Builder — Linux 4.4.302.** Усі 15 моделей у
+**Чинне ядро Builder — Linux 4.4.302.** Усі 16 build-enabled моделей у
 [таблиці Builder](../README.md#routers) вибирають цю версію. Останні
 два переходи — [Mi Router 3 SPI](MI-3-SPI-PORT.md) і
 [Mi Router 3 NAND](MI-3-PORT.md). Для обох зібрано та перевірено
@@ -52,9 +52,9 @@ Standard і SQM у CI. Фізичне тестування цих портів �
 
 **ASUS RT-N56U B1.** Ручний [запуск Builder №52220155482](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52220155482) на ревізії `d652db9d1d93b43d93b5b13a2938d898dbf00773` створив `RT-N56UB1-Classic-All-build5.zip` із Standard, SQM та IoT. Локально звірено всі 53 записи в `SHA256SUMS` і спільну ревізію в маніфесті. SHA-256 ZIP — `cc6a6040be834034dc1da72957c9db35003796aba96bc12d345c647a80745f85`. На обладнанні не тестовано.
 
-## Наступні плати
+## Приймання на обладнанні та наступні плати
 
-- **Xiaomi Mi Router 4C (MT7628AN).** Порт на Linux 4.4.302 зібрано й перевірено в CI, на обладнанні **не тестовано** (NOT TESTED ON HARDWARE). Run Builder [№52545444969](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) на `5413eecab45525369f69fff84aa14cd730d1433c`: Standard — 11 227 162 байти, SQM — 11 262 104 байти за межі 15 007 744. Для Wi-Fi взято заводський драйвер MediaTek MT7628, адаптований до Linux 4.4. Плату додано до каталогу Builder. Образи розраховані лише на заводський завантажувач. Відкрито: приймання на роутері та окремий образ для Breed. Наданий файл Breed перепаковано для Mi Router 4A, він запускає прошивку з `0x30000–0x60000`, а не з `0x160000`, тож потрібен завантажувач, перевірений на 4C. [Порт і докази](MI-4C-PORT.md) · [Breed](MI-4C-BREED.md) · [Issue #178](https://github.com/Andrzej1973/padavan-classic-builder/issues/178).
+- **Xiaomi Mi Router 4C (MT7628AN) — CI image-verified для Standard і SQM, stock Xiaomi bootloader only.** Плату включено до Builder після повної збірки та image/ZIP-перевірок у run [#52545444969](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) на `5413eecab45525369f69fff84aa14cd730d1433c`. Розміри TRX: Standard — 11 227 162 байти; SQM — 11 262 104 байти; ліміт — 15 007 744. **На фізичному роутері не тестовано. Breed-сумісного образу немає**: збережений DTB-кандидат не є образом для прошивання, а наданий Breed-файл має зсуви Mi Router 4A. До окремої перевірки R4CM bootloader використовувати лише штатний Xiaomi bootloader; не записувати ці образи через Breed. [Порт і докази](MI-4C-PORT.md) · [Breed](MI-4C-BREED.md) · [Issue #178](https://github.com/Andrzej1973/padavan-classic-builder/issues/178).
 
 [Аудит документації та черга дев’яти моделей](POTENTIAL-FIRMWARE-RECIPIENTS.md).
 

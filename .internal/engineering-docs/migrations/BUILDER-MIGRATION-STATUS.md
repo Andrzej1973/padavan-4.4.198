@@ -1,14 +1,20 @@
 # Padavan Classic Builder migration
 
-## First priority: Xiaomi Mi Router 4C
+## Current status: Xiaomi Mi Router 4C
 
-Complete the [Xiaomi Mi Router 4C port](../../../docs/MI-4C-PORT.md) on
-Linux 4.4.302 before resuming the other modernization tasks. Use the
-verified MT7628AN device tree and MT7620-family Ethernet work as the
-starting point. Integrate and verify the 2.4 GHz radio, Classic services
-and the loader-compatible image. Build and verify firmware in GitHub Actions and retain outputs as Actions
-artifacts. Firmware GitHub Releases are outside
-this task.
+The Linux 4.4.302 port is merged in [PR #195](https://github.com/Andrzej1973/padavan-classic-builder/pull/195).
+The board is enabled in Builder for Standard and SQM. Both full stock-layout
+images and the Builder ZIP passed [run #52545444969](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969).
+This admission is limited to the stock Xiaomi bootloader and its
+`0x160000` firmware start / `0xe50000` image window.
+
+**Still open:** physical R4CM acceptance (boot, WAN/LAN, MAC, radio calibration,
+LEDs, Reset and settings persistence) and a separate Breed-compatible image.
+The current Breed candidate is a read-only DTB/layout probe, not an installable
+image; the supplied Breed binary does not establish an R4CM-compatible loader
+or write window. Do not treat the board as hardware-verified or use its stock
+image through Breed. See the [port evidence](../../../docs/MI-4C-PORT.md),
+[Breed notes](../../../docs/MI-4C-BREED.md) and [Issue #178](https://github.com/Andrzej1973/padavan-classic-builder/issues/178).
 
 The technical audit of the 41 additional vipshmily profiles remains the
 final modernization stage.
