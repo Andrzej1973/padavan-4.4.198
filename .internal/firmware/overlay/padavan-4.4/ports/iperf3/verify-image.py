@@ -7,12 +7,30 @@ from pathlib import Path
 parser = argparse.ArgumentParser()
 parser.add_argument('trunk', type=Path)
 parser.add_argument('report', type=Path)
+parser.add_argument('--requested', type=Path)
 args = parser.parse_args()
 root = args.trunk / 'romfs'
+config = (args.trunk / '.config').read_text().splitlines()
+enabled = 'CONFIG_FIRMWARE_INCLUDE_IPERF3=y' in config
+if args.requested is not None:
+    requested = args.requested.read_text().splitlines()
+    if enabled != ('CONFIG_FIRMWARE_INCLUDE_IPERF3=y' in requested):
+        raise SystemExit('iPerf3 selector differs between the requested and effective config')
+if not enabled:
+    paths = ('usr/bin/iperf3', 'usr/bin/iperf3.sh')
+    unexpected = [name for name in paths if (root / name).exists() or (root / name).is_symlink()]
+    if b'/usr/bin/iperf3.sh' in (root / 'sbin/rc').read_bytes():
+        unexpected.append('iPerf3 lifecycle entry in sbin/rc')
+    args.report.write_text(json.dumps({
+        'enabled': False, 'unexpected': unexpected,
+    }, indent=2) + '\n')
+    if unexpected:
+        raise SystemExit('Disabled iPerf3 is still present: ' + ', '.join(unexpected))
+    print('PASS: disabled iPerf3 has no binary or compiled lifecycle entry')
+    raise SystemExit(0)
+
 checks = {}
 try:
-    config = (args.trunk / '.config').read_text().splitlines()
-    checks['selector'] = 'CONFIG_FIRMWARE_INCLUDE_IPERF3=y' in config
     binary = root / 'usr/bin/iperf3'
     header = binary.read_bytes()[:20]
     checks['target_binary'] = (len(header) == 20 and header[:6] == b'\x7fELF\x01\x01' and

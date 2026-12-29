@@ -2,11 +2,13 @@
 """Bind and syntax-check the active image checks for every recipient."""
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 from registry import BOARDS, ROOT, board
 
 sys.path.insert(0, str(ROOT / ".internal/build-engine/prepare"))
-from recipient_recipe import VERIFY, WORKFLOW, bind_checks, load_steps, named, preparation
+from recipient_recipe import VERIFY, WORKFLOW, bind_checks, load_steps, named, preparation, profile_config
 
 recipe = load_steps(WORKFLOW.read_text(encoding="utf-8"))
 for product in BOARDS:
@@ -21,6 +23,44 @@ for product in BOARDS:
             assert "for utility in e2fsck mke2fs dosfsck;" in step["run"], product
             assert "test ! -e \"trunk/romfs/sbin/$utility\"" in step["run"], product
         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
+
+# Profile selection changes SQM without restoring unrelated service defaults.
+with tempfile.TemporaryDirectory() as work:
+    config = Path(work) / "firmware.config"
+    target = {**board("MI-MINI"), "config": config, "profiles": ["Standard", "SQM", "IoT"]}
+    original = ('CONFIG_FIRMWARE_PRODUCT_ID="MI-MINI"\n'
+                'CONFIG_FIRMWARE_ENABLE_USB=y\nCONFIG_FIRMWARE_INCLUDE_SQM=y\n'
+                'CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n')
+    config.write_text(original, encoding="utf-8")
+    for profile, value in (("Standard", "n"), ("SQM", "y"), ("IoT", "n")):
+        result = profile_config(target, profile)
+        assert f"CONFIG_FIRMWARE_INCLUDE_SQM={value}\n" in result
+        assert "CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n" in result
+        assert config.read_text(encoding="utf-8") == original
+    for text, profile, diagnostic in (
+        (original + "CONFIG_FIRMWARE_INCLUDE_SQM=n\n", "Standard", "CONFIG_FIRMWARE_INCLUDE_SQM"),
+        (original.replace('="MI-MINI"', '="OTHER"'), "Standard", "product ID"),
+        (original.replace("ENABLE_USB=y", "ENABLE_USB=n"), "Standard", "CONFIG_FIRMWARE_ENABLE_USB"),
+        (original + "CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n", "Standard", "duplicate CONFIG_FIRMWARE_INCLUDE_IPERF3"),
+        (original.replace("IPERF3=n", "IPERF3=off"), "Standard", "CONFIG_FIRMWARE_INCLUDE_IPERF3 requires y or n"),
+        (original, "Unsupported", "does not support Unsupported"),
+    ):
+        config.write_text(text, encoding="utf-8")
+        try:
+            profile_config(target, profile)
+        except SystemExit as error:
+            assert diagnostic in str(error)
+        else:
+            raise AssertionError(f"Invalid profile input accepted: {diagnostic}")
+    config.write_text('CONFIG_FIRMWARE_ENABLE_USB=y\nCONFIG_FIRMWARE_INCLUDE_SQM=n\nCONFIG_FIRMWARE_PRODUCT_ID="MI-MINI"', encoding="utf-8")
+    assert 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n' in profile_config(target, "Standard")
+
+
+for product in BOARDS:
+    target = board(product)
+    for profile in target["profiles"]:
+        assert profile_config(target, profile), (product, profile)
+
 
 # Every SoC family runs its own kernel comparison, and only that one.
 source = (ROOT / ".internal/build-engine/compile/recipient.sh").read_text(encoding="utf-8")

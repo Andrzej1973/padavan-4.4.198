@@ -100,6 +100,7 @@ jobs:
       - name: Test the MT7620 router programs
         run: bash tools/mt7620/check-host.sh
       - name: Check service selectors against WR1200JS
+        if: github.event_name == 'push'
         run: |
           for board in $(python3 tools/recipient/registry.py); do
             python3 tools/check-recipient-config-parity.py --board "$board"

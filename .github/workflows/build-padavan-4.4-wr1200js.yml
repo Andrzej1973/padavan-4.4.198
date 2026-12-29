@@ -217,7 +217,7 @@ jobs:
         if: ${{ steps.source.outputs.sha == github.sha }}
         run: python3 -B tools/check-wr1200js-release-policy.py
 
-      - name: Check pinned toolchain and recipient parity before profile mutation
+      - name: Check pinned toolchain before profile mutation
         run: |
           source tools/ci-negative-checks.sh
           if ci_grep 'api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/' .github/workflows/build-padavan-4.4-wr1200js.yml; then
@@ -2091,9 +2091,9 @@ jobs:
       - name: Verify iPerf3 image and dependency closure
         run: |
           source tools/ci-negative-checks.sh
-          if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPERF3=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            python3 .internal/firmware/overlay/padavan-4.4/ports/iperf3/verify-image.py \
-              padavan-4.4/trunk iperf3-image-checks.json
+          python3 .internal/firmware/overlay/padavan-4.4/ports/iperf3/verify-image.py \
+            padavan-4.4/trunk iperf3-image-checks.json --requested .internal/firmware/boards/profiles/wr1200js.config
+          if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPERF3=y$' padavan-4.4/trunk/.config; then
             python3 tools/band-steering/verify-package-closure.py \
               padavan-4.4/trunk/romfs padavan-4.4/trunk/romfs \
               --binary usr/bin/iperf3 --production-image \

@@ -155,6 +155,8 @@ images=("$trunk/images/${board}"_*.trx)
 test "${#images[@]}" -eq 1
 python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model "$board" \
   --unsquashfs "$trunk/tools/mksquashfs_xz/unsquashfs" > "$output/image.json"
+python3 .internal/firmware/overlay/padavan-4.4/ports/iperf3/verify-image.py "$trunk" "$output/iperf3-image-checks.json" \
+  --requested "$(get config)"
 python3 tools/wan-port/verify-web-image.py "$romfs/www" --output "$output/wan-web-image.json"
 python3 .internal/firmware/overlay/padavan-4.4/scripts/verify-wpad.py "$trunk" "$output/wpad-image.json"
 if [ "$(get radio_5g)" = MT7610E ]; then
