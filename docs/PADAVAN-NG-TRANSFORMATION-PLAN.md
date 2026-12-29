@@ -46,7 +46,7 @@
 | Kernel/SoC integration | `overlay/padavan-4.4/trunk/linux-4.4.x/` | Локальні DTS/layout та вибрані source replacements навколо pinned base. |
 | Firmware та служби | `overlay/padavan-4.4/trunk/`, `overlay/padavan-4.4/ports/` | Явно підключені shared services і самостійні package ports. |
 | Ізольовані експерименти | `overlay/padavan-4.4/candidates/`, `tools/iot/` | Кандидати не стають частиною звичайного образу автоматично. |
-| Source/toolchain provenance | `.internal/firmware/dependencies/sources.lock.json`, `sources/`, `toolchains/` | Фіксує версії, архіви, хеші та рецепти. Повна самодостатність збірки не підтверджена. |
+| Source/toolchain provenance | `.internal/firmware/dependencies/sources.lock.json`, `sources/`, `.internal/firmware/toolchains/` | Фіксує версії, архіви, хеші та рецепти. Повна самодостатність збірки не підтверджена. |
 | Перевірки й генератори | `tools/` | Компонентні source transforms, validators, host/target fixtures і stable CI entry points. |
 | Докази та правила | `docs/`, `docs/evidence/`, `AGENTS.md` | Відокремлюють рішення, стан, evidence та історію. |
 
