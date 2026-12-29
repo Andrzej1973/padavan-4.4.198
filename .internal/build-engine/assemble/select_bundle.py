@@ -4,7 +4,7 @@
     select-bundle-boards.py --head SHA [--previous manifest.json] [--rebuild-all]
                             [--keep-number BOARD_IDS] [--repo OWNER/NAME] --output selection.json [--github-output FILE]
 
-Every board in boards.json with build_enabled and a bundle entry is in the
+Every board in .internal/firmware/boards/boards.json with build_enabled and a bundle entry is in the
 bundle. A board is rebuilt when:
 - the previous bundle manifest has no entry for it, or --rebuild-all is given;
 - its recorded revision is not an ancestor of HEAD (history rewritten);
@@ -132,12 +132,12 @@ def board_build_inputs(board):
 
 
 def historical_board_inputs(revision):
-    catalog = git("show", f"{revision}:boards.json")
+    catalog = git("show", f"{revision}:.internal/firmware/boards/boards.json")
     if catalog.returncode:
         return {}
     boards = json.loads(catalog.stdout)["boards"]
     if any(board["recipe"] == "recipient" and "recipient" not in board for board in boards):
-        legacy = git("show", f"{revision}:tools/recipient/boards.json")
+        legacy = git("show", f"{revision}:tools/recipient/.internal/firmware/boards/boards.json")
         if not legacy.returncode:
             by_id = {entry["id"]: {"product": product, **{k: v for k, v in entry.items() if k != "id"}}
                      for product, entry in json.loads(legacy.stdout).items()}
@@ -200,7 +200,7 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
             if diff.returncode:
                 raise SystemExit(diff.stderr.strip())
             changed_paths = diff.stdout.split()
-            catalog_paths = {"boards.json", "tools/recipient/boards.json"}
+            catalog_paths = {".internal/firmware/boards/boards.json", "tools/recipient/.internal/firmware/boards/boards.json"}
             relevant = [
                 name for name in matches(bundle['paths'], changed_paths)
                 if name not in catalog_paths
@@ -225,7 +225,7 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
                 if revision not in previous_catalogs:
                     previous_catalogs[revision] = historical_board_inputs(revision)
                 if previous_catalogs[revision].get(board_id) != board_build_inputs(board):
-                    changed.append("boards.json")
+                    changed.append(".internal/firmware/boards/boards.json")
             if changed:
                 reason = f"{len(changed)} changed firmware inputs since {entry['revision'][:8]}, e.g. {changed[0]}"
             elif numbered and previous_number is None:
