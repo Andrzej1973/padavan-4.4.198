@@ -129,9 +129,11 @@ def mt7610e(sdk):
     mt7610.prepare(sdk)
 
 
-def no_vpn(user):
+def no_vpn(user, qr_code):
     """httpd hides the VPN menus without a VPN service; its pages and the links to them go too."""
-    for name in ("vpnsrv.asp", "vpncli.asp", "vpn_clients.asp"):
+    for name in ("vpnsrv.asp", "vpncli.asp", "vpn_clients.asp",
+                 # Without the Wi-Fi QR code only the VPN server page draws one.
+                 *(() if qr_code else ("qrcode.min.js", "wifi-qrcode-renderer.js"))):
         (user / PAGES / name).unlink()
     edit(user / PAGES / "device-map/internet.asp",
          ('          <option value="../vpnsrv.asp"><#menu2#></option>\n', ""),
@@ -149,7 +151,11 @@ def main():
         mt7610e(sdk)
     steering(user)
     if {"WIREGUARD", "AMNEZIAWG"} <= set(target["excluded"]):
-        no_vpn(user)
+        no_vpn(user, "QRENCODE" not in target["excluded"])
+    if "Performance" in target["profiles"]:
+        # The profile compiles user space with -O2, but OpenSSL took -O3 and did not fit the flash.
+        edit(sdk / "trunk/libs/libssl/3.5/Makefile", ("$(if $(CONFIG_CC_OPTIMIZE_FOR_SIZE),-Os,-O3)",
+                                                      "$(if $(CONFIG_CC_OPTIMIZE_FOR_SIZE),-Os,-O2)"))
     if target["image_format"] == "tplink-v3":
         tplink.prepare(user, target, edit, SALT)
     print("PASS: MT7628 user space prepared on the WR1200JS services")
