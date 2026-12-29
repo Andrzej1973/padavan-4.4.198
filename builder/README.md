@@ -44,7 +44,7 @@ Run the catalog from the repository root.
 
 `python3 builder/cli/catalog.py validate wr1200js Standard`
 
-The model and profile list comes from the current build registries.
+The model and profile list comes from the canonical board description.
 Use a listed model ID and the exact profile label.
 
 After adding a board or changing its configuration, run `python3 builder/cli/catalog.py update-readme`

@@ -119,7 +119,7 @@ CATALOG_MIGRATION_BLOBS = {
 }
 
 
-# This v2 adapter is a lossless projection of the canonical v1 recipe fields;
+# This adapter is a lossless projection of the previous product-keyed recipe;
 # its output is covered by the adapter/bundle-input regression tests below.
 CANONICAL_CATALOG_MIGRATION_BLOBS = {
     "tools/recipient/registry.py": (

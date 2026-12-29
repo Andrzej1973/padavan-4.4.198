@@ -1,7 +1,7 @@
 # Adding a router board
 
 Start with a record in `development_boards` in the root
-[board catalog](../../boards.json). Replace the example values with the
+[canonical board catalog](../../.internal/firmware/boards/boards.json). Replace the example values with the
 verified board name, SoC, target kernel and a repository-relative port report.
 Use a unique, lowercase, hyphen-separated ID.
 
@@ -12,6 +12,7 @@ Use a unique, lowercase, hyphen-separated ID.
   "product": "VENDOR-MODEL",
   "platform": "MT7621",
   "linux": "4.4.302",
+  "config": ".internal/firmware/boards/profiles/vendor-model.config",
   "macro": "BOARD_VENDOR_MODEL",
   "profiles": ["Standard", "SQM"],
   "hardware": {
