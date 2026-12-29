@@ -40,7 +40,7 @@ artifacts, inherited by the IoT image.
 
 The [upstream release archive](https://github.com/miniupnp/miniupnp/releases/tag/miniupnpd_2_3_14)
 has SHA-256 `8f17c6a4ac9044dd50c7e37b402d8bcebeba00e6097bfa7912de0148b2f2d7de`.
-[One patch](../overlay/padavan-4.4/ports/miniupnpd/padavan.patch) replaces the five
+[One patch](../.internal/firmware/overlay/padavan-4.4/ports/miniupnpd/padavan.patch) replaces the five
 SDK patches of 2.3.6:
 
 - Port mappings still work behind a provider NAT. Upstream turned this into the
