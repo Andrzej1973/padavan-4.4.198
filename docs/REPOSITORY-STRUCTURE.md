@@ -24,7 +24,7 @@ builder/                          model catalog CLI, public schemas, package ent
   tests/                          Builder and repository regression checks
 .internal/firmware/boards/boards.json                       admission, config paths, bundle metadata and recipient recipes
 configs.build/                    requested board configs + donor reference/
-configs/                          owned dependency manifests
+.internal/firmware/dependencies/manifests/ owned dependency manifests
 .internal/firmware/dependencies/sources.lock.json                 provenance, revisions, hashes, owned copies
 sources/archives/                 exact durable source inputs, not build output
 .internal/firmware/toolchains/wr1200js/ source-build compiler recipe/config
