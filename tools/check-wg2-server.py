@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 repository = Path(__file__).resolve().parent.parent
-source = repository / "overlay/padavan-4.4/trunk/user/amneziawg/wg2-server.sh"
+source = repository / ".internal/firmware/overlay/padavan-4.4/trunk/user/amneziawg/wg2-server.sh"
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--target-root", type=Path,
