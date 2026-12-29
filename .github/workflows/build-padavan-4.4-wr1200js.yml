@@ -2091,9 +2091,9 @@ jobs:
       - name: Verify iPerf3 image and dependency closure
         run: |
           source tools/ci-negative-checks.sh
-          if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPERF3=y$' configs.build/wr1200js.config; then
-            python3 overlay/padavan-4.4/ports/iperf3/verify-image.py \
-              padavan-4.4/trunk iperf3-image-checks.json
+          python3 overlay/padavan-4.4/ports/iperf3/verify-image.py \
+            padavan-4.4/trunk iperf3-image-checks.json
+          if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPERF3=y$' padavan-4.4/trunk/.config; then
             python3 tools/band-steering/verify-package-closure.py \
               padavan-4.4/trunk/romfs padavan-4.4/trunk/romfs \
               --binary usr/bin/iperf3 --production-image \
