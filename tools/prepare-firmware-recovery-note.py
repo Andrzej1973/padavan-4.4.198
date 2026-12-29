@@ -9,7 +9,12 @@ WR1200JS owners may instead have the Breed bootloader. The note becomes:
 3. Breed bootloader: how to open its web recovery, and a link to the Breed
    image kept in this repository (bootloaders/breed).
 
-Source only; `--verify-image` checks the shipped dictionaries and page.
+Boards whose firmware is made for their own stock bootloader have other notes in
+BOARD_NOTES. `--board PRODUCT` puts them into a prepared source; for the other
+boards it changes nothing.
+
+Source only; `--verify-image` checks the shipped dictionaries and page, with
+`--board` for the notes of that board.
 """
 import argparse
 from pathlib import Path
@@ -41,6 +46,26 @@ NOTES = {
         'С загрузчиком Breed: удерживая Reset, включите питание, отпустите кнопку через '
         'несколько секунд, откройте http://192.168.1.1 и загрузите прошивку в '
         'веб-интерфейсе Breed. ' + LINK % (BREED, 'Скачать Breed') + ' (MT7621, r1337).'),
+}
+BOARD_NOTES = {
+    'MI-4C': {
+        'EN': (
+            'If the upgrade fails, restore the saved flash contents with an SPI programmer or '
+            'through UART. Network recovery with this firmware has not been confirmed.',
+            'The upgrade takes only the .trx file for this router and keeps its stock Xiaomi '
+            'bootloader.'),
+        'UK': (
+            'Якщо оновлення не вдалося, відновіть збережений вміст flash програматором SPI або '
+            'через UART. Відновлення цієї прошивки через мережу не підтверджене.',
+            'Для оновлення підходить лише файл .trx для цього роутера; заводський завантажувач '
+            'Xiaomi залишається на місці.'),
+        'RU': (
+            'Если обновление не удалось, восстановите сохранённое содержимое flash '
+            'программатором SPI или через UART. Восстановление этой прошивки по сети не '
+            'подтверждено.',
+            'Для обновления подходит только файл .trx для этого роутера; заводской загрузчик '
+            'Xiaomi остаётся на месте.'),
+    },
 }
 SOURCES = {'EN': 'EN.footer', 'UK': 'UK.dict', 'RU': 'RU.dict'}
 PAGE_OLD = '                                            <li><#FW_n2#></li>\n'
@@ -74,11 +99,26 @@ def apply(root):
     print('Firmware recovery note: ASUS rescue mode and Breed links in EN/UK/RU')
 
 
-def verify(root):
+def retarget(root, board):
+    """Replace the notes of apply() by those of the board."""
+    if board not in BOARD_NOTES:
+        return
+    for language, filename in SOURCES.items():
+        path = root / 'trunk/user/www/dict' / filename
+        text = path.read_text(encoding='utf-8')
+        for key, old, new in zip(('FW_n2=', 'FW_n3='), NOTES[language], BOARD_NOTES[board][language]):
+            if text.count(key + old + '\n') != 1:
+                raise SystemExit(filename + ': the prepared recovery note changed')
+            text = text.replace(key + old + '\n', key + new + '\n')
+        path.write_text(text, encoding='utf-8')
+    print('Firmware recovery note: stock bootloader of ' + board + ' in EN/UK/RU')
+
+
+def verify(root, notes=NOTES):
     www = root / 'trunk/romfs/www'
     for language in SOURCES:
         lines = (www / (language + '.dict')).read_text(encoding='utf-8').splitlines()
-        for key, value in zip(('FW_n2', 'FW_n3'), NOTES[language]):
+        for key, value in zip(('FW_n2', 'FW_n3'), notes[language]):
             if [line[len(key) + 1:] for line in lines if line.startswith(key + '=')] != [value]:
                 raise SystemExit('Missing or changed %s in %s.dict' % (key, language))
     page = (www / 'Advanced_FirmwareUpgrade_Content.asp').read_text(encoding='utf-8')
@@ -91,8 +131,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('root', type=Path)
     parser.add_argument('--verify-image', action='store_true')
+    parser.add_argument('--board')
     args = parser.parse_args()
-    (verify if args.verify_image else apply)(args.root)
+    if args.verify_image:
+        verify(args.root, BOARD_NOTES.get(args.board, NOTES))
+    elif args.board:
+        retarget(args.root, args.board)
+    else:
+        apply(args.root)
 
 
 if __name__ == '__main__':
