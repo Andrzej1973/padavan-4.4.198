@@ -76,3 +76,17 @@ identifier, so they neither identify the Redmi nor establish the
 time of either reassociation. The log contains no matching station
 association, BTM request/response or steering decision for this client.
 The raw attachment remains local.
+
+## Driver association table readback
+
+A later SSH snapshot queried both primary radio interfaces with
+`iwpriv get_mac_table`. The binary table exposed a count byte of 1 on
+`ra0` (2.4 GHz) and an empty count prefix on `rai0` (5 GHz), consistent
+with counts of 1 and 0. The driver returns a binary structure and iwpriv
+prints it as a string, so the entry and station MAC were not readable.
+This snapshot confirms the observed client distribution, without
+independently identifying the station or recording a transition.
+
+The owner subsequently confirmed that the Redmi remained the only
+Wi-Fi client. Together with the driver counts (one on 2.4 GHz, zero on
+5 GHz), this identifies the station on 2.4 GHz for this snapshot.

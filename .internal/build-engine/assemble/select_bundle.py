@@ -32,6 +32,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools/recipient"))
+from registry import read_recipient_registry
 
 
 def pattern_regex(pattern):
@@ -103,6 +105,48 @@ def next_build(prefix, tags, entry, floor=0):
     return str(max([floor, *found]) + 1)
 
 
+# These exact files were compared across all 36 recipient preparation plans
+# during the catalog migration. Other changes to either file remain inputs.
+CATALOG_MIGRATION_BLOBS = {
+    ".github/workflows/mt7621-recipient-firmware.yml": (
+        "a70ef38fc04567d0d17a28cd47fe0b764a94e7ca",
+        "ba6dd5c274abdff252eaf2a006f45cd62bfae893",
+    ),
+    "tools/recipient/registry.py": (
+        "099279c7f7ba4bb7e74c41bbba5563f045b05808",
+        "f7e60600ac543c6ef1d4ce328e17ecc768439def",
+    ),
+}
+
+
+def catalog_migration_only(previous, head, name):
+    expected = CATALOG_MIGRATION_BLOBS.get(name)
+    if expected is None:
+        return False
+    result = git("rev-parse", f"{previous}:{name}", f"{head}:{name}")
+    return result.returncode == 0 and tuple(result.stdout.splitlines()) == expected
+
+
+def board_build_inputs(board):
+    return {key: board[key] for key in ("config", "recipe", "hardware", "recipient") if key in board}
+
+
+def historical_board_inputs(revision):
+    catalog = git("show", f"{revision}:boards.json")
+    if catalog.returncode:
+        return {}
+    boards = json.loads(catalog.stdout)["boards"]
+    if any(board["recipe"] == "recipient" and "recipient" not in board for board in boards):
+        legacy = git("show", f"{revision}:tools/recipient/boards.json")
+        if not legacy.returncode:
+            by_id = {entry["id"]: {"product": product, **{k: v for k, v in entry.items() if k != "id"}}
+                     for product, entry in json.loads(legacy.stdout).items()}
+            for board in boards:
+                if board["id"] in by_id:
+                    board.setdefault("recipient", by_id[board["id"]])
+    return {board["id"]: board_build_inputs(board) for board in boards}
+
+
 def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
     prefixes = {b['id']: b['bundle'].get('release_tag_prefix') for b in boards
                 if b['build_enabled'] and 'bundle' in b}
@@ -111,7 +155,9 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
             raise SystemExit(f'No tagged build number to keep for board: {board_id}')
     entries = (previous or {}).get('boards', {})
     selection = {'head': head, 'rebuild': [], 'reuse': {}, 'reasons': {}, 'numbers': {}}
-    recipients = json.loads((ROOT / 'tools/recipient/boards.json').read_text(encoding='utf-8'))
+    recipients = read_recipient_registry(ROOT)
+    previous_catalogs = {}
+    migration_paths = {}
     board_files = {
         board['config']: board['id'] for board in boards
     }
@@ -153,16 +199,33 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
             diff = git('diff', '--name-only', entry['revision'], head)
             if diff.returncode:
                 raise SystemExit(diff.stderr.strip())
+            changed_paths = diff.stdout.split()
+            catalog_paths = {"boards.json", "tools/recipient/boards.json"}
             relevant = [
-                name for name in matches(bundle['paths'], diff.stdout.split())
-                if board_files.get(name, board_id) == board_id
+                name for name in matches(bundle['paths'], changed_paths)
+                if name not in catalog_paths
+                and board_files.get(name, board_id) == board_id
                 and not any(
                     name.startswith(directory) and owner != board_id
                     for owner, directory in board_directories.items()
                 )
                 and not name.startswith('tools/repository/')
             ]
-            changed = [name for name in relevant if not name.startswith('docs/')]
+            changed = []
+            for name in relevant:
+                if name.startswith("docs/"):
+                    continue
+                key = (entry["revision"], name)
+                if key not in migration_paths:
+                    migration_paths[key] = catalog_migration_only(entry["revision"], head, name)
+                if not migration_paths[key]:
+                    changed.append(name)
+            if catalog_paths.intersection(changed_paths):
+                revision = entry['revision']
+                if revision not in previous_catalogs:
+                    previous_catalogs[revision] = historical_board_inputs(revision)
+                if previous_catalogs[revision].get(board_id) != board_build_inputs(board):
+                    changed.append("boards.json")
             if changed:
                 reason = f"{len(changed)} changed firmware inputs since {entry['revision'][:8]}, e.g. {changed[0]}"
             elif numbered and previous_number is None:
@@ -177,7 +240,7 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
             selection['rebuild'].append(board_id)
             selection['reasons'][board_id] = reason
             if numbered:
-                floor = 100 if board_id in ('mi-4', 'rt-ac1200gu', 'snr-me1') else 0
+                floor = bundle.get('build_number_floor', 0)
                 reuse_number = same_artifact and not changed and reason in (
                     'rebuild requested', 'adopting the shared build-number format', 'package documentation changed',
                     f"artifact {entry['artifact']} of run {entry['run_id']} is no longer available",

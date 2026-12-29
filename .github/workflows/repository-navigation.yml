@@ -9,10 +9,14 @@ on:
       - .internal/firmware/boards/**
       - .internal/tests/check-builder-board-schema.py
       - boards.json
-      - tools/recipient/boards.json
       - configs.build/README.md
+      - 'configs.build/*.config'
       - docs/README.md
       - docs/LOCAL-NIM-HELPER-NOTES.md
+      - '*.md'
+      - '**/*.md'
+      - .internal/tests/check-public-doc-paths.py
+      - tools/repository/check-public-doc-paths.py
       - docs/REPOSITORY-ARCHITECTURE.md
       - docs/REPOSITORY-STRUCTURE.md
       - docs/PADAVAN-NG-TRANSFORMATION-PLAN.md
@@ -39,6 +43,10 @@ jobs:
       - name: Check the pull request diff
         if: github.event_name == 'pull_request'
         run: git diff --check HEAD^1 HEAD
+      - name: Test public document path detector
+        run: python3 -B .internal/tests/check-public-doc-paths.py
+      - name: Reject local workspace paths in changed Markdown
+        run: python3 -B tools/repository/check-public-doc-paths.py --base HEAD^1 --head HEAD
       - name: Check Builder catalog documentation
         run: python3 -B builder/cli/catalog.py check-readme
       - name: Check Builder board descriptions
@@ -54,6 +62,14 @@ jobs:
         run: python3 -B tools/repository/audit.py --navigation
       - name: Check board catalogue and bundle selection
         run: python3 -B tools/repository/check-audit.py
+      - name: Check BusyBox audit coverage of firmware selectors
+        run: python3 -B tools/check-target-busybox-map.py
+      - name: Check generated WR1200JS setup guide
+        run: |
+          python3 -B tools/generate-router-guide.py configs.build/wr1200js.config \
+            --model WR1200JS --markdown "$RUNNER_TEMP/wr1200js-guide.md" \
+            --text "$RUNNER_TEMP/wr1200js-guide.txt" --report "$RUNNER_TEMP/wr1200js-guide.json"
+          python3 -B tools/check-router-guide.py "$RUNNER_TEMP/wr1200js-guide.md" "$RUNNER_TEMP/wr1200js-guide.txt"
       - name: Check negative CI predicates
         run: bash tools/check-ci-negative-checks.sh
       - name: Check firmware bundle archive integrity

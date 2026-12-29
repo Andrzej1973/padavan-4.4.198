@@ -2,6 +2,16 @@
 
 ## Прошивки та перевірки
 
+[WR1200JS №60](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52118250327) успішно
+зібрано в профілях Standard, SQM та IoT. SHA-256 трьох TRX звірено з
+маніфестом ZIP. Підтримку Quectel і автоматичний резерв WAN → USB → WAN
+злито в `main` комітом `33c3c02b9c`. Пакет збережено локально.
+[WR1200JS №61](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/52122392613) пройшов
+CI для тих самих трьох профілів. SHA-256 трьох TRX звірено із ZIP.
+Автоматичне повернення на один дротовий PPPoE-канал увійшло в
+`main` комітом `97c0d42d27`. Пакет збережено локально.
+[USB-модеми та резервування](evidence/USB-CELLULAR-SUPPORT.md)
+
 WR1200JS №56 частково перевірено на фізичному роутері. Підтверджено
 запуск Linux 4.4.302, Classic WebUI та вихід в інтернет через повний
 IPv4-тунель WG2 після налаштування. Повне приймання всіх профілів, USB
@@ -22,7 +32,13 @@ Standard і SQM у CI. Фізичне тестування цих портів �
 - **Сім плат MT7621 за рецептом WR1200JS.** Xiaomi Mi Router 4, ASUS RT-AC1200GU, Xiaomi Mi Router 3G v2, Xiaomi Mi Router 3G, Newifi D1, Newifi D2 і TOTOLINK A3004NS: run [№51631716220](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631716220) на `75f7797bdd5788fdb9ebd6462bd744e554b1233c` зібрав Standard, SQM та IoT, усі 21 збірка успішна. На обладнанні жодну з цих плат не тестовано. [Розміри, SHA-256 і межі перевірок](evidence/MT7621-RECIPIENTS-2026-12-24.md).
 - **SNR-CPE-ME1.** Переведено на рецепт WR1200JS. Run [№51646961856](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51646961856) на `974dcd91025948f2b765ee788a06351ded31595d` зібрав Standard, SQM та IoT. Виправлено MAC і ліміт клієнтів 5 ГГц та живлення USB. На обладнанні порт не тестувався. [Стан порту](SNR-ME1-PORT.md).
 
-**Релізи й ручне пакування.** Публікувати GitHub Release дозволено для WR1200JS і Mi Mini, коли відомих дефектів не лишилося; це роблять вручну. `router-firmware-bundle.yml` запускається лише вручну з `main`; `rebuild_all` за замовчуванням перебудовує всі чотирнадцять плат. Пакувальники створюють board ZIP-и, агрегатор додає manifest і контрольні суми, а Actions artifact зберігається три дні. GitHub Release, release tags і Packages не створюються. SNR входить до ZIP після успішних MT7610E WNM image gates.
+**Збірки та пакування.** [Padavan Classic Builder](../.github/workflows/padavan-classic-builder.yml) запускається вручну для вибраної моделі й профілю. [Router firmware bundle](../.github/workflows/router-firmware-bundle.yml) запускається вручну з `main` для спільного пакета. За замовчуванням `rebuild_all` охоплює всі допущені до збірки плати з [каталогу](../boards.json). ZIP із прошивками, звітами й контрольними сумами доступний через GitHub Actions Artifacts протягом трьох днів. Чинна [політика пакування](FIRMWARE-DEVELOPMENT-AND-PORTING.md) виключає нові firmware Releases, релізні теги прошивок та GitHub Packages для всіх плат.
+
+**Ручна конфігурація Builder.** До приймання реорганізації входить збірка з
+ручними змінами конфігу вибраної плати. Перевірки мають спиратися на
+ефективну конфігурацію обраного профілю. Поточна перевірка паритету
+реципієнтів відхиляє частину таких змін. Вимоги й критерії приймання
+зафіксовано в [контракті ручної збірки](BUILD-SYSTEM.md#manually-edited-board-configurations).
 
 **Спільна збірка 25 грудня 2026 року.** Run [№51794147813](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51794147813) на `main` `c57390cd7ebfd5ed16f1b757cb25526b19d084d2` успішно зібрав і запакував усі тринадцять плат, зокрема SNR-CPE-ME1 №103. Actions artifact доступний до 28 грудня 2026 року. MiniUPnPd 2.3.14 є в усіх образах; проброс портів на роутері не перевірено. [Контрольні суми](evidence/BUNDLE-2026-12-25.md).
 

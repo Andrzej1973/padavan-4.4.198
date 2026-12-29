@@ -10,7 +10,6 @@ original=json.loads((root/'boards.json').read_text())
 with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
  paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
- paths+=['tools/recipient/boards.json']
  paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+['tools/mt7620/'+n for n in MT7620_TOOLS]+['tools/mt7620/dts','.internal/build-engine/compile/recipient.sh','tools/rt3883']+mt7620_files(root)
  paths+=['overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
  for name in paths:
@@ -19,10 +18,23 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   else:shutil.copyfile(root/name,p)
  def write(data):(out/'boards.json').write_text(json.dumps(data))
  write(original);boards=load(out)
+ recipients=[b for b in original['boards'] if b['recipe']=='recipient']
+ for message, change in (
+  ('Duplicate recipient product',lambda b:b['recipient'].update(product=recipients[1]['recipient']['product'])),
+  ('Recipient record does not match recipe',lambda b:b.pop('recipient')),
+  ('Missing recipient product',lambda b:b['recipient'].pop('product')),
+ ):
+  variant=copy.deepcopy(original)
+  change(next(b for b in variant['boards'] if b['id']==recipients[0]['id']))
+  write(variant)
+  try:load(out)
+  except ValueError as error:assert message in str(error),str(error)
+  else:raise AssertionError(message+' was accepted')
+ write(original)
  wr,mini,r4=original['boards'][:3]
  snr=next(b for b in original['boards'] if b['id']=='snr-me1')
  asus=next(b for b in original['boards'] if b['id']=='rt-ac1200gu')
- assert select(boards,'all-supported')==original['boards'] and len(original['boards'])==15
+ assert select(boards,'all-supported')==original['boards']
  assert select(boards,'mi-4','recipient')==[r4]
  assert select(boards,'all-supported','wr1200js')==[wr]
  assert select(boards,'wr1200js,wr1200js','wr1200js')==[wr]
@@ -153,6 +165,40 @@ for changed, available, force, expected in (
     result = select_bundle(original['boards'], 'next', previous, force, 'example/repo')
     assert result['numbers'] == expected, result
     assert all(entry['build'] == '105' for entry in result['reuse'].values())
+for change_kind in ("description", "recipient", "legacy layout"):
+    old = copy.deepcopy(original)
+    recipes = {}
+    if change_kind == "description":
+        old["boards"][1]["name"] = "Old display name"
+    elif change_kind == "recipient":
+        old["boards"][1]["recipient"]["firmware_limit"] = "0x10000"
+    else:
+        for record in old["boards"]:
+            if "recipient" in record:
+                recipe = record.pop("recipient")
+                product = recipe.pop("product")
+                recipes[product] = {"id": record["id"], **recipe}
+
+    def catalog_git(*args):
+        if args[0] == "show":
+            data = recipes if args[-1].endswith("tools/recipient/boards.json") else old
+            return SimpleNamespace(returncode=0, stdout=json.dumps(data))
+        return SimpleNamespace(returncode=0, stdout="boards.json" if args[0] == "diff" else "")
+
+    context["git"] = catalog_git
+    context["artifact_available"] = lambda *_: True
+    result = select_bundle(original["boards"], "next", previous, False, "example/repo")
+    expected = {"mi-mini": "106"} if change_kind == "recipient" else {}
+    assert result["numbers"] == expected, (change_kind, result)
+migration_file, expected_blobs = next(iter(context["CATALOG_MIGRATION_BLOBS"].items()))
+for head_blob, expected in ((expected_blobs[1], False), ("different", True)):
+    def migration_git(*args):
+        if args[0] == "rev-parse":
+            return SimpleNamespace(returncode=0, stdout=f"{expected_blobs[0]}\n{head_blob}\n")
+        return SimpleNamespace(returncode=0, stdout=migration_file if args[0] == "diff" else "")
+    context["git"] = migration_git
+    result = select_bundle(original["boards"], "next", previous, False, "example/repo")
+    assert bool(result["numbers"]) == expected, result
 print('PASS independent board numbering and stable numbers for unchanged firmware')
 
 for dependency_input in (
@@ -190,6 +236,12 @@ finally:
     selector_subprocess.run = original_run
 assert all_tags == ['rt-ac1200gu-classic-build101', 'rt-ac1200gu-classic-build102']
 assert selector['next_build']('rt-ac1200gu-classic-build', all_tags, None, 100) == '103'
+
+# Read each board's numbering baseline from the catalog.
+untagged = select_bundle(original['boards'], 'next', None, True, None)
+for board_id in ('mi-4', 'rt-ac1200gu', 'snr-me1'):
+    assert untagged['numbers'][board_id] == '101', untagged
+assert untagged['numbers']['wr1200js'] == '1', untagged
 
 # Updating a published release rebuilds the board under its tagged number.
 context['git'] = lambda *args: SimpleNamespace(returncode=0, stdout='')

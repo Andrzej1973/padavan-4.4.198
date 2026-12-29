@@ -4,7 +4,9 @@ Open [Padavan Classic Builder](../.github/workflows/padavan-classic-builder.yml)
 in GitHub Actions and select **Run workflow**. Enter a model ID from the
 table and choose **All** or one supported profile. Open the completed
 run and download the **padavan-classic-builder** artifact. The inner ZIP
-contains the selected images, instructions, manifest and SHA256SUMS.
+contains the selected images, firmware build configs, instructions, component
+notices, manifest and SHA256SUMS. The underlying board artifacts retain the
+kernel configs and verification reports.
 
 Builder compiles and packages the selected profiles. Choose All to build
 every supported profile for the model. The all-board bundle remains available.
@@ -14,21 +16,21 @@ every supported profile for the model. The all-board bundle remains available.
 <!-- BEGIN GENERATED BOARD CATALOG -->
 | Model | Builder ID | Profiles | Linux |
 | --- | --- | --- | --- |
-| YOUHUA WR1200JS | `wr1200js` | Standard, SQM, IoT | 4.4.302 |
-| Xiaomi Mi Mini | `mi-mini` | Standard, SQM | 4.4.302 |
-| Xiaomi Mi Router 4 (R4) | `mi-4` | Standard, SQM, IoT | 4.4.302 |
-| ASUS RT-AC1200GU | `rt-ac1200gu` | Standard, SQM, IoT | 4.4.302 |
-| SNR-CPE-ME1 | `snr-me1` | Standard, SQM, IoT | 4.4.302 |
-| Xiaomi Mi Router 3G v2 | `mi-r3gv2` | Standard, SQM, IoT | 4.4.302 |
-| Xiaomi Mi Router 3G | `mi-r3g` | Standard, SQM, IoT | 4.4.302 |
-| Lenovo Newifi D1 | `newifi` | Standard, SQM, IoT | 4.4.302 |
-| D-Team Newifi D2 | `newifi3` | Standard, SQM, IoT | 4.4.302 |
-| TOTOLINK A3004NS | `a3004ns` | Standard, SQM, IoT | 4.4.302 |
-| Lenovo Newifi Mini | `newifi-mini` | Standard, SQM | 4.4.302 |
-| Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | Standard, SQM | 4.4.302 |
-| Xiaomi Mi Router 3 | `mi-3` | Standard, SQM | 4.4.302 |
-| ASUS RT-N56U A1 | `rt-n56u` | Standard | 4.4.302 |
-| ASUS RT-N56U B1 | `rt-n56ub1` | Standard, SQM, IoT | 4.4.302 |
+| YOUHUA WR1200JS | `wr1200js` | [Standard](../docs/ROUTER-PROFILES.md#wr1200js-standard), [SQM](../docs/ROUTER-PROFILES.md#wr1200js-sqm), [IoT](../docs/ROUTER-PROFILES.md#wr1200js-iot) | 4.4.302 |
+| Xiaomi Mi WiFi Mini (R1CM) | `mi-mini` | [Standard](../docs/ROUTER-PROFILES.md#mi-mini-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-mini-sqm); [Release #101](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/mi-mini-r1cm-build101) | 4.4.302 |
+| Xiaomi Mi Router 4 (R4) | `mi-4` | [Standard](../docs/ROUTER-PROFILES.md#mi-4-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-4-sqm), [IoT](../docs/ROUTER-PROFILES.md#mi-4-iot) | 4.4.302 |
+| ASUS RT-AC1200GU | `rt-ac1200gu` | [Standard](../docs/ROUTER-PROFILES.md#rt-ac1200gu-standard), [SQM](../docs/ROUTER-PROFILES.md#rt-ac1200gu-sqm), [IoT](../docs/ROUTER-PROFILES.md#rt-ac1200gu-iot) | 4.4.302 |
+| SNR-CPE-ME1 | `snr-me1` | [Standard](../docs/ROUTER-PROFILES.md#snr-me1-standard), [SQM](../docs/ROUTER-PROFILES.md#snr-me1-sqm), [IoT](../docs/ROUTER-PROFILES.md#snr-me1-iot) | 4.4.302 |
+| Xiaomi Mi Router 3G v2 | `mi-r3gv2` | [Standard](../docs/ROUTER-PROFILES.md#mi-r3gv2-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-r3gv2-sqm), [IoT](../docs/ROUTER-PROFILES.md#mi-r3gv2-iot) | 4.4.302 |
+| Xiaomi Mi Router 3G | `mi-r3g` | [Standard](../docs/ROUTER-PROFILES.md#mi-r3g-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-r3g-sqm), [IoT](../docs/ROUTER-PROFILES.md#mi-r3g-iot) | 4.4.302 |
+| Lenovo Newifi D1 | `newifi` | [Standard](../docs/ROUTER-PROFILES.md#newifi-standard), [SQM](../docs/ROUTER-PROFILES.md#newifi-sqm), [IoT](../docs/ROUTER-PROFILES.md#newifi-iot) | 4.4.302 |
+| D-Team Newifi D2 | `newifi3` | [Standard](../docs/ROUTER-PROFILES.md#newifi3-standard), [SQM](../docs/ROUTER-PROFILES.md#newifi3-sqm), [IoT](../docs/ROUTER-PROFILES.md#newifi3-iot) | 4.4.302 |
+| TOTOLINK A3004NS | `a3004ns` | [Standard](../docs/ROUTER-PROFILES.md#a3004ns-standard), [SQM](../docs/ROUTER-PROFILES.md#a3004ns-sqm), [IoT](../docs/ROUTER-PROFILES.md#a3004ns-iot) | 4.4.302 |
+| Lenovo Newifi Mini (Y1) | `newifi-mini` | [Standard](../docs/ROUTER-PROFILES.md#newifi-mini-standard), [SQM](../docs/ROUTER-PROFILES.md#newifi-mini-sqm); [CI verified](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/51677130474) | 4.4.302 |
+| Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | [Standard](../docs/ROUTER-PROFILES.md#mi-3-spi-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-3-spi-sqm) | 4.4.302 |
+| Xiaomi Mi Router 3 | `mi-3` | [Standard](../docs/ROUTER-PROFILES.md#mi-3-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-3-sqm) | 4.4.302 |
+| ASUS RT-N56U A1 | `rt-n56u` | [Standard](../docs/ROUTER-PROFILES.md#rt-n56u-standard) | 4.4.302 |
+| ASUS RT-N56U B1 | `rt-n56ub1` | [Standard](../docs/ROUTER-PROFILES.md#rt-n56ub1-standard), [SQM](../docs/ROUTER-PROFILES.md#rt-n56ub1-sqm), [IoT](../docs/ROUTER-PROFILES.md#rt-n56ub1-iot) | 4.4.302 |
 
 **Xiaomi Mi Router 4C (MT7628AN)** — Linux 4.4.302 port in development. [Port status](../docs/MI-4C-PORT.md).
 <!-- END GENERATED BOARD CATALOG -->
@@ -42,8 +44,14 @@ Run the catalog from the repository root.
 The model and profile list comes from the current build registries.
 Use a listed model ID and the exact profile label.
 
-After changing a board registry, run `python3 builder/cli/catalog.py update-readme`
+After adding a board or changing its configuration, run `python3 builder/cli/catalog.py update-readme`
 to regenerate both catalog tables.
+
+The input admission registry in `boards.json` is checked against
+`builder/schemas/board-registry-v1.schema.json`. Output from `catalog describe`
+uses `builder/schemas/board-v1.schema.json`. A registry may hold a
+pending board with `build_enabled: false`, a null recipe and no bundle entry.
+The Builder list and selection validator expose only admitted boards.
 
 ### Inspect a board
 

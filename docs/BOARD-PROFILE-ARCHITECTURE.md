@@ -5,6 +5,28 @@ The admission registry is [boards.json](../boards.json). Package selection in
 The stable selector [board-catalog.py](../tools/board-catalog.py) delegates
 validation to [board_catalog.py](../tools/repository/board_catalog.py).
 
+## Catalog source boundary
+
+Each board in `boards.json` has a stable `id`, a display name, admission
+status, config path and bundle metadata. Recipient boards carry the
+firmware product key, image model string and hardware recipe fields in
+their `recipient` object. The recipe adapter exposes these records by
+firmware product key to the build engine. The Builder CLI generates both
+README tables from the same catalog.
+
+These names have separate jobs. The `boards.json` `name` is shown to users.
+The `recipient.product` field identifies the firmware product. Its
+`model` value is used by image checks as the image model string. For example,
+Builder ID `mi-4` is displayed as `Xiaomi Mi Router 4 (R4)`, maps to recipe
+product `MI-4`, and retains the image model string `Xiaomi 4`. Builder ID
+`newifi3` is displayed as `D-Team Newifi D2` and maps to recipe product
+`NEWIFI3`.
+
+Future catalog consolidation should preserve these identities, generated
+outputs, workflow bindings and profile selections. Move a field only after
+all readers and packagers have an adapter and regression tests show equivalent
+records and build inputs.
+
 | Board | SoC and board evidence | Build admission | Physical evidence |
 | --- | --- | --- | --- |
 | WR1200JS | MT7621, SPI16M DTS, MT7603E/MT7612E | Standard, SQM and IoT | IoT acceptance credited to build #1704 under the [release policy](WR1200JS-RELEASE-BASELINE.md) |

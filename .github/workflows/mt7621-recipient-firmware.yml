@@ -1,11 +1,11 @@
 name: Recipient board firmware
 
-# Replays the WR1200JS recipe for the boards in tools/recipient/boards.json.
+# Replays the WR1200JS recipe for the boards in boards.json.
 on:
   workflow_dispatch:
     inputs:
       board:
-        description: Product ID from tools/recipient/boards.json
+        description: Product ID from boards.json
         type: choice
         options: [MI-4, MI-R3Gv2, RT-AC1200GU, RT-N56UB1, MI-R3G, NEWIFI, NEWIFI3, A3004NS, SNR-ME1, MI-MINI, NEWIFI-MINI, MI3-SPI, MI-3, RT-N56U]
         required: true
@@ -32,6 +32,7 @@ on:
     paths:
       - '.github/workflows/mt7621-recipient-firmware.yml'
       - '.github/workflows/build-padavan-4.4-wr1200js.yml'
+      - 'boards.json'
       - 'tools/recipient/**'
       - '.internal/build-engine/compile/**'
       - '.internal/build-engine/prepare/**'

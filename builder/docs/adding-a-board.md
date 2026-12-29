@@ -46,8 +46,8 @@ Before normal admission, verify the full image and the applicable
 profiles, including driver and service integration, ROMFS, Classic WebUI,
 bootloader and flash layout, manifest and checksums. Then remove the
 development record and add the board to `boards` with its config,
-recipe and bundle metadata. For recipient recipes, register the
-board-specific inputs in [the recipient registry](../../tools/recipient/boards.json).
+recipe and bundle metadata. For recipient recipes, put the board-specific
+inputs in the `recipient` object of the same entry.
 Regenerate both listings and verify the admitted model and each allowed
 profile through `builder/cli/catalog.py validate`. Run the repository
 catalog checks and verify the first full ZIP as an Actions artifact.

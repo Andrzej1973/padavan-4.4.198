@@ -5,7 +5,7 @@ Layout (as in the published build37 release):
   Standard/, SQM/, IoT/  each with WR1200JS-Classic-<Profile>-4.4.302-build<N>.trx,
                          the matching .config and Інструкція.md
   IoT/                   also the ra2 guides in Ukrainian and English
-  SHA256SUMS             checksums of the three TRX
+  SHA256SUMS             checksums of all ZIP payload files
 
 Usage: package-wr1200js-release.py STAGING OUTPUT_DIR REVISION
 STAGING holds the padavan-linux-4.4.198-wr1200js-{standard,sqm} artifacts and the
@@ -182,13 +182,33 @@ def dependency_notices(root, reports):
          {"dropbear-2026.95/LICENSE": "dropbear-2026.95-LICENSE",
           "dropbear-2026.95/libtomcrypt/LICENSE": "dropbear-2026.95-libtomcrypt-LICENSE",
           "dropbear-2026.95/libtommath/LICENSE": "dropbear-2026.95-libtommath-LICENSE"}),
+        ("inadyn", "2.13.0", "inadyn-2.13.0.tar.xz",
+         {"inadyn-2.13.0/COPYING": "inadyn-2.13.0-COPYING"}),
+        ("c-ares", "1.34.9", "c-ares-1.34.9.tar.gz",
+         {"c-ares-1.34.9/LICENSE.md": "c-ares-1.34.9-LICENSE.md"}),
+        ("ntfs-3g", "2026.11.30", "ntfs-3g_ntfsprogs-2026.11.30.tgz",
+         {"ntfs-3g-2026.11.30/COPYING": "ntfs-3g-2026.11.30-COPYING",
+          "ntfs-3g-2026.11.30/COPYING.LIB": "ntfs-3g-2026.11.30-COPYING.LIB"}),
+        ("tcpdump", "4.99.7", "tcpdump-4.99.7.tar.gz",
+         {"tcpdump-4.99.7/LICENSE": "tcpdump-4.99.7-LICENSE"}),
         ("miniupnpd", "2.3.14", "miniupnpd-2.3.14.tar.gz",
          {"miniupnpd-2.3.14/LICENSE": "miniupnpd-2.3.14-LICENSE"}),
+        ("pcre2", "10.50", "pcre2-10.50.tar.bz2",
+         {"pcre2-10.50/LICENCE.md": "pcre2-10.50-LICENCE.md"}),
         ("openssl", "3.5.10", "openssl-3.5.10.tar.gz",
          {"openssl-3.5.10/LICENSE.txt": "openssl-3.5.10-LICENSE.txt",
           "openssl-3.5.10/external/perl/Text-Template-1.56/LICENSE": "openssl-3.5.10-Text-Template-LICENSE"}),
     ):
-        entries = [report["services"][service] for report in reports]
+        entries = []
+        for report in reports:
+            entry = report["services"].get(service)
+            if entry is None:
+                if service == "pcre2" and not report.get("features", {}).get("dnsmasq_regex"):
+                    continue
+                raise ValueError(f"Firmware report does not identify {service}")
+            if service == "pcre2" and report.get("features", {}).get("dnsmasq_regex") and not entry["enabled"]:
+                raise ValueError("Firmware report enables DNSMasq regex without PCRE2")
+            entries.append(entry)
         if not any(entry["enabled"] for entry in entries):
             continue
         if any(entry["enabled"] and entry["expected_version"] != version for entry in entries):
@@ -209,6 +229,10 @@ def dependency_notices(root, reports):
     return notices
 
 
+def checksum_manifest(files):
+    return "".join(f"{sha256(data)}  {name}\n" for name, data in sorted(files.items())).encode()
+
+
 def package(staging, output_dir, revision, profile="All"):
     if profile != "All" and profile not in PROFILES:
         raise ValueError(f"Unknown WR1200JS profile: {profile}")
@@ -217,7 +241,7 @@ def package(staging, output_dir, revision, profile="All"):
         raise ValueError("Expected the full source revision")
     build, epoch, images = collect(staging, revision, profiles)
     stamp = time.gmtime(epoch)[:6]
-    files, sums = {}, []
+    files, trx_sha256 = {}, {}
     for profile in profiles:
         base = f"WR1200JS-Classic-{profile}-{KERNEL}-build{build}"
         image = images[profile]
@@ -235,7 +259,7 @@ def package(staging, output_dir, revision, profile="All"):
                 files[f"IoT/{guide.name}"] = guide.read_bytes()
             text = text.rstrip("\n") + IOT_LINKS
         files[f"{profile}/Інструкція.md"] = text.encode("utf-8")
-        sums.append(f"{digest}  {profile}/{base}.trx")
+        trx_sha256[profile] = digest
     expected_notices = runpy.run_path(str(Path(__file__).with_name("wr1200js-notices.py")))["expected_notices"]
     collected_notices = []
     for profile in profiles if profiles != PROFILES else ("Standard", "SQM"):
@@ -258,7 +282,7 @@ def package(staging, output_dir, revision, profile="All"):
     for name, data in dependency_notices(Path(__file__).resolve().parents[1], reports).items():
         files[f"Notices/{name}"] = data
 
-    files["SHA256SUMS"] = ("\n".join(sums) + "\n").encode()
+    files["SHA256SUMS"] = checksum_manifest(files)
 
     output_dir.mkdir(parents=True, exist_ok=True)
     archive_path = output_dir / f"WR1200JS-Classic-{KERNEL}-build{build}.zip"
@@ -285,11 +309,11 @@ Toolchain archive SHA-256: `{TOOLCHAIN_SHA256}`.
 - USB port with FAT, exFAT, ext4 and FUSE; main and guest Wi-Fi; 5 GHz 802.11v; CAKE starts switched off; isolated ra2 in the IoT profile.
 - MiniUPnPd 2.3.14: port mapping has not been tried on a router.
 
-The ZIP contains these profile folders: {", ".join(profiles)}. Each folder includes the profile-named `.trx` image, its build `.config`, build-input report, toolchain receipt and instructions. The IoT folder includes Ukrainian and English ra2 guides. `SHA256SUMS` lists the selected TRX hashes. Outer ZIP SHA-256: `{archive_sha}`.
+The ZIP contains these profile folders: {", ".join(profiles)}. Each folder includes the profile-named `.trx` image, its build `.config`, build-input report, toolchain receipt and instructions. The IoT folder includes Ukrainian and English ra2 guides. `SHA256SUMS` covers every ZIP payload file. Outer ZIP SHA-256: `{archive_sha}`.
 
 | Profile | TRX SHA-256 |
 |---|---|
-""" + "".join(f"| {profile} | `{line.split()[0]}` |\n" for profile, line in zip(profiles, sums))
+""" + "".join(f"| {profile} | `{digest}` |\n" for profile, digest in trx_sha256.items())
     (output_dir / "release-notes.md").write_text(notes, encoding="utf-8")
     (output_dir / "release.json").write_text(json.dumps({
         "build": build, "revision": revision, "archive": archive_path.name, "archive_sha256": archive_sha,
@@ -297,7 +321,7 @@ The ZIP contains these profile folders: {", ".join(profiles)}. Each folder inclu
         "title": f"WR1200JS Padavan Classic — build #{build} (NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE)",
         "prerelease": False,
         "hardware_tested": False,
-        "trx_sha256": {profile: line.split()[0] for profile, line in zip(profiles, sums)},
+        "trx_sha256": trx_sha256,
         "toolchain_release": TOOLCHAIN_RELEASE,
         "toolchain_archive_sha256": TOOLCHAIN_SHA256,
         "toolchain_generator_revision": TOOLCHAIN_REVISION,

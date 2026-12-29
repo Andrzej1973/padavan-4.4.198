@@ -132,6 +132,26 @@ BOARD_RELEASE_NOTES = {
 }
 
 
+def public_profile_files(profile, verified):
+    image, = (name for name in verified if name.endswith(".trx"))
+    config = Path(image).with_suffix(".config").name
+    files = {
+        f"{profile}/{config if name == 'firmware.effective.config' else name}": content
+        for name, content in verified.items()
+    }
+    text = (
+        f"# {profile} firmware\n\n**{NOTICE}**\n\n"
+        f"- Firmware image: `{image}`\n"
+        f"- Build configuration: `{config}`\n\n"
+        "Read the [installation instructions](../Instructions.md) and verify "
+        "the archive checksums before installing the firmware.\n"
+    )
+    if profile == "IoT":
+        text += "\n[Українська інструкція IoT](RA2-UK.md) · [English IoT guide](RA2-EN.md)\n"
+    files[f"{profile}/Інструкція.md"] = text.encode("utf-8")
+    return files
+
+
 def verified_files(folder, profile, revision, model):
     image, = folder.glob(f"{model}_*.trx")
     names = (image.name, "firmware.effective.config", "kernel.effective.config")
@@ -219,7 +239,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
         if digest in seen:
             raise ValueError(f"{profile}: duplicate image")
         seen.add(digest)
-        files.update((f"{profile}/{name}", value) for name, value in verified.items())
+        files.update(public_profile_files(profile, verified))
         if profile == "IoT":
             guides = Path(__file__).resolve().parents[1] / "docs"
             for language in ("EN", "UK"):
@@ -244,9 +264,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
                for profile in profiles]
     for name, data in package_helpers["dependency_notices"](packer.parent.parent, reports).items():
         files[f"Notices/{name}"] = data
-    files["SHA256SUMS"] = "".join(
-        f"{hashlib.sha256(value).hexdigest()}  {name}\n" for name, value in sorted(files.items())
-    ).encode()
+    files["SHA256SUMS"] = package_helpers["checksum_manifest"](files)
     epoch = int(subprocess.check_output(
         ["git", "-C", str(packer.parent.parent), "show", "-s", "--format=%ct", revision], text=True
     ))

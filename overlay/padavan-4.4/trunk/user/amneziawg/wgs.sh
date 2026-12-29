@@ -453,6 +453,8 @@ case "$1" in
         else
             wg_export "$2"
         fi
+        # Export is read-only and its caller needs the generator's status.
+        exit $?
     ;;
 
     status)

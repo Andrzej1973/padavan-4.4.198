@@ -2,7 +2,7 @@
 
 Образи збирає [спільний workflow](../.github/workflows/mt7621-recipient-firmware.yml).
 Він відтворює рецепт WR1200JS і прив'язує результат до плати за
-[реєстром](../tools/recipient/boards.json). Тому склад служб, Classic, Band
+[реєстром](../boards.json). Тому склад служб, Classic, Band
 Steering та 802.11v збігаються з відповідним профілем WR1200JS. Відмінності
 обмежено обладнанням плати.
 
@@ -17,7 +17,7 @@ Steering та 802.11v збігаються з відповідним профі�
 | Кнопки | Reset GPIO 3, WPS GPIO 7 | SDK, OpenWrt |
 
 Ідентифікатор продукту в SDK і назві TRX — `NEWIFI3`. Відмінності від конфігурації
-ядра SDK записано в [реєстрі плат](../tools/recipient/boards.json): увімкнено
+ядра SDK записано в [реєстрі плат](../boards.json): увімкнено
 MACVLAN і WireGuard, а зміщення RF задано відносно Factory. Для флешу 32 МіБ
 увімкнено виправлення перезавантаження `CONFIG_32M_REBOOT_FIXUP`.
 

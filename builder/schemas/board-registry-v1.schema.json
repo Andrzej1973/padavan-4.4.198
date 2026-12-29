@@ -1,0 +1,363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "board-registry-v1.schema.json",
+  "title": "Padavan Classic Builder board admission registry",
+  "description": "Input registry for board admission, public names, build configuration and bundle selection. The generated Builder board-v1 record has its own schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "boards"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "development_boards": {
+      "description": "Ports in development. They are listed in the README files and cannot be built by Builder.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/developmentBoard"
+      }
+    },
+    "boards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/board"
+      }
+    }
+  },
+  "$defs": {
+    "developmentBoard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "soc",
+        "kernel",
+        "documentation"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "soc": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kernel": {
+          "type": "string",
+          "pattern": "^4\\.4\\.[0-9]+$"
+        },
+        "documentation": {
+          "type": "string",
+          "pattern": "^docs/.+\\.md$"
+        }
+      }
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "config",
+        "build_enabled",
+        "recipe",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "config": {
+          "type": "string",
+          "pattern": "^configs\\.build/.+\\.config$"
+        },
+        "build_enabled": {
+          "type": "boolean"
+        },
+        "recipe": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile_evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "url"],
+          "properties": {
+            "label": {"type": "string", "minLength": 1},
+            "url": {"type": "string", "pattern": "^https://github[.]com/"}
+          }
+        },
+        "bundle": {
+          "$ref": "#/$defs/bundle"
+        },
+        "hardware": {
+          "$ref": "#/$defs/hardware"
+        },
+        "recipient": {
+          "$ref": "#/$defs/recipient"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "dependentRequired": {
+              "build_number_floor": [
+                "release_tag_prefix"
+              ]
+            },
+            "properties": {
+              "build_enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "build_enabled"
+            ]
+          },
+          "then": {
+            "required": [
+              "bundle"
+            ],
+            "properties": {
+              "recipe": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "bundle"
+              ]
+            },
+            "properties": {
+              "recipe": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "recipe": {
+                "const": "recipient"
+              }
+            },
+            "required": [
+              "recipe"
+            ]
+          },
+          "then": {
+            "required": [
+              "recipient"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "recipient"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "bundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workflow",
+        "artifact",
+        "paths"
+      ],
+      "properties": {
+        "workflow": {
+          "type": "string",
+          "pattern": "^\\.github/workflows/.+\\.yml$"
+        },
+        "artifact": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "build_number_floor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "release_tag_prefix": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*build$"
+        }
+      }
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "soc": {
+          "type": "string",
+          "minLength": 1
+        },
+        "flash_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "flash_capacity_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "firmware_limit": {
+          "type": "string",
+          "pattern": "^0x[0-9a-fA-F]+$"
+        },
+        "dts": {
+          "type": "string",
+          "minLength": 1
+        },
+        "usb_ports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "radio_2g": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "radio_5g": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "recipient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "macro",
+        "dts",
+        "model",
+        "source",
+        "firmware_limit",
+        "usb_ports",
+        "linux"
+      ],
+      "properties": {
+        "product": {
+          "type": "string",
+          "pattern": "^[A-Z0-9][A-Za-z0-9-]*$"
+        },
+        "dts": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "excluded": {
+          "type": "array"
+        },
+        "firmware": {
+          "type": "object"
+        },
+        "firmware_limit": {
+          "type": "string"
+        },
+        "flash_capacity_bytes": {
+          "type": "integer"
+        },
+        "flash_type": {
+          "type": "string"
+        },
+        "hardware_revision": {
+          "type": "string"
+        },
+        "kernel": {
+          "type": "object"
+        },
+        "linux": {
+          "type": "string"
+        },
+        "macro": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "nand": {
+          "type": "boolean"
+        },
+        "partitions": {
+          "type": "string"
+        },
+        "ports": {
+          "type": "array"
+        },
+        "profiles": {
+          "type": "array"
+        },
+        "radio_2g": {
+          "type": "string"
+        },
+        "radio_5g": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "soc": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "usb_ports": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

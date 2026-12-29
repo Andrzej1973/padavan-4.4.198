@@ -1,8 +1,9 @@
 # Repository structure
 
 Canonical architecture: [REPOSITORY-ARCHITECTURE.md](REPOSITORY-ARCHITECTURE.md).
-The names below are current operational paths; Phase 1 deliberately preserves
-them because workflows/generators depend on them.
+[Builder](../builder/README.md) is the user entry point. The
+[internal migration report](../.internal/engineering-docs/migrations/BUILDER-MIGRATION-STATUS.md)
+tracks the remaining work and compatibility paths.
 
 WR1200JS uses Classic in all three released profiles. Standard includes Main and
 Guest Wi-Fi. The SQM image adds CAKE/SQM with factory OFF. The IoT image adds
@@ -10,7 +11,13 @@ isolated ra2 without CAKE/SQM. Physical IoT acceptance is based on build #1704.
 See [release changes and verification](../CHANGELOG.md).
 
 ```text
-boards.json                       explicit build admission
+builder/                          model catalog CLI, public schemas, package entry point
+.internal/
+  firmware/boards/                adapter for the active board and recipe registries
+  build-engine/                   selection, preparation, compilation and packaging
+  engineering-docs/               migration records and engineering audits
+  tests/                          Builder and repository regression checks
+boards.json                       admission, config paths, bundle metadata and recipient recipes
 configs.build/                    requested board configs + donor reference/
 configs/                          owned dependency manifests
 sources.lock.json                 provenance, revisions, hashes, owned copies
@@ -41,6 +48,7 @@ docs/PROJECT-STATUS.md current project coordination
 
 | Step | Entry point |
 | --- | --- |
+| Build a selected model and profile | [Padavan Classic Builder](../.github/workflows/padavan-classic-builder.yml) |
 | Assemble the admitted board packages | [Router firmware bundle](../.github/workflows/router-firmware-bundle.yml) |
 | Build the three WR1200JS profiles and package one ZIP | [WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml) |
 | Manually build a single WR1200JS firmware profile | [Build selected router firmware](../.github/workflows/build-multiple-boards.yml) |
@@ -62,13 +70,12 @@ repository the corresponding entry points are:
 
 ## Stage 2 layout decisions
 
-The reference tree bundles a buildable `trunk/`, compiler sources under
-`toolchain/` and bootloader sources under `uboot/`. This repository assembles
-Linux 4.4.198 from locked inputs and the WR1200JS overlay. Keep
-`overlay/padavan-4.4/trunk/`, `toolchains/wr1200js/` and the existing board
-catalogue as the canonical locations. A root SDK tree or Docker entry point
-would require a separate build contract. Bootloader ownership stays separate
-from firmware image assembly.
+The firmware recipes assemble Linux 4.4.302 from pinned sources and the
+Padavan 4.4 overlay. The active source paths are
+`overlay/padavan-4.4/trunk/`, `toolchains/wr1200js/` and the board
+registries above. The Builder CLI resolves admitted models by board ID
+and delegates to the existing recipes. Bootloader reference files are
+maintained separately from firmware image assembly.
 
 The standalone IE length and slot lookup models now live in `tools/iot/`,
 alongside the checks they support. Their active navigation is in

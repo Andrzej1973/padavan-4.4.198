@@ -1,8 +1,10 @@
 """Shared board admission validation; boards.json remains the only catalogue."""
-import ast,json,re
+import ast,json,re,sys
 from pathlib import Path
 
-RECIPIENT_REGISTRY='tools/recipient/boards.json'
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/recipient"))
+from registry import read_recipient_registry
 
 def local_file(root,name):
  p=Path(name)
@@ -23,8 +25,14 @@ def read_config(path):
 def load(root):
  data=json.loads((root/'boards.json').read_text())
  if data.get('schema_version')!=1:raise ValueError('Unsupported board catalogue schema')
+ for entry in data['boards']:
+  if ('recipient' in entry)!=(entry['recipe']=='recipient'):
+   raise ValueError('Recipient record does not match recipe: '+entry['id'])
+  if 'recipient' in entry and not entry['recipient'].get('product'):
+   raise ValueError('Missing recipient product: '+entry['id'])
  boards=data['boards'];ids=set()
- recipients={entry['id']:(product,entry) for product,entry in json.loads(local_file(root,RECIPIENT_REGISTRY).read_text(encoding='utf-8')).items()}
+ recipients={entry['id']:(product,entry)
+             for product,entry in read_recipient_registry(root).items()}
  for b in boards:
   if not re.fullmatch('[a-z0-9-]+',b['id']) or b['id'] in ids:raise ValueError('Invalid/duplicate board ID')
   ids.add(b['id'])
@@ -80,9 +88,13 @@ def validate_rt3883(root,product,entry):
 def validate_bundle(root,b):
  """router-firmware-bundle.yml rebuilds a board when a file matching its paths changes."""
  bundle=b.get('bundle')
- if not isinstance(bundle,dict) or not {'workflow','artifact','paths'}<=set(bundle)<={'workflow','artifact','paths','release_tag_prefix'}:raise ValueError('Buildable board needs a firmware bundle entry: '+b['id'])
+ if not isinstance(bundle,dict) or not {'workflow','artifact','paths'}<=set(bundle)<={'workflow','artifact','paths','release_tag_prefix','build_number_floor'}:raise ValueError('Buildable board needs a firmware bundle entry: '+b['id'])
  # Boards with numbered releases (tag <prefix><N>) get their build number from the bundle.
  if 'release_tag_prefix' in bundle and (not isinstance(bundle['release_tag_prefix'],str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]*build',bundle['release_tag_prefix'])):raise ValueError('Invalid release tag prefix: '+b['id'])
+ if 'build_number_floor' in bundle:
+  floor=bundle['build_number_floor']
+  if type(floor) is not int or floor<0 or 'release_tag_prefix' not in bundle:
+   raise ValueError('Invalid build number floor: '+b['id'])
  if not bundle['workflow'].startswith('.github/workflows/'):raise ValueError('Bundle workflow outside .github/workflows: '+b['id'])
  local_file(root,bundle['workflow'])
  if not isinstance(bundle['artifact'],str) or not re.fullmatch(r'[A-Za-z0-9._-]+',bundle['artifact']):raise ValueError('Invalid bundle artifact: '+b['id'])
