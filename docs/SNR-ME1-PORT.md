@@ -238,8 +238,8 @@ Verify the package against SHA256SUMS. Stock loader acceptance and installation 
 У конфігурації SNR-ME1
 фізичні PHY для WAN, LAN1, LAN2, LAN3 і LAN4 мають номери 4, 3, 2, 1 і 0.
 Для WR1200JS та ASUS RT-AC1200GU відповідний порядок — 0, 1, 2, 3 і 4.
-Джерела: [конфіг SNR-ME1](../overlay/padavan-4.4/trunk/configs/boards/SNR-ME1/kernel-4.4.x.fragment)
-і [конфіг ASUS](../overlay/padavan-4.4/trunk/configs/boards/RT-AC1200GU/kernel-4.4.x.config).
+Джерела: [конфіг SNR-ME1](../.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/SNR-ME1/kernel-4.4.x.fragment)
+і [конфіг ASUS](../.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/RT-AC1200GU/kernel-4.4.x.config).
 
 Classic має зберігати логічний номер роз'єму в NVRAM. Backend повинен
 перетворювати його на номер PHY за конфігурацією конкретної плати, а
