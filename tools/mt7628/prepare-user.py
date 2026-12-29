@@ -88,7 +88,10 @@ def radio(user):
     edit(user / "shared/cflags.mk", (line, "ifneq ($(CONFIG_RT_SECOND_CARD),)\n" + line + "endif\n"))
     # The settings of the 5 GHz radio keep their defaults, which say that it is on.
     edit(user / "httpd/ralink.c", ('int five_disabled = nvram_match("wl_radio_x", "0");',
-                                   'int five_disabled = !BOARD_HAS_5G_RADIO || nvram_match("wl_radio_x", "0");'))
+                                   'int five_disabled = !BOARD_HAS_5G_RADIO || nvram_match("wl_radio_x", "0");'),
+         # The collector asks a fixed pair of radios; the absent one stays unavailable.
+         ("void wr_device_collect_rssi(", '#ifndef IFNAME_5G_MAIN\n#define IFNAME_5G_MAIN ""\n#endif\n'
+                                          "void wr_device_collect_rssi("))
     # Nothing to share the main network with; the script of the page needs the field.
     row = "<tr><th><#WR_WIFI_SHARED_Label#></th><td>"
     edit(user / PAGES / "Advanced_Wireless2g_Content.asp", (row, row.replace("<tr>", '<tr style="display:none">', 1)))
