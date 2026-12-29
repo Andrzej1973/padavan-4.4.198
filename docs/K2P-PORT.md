@@ -143,24 +143,15 @@ Use NF_CONNTRACK_EVENTS=y, consistent with the Builder recipient
 binding, so the existing Full Cone NAT selection is preserved. The
 retry reuses the same SDK and compiler after the first make terminates.
 
-Reproduce the corrected compile probe from the repository root with a
-fresh copy of the pinned SDK at sdk/ and the verified SSP compiler on PATH.
+Run the corrected compile probe through
+[Phicomm K2P kernel probe](../.github/workflows/k2p-kernel-probe.yml).
+The workflow verifies the pinned SDK archive and SSP toolchain, applies
+the Linux 4.4.302 update, enables NF_CONNTRACK_EVENTS, checks the
+effective K2P/AP/DBDC selectors and compiles with ccache. The evidence
+artifact contains the build log, effective kernel configuration, decoded
+DTB, ELF and module metadata, checksums and ccache statistics when the
+corresponding steps succeed. This workflow does not assemble ROMFS or
+produce an installable image.
 
-```sh
-set -eu
-python3 tools/prepare-linux-4.4.302.py sdk
-trunk="$PWD/sdk/trunk"
-kernel="$trunk/linux-4.4.x"
-export ARCH=mips CROSS_COMPILE=mipsel-linux-uclibc-
-cp "$trunk/configs/boards/K2P/kernel-4.4.x.config" "$kernel/.config"
-"$kernel/scripts/config" --file "$kernel/.config" -e NF_CONNTRACK_EVENTS
-make -C "$kernel" olddefconfig
-for option in 'CONFIG_RALINK_BUILTIN_DTB_NAME="k2p"' CONFIG_MT7615_AP=m CONFIG_DBDC_MODE=y CONFIG_NF_CONNTRACK_EVENTS=y; do
-    grep -Fx "$option" "$kernel/.config"
-done
-make -C "$kernel" -j4 vmlinux dtbs modules
-sha256sum "$kernel/vmlinux" "$kernel/arch/mips/boot/dts/ralink/k2p.dtb"
-```
-
-Record the MT7615 module checksum and target ELF metadata separately.
-These commands do not run ROMFS or firmware packaging.
+The [first corrected CI run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52608093610)
+uses revision dc4462af771f0ed66f8da9dfbb8836aa97223944.
