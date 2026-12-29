@@ -4,7 +4,7 @@ The central profile is `.internal/firmware/boards/profiles/mi-4.config`, alongsi
 
 ## Board evidence
 
-The preserved source is `reference/boards/plumbum-13-padavan-4.4-tplink/trunk/configs/boards/MI-4`: board.h, board.mk, kernel-4.4.x.config and l1profile.dat. Its board.mk declares MT7621, 128 MiB RAM and zero USB ports. The kernel selects MT7603E/mt76x3 and MT7612E/mt76x2, device tree `mi-4`, NAND and UBI, with calibration offsets 0 and 0x8000. GPIOs and Ethernet port count differ from WR1200JS.
+The preserved source is `.internal/firmware/reference/boards/plumbum-13-padavan-4.4-tplink/trunk/configs/boards/MI-4`: board.h, board.mk, kernel-4.4.x.config and l1profile.dat. Its board.mk declares MT7621, 128 MiB RAM and zero USB ports. The kernel selects MT7603E/mt76x3 and MT7612E/mt76x2, device tree `mi-4`, NAND and UBI, with calibration offsets 0 and 0x8000. GPIOs and Ethernet port count differ from WR1200JS.
 
 The pinned firmware base already supplies `arch/mips/boot/dts/ralink/mi-4.dts`: NAND firmware partition at 0x600000, length 0x1400000. These are source defaults, not confirmation of the user's bootloader or actual installed partition layout. WR1200JS SPI layout and image must never be substituted.
 
