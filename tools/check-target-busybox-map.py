@@ -205,7 +205,7 @@ if missing:
 print(f'PASS all {len(active)} active WR1200JS INCLUDE selectors have explicit service/component classification')
 
 workflow = Path('.github/workflows/build-padavan-4.4-wr1200js.yml').read_text(encoding='utf-8')
-wpad_step = workflow.find('python3 overlay/padavan-4.4/scripts/verify-wpad.py')
+wpad_step = workflow.find('python3 .internal/firmware/overlay/padavan-4.4/scripts/verify-wpad.py')
 zram_step = workflow.find('python3 tools/verify-zram-image.py padavan-4.4 | tee zram-image-checks.txt')
 busybox_step = workflow.find('python3 tools/check-target-busybox.py padavan-4.4 --output target-busybox-audit.json')
 if wpad_step < 0 or zram_step < 0 or busybox_step < 0 or max(wpad_step,zram_step) >= busybox_step:
