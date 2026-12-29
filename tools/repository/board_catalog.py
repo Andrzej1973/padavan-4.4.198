@@ -119,7 +119,7 @@ def validate_bundle(root,b):
  if b['recipe']=='recipient':
   job_id='recipients'
   expected_workflow='.github/workflows/mt7621-recipient-firmware.yml'
-  job_match=re.search(r'^  recipients:\\n((?:    .*\\n|\\n)+)',workflow,re.M)
+  job_match=re.search(r'^  recipients:\n((?:    .*\n|\n)+)',workflow,re.M)
   required=(
    "if: ${{ needs.select.outputs.recipients != '[]' }}",
    "include: ${{ fromJSON(needs.select.outputs.recipients) }}",
@@ -132,7 +132,7 @@ def validate_bundle(root,b):
  elif b['recipe']=='wr1200js':
   job_id='wr1200js'
   expected_workflow='.github/workflows/build-wr1200js-three-images.yml'
-  job_match=re.search(r'^  wr1200js:\\n((?:    .*\\n|\\n)+)',workflow,re.M)
+  job_match=re.search(r'^  wr1200js:\n((?:    .*\n|\n)+)',workflow,re.M)
   required=(
    "contains(fromJSON(needs.select.outputs.rebuild), 'wr1200js')",
    "firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['wr1200js'] }}",
@@ -143,15 +143,15 @@ def validate_bundle(root,b):
   raise ValueError('Unsupported bundle recipe: '+str(b['recipe']))
  if bundle['workflow']!=expected_workflow or 'uses: ./'+expected_workflow not in job_match.group(1):
   raise ValueError('Bundle workflow does not match recipe for '+b['id'])
- aggregate=re.search(r'^  bundle:\\n((?:    .*\\n|\\n)+)',workflow,re.M)
- needs=re.search(r'^    needs: \\[([^\\]]*)\\]',aggregate.group(1),re.M) if aggregate else None
+ aggregate=re.search(r'^  bundle:\n((?:    .*\n|\n)+)',workflow,re.M)
+ needs=re.search(r'^    needs: \[([^\]]*)\]',aggregate.group(1),re.M) if aggregate else None
  dependencies=set(needs.group(1).split(', ')) if needs else set()
  if not {'select','wr1200js','recipients'}<=dependencies:
   raise ValueError('Bundle job must wait for select, WR1200JS and the recipient matrix')
  recipient_workflow=local_file(root,expected_workflow).read_text()
  if b['recipe']=='recipient':
   dispatch=recipient_workflow.split('  workflow_dispatch:',1)[1].split('  workflow_call:',1)[0]
-  board_input=re.search(r'(?ms)^      board:\\n(?P<body>(?:^        .*\\n)+)',dispatch)
+  board_input=re.search(r'(?ms)^      board:\n(?P<body>(?:^        .*\n)+)',dispatch)
   if not board_input or 'type: string' not in board_input.group('body') or 'options:' in board_input.group('body'):
    raise ValueError('Recipient manual dispatch must validate a free-form Product ID against the registry')
 

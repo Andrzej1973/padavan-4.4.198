@@ -210,6 +210,8 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
                     for owner, directory in board_directories.items()
                 )
                 and not name.startswith('tools/repository/')
+                # This coordinator selects and assembles builds; it does not change firmware inputs.
+                and name != '.github/workflows/router-firmware-bundle.yml'
             ]
             changed = []
             for name in relevant:

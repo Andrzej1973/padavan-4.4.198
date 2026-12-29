@@ -118,16 +118,27 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  catalogue.write_text(cbefore)
  recipe=out/'.github/workflows/router-firmware-bundle.yml';rbefore=recipe.read_text()
  for name,old,new in (
-  ('missing job','  mi-mini:\n','  mini-renamed:\n'),
-  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1, mi-4c]','needs: [select, wr1200js, mi-mini, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1, mi-4c]'),
-  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1, mi-4c]','needs: [select, wr1200js, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1, mi-4c]'),
-  ('job builds another board','      board: NEWIFI\n','      board: NEWIFI3\n'),
-  ('build number not passed',"      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}\n",'')):
-  assert rbefore.count(old)==1;recipe.write_text(rbefore.replace(old,new))
+  ('missing recipient matrix job','  recipients:\n','  recipient-matrix:\n'),
+  ('bundle not waiting for recipient matrix','needs: [select, wr1200js, recipients]','needs: [select, wr1200js]'),
+  ('bundle not waiting for WR1200JS','needs: [select, wr1200js, recipients]','needs: [select, recipients]'),
+  ('matrix builds a hard-coded product','      board: ${{ matrix.product }}\n','      board: MI-MINI\n'),
+  ('matrix build number not passed',"      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)[matrix.id] }}\n",''),
+  ('matrix fail-fast was enabled','      fail-fast: false\n','      fail-fast: true\n')):
+  assert rbefore.count(old)==1,(name,rbefore.count(old))
+  recipe.write_text(rbefore.replace(old,new))
   try:load(out)
   except ValueError:pass
   else:raise AssertionError('Bundle workflow drift accepted: '+name)
  recipe.write_text(rbefore)
+ recipient_workflow=out/'.github/workflows/mt7621-recipient-firmware.yml'
+ recipient_before=recipient_workflow.read_text()
+ assert recipient_before.count('        type: string\n')>=1
+ recipient_workflow.write_text(recipient_before.replace(
+  '        type: string\n','        type: choice\n',1))
+ try:load(out)
+ except ValueError as error:assert 'free-form Product ID' in str(error),str(error)
+ else:raise AssertionError('Manual recipient dispatch retained a hard-coded choice list')
+ recipient_workflow.write_text(recipient_before)
  assert select(load(out),'rt-ac1200gu','recipient')==[asus]
  recipe.write_text(rbefore.replace(', rt-ac1200gu, snr-me1, ', ', snr-me1, '))
  try:load(out)
@@ -146,7 +157,26 @@ import runpy
 from types import SimpleNamespace
 selector = runpy.run_path(str(root / 'tools/repository/select-bundle-boards.py'))
 select_bundle = selector['select']
+recipient_matrix = selector['recipient_matrix']
 context = select_bundle.__globals__
+
+expected_matrix = [
+    {"id": board["id"], "product": board["recipient"]["product"]}
+    for board in original["boards"] if board["recipe"] == "recipient"
+]
+assert recipient_matrix(original["boards"], [board["id"] for board in original["boards"]]) == expected_matrix
+assert recipient_matrix(original["boards"], ["mi-4c", "wr1200js", "mi-mini"]) == [
+    {"id": "mi-mini", "product": "MI-MINI"},
+    {"id": "mi-4c", "product": "MI-4C"},
+]
+for invalid_matrix in (["missing-board"], ["mi-mini", "mi-mini"]):
+    try:
+        recipient_matrix(original["boards"], invalid_matrix)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Invalid recipient matrix selection was accepted")
+print(f"PASS registry-generated recipient matrix: {len(expected_matrix)} boards, no hand-maintained product list")
 previous = {'boards': {
     board['id']: {'revision': 'previous', 'run_id': 1,
                   'artifact': board['bundle']['artifact'], 'build': '105'}
