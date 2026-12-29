@@ -47,7 +47,7 @@ Do not enable it by default or conflate it with Stubby/DoH.
 
 The Stubby package follows the official getdns/Stubby source recipe pinned in
 `ports/stubby/PORT-CONTRACT.md`; DoH follows the preserved Nilabsent archive
-recorded in `sources/https-dns-proxy.lock.json`. The current changes reuse the
+recorded in `.internal/firmware/dependencies/sources/https-dns-proxy.lock.json`. The current changes reuse the
 existing target integration and resolver catalogues; they do not replace the
 router's DNS architecture or import an unreviewed alternative DNS daemon.
 
