@@ -48,6 +48,11 @@ The manifest records the Builder and toolchain versions, firmware revision,
 selected images and verified hashes. Local validation used WR1200JS #61 and
 Newifi D1 #47 artifacts plus negative receipt fixtures.
 
+The [manual board configuration contract](../../../docs/BUILD-SYSTEM.md#manually-edited-board-configurations)
+is part of Builder acceptance. The maintained-default parity check currently
+rejects user service changes before a custom recipient image can be built.
+Config-driven validation and image-level acceptance for that path remain open.
+
 ## Package engine extraction
 
 | Previous location | Current location |
