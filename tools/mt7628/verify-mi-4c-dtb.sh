@@ -41,9 +41,30 @@ expect x /leds/power-blue gpios "$gpio0 b 1"
 expect x /leds/power-yellow gpios "$gpio1 c 1"
 expect x /esw@10110000 mediatek,portmap '3d'
 expect x /esw@10110000 mediatek,portdisable '29'
-test "$(fdtget -l "$dtb" "$flash" | wc -l)" -eq 7
+case "${3:-oem}" in
+    oem)
+        partition_count=7
+        factory_offset=30000
+        partition_map='0 20000 bootloader
+20000 10000 config
+30000 10000 Factory
+40000 10000 crash
+50000 10000 cfg_bak
+60000 100000 overlay
+160000 ea0000 firmware'
+        ;;
+    breed-candidate)
+        partition_count=3
+        factory_offset=40000
+        partition_map='0 40000 reserved-prefix
+40000 10000 Factory
+50000 fb0000 firmware'
+        ;;
+    *) echo "Invalid device tree layout" >&2; exit 1 ;;
+esac
+test "$(fdtget -l "$dtb" "$flash" | wc -l)" -eq "$partition_count"
 wmac=/wmac@10300000
-factory=$(fdtget -t x "$dtb" "$flash/partition@30000" phandle)
+factory=$(fdtget -t x "$dtb" "$flash/partition@$factory_offset" phandle)
 expect s "$wmac" compatible 'mediatek,mt7628-wmac'
 expect x "$wmac" reg '10300000 100000'
 expect x "$wmac" interrupts '6'
@@ -55,12 +76,4 @@ while read -r offset size label; do
     expect x "$node" reg "$offset $size"
     expect s "$node" label "$label"
     expect x "$node" read-only ''
-done <<'PARTITIONS'
-0 20000 bootloader
-20000 10000 config
-30000 10000 Factory
-40000 10000 crash
-50000 10000 cfg_bak
-60000 100000 overlay
-160000 ea0000 firmware
-PARTITIONS
+done <<< "$partition_map"

@@ -25,6 +25,17 @@ root filesystem or router profiles. Keep it outside the Builder matrix.
   reset actions still need userspace integration. The WAN indicator has
   conflicting GPIO evidence and is omitted pending verification.
 
+## Breed flash-layout candidate
+
+The kernel probe workflow also compiles a separate read-only Breed
+candidate DTB. It maps the unclassified prefix at `0x0–0x3ffff` as
+reserved, `Factory` at `0x40000–0x4ffff`, and the tentative firmware
+window at `0x50000–0xffffff`. The WMAC EEPROM reference follows the
+candidate Factory partition. The window is an address range for testing
+the device tree. An exact Breed loader and its available write range
+still need independent validation before selecting an image size or
+attempting installation. The existing kernel probe links the OEM DTB.
+
 ## GitHub Actions
 
 The [Xiaomi Mi Router 4C kernel probe](../.github/workflows/mi-4c-kernel-probe.yml)
