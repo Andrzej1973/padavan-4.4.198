@@ -195,7 +195,7 @@ three days, so download and store it locally after the run.
 
 Use a fresh checkout of the fork to inspect the build inputs. In
 `.internal/firmware/boards/boards.json`, the board ID is `wr1200js` and its base configuration is
-`configs.build/wr1200js.config`. Switch the checkout to the commit you intend
+`.internal/firmware/boards/profiles/wr1200js.config`. Switch the checkout to the commit you intend
 to build and record its full SHA with `git rev-parse HEAD`. Select a published
 commit on the fork's `main` branch when dispatching the workflow.
 
