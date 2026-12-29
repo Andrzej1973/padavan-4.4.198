@@ -245,7 +245,7 @@ Follow the [port build regression rules](PORT-BUILD-REGRESSION-RULES.md) when ad
 
 [Owned dependency manifest](../.internal/firmware/dependencies/manifests/owned-build-dependencies.json) pins
 mbedTLS, libqrencode, PCRE2 and AmneziaWG. Their small source archives are in
-[.internal/firmware/dependencies/sources/archives](../.internal/firmware/dependencies/.internal/firmware/dependencies/sources/archives/); the preparer verifies SHA256 and seeds
+[.internal/firmware/dependencies/sources/archives](../.internal/firmware/dependencies/sources/archives/); the preparer verifies SHA256 and seeds
 package caches without a network fallback. This does not imply that all other
 base/donor inputs are offline or mirrored.
 
