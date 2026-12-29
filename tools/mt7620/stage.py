@@ -162,6 +162,6 @@ def stage(tree, target, donor):
     after = kernel_options.bind(before, target)
     path = folder / "kernel-4.4.x.config"
     path.write_text(after, encoding="utf-8", newline="\n")
-    script(ROOT / "overlay/padavan-4.4/scripts/set-nfs-kernel-options.py", ROOT / "configs.build/wr1200js.config", path)
+    script(ROOT / "overlay/padavan-4.4/scripts/set-nfs-kernel-options.py", ROOT / ".internal/firmware/boards/profiles/wr1200js.config", path)
     old, new = kernel_options.options(before), kernel_options.options(path.read_text(encoding="utf-8"))
     return {key: new.get(key, "n") for key in {**old, **new} if old.get(key, "n") != new.get(key, "n")}
