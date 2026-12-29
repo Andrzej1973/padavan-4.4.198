@@ -230,8 +230,8 @@ def profile_config(target, profile):
         raise SystemExit(f"{target['product']} does not support {profile}")
     lines = config.read_text(encoding="utf-8").splitlines(keepends=True)
     identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
-    identities = [line for line in lines if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")]
-    if [line.rstrip("\n") for line in identities] != [identity]:
+    identities = [index for index, line in enumerate(lines) if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")]
+    if len(identities) != 1 or lines[identities[0]].rstrip("\n") != identity:
         raise SystemExit(f"{config.name} needs exactly one product ID matching {target['product']}")
 
     settings = [index for index, line in enumerate(lines) if
@@ -244,7 +244,8 @@ def profile_config(target, profile):
     ):
         raise SystemExit(f"{config.name} needs exactly one valid CONFIG_FIRMWARE_INCLUDE_SQM selector")
     lines[settings[0]] = f"CONFIG_FIRMWARE_INCLUDE_SQM={'y' if profile == 'SQM' else 'n'}\n"
-    return "".join(lines).replace(identity + "\n", 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n', 1)
+    lines[identities[0]] = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n'
+    return "".join(lines)
 
 
 def request_config(target, profile):

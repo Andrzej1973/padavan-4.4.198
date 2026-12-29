@@ -36,13 +36,20 @@ with tempfile.TemporaryDirectory() as work:
         assert f"CONFIG_FIRMWARE_INCLUDE_SQM={value}\n" in result
         assert "CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n" in result
         assert config.read_text(encoding="utf-8") == original
-    config.write_text(original + "CONFIG_FIRMWARE_INCLUDE_SQM=n\n", encoding="utf-8")
-    try:
-        profile_config(target, "Standard")
-    except SystemExit as error:
-        assert "CONFIG_FIRMWARE_INCLUDE_SQM" in str(error)
-    else:
-        raise AssertionError("Conflicting SQM selectors were accepted")
+    for text, profile, diagnostic in (
+        (original + "CONFIG_FIRMWARE_INCLUDE_SQM=n\n", "Standard", "CONFIG_FIRMWARE_INCLUDE_SQM"),
+        (original.replace('="MI-MINI"', '="OTHER"'), "Standard", "product ID"),
+        (original, "Unsupported", "does not support Unsupported"),
+    ):
+        config.write_text(text, encoding="utf-8")
+        try:
+            profile_config(target, profile)
+        except SystemExit as error:
+            assert diagnostic in str(error)
+        else:
+            raise AssertionError(f"Invalid profile input accepted: {diagnostic}")
+    config.write_text('CONFIG_FIRMWARE_INCLUDE_SQM=n\nCONFIG_FIRMWARE_PRODUCT_ID="MI-MINI"', encoding="utf-8")
+    assert 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n' in profile_config(target, "Standard")
 
 
 # Every SoC family runs its own kernel comparison, and only that one.
