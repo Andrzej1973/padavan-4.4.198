@@ -8,6 +8,7 @@ of WR1200JS. This changes what the hardware does differently:
 - the WAN socket moves through swconfig (mimini-switch-stage), as on MT7620;
 - with one radio, nothing asks for or shares settings with a 5 GHz one;
 - with MT7610E, the 5 GHz pages offer what that driver has;
+- without a VPN service, its pages and the links to them go too;
 - behind a TP-Link bootloader, tplink.py adapts the update page and the MAC addresses;
 - options that the switch and the radio driver do not have leave the pages and
   the backend: hardware NAT, hardware IGMP snooping, IPTV port and tagged WAN,
@@ -126,6 +127,15 @@ def mt7610e(sdk):
     mt7610.prepare(sdk)
 
 
+def no_vpn(user):
+    """httpd hides the VPN menus without a VPN service; its pages and the links to them go too."""
+    for name in ("vpnsrv.asp", "vpncli.asp", "vpn_clients.asp"):
+        (user / PAGES / name).unlink()
+    edit(user / PAGES / "device-map/internet.asp",
+         ('          <option value="../vpnsrv.asp"><#menu2#></option>\n', ""),
+         ('          <option value="../vpncli.asp"><#menu6#></option>\n', ""))
+
+
 def main():
     sdk, target = Path(sys.argv[1]).resolve(), board(sys.argv[2])
     user = sdk / "trunk/user"
@@ -136,6 +146,8 @@ def main():
     else:
         mt7610e(sdk)
     steering(user)
+    if {"WIREGUARD", "AMNEZIAWG"} <= set(target["excluded"]):
+        no_vpn(user)
     if target["image_format"] == "tplink-v3":
         tplink.prepare(user, target, edit, SALT)
     print("PASS: MT7628 user space prepared on the WR1200JS services")

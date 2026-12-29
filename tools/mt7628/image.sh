@@ -138,7 +138,7 @@ done
 absent=(usr/sbin/wr-band-steering usr/sbin/wr-band-steering-ctl sbin/usbip usr/sbin/p910nd usr/sbin/u2ec usr/sbin/lpd)
 if [ "$radio_5g" = none ]; then absent+=(sbin/radio5_toggle); fi
 # Services that the board leaves out because of its flash.
-if ! has WIREGUARD; then absent+=(usr/bin/wg usr/bin/wgc.sh usr/bin/wgs.sh); fi
+if ! has WIREGUARD; then absent+=(usr/bin/wg usr/bin/wgc.sh usr/bin/wgs.sh www/vpnsrv.asp www/vpncli.asp www/vpn_clients.asp); fi
 if ! has AMNEZIAWG; then absent+=(usr/bin/awg); fi
 if ! has SSREDIR; then absent+=(usr/bin/ss-redir usr/bin/ss-local); fi
 if ! has ZEROTIER; then absent+=(usr/bin/zerotier-one); fi

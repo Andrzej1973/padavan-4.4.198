@@ -63,6 +63,8 @@ EXPLAINED_SINGLE_RADIO = {
         "DEVPORT PCI_DOMAINS PCI_QUIRKS PCI_DISABLE_COMMON_QUIRKS OF_ADDRESS_PCI OF_PCI OF_PCI_IRQ "
         "GENERIC_PCI_IOMAP NO_GENERIC_PCI_IOPORT_MAP"),
 }
+# Kernel options that the SDK drops together with a service the board leaves out.
+SERVICES = {"WIREGUARD": ("WIREGUARD", "NET_UDP_TUNNEL")}
 # Drivers and file systems that only a USB port can use.
 USB_ONLY = re.compile(r"USB|SCSI|EXT[34]_|JBD2|FS_MBCACHE|FUSE_FS|CUSE|V?FAT_|EXFAT_")
 
@@ -96,9 +98,11 @@ def check(expected, actual, target, profile):
     chosen = choices(target)
     explained = ({key for keys in explanations(target).values() for key in keys.split()}
                  | mt7620.PROFILE_OPTIONS | set(chosen))
-    problems = []
+    unused = {key for name, keys in SERVICES.items() if name in target["excluded"] for key in keys}
+    problems = [f"belongs to a service the board leaves out: {key}"
+                for key in sorted(unused) if actual.get(key, "n") != "n"]
     for key, value in sorted(expected.items()):
-        if value == "n" or key in explained or key.startswith("MT7603E_"):
+        if value == "n" or key in explained or key in unused or key.startswith("MT7603E_"):
             continue
         if key.startswith("MT76X2_AP"):
             continue
