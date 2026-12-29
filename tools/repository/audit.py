@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[2]
 NAVIGATION_DOCS = ['README.md', 'docs/README.md', 'docs/LOCAL-NIM-HELPER-NOTES.md',
                    'configs.build/README.md']
 DOCS=['REPOSITORY-ARCHITECTURE.md','REPOSITORY-STRUCTURE.md','PADAVAN-NG-TRANSFORMATION-PLAN.md','REPOSITORY-MIGRATION-REPORT.md','BUILD-SYSTEM.md','BOARD-PROFILE-ARCHITECTURE.md']
-GROUPS={'overlay':'Active overlay, package ports, isolated candidates; application is explicit','configs.build':'Requested board profiles; admission only through boards.json','configs':'Owned dependency manifests','reference':'Donor snapshots, never auto-selected as board targets','docs':'Contracts, evidence, historical records and navigation','tools':'Source transformations, checks and stable entry points','sources':'Preserved archives governed by sources.lock.json','toolchains':'Compiler source recipe profiles, no generated compiler trees','third_party':'Vendored components with their upstream notices','.github/workflows':'Build, diagnostics and publication recipes'}
+GROUPS={'overlay':'Active overlay, package ports, isolated candidates; application is explicit','configs.build':'Requested board profiles; admission only through .internal/firmware/boards/boards.json','configs':'Owned dependency manifests','reference':'Donor snapshots, never auto-selected as board targets','docs':'Contracts, evidence, historical records and navigation','tools':'Source transformations, checks and stable entry points','sources':'Preserved archives governed by .internal/firmware/dependencies/sources.lock.json','toolchains':'Compiler source recipe profiles, no generated compiler trees','third_party':'Vendored components with their upstream notices','.github/workflows':'Build, diagnostics and publication recipes'}
 
 def run(*args):return subprocess.check_output(args,cwd=ROOT,text=True).strip()
 def links(root,docs):
@@ -43,7 +43,7 @@ def source_archive_errors():
     """Check all tracked source archives against the canonical source lock."""
     prefix = "sources/archives/"
     tracked = set(run("git", "ls-files", "-z", "--", prefix).rstrip("\0").split("\0")) - {""}
-    registry = json.loads((ROOT / "sources.lock.json").read_text())["sources"]
+    registry = json.loads((ROOT / ".internal/firmware/dependencies/sources.lock.json").read_text())["sources"]
     by_path = collections.defaultdict(list)
     for record in registry:
         for path in {record.get("repository_archive"), record.get("owned_copy")} - {None}:
@@ -74,7 +74,7 @@ def validate():
   if not (ROOT/group).is_dir():errors.append('Missing operational directory '+group)
  errors+=navigation_errors()
  errors+=source_archive_errors()
- registry=json.loads((ROOT/'sources.lock.json').read_text())['sources']
+ registry=json.loads((ROOT/'.internal/firmware/dependencies/sources.lock.json').read_text())['sources']
  for item in json.loads((ROOT/'configs/owned-build-dependencies.json').read_text()):
   path=ROOT/'sources/archives'/item['filename']
   relative=path.relative_to(ROOT).as_posix()
