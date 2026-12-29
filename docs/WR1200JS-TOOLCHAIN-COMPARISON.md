@@ -45,7 +45,7 @@ offline or fully mirrored firmware build.
 
 A/B42474205248 failed before compilation because even the owned mbedTLS asset
 API returned504/connection56. Therefore the three small archives (6,415,071 bytes
-in total) are now also committed in sources/archives and installed offline from
+in total) are now also committed in .internal/firmware/dependencies/.internal/firmware/dependencies/sources/archives and installed offline from
 checkout. The command-line seeder never falls back to the network; missing or
 corrupt repository inputs fail closed. Owned Release remains a preservation copy.
 The existing verified cache may still be used. This eliminates per-build release
