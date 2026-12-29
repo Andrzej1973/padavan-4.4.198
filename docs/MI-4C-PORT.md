@@ -117,8 +117,10 @@ the headers name `MI-4C` with load address `0x80000000`.
   addresses, radio calibration, LEDs, Reset and saving of settings.
 - The WAN indicator GPIO, and a serial log with the board revision and the
   stock partition map.
-- Breed: its firmware address, write areas and image format are unknown. See
-  the [Breed notes](MI-4C-BREED.md).
+- Breed: the supplied file is a repack for another model, Mi Router 4A. Breed
+  starts firmware at `0x30000–0x60000`, not at the `0x160000` of this image, so
+  it needs a separate image and a loader confirmed on R4CM. See the
+  [Breed notes](MI-4C-BREED.md#static-contents-of-the-xiaomi-named-file).
 
 ## Breed flash-layout candidate
 
