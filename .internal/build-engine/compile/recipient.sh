@@ -85,7 +85,10 @@ if [ "$soc" = MT7620 ]; then
   done
 elif [ "$soc" = RT3883 ]; then
   optimization=()
-  if grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_SIZE=y' "$trunk/.config"; then
+  # SDK configure can drop this Builder-only selector from trunk/.config.
+  requested_config=$(get config)
+  test -r "$requested_config"
+  if grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_SIZE=y' "$requested_config"; then
     optimization+=(--optimize-for-size)
   fi
   python3 tools/rt3883/kernel.py check "$trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$kernel/.config" \
