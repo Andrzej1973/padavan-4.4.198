@@ -9,9 +9,9 @@ root=Path(__file__).resolve().parents[2]
 original=json.loads((root/'.internal/firmware/boards/boards.json').read_text())
 with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
- paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
- paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+['tools/mt7620/'+n for n in MT7620_TOOLS]+['tools/mt7620/dts','.internal/build-engine/compile/recipient.sh','tools/rt3883']+mt7620_files(root)
- paths+=['overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
+ paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
+ paths+=['.internal/firmware/overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+['tools/mt7620/'+n for n in MT7620_TOOLS]+['tools/mt7620/dts','.internal/build-engine/compile/recipient.sh','tools/rt3883']+mt7620_files(root)
+ paths+=['.internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
  for name in paths:
   p=out/name;p.parent.mkdir(parents=True,exist_ok=True)
   if (root/name).is_dir():shutil.copytree(root/name,p,dirs_exist_ok=True)
@@ -68,15 +68,15 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   else:raise AssertionError('Invalid Standard SQM policy accepted')
  profile.write_text(old)
  for name,old_value,new_value in [
-  ('overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts','YouHua WR1200JS','Wrong board'),
-  ('overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7621-spi-16m-wr1200js-layout.dtsi','0xf70000','0xf60000'),
-  ('overlay/padavan-4.4/scripts/verify-wr1200js-image.py','16187392','16187391')]:
+  ('.internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts','YouHua WR1200JS','Wrong board'),
+  ('.internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7621-spi-16m-wr1200js-layout.dtsi','0xf70000','0xf60000'),
+  ('.internal/firmware/overlay/padavan-4.4/scripts/verify-wr1200js-image.py','16187392','16187391')]:
   path=out/name;before=path.read_text();assert old_value in before;path.write_text(before.replace(old_value,new_value))
   try:load(out)
   except ValueError:pass
   else:raise AssertionError('DTS/image drift accepted: '+name)
   path.write_text(before)
- board=out/'overlay/padavan-4.4/trunk/configs/boards/WR1200JS/board.mk';board.unlink()
+ board=out/'.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/board.mk';board.unlink()
  try:load(out)
  except ValueError:pass
  else:raise AssertionError('Missing required board source accepted')
@@ -93,7 +93,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   except ValueError:pass
   else:raise AssertionError('Ralink board drift accepted: '+name)
   path.write_text(before)
- for name in ('tools/mt7620/stage.py','overlay/padavan-4.4/candidates/mi-mini/mimini-repeater-plan.h'):
+ for name in ('tools/mt7620/stage.py','.internal/firmware/overlay/padavan-4.4/candidates/mi-mini/mimini-repeater-plan.h'):
   path=out/name;before=path.read_bytes();path.unlink()
   try:load(out)
   except ValueError:pass
@@ -153,7 +153,7 @@ previous = {'boards': {
 for changed, available, force, expected in (
     ('.internal/firmware/boards/profiles/snr-me1.config', True, False, {'snr-me1': '106'}),
     ('docs/SNR-ME1-PORT.md', True, False, {'snr-me1': '105'}),
-    ('overlay/padavan-4.4/trunk/configs/boards/A3004NS/board.h', True, False, {'a3004ns': '106'}),
+    ('.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/A3004NS/board.h', True, False, {'a3004ns': '106'}),
     ('tools/prepare-mi-r3gv2.py', True, False, {'mi-r3gv2': '106'}),
     ('', False, False, {board: '105' for board in previous['boards']}),
     ('', True, True, {board: '105' for board in previous['boards']}),
