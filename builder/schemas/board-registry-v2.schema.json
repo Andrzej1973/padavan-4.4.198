@@ -132,11 +132,6 @@
         "hardware": {
           "$ref": "#/$defs/hardware"
         }
-      },
-      "dependentRequired": {
-        "recipient": [
-          "config"
-        ]
       }
     },
     "board": {

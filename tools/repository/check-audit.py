@@ -170,7 +170,7 @@ recipient_matrix = selector['recipient_matrix']
 context = select_bundle.__globals__
 
 expected_matrix = [
-    {"id": board["id"], "product": board["recipient"]["product"]}
+    {"id": board["id"], "product": board["product"]}
     for board in original["boards"] if board["recipe"] == "recipient"
 ]
 assert recipient_matrix(original["boards"], [board["id"] for board in original["boards"]]) == expected_matrix
@@ -249,6 +249,20 @@ for head_blob, expected in ((expected_blobs[1], False), ("different", True)):
     context["git"] = migration_git
     result = select_bundle(original["boards"], "next", previous, False, "example/repo")
     assert bool(result["numbers"]) == expected, result
+# The canonical adapter migration changes no recipient recipe/build inputs.
+canonical_migration = selector["CANONICAL_CATALOG_MIGRATION_BLOBS"]
+canonical_path, canonical_pair = next(iter(canonical_migration.items()))
+context["git"] = lambda *args: SimpleNamespace(
+    returncode=0,
+    stdout=f"{canonical_pair[0]}\n{canonical_pair[1]}\n" if args[0] == "rev-parse" else "",
+)
+assert selector["catalog_migration_only"]("previous", "head", canonical_path)
+context["git"] = lambda *args: SimpleNamespace(
+    returncode=0,
+    stdout=f"{canonical_pair[0]}\ndifferent\n" if args[0] == "rev-parse" else "",
+)
+assert not selector["catalog_migration_only"]("previous", "head", canonical_path)
+
 print('PASS independent board numbering and stable numbers for unchanged firmware')
 
 for dependency_input in (

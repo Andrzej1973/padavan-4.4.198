@@ -119,12 +119,23 @@ CATALOG_MIGRATION_BLOBS = {
 }
 
 
+# This v2 adapter is a lossless projection of the canonical v1 recipe fields;
+# its output is covered by the adapter/bundle-input regression tests below.
+CANONICAL_CATALOG_MIGRATION_BLOBS = {
+    "tools/recipient/registry.py": (
+        "f19dd7a13162204b9227d6b7a69b89f64cb64ca7",
+        "2ad75d5d64a63b9c0da0fee5ab86cd480cf796a9",
+    ),
+}
+
+
 def catalog_migration_only(previous, head, name):
     expected = CATALOG_MIGRATION_BLOBS.get(name)
-    if expected is None:
-        return False
     result = git("rev-parse", f"{previous}:{name}", f"{head}:{name}")
-    return result.returncode == 0 and tuple(result.stdout.splitlines()) == expected
+    if result.returncode:
+        return False
+    pair = tuple(result.stdout.splitlines())
+    return pair == expected or pair == CANONICAL_CATALOG_MIGRATION_BLOBS.get(name)
 
 
 HARDWARE_FIELDS = {

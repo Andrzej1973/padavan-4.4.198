@@ -72,8 +72,8 @@ def check_development_boards(development_boards, registered_ids):
         guide = Path(board.get("documentation", ""))
         target = (ROOT / guide).resolve()
         if (not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", model_id) or model_id in seen
-                or not board.get("name") or not board.get("soc")
-                or not re.fullmatch(r"4\.4\.[0-9]+", board.get("kernel", ""))
+                or not board.get("name") or not board.get("platform")
+                or not re.fullmatch(r"4\.4\.[0-9]+", board.get("linux", ""))
                 or guide.is_absolute() or ".." in guide.parts
                 or not target.is_relative_to(ROOT) or not target.is_file()):
             raise ValueError(f"Invalid development board: {model_id}")
