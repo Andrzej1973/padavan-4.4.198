@@ -155,3 +155,14 @@ produce an installable image.
 
 The [first corrected CI run](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52608093610)
 uses revision dc4462af771f0ed66f8da9dfbb8836aa97223944.
+
+The corrected CI run passed. Its evidence records a MIPS32 R2
+mt_7615e.ko with vermagic 4.4.302 and linked BndStrg_MsgHandle and
+BndStrg_send_BTM_req symbols. The recorded SHA-256 values are
+b78f666f7a9f5350288fda8c21e0c8509e36e7498992476b41a59be6cab681e6
+for vmlinux and
+d89104359b01cef61a0f52baf721787228ea6d9f72b07981748954b713a3028c
+for mt_7615e.ko. The decoded DTB retained the donor layout and matched
+the preceding local DTB checksum. ccache recorded 50 hits from 1,691
+cacheable calls. This closes the corrected compile probe. No ROMFS,
+installable image, or physical runtime is covered by this run.
