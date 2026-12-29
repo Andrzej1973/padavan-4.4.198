@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify Padavan 5 GHz 802.11v (BTM) code in the built kernel and shipped image.
 
-MT7612E boards use the vendor WNM module (tools/mt7612e-wnm.sh). SNR-ME1 uses MT7610E
+MT7612E boards use the vendor WNM module (tools/mt7612e-wnm.sh). SNR-ME1 and Archer C20 v4 use MT7610E
 with the original BTM implementation from tools/prepare-mt7610-wnm.py.
 """
 import argparse
@@ -21,7 +21,8 @@ MT7610_SYMBOLS = ("Mt7610BtmReadProfile", "Mt7610PeerWnmAction", "Mt7610BtmExtCa
 sys.path.insert(0, str(Path(__file__).resolve().parent / "recipient"))
 from registry import BOARD_MACROS
 
-MT7610_MODELS = ("SNR-ME1",)
+# Capability records of the boards with MT7610E.
+MT7610_MODELS = {"SNR-ME1": "snr-me1.json", "TL_C20-V4": "archer-c20-v4.json"}
 DRIVER = "linux-4.4.x/drivers/net/wireless/mediatek"
 KV_LABEL = "<#WLANConfig11n_80211kv#>"
 V_LABEL = "<th>802.11v</th>"
@@ -51,7 +52,7 @@ def mt7610_source_checks(wireless):
 
 
 def mt7610_capability_manifest_checks(model):
-    manifest_path = Path(__file__).with_name("wifi-capabilities") / "boards" / "snr-me1.json"
+    manifest_path = Path(__file__).with_name("wifi-capabilities") / "boards" / MT7610_MODELS[model]
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     feature = manifest.get("features", {}).get("roaming_5ghz", {})
     return {

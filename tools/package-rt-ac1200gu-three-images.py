@@ -19,8 +19,12 @@ PROFILE_NOTES = {
     "SQM": ("CAKE, factory OFF", "- SQM includes CAKE with the factory state OFF."),
     "IoT": ("isolated 2.4 GHz ra2 with Ukrainian and English guides",
             "- IoT includes the isolated 2.4 GHz ra2 network and English and Ukrainian ra2 guides."),
+    "Performance": ("compiled for speed", "- Performance has the services of Standard, compiled for speed (-O2)."),
 }
 COUNTS = {2: "two", 3: "three"}
+# Boards whose Standard profile is compiled for size.
+SIZE_NOTES = ("compiled for size", "- Standard is compiled for size (-Os). Take it if you need more free space.")
+RECOVERY = "tp_recovery.bin"
 SMALL_FLASH_CHANGES = (
     "Linux 4.4.302, the last 4.4 release of kernel.org.",
     "Shared software of WR1200JS that fits this flash: Inadyn 2.13.0, Dropbear 2026.95, MiniUPnPd 2.3.14 and PCRE2 10.50.",
@@ -68,6 +72,10 @@ MODELS = {
     "MI-4C": ("Xiaomi Mi Router 4C", "MI-4C-PORT.md",
               ("wan-web-image.json", "shared-service-versions.json", "kernel-parity.json", "recipient-binding.json"),
               "mi-4c-classic-build", None),
+    # No Band Steering: the MT7628 driver does not support it.
+    "TL_C20-V4": ("TP-Link Archer C20 v4", "ARCHER-C20-V4-PORT.md",
+                  ("wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json", "kernel-parity.json",
+                   "recipient-binding.json", "tplink-image.json"), "archer-c20-v4-classic-build", None),
     "RT-N56U": ("ASUS RT-N56U A1", "RT-N56U-A1-PORT.md",
                 ("steering-status.json", "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json",
                  "recipient-binding.json", "band-steering-image.json"), "rt-n56u-a1-classic-build", None),
@@ -92,6 +100,12 @@ BOARD_RELEASE_NOTES = {
         "First build, for testing. 16 MiB SPI layout with the stock bootloader: firmware at 0x160000 with a limit of 0xe50000 bytes, one WAN and two LAN sockets and the 2.4 GHz radio of the MT7628AN with the MediaTek driver 4.1.0.0.",
         "The board has no 5 GHz radio and no USB port, so Band Steering, 5 GHz settings, USB/IP, printers and storage are not in the image. The radio driver has 802.11k and 802.11r, but no 802.11v; the switch has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping.",
         "No IoT profile: it needs an MT7603E radio.",
+    ),
+    "TL_C20-V4": (
+        "First build, for testing. Only for hardware v4 (HWID 0x0c200004) with the stock TP-Link bootloader, not for v5 and not for Breed. 8 MiB flash with firmware at 0x20000 and a limit of 0x760000 bytes, one WAN and four LAN sockets, the 2.4 GHz radio of the MT7628AN with the MediaTek driver 4.1.0.0 and MT7610E 5 GHz.",
+        "Every profile folder has the update for the web page and tp_recovery.bin for the TFTP recovery of the stock bootloader.",
+        "The board has no USB port. Because of the 8 MiB flash there are no VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy, QoS and CAKE, tcpdump, socat and iperf3. Zapret2, IPSet, HTTPS, SSH and curl with QUIC are included.",
+        "Band Steering is not included, because the MT7628 driver does not support it. The switch has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping. No IoT profile: it needs an MT7603E radio.",
     ),
     "MI-R3Gv2": (
         "Xiaomi U-Boot SPI layout with Factory at 0x50000, Firmware at 0x180000 and the board-specific WAN/LAN PHY mapping.",
@@ -141,8 +155,18 @@ BOARD_RELEASE_NOTES = {
 }
 
 
+def profile_notes(model, profile):
+    if profile == "Standard" and "Performance" in board(model)["profiles"]:
+        return SIZE_NOTES
+    return PROFILE_NOTES[profile]
+
+
+def image_suffix(model):
+    return ".bin" if board(model)["image_format"] == "tplink-v3" else ".trx"
+
+
 def public_profile_files(profile, verified):
-    image, = (name for name in verified if name.endswith(".trx"))
+    image, = (name for name in verified if name.endswith((".trx", ".bin")) and name != RECOVERY)
     config = Path(image).with_suffix(".config").name
     files = {
         f"{profile}/{config if name == 'firmware.effective.config' else name}": content
@@ -151,6 +175,7 @@ def public_profile_files(profile, verified):
     text = (
         f"# {profile} firmware\n\n**{NOTICE}**\n\n"
         f"- Firmware image: `{image}`\n"
+        + (f"- Image for the TFTP recovery of the stock bootloader: `{RECOVERY}`\n" if RECOVERY in verified else "") +
         f"- Build configuration: `{config}`\n\n"
         "Read the [installation instructions](../Instructions.md) and verify "
         "the archive checksums before installing the firmware.\n"
@@ -162,8 +187,11 @@ def public_profile_files(profile, verified):
 
 
 def verified_files(folder, profile, revision, model):
-    image, = folder.glob(f"{model}_*.trx")
-    names = (image.name, "firmware.effective.config", "kernel.effective.config")
+    suffix = image_suffix(model)
+    image, = folder.glob(f"{model}_*{suffix}")
+    names = [image.name, "firmware.effective.config", "kernel.effective.config"]
+    if suffix == ".bin":
+        names.append(RECOVERY)
     files = {name: (folder / name).read_bytes() for name in names}
     digests = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
     for line in (folder / "SHA256SUMS").read_text().splitlines():
@@ -185,7 +213,9 @@ def verified_files(folder, profile, revision, model):
     ) or not all(audit.get(key) is True for key in (
         "uboot_header_crc_verified", "payload_crc_verified", "isolated_trx_contents_verified"
     )):
-        raise ValueError(f"{profile}: image audit does not match the TRX")
+        raise ValueError(f"{profile}: image audit does not match the image")
+    if RECOVERY in files and audit.get("recovery_sha256") != hashlib.sha256(files[RECOVERY]).hexdigest():
+        raise ValueError(f"{profile}: image audit does not match the recovery file")
     for report in ("image.json", "build.txt", "toolchain-sha256.txt", *MODELS[model][2]):
         report_path = folder / report
         if not report_path.is_file():
@@ -206,7 +236,7 @@ def verified_files(folder, profile, revision, model):
     wan_audit = json.loads(files["wan-web-image.json"])
     if wan_audit.get("schema") != 1 or wan_audit.get("success") is not True:
         raise ValueError(f"{profile}: WAN WebUI image verification failed")
-    if profile != "Standard":
+    if profile in ("SQM", "IoT"):
         report = "cake-image.json" if profile == "SQM" else "iot-classic.json"
         files[report] = (folder / report).read_bytes()
         if model != "RT-AC1200GU":
@@ -220,7 +250,7 @@ def verified_files(folder, profile, revision, model):
             elif any(report_data.get(key) is not True for key in
                      ("classic_configuration_staged", "activation_control", "classic_navigation_staged")):
                 raise ValueError("IoT: Classic configuration, activation or navigation check failed")
-    files[f"{model}-Classic-{profile}-{revision[:8]}.trx"] = files.pop(image.name)
+    files[f"{model}-Classic-{profile}-{revision[:8]}{suffix}"] = files.pop(image.name)
     return files, digest
 
 
@@ -258,7 +288,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
                 files[f"IoT/RA2-{language}.md"] = guide_path.read_bytes()
     files["README.md"] = (
         f"# {title} Classic\n\n**{NOTICE}**\n\nBuild revision: `{revision}`.\n\n"
-        + " ".join(f"{profile}: {PROFILE_NOTES[profile][0]}." for profile in profiles) + "\n\n"
+        + " ".join(f"{profile}: {profile_notes(model, profile)[0]}." for profile in profiles) + "\n\n"
         "Only software validation was performed. Stock loader acceptance and hardware operation remain unverified.\n"
     ).encode()
     guide = Path(__file__).resolve().parents[1] / "docs" / document
@@ -299,11 +329,11 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             *BOARD_CHANGES.get(model, SHARED_CHANGES),
             *([] if "DOH" in excluded else ["The DoH package is linked with the stack-protection runtime from the SSP toolchain."]),
             "Every profile ZIP contains its service-version report generated from the final ROMFS.",
-            "The ZIP records the toolchain receipt for each profile and includes SHA-256 for each TRX.",
+            "The ZIP records the toolchain receipt for each profile and includes SHA-256 for each image.",
             "Every profile folder contains the shared-service version report generated from its final ROMFS.",
             f"Profiles: {', '.join(profiles)}. Board-specific services were checked in the selected images.",
             "",
-            *(PROFILE_NOTES[profile][1] for profile in profiles),
+            *(profile_notes(model, profile)[1] for profile in profiles),
             *([] if "WR_BAND_STEERING" in excluded else
               ["- Band Steering is included in both radio drivers, the service and Classic WebUI."]),
             *(["- The 5 GHz 802.11v BSS Transition Management implementation and factory-off Classic control are verified by the per-profile image report."]
@@ -320,11 +350,12 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
         with zipfile.ZipFile(output) as package:
             for profile in profiles:
                 names = [name for name in package.namelist()
-                         if name.startswith(profile + "/") and name.endswith(".trx")]
+                         if name.startswith(profile + "/") and name.endswith(image_suffix(model))
+                         and not name.endswith(RECOVERY)]
                 if len(names) != 1:
-                    raise ValueError(f"{profile}: expected one TRX in the verified release ZIP")
+                    raise ValueError(f"{profile}: expected one image in the verified release ZIP")
                 checksums[profile] = hashlib.sha256(package.read(names[0])).hexdigest()
-                notes.append(f"- {profile} TRX SHA-256 {checksums[profile]}.")
+                notes.append(f"- {profile} {image_suffix(model)[1:].upper()} SHA-256 {checksums[profile]}.")
         metadata = {
             "build": build_number, "revision": revision, "archive": output.name,
             "archive_sha256": archive_sha, "trx_sha256": checksums,
@@ -345,6 +376,6 @@ if __name__ == "__main__":
     parser.add_argument("--model", choices=MODELS, default="RT-AC1200GU")
     parser.add_argument("--release-directory", type=Path)
     parser.add_argument("--build-number")
-    parser.add_argument("--profile", choices=["All", "Standard", "SQM", "IoT"], default="All")
+    parser.add_argument("--profile", choices=["All", *PROFILE_NOTES], default="All")
     args = parser.parse_args()
     package(args.staging, args.output, args.revision, args.model, args.release_directory, args.build_number, args.profile)

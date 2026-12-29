@@ -32,6 +32,8 @@ every supported profile for the model. The all-board bundle remains available.
 | ASUS RT-N56U A1 | `rt-n56u` | [Standard](../docs/ROUTER-PROFILES.md#rt-n56u-standard) | 4.4.302 |
 | ASUS RT-N56U B1 | `rt-n56ub1` | [Standard](../docs/ROUTER-PROFILES.md#rt-n56ub1-standard), [SQM](../docs/ROUTER-PROFILES.md#rt-n56ub1-sqm), [IoT](../docs/ROUTER-PROFILES.md#rt-n56ub1-iot) | 4.4.302 |
 | Xiaomi Mi Router 4C (R4CM) | `mi-4c` | [Standard](../docs/ROUTER-PROFILES.md#mi-4c-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-4c-sqm); [CI verified](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531119637) | 4.4.302 |
+
+**TP-Link Archer C20 v4 (MT7628AN)** — Linux 4.4.302 port in development. [Port status](../docs/ARCHER-C20-V4-PORT.md).
 <!-- END GENERATED BOARD CATALOG -->
 
 Run the catalog from the repository root.

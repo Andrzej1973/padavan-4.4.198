@@ -1,0 +1,27 @@
+{
+  "board": "TL_C20-V4",
+  "features": {
+    "roaming_5ghz": {
+      "status": "build-verified-runtime-unverified",
+      "radio": "MT7610E",
+      "module": "mt7610_ap.ko",
+      "standard": "IEEE 802.11v BSS Transition Management",
+      "driver_flag": "MT7610_WNM_BTM_SUPPORT",
+      "extended_capabilities_bit": 19,
+      "profile_key": "WNMEnable",
+      "factory_default": "0",
+      "implementation_license": "GPL-2.0-only",
+      "build_verified": true,
+      "runtime_verified": false,
+      "evidence": [
+        "tools/mt7610-wnm/mt7610_btm.c",
+        "tools/mt7610-wnm/mt7610_btm_frame.c",
+        "tools/prepare-mt7610-wnm.py",
+        "tools/verify-wifi-5g-wnm-image.py",
+        "docs/evidence/SNR-MT7610E-WNM-BTM-2026-12-23.md",
+        "docs/ARCHER-C20-V4-PORT.md"
+      ],
+      "reason": "The BTM implementation of SNR-ME1 is compiled into the MT7610E AP module of this board; every image has to pass the BTM source/link/WebUI image gate. Beacon advertisement, BTM frame exchange and client roaming remain physically unverified."
+    }
+  }
+}

@@ -17,6 +17,7 @@ _spec = importlib.util.spec_from_file_location(
 mt7620 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mt7620)
 options, set_options, board = mt7620.options, mt7620.set_options, mt7620.board
+from registry import profile_config
 
 HARDWARE = {
     # The SDK describes MT7628 as a variant of MT7620: one MIPS 24KEc core.
@@ -42,12 +43,22 @@ RADIO = {
     "RT_DOT11K_RRM": "y", "RT_DOT11R_FT": "y",
 }
 SINGLE_RADIO = {"SECOND_IF_NONE": "y", "RT_SECOND_IF_MT7612E": "n", "RT_BAND_STEERING": "n"}
+# 5 GHz: the vendor MT7610E driver of SNR-CPE-ME1 on the PCIe bus. The MT7628
+# driver has no Band Steering, so neither radio gets it.
+MT7610E = {
+    "PCI": "y", "SECOND_IF_NONE": "n", "RT_SECOND_IF_MT7612E": "n", "RT_SECOND_IF_MT7610E": "y",
+    "RT_SECOND_CARD": "7610", "RT_SECOND_IF_RF_OFFSET": "0x8000", "RT_BAND_STEERING": "n", "MT7610_AP": "m",
+    **{f"MT7610_AP_{name}": "y" for name in ("LLTD", "MBSS", "WDS", "APCLI", "TEMPERATURE_COMPENSATION")},
+}
 # Must survive Kconfig: drivers that depend on the choices above.
 REQUIRED = ("BUILTIN_DTB GPIO_SYSFS NETFILTER VLAN_8021Q BRIDGE NET_MEDIATEK_ESW_RT3050 "
             "MTD_SPI_NOR MTD_M25P80 MTD_SPLIT_UIMAGE_FW").split()
 EXPLAINED = {
     **mt7620.EXPLAINED,
-    "the board has one radio": "RT_SECOND_CARD RT_SECOND_IF_RF_OFFSET RT_SINGLE_SKU",
+    "only the MT7612E driver declares this option": "RT_SINGLE_SKU",
+}
+EXPLAINED_SINGLE_RADIO = {
+    "the board has one radio": "RT_SECOND_CARD RT_SECOND_IF_RF_OFFSET",
     "the board has no PCIe device": (
         "DEVPORT PCI_DOMAINS PCI_QUIRKS PCI_DISABLE_COMMON_QUIRKS OF_ADDRESS_PCI OF_PCI OF_PCI_IRQ "
         "GENERIC_PCI_IOMAP NO_GENERIC_PCI_IOPORT_MAP"),
@@ -61,6 +72,10 @@ def choices(target):
     values = {**HARDWARE, **RADIO}
     if target["radio_5g"] == "none":
         values.update({**SINGLE_RADIO, **NO_PCI})
+    elif target["radio_5g"] == "MT7610E":
+        values.update(MT7610E)
+    else:
+        raise SystemExit("No MT7628 kernel options for the 5 GHz radio " + target["radio_5g"])
     if not target["usb_ports"]:
         values.update(NO_USB)
     return {**values, **{key[7:]: value for key, value in target.get("kernel", {}).items()}}
@@ -71,14 +86,19 @@ def bind(text, target):
     return set_options(text, {**choices(target), "RALINK_BUILTIN_DTB_NAME": f'"{target["dts"]}"'})
 
 
+def explanations(target):
+    return {**EXPLAINED, **(EXPLAINED_SINGLE_RADIO if target["radio_5g"] == "none" else {})}
+
+
 def check(expected, actual, target, profile):
     chosen = choices(target)
-    explained = {key for keys in EXPLAINED.values() for key in keys.split()} | mt7620.PROFILE_OPTIONS | set(chosen)
+    explained = ({key for keys in explanations(target).values() for key in keys.split()}
+                 | mt7620.PROFILE_OPTIONS | set(chosen))
     problems = []
     for key, value in sorted(expected.items()):
         if value == "n" or key in explained or key.startswith("MT7603E_"):
             continue
-        if target["radio_5g"] == "none" and key.startswith("MT76X2_AP"):
+        if key.startswith("MT76X2_AP"):
             continue
         if not target["usb_ports"] and USB_ONLY.match(key):
             continue
@@ -93,8 +113,12 @@ def check(expected, actual, target, profile):
     # The SDK sets these from the firmware profile.
     if (actual.get("NET_SCH_CAKE", "n") == "m") != (profile == "SQM"):
         problems.append("CAKE does not match the profile")
-    if actual.get("SHORTCUT_FE", "n") == "n":
-        problems.append("SHORTCUT_FE is off")
+    if (actual.get("SHORTCUT_FE", "n") == "n") != ("SFE" in target["excluded"]):
+        problems.append("SHORTCUT_FE does not match the board services")
+    # Small flash: one profile is built for size, the other for speed.
+    lines = profile_config(target, profile).read_text(encoding="utf-8").splitlines()
+    if (actual.get("CC_OPTIMIZE_FOR_SIZE", "n") == "y") != ("CONFIG_CC_OPTIMIZE_FOR_SIZE=y" in lines):
+        problems.append("CC_OPTIMIZE_FOR_SIZE does not match the profile")
     if problems:
         raise SystemExit("MT7628 kernel options:\n  " + "\n  ".join(problems))
 
@@ -108,10 +132,12 @@ def main():
     parser.add_argument("--profile", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    check(*(options(path.read_text(encoding="utf-8")) for path in (args.donor, args.effective)),
-          board(args.board), args.profile)
+    target = board(args.board)
+    donor, effective = (options(path.read_text(encoding="utf-8")) for path in (args.donor, args.effective))
+    check(donor, effective, target, args.profile)
     args.output.write_text(json.dumps({"board": args.board, "profile": args.profile, "success": True,
-                                       "explained_by_hardware": EXPLAINED}, indent=2) + "\n", encoding="utf-8")
+                                       "optimized_for": "size" if effective.get("CC_OPTIMIZE_FOR_SIZE") == "y" else "speed",
+                                       "explained_by_hardware": explanations(target)}, indent=2) + "\n", encoding="utf-8")
     print("PASS: every WR1200JS kernel option is present or explained by the MT7628 hardware")
 
 

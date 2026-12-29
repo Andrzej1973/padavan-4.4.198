@@ -2,25 +2,10 @@
 
 Після аудиту документації послідовно підготувати дев’ять моделей: ASUS RT-AC1200GU, Xiaomi Mi Router 3G v2, TOTOLINK A3004NS, Xiaomi Mi Router 3G (R3G), Lenovo Newifi D1, Lenovo Newifi D2, Xiaomi Mi Router 3 (MI-3 SPI), Xiaomi Mi Router 3 (MI-3) і Lenovo Newifi-Mini. Для кожної потрібні незалежний профіль і рецепт, успішна програмна перевірка образу в CI, оновлений запис у реєстрі та ZIP у ручному Actions Artifact. Перед переходом до наступної моделі зафіксувати Git SHA, CI run, розміри та SHA-256 образів. Firmware Releases, пакети й теги не створювати.
 
-## Наступний порт після Xiaomi Mi Router 4C
+## TP-Link Archer C20 V4
 
-**TP-Link Archer C20 V4** — наступний кандидат на порт Padavan Classic
-із ядром Linux 4.4.302. Перший крок — підтвердити апаратний контракт
-саме V4, зокрема SoC, розмітку flash, формат образу для завантажувача,
-калібрування радіо та карту Ethernet-портів. Статус — у черзі на
-дослідження. Допуск до стандартної матриці збірки визначають
-перевірки профілю й готового образу.
-
-[Компактний конфіг-кандидат](../.internal/firmware/boards/profiles/reference/archer-c20-v4.config)
-задає мінімальний склад для Classic і Zapret2. Плата має 8 МіБ flash,
-а рецепт OpenWrt задає орієнтир 7808 КіБ (7 995 392 байти) для образу.
-Для Padavan цей бюджет потрібно звірити з розміткою і заголовком
-завантажувача V4. Для порівняння передбачено конфіг за розміром і
-[конфіг за швидкістю](../.internal/firmware/boards/profiles/reference/archer-c20-v4-performance.config)
-з однаковими службами. Після інтеграції плати потрібно зібрати обидва варіанти,
-перевірити фактичні розміри та запас до межі розділу прошивки. Підтримка обох
-радіо та перевірка образів ще попереду.
-[Рецепт OpenWrt](https://github.com/openwrt/openwrt/blob/main/target/linux/ramips/image/mt76x8.mk)
+Порт у розробці: апаратний контракт, розмітка flash, формат образу, обидва
+профілі та стан перевірок описані в [документі порту](ARCHER-C20-V4-PORT.md).
 
 ## vipshmily/padavan-4.4 porting queue
 
