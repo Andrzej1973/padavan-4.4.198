@@ -46,7 +46,7 @@ on:
       - 'tools/prepare-vpn-interface-check.py'
       - 'tools/vpn-status/**'
       - 'tools/vpn-profiles/**'
-      - 'sources.lock.json'
+      - '.internal/firmware/dependencies/sources.lock.json'
       - 'sources/archives/wireguard-tools-*.tar.xz'
       - 'sources/archives/amneziawg-tools-*.tar.gz'
       - 'tools/prepare-vpn-qr.py'
