@@ -8,7 +8,7 @@ no driver or firmware change is claimed by this file.
 ## Verified sources
 
 Pinned base `c25283e915a2a00a763774dd255b14aff997285e` of
-`https://github.com/vipshmily/padavan-4.4` (`sources.lock.json`,
+`https://github.com/vipshmily/padavan-4.4` (`.internal/firmware/dependencies/sources.lock.json`,
 `id: padavan-kernel-userspace-base`):
 
 - `trunk/linux-4.4.x/drivers/net/ethernet/raeth/mtk_esw/ioctl_mt762x.h`
