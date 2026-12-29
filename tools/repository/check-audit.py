@@ -304,3 +304,58 @@ for bad in ('no-such-board', 'a3004ns'):
         raise AssertionError('Kept a number that was never tagged: ' + bad)
 print('PASS a published release keeps its number when its board is updated')
 print('PASS deleted Releases retain monotonically increasing firmware build numbers through Git tags')
+
+# Every locked source needs an explicit license-review disposition. An SPDX
+# expression is required only when the project-level license has been identified.
+from audit import license_inventory_errors
+with tempfile.TemporaryDirectory(prefix='dependency-license-audit-') as d:
+    fixture = Path(d)
+    lock_dir = fixture/'.internal/firmware/dependencies'
+    lock_dir.mkdir(parents=True)
+    lock_path = lock_dir/'sources.lock.json'
+    valid_source = {
+        'id': 'example',
+        'license_inventory_status': 'archive-license-files-retained; reviewed',
+        'archive_license_files': ['example/COPYING'],
+        'license_review': {
+            'status': 'identified',
+            'spdx_expression': 'MIT',
+            'scope_note': 'Main source license identified from its retained notice.',
+            'reviewed_on': '2026-12-29',
+            'evidence': ['archive:example/COPYING', 'url:https://example.org/LICENSE'],
+        },
+    }
+    def write_license_fixture(sources):
+        lock_path.write_text(json.dumps({'sources': sources}), encoding='utf-8')
+        return license_inventory_errors(fixture)
+    assert write_license_fixture([copy.deepcopy(valid_source)]) == []
+    bad = copy.deepcopy(valid_source)
+    bad.pop('license_inventory_status')
+    assert any('no license_inventory_status' in e for e in write_license_fixture([bad]))
+    bad = copy.deepcopy(valid_source)
+    bad.pop('license_review')
+    assert any('no structured license_review' in e for e in write_license_fixture([bad]))
+    bad = copy.deepcopy(valid_source)
+    bad['license_review']['status'] = 'complete'
+    assert any('Unsupported dependency license review status' in e for e in write_license_fixture([bad]))
+    bad = copy.deepcopy(valid_source)
+    bad['license_review'].pop('spdx_expression')
+    assert any('needs an SPDX expression' in e for e in write_license_fixture([bad]))
+    bad = copy.deepcopy(valid_source)
+    bad['license_review']['evidence'] = []
+    assert any('no license evidence' in e for e in write_license_fixture([bad]))
+    bad = copy.deepcopy(valid_source)
+    bad['license_review']['evidence'] = ['archive:missing/COPYING']
+    assert any('not registered in archive_license_files' in e for e in write_license_fixture([bad]))
+    bad = copy.deepcopy(valid_source)
+    bad['license_review']['status'] = 'pending'
+    bad['license_review'].pop('spdx_expression')
+    bad['license_review']['evidence'] = []
+    assert write_license_fixture([bad]) == []
+    bad = copy.deepcopy(valid_source)
+    bad['license_review']['status'] = 'pending'
+    assert any('must not claim an SPDX expression' in e for e in write_license_fixture([bad]))
+    assert any('Duplicate dependency source ID' in e for e in write_license_fixture([
+        copy.deepcopy(valid_source), copy.deepcopy(valid_source)
+    ]))
+print('PASS dependency license inventory schema, evidence, pending/excluded handling and missing-status regression checks')
