@@ -1069,20 +1069,14 @@
           0
         ],
         "excluded": [
+          "SFE",
           "EAP_PEAP",
           "DDNS_SSL",
-          "HTTPS",
-          "OPENSSL_EC",
-          "OPENSSL_EXE",
-          "OPENSSL_35",
           "STUBBY",
           "DOH",
-          "CURL",
-          "QUIC",
           "SSREDIR",
           "SSLOCAL",
           "ZEROTIER",
-          "ZAPRET2",
           "NTFS_3G",
           "FS_TOOLS",
           "TCPDUMP",
@@ -1147,7 +1141,6 @@
           1,
           0
         ],
-        "excluded": ["SFE"],
         "evidence": "docs/RT-N56UB1-PORT.md"
       }
     }

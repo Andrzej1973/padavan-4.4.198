@@ -52,8 +52,8 @@ command=$(grep -E 'gcc .* -c .*variables\.c$' "$output/build.log" | sed 's/ -c /
 (cd "$sdk/trunk/user/httpd" && PATH="$(dirname "$cross"):$PATH" bash -c "$command") > "$output/settings.c"
 grep -Fq '{"privoxy_enable"' "$output/settings.c" || fail 'the settings of httpd could not be read'
 for setting in {rt,wl}_{KickStaRssiLow,AssocReqRssiThres} hw_nat_mode {rt,wl}_HT_80211{KV,R} ddns_ssl ddns2_ssl \
-  https_lport https_wopen lprd_enable u2ec_enable usbip_enable iperf3_enable vlmcsd_enable zerotier_enable ss_enable \
-  wr_classic_ipset_enable sqm_enable stubby_enable doh_enable zapret2_enable; do
+  lprd_enable u2ec_enable usbip_enable iperf3_enable vlmcsd_enable zerotier_enable ss_enable \
+  sqm_enable stubby_enable doh_enable; do
   ! grep -Eq "\{ *\"$setting\"" "$output/settings.c" || fail "httpd still accepts $setting"
 done
 rm "$output/settings.c"
@@ -63,17 +63,19 @@ done
 ! grep -Eq 'KickStaRssiLow"|AssocReqRssiThres"' "$www"/Advanced_Wireless{2g,}_Content.asp || fail 'a page offers signal thresholds'
 ! grep -Fq 'HW IGMP/MLD snooping' "$www/Advanced_IPTV_Content.asp" || fail 'the IPTV page offers hardware IGMP snooping'
 
-# Services that issue #113 leaves out: no program, no page and no menu entry.
-for path in usr/bin/openssl etc_ro/openssl.cnf lib/libssl.so.3 lib/libcrypto.so.3 usr/sbin/stubby usr/sbin/https_dns_proxy usr/bin/curl \
-  usr/bin/ss-local usr/bin/ss-redir usr/bin/zerotier-one usr/bin/zerotier-cli usr/bin/nfqws2 usr/sbin/nfqws2 \
+for path in usr/bin/openssl usr/bin/curl usr/sbin/nfqws2 www/Advanced_Services_Zapret2.asp; do
+  test -s "$romfs/$path" || fail "the required file $path is missing"
+done
+
+# Services left out of the A1 profile: no program, no page and no menu entry.
+for path in usr/sbin/stubby usr/sbin/https_dns_proxy \
+  usr/bin/ss-local usr/bin/ss-redir usr/bin/zerotier-one usr/bin/zerotier-cli \
   sbin/ntfs-3g sbin/mke2fs sbin/dosfsck usr/sbin/tcpdump usr/bin/socat usr/bin/iperf3 usr/bin/vlmcsd usr/sbin/vlmcsd \
-  sbin/usbip sbin/usbipd usr/sbin/lpd usr/sbin/u2ec usr/sbin/wr-classic-ipset-watch \
+  sbin/usbip sbin/usbipd usr/sbin/lpd usr/sbin/u2ec \
   www/Shadowsocks.asp www/Advanced_zerotier.asp www/Advanced_SQM.asp www/Advanced_Services_DoT.asp \
-  www/Advanced_Services_DoH.asp www/Advanced_Services_Zapret2.asp www/Advanced_Services_IPSet.asp; do
+  www/Advanced_Services_DoH.asp; do
   test ! -e "$romfs/$path" || fail "the excluded file $path is in the image"
 done
-users=$(grep -rlaE 'lib(ssl|crypto)\.so' "$romfs/bin" "$romfs/sbin" "$romfs/lib" "$romfs/usr" || true)
-test -z "$users" || fail "OpenSSL is not in the image, but these files need it: $users"
 python3 - "$www" <<'PY'
 import re
 import sys
