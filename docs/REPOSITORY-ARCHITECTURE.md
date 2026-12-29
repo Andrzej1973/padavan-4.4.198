@@ -20,7 +20,7 @@ See [build system and toolchain](BUILD-SYSTEM.md) and the
 | Layer | Canonical location | Responsibility |
 |---|---|---|
 | Build admission | [.internal/firmware/boards/boards.json](../.internal/firmware/boards/boards.json) | Only explicitly enabled boards receive image jobs |
-| Requested policy | [configs.build](../.internal/firmware/boards/profiles/) | Board package/config requests, not proof of support |
+| Requested policy | [board profiles](../.internal/firmware/boards/profiles/) | Board package/config requests, not proof of support |
 | Board hardware | [WR1200JS board](../overlay/padavan-4.4/trunk/configs/boards/WR1200JS/) | ID, GPIO, kernel configuration |
 | Kernel/SoC integration | [kernel overlay](../overlay/padavan-4.4/trunk/linux-4.4.x/) | DTS/layout, selected source replacements |
 | Shared firmware/services | [overlay trunk](../overlay/padavan-4.4/trunk/), [ports](../overlay/padavan-4.4/ports/), [tools](../tools/) | Shared implementation and explicit generators |
