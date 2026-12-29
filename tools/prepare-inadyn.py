@@ -7,6 +7,7 @@ import tarfile
 from pathlib import Path
 import shutil
 
+ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ID = "inadyn-wr1200js-candidate"
 BASE_VERSION = "2.12.0"
 PINNED_VERSION = "2.13.0"
@@ -20,14 +21,14 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def prepare(sdk, source_lock):
+def prepare(sdk, source_lock, repository_root=ROOT):
     sdk = Path(sdk).resolve()
     source_lock = Path(source_lock).resolve()
     records = {record.get("id"): record for record in json.loads(source_lock.read_text(encoding="utf-8"))["sources"]}
     record = records.get(SOURCE_ID)
     if not record or record.get("revision") != PINNED_VERSION:
         raise ValueError("Pinned Inadyn 2.13.0 source record is missing")
-    archive = source_lock.parent / record["repository_archive"]
+    archive = repository_root / record["repository_archive"]
     if not archive.is_file() or sha256(archive) != record["sha256"]:
         raise ValueError("Pinned Inadyn 2.13.0 source archive is missing or has the wrong SHA-256")
     with tarfile.open(archive, "r:xz") as package:
@@ -79,7 +80,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path, help="assembled SDK root containing trunk/")
     parser.add_argument("--source-lock", type=Path,
-                        default=Path(__file__).resolve().parents[1] / "sources.lock.json")
+                        default=Path(__file__).resolve().parents[1] / ".internal/firmware/dependencies/sources.lock.json")
     args = parser.parse_args()
     try:
         prepare(args.sdk, args.source_lock)

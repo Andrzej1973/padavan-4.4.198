@@ -90,8 +90,15 @@ elif [ "$soc" = MT7628 ]; then
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done
 elif [ "$soc" = RT3883 ]; then
+  optimization=()
+  # SDK configure can drop this Builder-only selector from trunk/.config.
+  requested_config=$(get config)
+  test -r "$requested_config"
+  if grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_SIZE=y' "$requested_config"; then
+    optimization+=(--optimize-for-size)
+  fi
   python3 tools/rt3883/kernel.py check "$trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$kernel/.config" \
-    --output "$output/kernel-parity.json"
+    --output "$output/kernel-parity.json" "${optimization[@]}"
   for node in ethernet@10100000 wmac@10180000 pci@10140000 usb@101c0000 usb@101c1000; do
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done
@@ -158,8 +165,10 @@ images=("$trunk/images/${board}"_*.trx)
 test "${#images[@]}" -eq 1
 python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model "$board" \
   --unsquashfs "$trunk/tools/mksquashfs_xz/unsquashfs" > "$output/image.json"
+python3 .internal/firmware/overlay/padavan-4.4/ports/iperf3/verify-image.py "$trunk" "$output/iperf3-image-checks.json" \
+  --requested "$(get config)"
 python3 tools/wan-port/verify-web-image.py "$romfs/www" --output "$output/wan-web-image.json"
-python3 overlay/padavan-4.4/scripts/verify-wpad.py "$trunk" "$output/wpad-image.json"
+python3 .internal/firmware/overlay/padavan-4.4/scripts/verify-wpad.py "$trunk" "$output/wpad-image.json"
 if [ "$(get radio_5g)" = MT7610E ]; then
   python3 tools/prepare-mt7610-web.py verify "$sdk"
 fi

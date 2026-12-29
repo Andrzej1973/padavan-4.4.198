@@ -22,7 +22,8 @@ with tempfile.TemporaryDirectory(prefix="inadyn-prep-check-") as temporary:
     with tarfile.open(archive, "w:xz") as package:
         package.add(source_dir, arcname="inadyn-2.13.0")
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    lock = root / "sources.lock.json"
+    lock = root / ".internal/firmware/dependencies/sources.lock.json"
+    lock.parent.mkdir(parents=True)
     lock.write_text(json.dumps({"sources": [{
         "id": "inadyn-wr1200js-candidate", "revision": "2.13.0",
         "repository_archive": "source/inadyn-2.13.0.tar.xz", "sha256": digest,
@@ -36,17 +37,17 @@ with tempfile.TemporaryDirectory(prefix="inadyn-prep-check-") as temporary:
         "SRC_URL = https://example.invalid/v2.12.0/$(SRC_NAME).tar.xz\n"
     )
 
-    assert module.prepare(sdk, lock) == digest
+    assert module.prepare(sdk, lock, repository_root=root) == digest
     prepared = makefile.read_text()
     assert "inadyn-2.13.0" in prepared and "/v2.13.0/" in prepared
     assert hashlib.sha256((package_dir / "inadyn-2.13.0.tar.xz").read_bytes()).hexdigest() == digest
     # The SDK build never runs extract_test, so preparation must unpack the source.
     assert (package_dir / "inadyn-2.13.0/configure.ac").read_text().startswith("AC_INIT([inadyn],[2.13.0])")
-    assert module.prepare(sdk, lock) == digest
+    assert module.prepare(sdk, lock, repository_root=root) == digest
 
     makefile.write_text("SRC_NAME = inadyn-2.11.0\nSRC_URL = unsupported\n")
     try:
-        module.prepare(sdk, lock)
+        module.prepare(sdk, lock, repository_root=root)
     except ValueError:
         pass
     else:

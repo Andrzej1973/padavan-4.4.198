@@ -33,7 +33,7 @@ firmware SHA and generator run. Missing output or a failed build is not success.
 
 A/B42472697144 control attempt1 failed fetching mbedTLS (HTTP503), attempt2
 failed fetching libqrencode (HTTP504). Neither is a source-toolchain regression.
-configs/owned-build-dependencies.json pins identical mbedTLS2.28.8, qrencode
+.internal/firmware/dependencies/manifests/owned-build-dependencies.json pins identical mbedTLS2.28.8, qrencode
 commit715e29fd4cd71b6e452ae0f4e36d917b43122ce8 and PCRE2 10.49 source archives
 in our build-dependencies-v1 release. The firmware recipe seeds verified copies
 into their original library directories before make, using an owned cache keyed
@@ -45,7 +45,7 @@ offline or fully mirrored firmware build.
 
 A/B42474205248 failed before compilation because even the owned mbedTLS asset
 API returned504/connection56. Therefore the three small archives (6,415,071 bytes
-in total) are now also committed in sources/archives and installed offline from
+in total) are now also committed in .internal/firmware/dependencies/sources/archives and installed offline from
 checkout. The command-line seeder never falls back to the network; missing or
 corrupt repository inputs fail closed. Owned Release remains a preservation copy.
 The existing verified cache may still be used. This eliminates per-build release

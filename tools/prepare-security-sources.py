@@ -31,7 +31,7 @@ def prepare(sdk, source_lock):
     pending = []
     for name, directory, top in SOURCES:
         record = records[name]
-        archive = source_lock.parent / record["repository_archive"]
+        archive = ROOT / record["repository_archive"]
         data = archive.read_bytes()
         if len(data) != record["size_bytes"] or hashlib.sha256(data).hexdigest() != record["sha256"]:
             raise ValueError(f"{archive.name} does not match its source record")
@@ -41,7 +41,7 @@ def prepare(sdk, source_lock):
         pending.append((archive, sdk / directory))
     recipe.write_text(text, encoding="utf-8", newline="\n")
     # The overlay owns the NTFS-3G recipe; every image recipe installs the same file.
-    shutil.copyfile(ROOT / "overlay/padavan-4.4/trunk/user/ntfs-3g/Makefile", sdk / "trunk/user/ntfs-3g/Makefile")
+    shutil.copyfile(ROOT / ".internal/firmware/overlay/padavan-4.4/trunk/user/ntfs-3g/Makefile", sdk / "trunk/user/ntfs-3g/Makefile")
     for archive, directory in pending:
         shutil.copyfile(archive, directory / archive.name)
         print(f"Prepared {archive.name}")
@@ -50,7 +50,7 @@ def prepare(sdk, source_lock):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path, help="assembled SDK root containing trunk/")
-    parser.add_argument("--source-lock", type=Path, default=ROOT / "sources.lock.json")
+    parser.add_argument("--source-lock", type=Path, default=ROOT / ".internal/firmware/dependencies/sources.lock.json")
     args = parser.parse_args()
     try:
         prepare(args.sdk.resolve(), args.source_lock.resolve())

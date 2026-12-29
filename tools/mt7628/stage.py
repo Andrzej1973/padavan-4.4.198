@@ -17,8 +17,8 @@ import kernel as kernel_options
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-PORT = ROOT / "overlay/padavan-4.4/candidates/mi-mini"
-REFERENCE = ROOT / "reference/boards/nilabsent-padavan-ng/trunk/configs/boards"
+PORT = ROOT / ".internal/firmware/overlay/padavan-4.4/candidates/mi-mini"
+REFERENCE = ROOT / ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards"
 WIRELESS = "drivers/net/wireless/mediatek"
 # See docs/MI-4C-PORT.md for the origin of the driver and the decision to use it.
 RADIO_ORIGIN = "https://github.com/Plumbum-13/padavan-4.4-tplink.git"
@@ -167,6 +167,6 @@ def stage(tree, target, donor):
     before = (tree / f"trunk/configs/boards/{donor}/kernel-4.4.x.config").read_text(encoding="utf-8")
     path = folder / "kernel-4.4.x.config"
     path.write_text(kernel_options.bind(before, target), encoding="utf-8", newline="\n")
-    script(ROOT / "overlay/padavan-4.4/scripts/set-nfs-kernel-options.py", ROOT / "configs.build/wr1200js.config", path)
+    script(ROOT / ".internal/firmware/overlay/padavan-4.4/scripts/set-nfs-kernel-options.py", ROOT / ".internal/firmware/boards/profiles/wr1200js.config", path)
     old, new = kernel_options.options(before), kernel_options.options(path.read_text(encoding="utf-8"))
     return {key: new.get(key, "n") for key in {**old, **new} if old.get(key, "n") != new.get(key, "n")}

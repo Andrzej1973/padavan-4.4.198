@@ -38,7 +38,7 @@ def values(path):
 
 
 def compare(board, candidate):
-    baseline = values(ROOT / "configs.build/wr1200js.config")
+    baseline = values(ROOT / ".internal/firmware/boards/profiles/wr1200js.config")
     actual = values(candidate)
     expected_product = f'"{board}"'
     if actual.get("CONFIG_FIRMWARE_PRODUCT_ID") != expected_product:

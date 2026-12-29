@@ -57,7 +57,9 @@ with tempfile.TemporaryDirectory() as directory:
         assert archive.read("Notices/example-LICENSE.txt")
         assert "SQM/kernel.effective.config" not in archive.namelist()
         assert "SQM/image.json" not in archive.namelist()
-        assert json.loads(archive.read("manifest.json"))["images"]["SQM"]["config"] == "SQM/b.config"
+        selected = json.loads(archive.read("manifest.json"))["images"]["SQM"]
+        assert selected["config"] == "SQM/b.config"
+        assert selected["config_sha256"] == digest(payload["SQM/b.config"])
         for line in archive.read("SHA256SUMS").decode().splitlines():
             checksum, name = line.split(None, 1)
             assert digest(archive.read(name)) == checksum
@@ -75,6 +77,8 @@ with tempfile.TemporaryDirectory() as directory:
 
     for files, names in (
         (payload, ["Standard/a.trx"]),
+        (payload, [name for name in payload if name != "SQM/b.config"]),
+        (payload, [name for name in payload if name != "Instructions.md"]),
         (payload, ["SQM/b.trx", "SQM/b.trx"]),
         ({name: data for name, data in payload.items() if name != "SQM/b.config"},
          ["Standard/a.trx", "SQM/b.trx"]),

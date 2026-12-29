@@ -36,7 +36,7 @@ overlay, готує kernel/board config і виконує
 3. **HWNAT/netfilter:** skb, conntrack, hook ordering, взаємодія з VLAN,
    bridge, QoS/IMQ і Wi-Fi offload. Потрібні лічильники реальних offload
    потоків і порівняння CPU під контрольним трафіком.
-4. **Патчі:** `overlay/padavan-4.4/patches/linux-4.4-imq.diff`,
+4. **Патчі:** `.internal/firmware/overlay/padavan-4.4/patches/linux-4.4-imq.diff`,
    `wan-port-runtime.diff`, `zram-service.diff`, а також зміни Python-скриптів
    і скопійовані overlay-файли. Зсув контексту або вже внесене upstream
    виправлення потребують ручного рев'ю; автоматичний fuzz не є доказом.

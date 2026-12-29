@@ -22,7 +22,7 @@ IPv4-тунель WG2 після налаштування. Повне прийм
 два переходи — [Mi Router 3 SPI](MI-3-SPI-PORT.md) і
 [Mi Router 3 NAND](MI-3-PORT.md). Для обох зібрано та перевірено
 Standard і SQM у CI. Фізичне тестування цих портів залишається відкритим.
-[Рецепт перенесення ядра](../overlay/padavan-4.4/ports/linux-4.4.302/README.md)
+[Рецепт перенесення ядра](../.internal/firmware/overlay/padavan-4.4/ports/linux-4.4.302/README.md)
 
 - **Загальне правило toolchain.** Усі firmware workflow та пакувальники тепер вимагають архів із [toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1), SHA-256 `96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f`. Старі Release сторінки toolchain видалені. Їхні Git-теги та датовані докази залишені в історії.
 - **YOUHUA WR1200JS.** Опубліковано [реліз №56](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build56) з ядром Linux 4.4.302 з ревізії `59dd5c7e480e648f2fb9ca47ac09fb5f0aa5fcad`: Standard, SQM та IoT, збірка [№51812155108](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51812155108). [Докази й межі перевірок](evidence/LINUX-4.4.302-2026-12-25.md). [Реліз №55](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/wr1200js-classic-build55) з ядром 4.4.198 залишено для повернення; його тег стоїть на першій ревізії `8d87c421`, а ZIP зібрано з `c57390cd`. Порт USB, FAT, exFAT, ext4 і FUSE увімкнено. Образи цього релізу на роутері не перевірено. Реліз №39 без USB видалено 24 грудня 2026 року. Роботу USB на роутері ще треба підтвердити. Фізичне приймання IoT зараховано за [№1704](iot/WR1200JS-IOT-RESTART-GAPS.md). Межі перевірок і дії після змін ra2 описані в [релізній політиці](WR1200JS-RELEASE-BASELINE.md) та [посібнику користувача](WR1200JS-RA2-USER-GUIDE-UK.md).
@@ -32,7 +32,7 @@ Standard і SQM у CI. Фізичне тестування цих портів �
 - **Сім плат MT7621 за рецептом WR1200JS.** Xiaomi Mi Router 4, ASUS RT-AC1200GU, Xiaomi Mi Router 3G v2, Xiaomi Mi Router 3G, Newifi D1, Newifi D2 і TOTOLINK A3004NS: run [№51631716220](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631716220) на `75f7797bdd5788fdb9ebd6462bd744e554b1233c` зібрав Standard, SQM та IoT, усі 21 збірка успішна. На обладнанні жодну з цих плат не тестовано. [Розміри, SHA-256 і межі перевірок](evidence/MT7621-RECIPIENTS-2026-12-24.md).
 - **SNR-CPE-ME1.** Переведено на рецепт WR1200JS. Run [№51646961856](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51646961856) на `974dcd91025948f2b765ee788a06351ded31595d` зібрав Standard, SQM та IoT. Виправлено MAC і ліміт клієнтів 5 ГГц та живлення USB. На обладнанні порт не тестувався. [Стан порту](SNR-ME1-PORT.md).
 
-**Збірки та пакування.** [Padavan Classic Builder](../.github/workflows/padavan-classic-builder.yml) запускається вручну для вибраної моделі й профілю. [Router firmware bundle](../.github/workflows/router-firmware-bundle.yml) запускається вручну з `main` для спільного пакета. За замовчуванням `rebuild_all` охоплює всі допущені до збірки плати з [каталогу](../boards.json). ZIP із прошивками, звітами й контрольними сумами доступний через GitHub Actions Artifacts протягом трьох днів. Чинна [політика пакування](FIRMWARE-DEVELOPMENT-AND-PORTING.md) виключає нові firmware Releases, релізні теги прошивок та GitHub Packages для всіх плат.
+**Збірки та пакування.** [Padavan Classic Builder](../.github/workflows/padavan-classic-builder.yml) запускається вручну для вибраної моделі й профілю. [Router firmware bundle](../.github/workflows/router-firmware-bundle.yml) запускається вручну з `main` для спільного пакета. За замовчуванням `rebuild_all` охоплює всі допущені до збірки плати з [каталогу](../.internal/firmware/boards/boards.json). ZIP із прошивками, звітами й контрольними сумами доступний через GitHub Actions Artifacts протягом трьох днів. Чинна [політика пакування](FIRMWARE-DEVELOPMENT-AND-PORTING.md) виключає нові firmware Releases, релізні теги прошивок та GitHub Packages для всіх плат.
 
 **Ручна конфігурація Builder.** До приймання реорганізації входить збірка з
 ручними змінами конфігу вибраної плати. Перевірки мають спиратися на
@@ -70,7 +70,7 @@ Standard і SQM у CI. Фізичне тестування цих портів �
 ## Збірка й робочі копії
 
 - [Система збірки](BUILD-SYSTEM.md) описує каталог плат, рецепти, нумерацію та артефакти. [Спільна збірка після PR №43](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50619520376) завершилася успішно для WR1200JS і Mi Mini.
-- Над репозиторієм працюють власник і Дарія. Дарія користується власним комп’ютером. Спільні зміни передаються через GitHub. Перед редагуванням звірити гілку, HEAD, стан робочої копії та PR. Після завершення зафіксувати результат, перевірки, відкриті питання й наступний крок. [Правила репозиторію](../AGENTS.md) · [Внесення змін](../CONTRIBUTING.md).
+- Над репозиторієм працюють власник і Дарія. Дарія користується власним комп’ютером. Спільні зміни передаються через GitHub. Перед редагуванням звірити гілку, HEAD, стан робочої копії та PR. Після завершення зафіксувати результат, перевірки, відкриті питання й наступний крок. [Правила репозиторію](../AGENTS.md) · [Внесення змін](../.github/CONTRIBUTING.md).
 
 ## Історичні записи
 

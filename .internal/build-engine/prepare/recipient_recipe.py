@@ -23,7 +23,7 @@ COMPILE = "Build WR1200JS firmware"
 COMPILER_ANCHOR = 'if [[ "${{ inputs.evidence_only }}" == true ]]; then\n'
 # The caller restores this cache itself.
 SKIPPED = {"Restore verified source dependency cache"}
-# Only for boards with "linux": "4.4.302" in boards.json.
+# Only for boards with "linux": "4.4.302" in .internal/firmware/boards/boards.json.
 KERNEL_UPDATE = "Update the kernel to Linux 4.4.302"
 VERIFY = (
     "Verify the tcpdump executable and SSP runtime in ROMFS",
@@ -164,7 +164,7 @@ def bind_checks(step, target):
             script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$'")
         if "DDNS_SSL" in target["excluded"]:
             script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_DDNS_SSL=y$'")
-            script = replace(script, "python3 ../overlay/padavan-4.4/scripts/verify-ddns-elf.py \\\n"
+            script = replace(script, "python3 ../.internal/firmware/overlay/padavan-4.4/scripts/verify-ddns-elf.py \\\n"
                              "  trunk/romfs ../ddns-elf-dependencies.json\n", "")
         if "CURL" in target["excluded"]:
             # The list update page downloads its lists with curl.
@@ -230,18 +230,58 @@ def execute(steps, environment, keep_going=False):
         raise SystemExit("Failed WR1200JS image checks: " + "; ".join(failed))
 
 
-def request_config(target, profile):
-    """Put the board's service selection where the WR1200JS steps read it."""
-    text = target["config"].read_text(encoding="utf-8")
-    for old, new in ((f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"', 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"'),
-                     ("CONFIG_FIRMWARE_INCLUDE_SQM=n", f"CONFIG_FIRMWARE_INCLUDE_SQM={'y' if profile == 'SQM' else 'n'}")):
-        if text.splitlines().count(old) != 1:
-            raise SystemExit(f"{target['config'].name} needs exactly one line: {old}")
-        text = text.replace(old + "\n", new + "\n")
+def profile_config(target, profile):
+    """Resolve the recipient's selected services and the profile-owned SQM value."""
+    config = target["config"]
+    if profile not in target["profiles"]:
+        raise SystemExit(f"{target['product']} does not support {profile}")
+    lines = config.read_text(encoding="utf-8").splitlines(keepends=True)
+    toggles = set()
+    for line in lines:
+        active = re.fullmatch(r"(CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+)=(.*)", line.rstrip())
+        disabled = re.fullmatch(r"# (CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+) is not set", line.rstrip())
+        if active and active[2] not in ("y", "n"):
+            raise SystemExit(f"{config.name}: {active[1]} requires y or n")
+        setting = active or disabled
+        if setting:
+            key = setting[1]
+            if key in toggles:
+                raise SystemExit(f"{config.name}: duplicate {key}")
+            toggles.add(key)
+
+    identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
+    identities = [index for index, line in enumerate(lines) if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")]
+    if len(identities) != 1 or lines[identities[0]].rstrip("\n") != identity:
+        raise SystemExit(f"{config.name} needs exactly one product ID matching {target['product']}")
+
+    usb = "y" if target["usb_ports"] else "n"
+    usb_settings = [line.rstrip("\n") for line in lines if line.startswith("CONFIG_FIRMWARE_ENABLE_USB=")]
+    if usb_settings != [f"CONFIG_FIRMWARE_ENABLE_USB={usb}"]:
+        raise SystemExit(f"{config.name}: {target['product']} requires CONFIG_FIRMWARE_ENABLE_USB={usb}")
+
+    settings = [index for index, line in enumerate(lines) if
+                line.startswith("CONFIG_FIRMWARE_INCLUDE_SQM=") or
+                line.rstrip("\n") == "# CONFIG_FIRMWARE_INCLUDE_SQM is not set"]
+    if len(settings) != 1 or lines[settings[0]].rstrip("\n") not in (
+        "CONFIG_FIRMWARE_INCLUDE_SQM=y",
+        "CONFIG_FIRMWARE_INCLUDE_SQM=n",
+        "# CONFIG_FIRMWARE_INCLUDE_SQM is not set",
+    ):
+        raise SystemExit(f"{config.name} needs exactly one valid CONFIG_FIRMWARE_INCLUDE_SQM selector")
+    lines[settings[0]] = f"CONFIG_FIRMWARE_INCLUDE_SQM={'y' if profile == 'SQM' else 'n'}\n"
+    lines[identities[0]] = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n'
+    text = "".join(lines)
     if "WR_BAND_STEERING" in target["excluded"]:
         # The preparation patches the shared sources for steering; bind.py deselects it for this board.
         text = replace(text, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n", "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n")
-    (ROOT / "configs.build/wr1200js.config").write_text(text, encoding="utf-8", newline="\n")
+    return text
+
+
+def request_config(target, profile):
+    """Put the resolved config where the WR1200JS preparation steps read it."""
+    (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
+        profile_config(target, profile), encoding="utf-8", newline="\n"
+    )
 
 
 def main():

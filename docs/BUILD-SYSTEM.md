@@ -67,18 +67,18 @@ and `release_tag_prefix` for its package build-number sequence), make the
 workflow callable with a `firmware_build_number` input when numbered, and add
 its job to the manual bundle workflow.
 `tools/repository/check-audit.py` rejects a buildable board without them.
-See [scope and device evidence](../CHANGELOG.md) for package and hardware-test status.
+See [scope and device evidence](../docs/history/CHANGELOG.md) for package and hardware-test status.
 
 [Build selected router firmware](../.github/workflows/build-multiple-boards.yml)
 is the manual entry point for one WR1200JS profile. It filters the catalog
 by the WR1200JS recipe. The shared router firmware bundle uses the separate
-board recipes declared in [boards.json](../boards.json).
+board recipes declared in [.internal/firmware/boards/boards.json](../.internal/firmware/boards/boards.json).
 
 The reusable [WR1200JS recipe](../.github/workflows/build-padavan-4.4-wr1200js.yml)
 assembles Linux 4.4 from vipshmily/padavan-4.4 at
 c25283e915a2a00a763774dd255b14aff997285e, donor nilabsent/padavan-ng at
 d2c5846299949c57a4e867284069900b561dd2a4 and this repository's explicit overlay
-and transformation scripts. [sources.lock.json](../sources.lock.json) records
+and transformation scripts. [.internal/firmware/dependencies/sources.lock.json](../.internal/firmware/dependencies/sources.lock.json) records
 provenance. The local reference snapshots are not a complete build tree.
 
 The manual board-selection workflow validates repository layout and profile
@@ -109,7 +109,7 @@ changes from that baseline.
 - **SQM** — Standard with CAKE/SQM, off by default.
 - **IoT** — Standard with an isolated 2.4 GHz IoT network. [Українською](WR1200JS-RA2-USER-GUIDE-UK.md) · [English](WR1200JS-RA2-USER-GUIDE-EN.md)
 
-WR1200JS also supports Band Steering (off by default), WAN reassignment to a LAN port, WireGuard/WG2, AmneziaWG and Zapret2. [Changelog](../CHANGELOG.md)
+WR1200JS also supports Band Steering (off by default), WAN reassignment to a LAN port, WireGuard/WG2, AmneziaWG and Zapret2. [Changelog](../docs/history/CHANGELOG.md)
 
 ## Install WR1200JS
 
@@ -149,6 +149,24 @@ reproduction with the Mi Mini preset and only iPerf3 switched off fails
 that parity check. Some image gates also require specific default services.
 Arbitrary supported service selections therefore need implementation and
 image-level verification.
+
+### Test evidence
+
+The manual [Mi Mini build 17](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52487418762)
+at `a18f5d4baf8295242588807074e051dca2d024dc` produced Standard and SQM
+from a board config with iPerf3 switched off. The downloaded ZIP passed
+its checksum manifest. Both effective configs exclude iPerf3, and only
+the SQM config includes CAKE/SQM. ZIP SHA-256:
+`4567058b838f237f8507d34b8c98bb2abd106b067c57a223544b89d0fcedbfa6`.
+This run covers the iPerf3 change on these two recipient profiles.
+The [WR1200JS follow-up](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52495961565)
+at `1b68056c7a55e7120ef3be66a286d759129088cb` passed Standard, SQM and IoT.
+All three image reports confirm that iPerf3 and its HTTP observer are absent.
+The downloaded ZIP passed all 27 checksums, including the TRX and effective
+configuration hashes for each profile. Only SQM enables CAKE/SQM. ZIP SHA-256:
+`742bce913698f789396760ae8dd6212bb7054d72a5396f9761b80d92242ce7b8`.
+This verifies the iPerf3 toggle. Other custom service combinations remain
+subject to their own dependency and image checks.
 
 ### Build and verification contract
 
@@ -194,8 +212,8 @@ artifact. It never creates a firmware Release. The artifact is retained for
 three days, so download and store it locally after the run.
 
 Use a fresh checkout of the fork to inspect the build inputs. In
-`boards.json`, the board ID is `wr1200js` and its base configuration is
-`configs.build/wr1200js.config`. Switch the checkout to the commit you intend
+`.internal/firmware/boards/boards.json`, the board ID is `wr1200js` and its base configuration is
+`.internal/firmware/boards/profiles/wr1200js.config`. Switch the checkout to the commit you intend
 to build and record its full SHA with `git rev-parse HEAD`. Select a published
 commit on the fork's `main` branch when dispatching the workflow.
 
@@ -243,16 +261,16 @@ workflow compares two host builds using this same pinned compiler.
 
 Follow the [port build regression rules](PORT-BUILD-REGRESSION-RULES.md) when adding a router based on WR1200JS. They cover SDK configuration, patch order, compiler cache and image checks.
 
-[Owned dependency manifest](../configs/owned-build-dependencies.json) pins
+[Owned dependency manifest](../.internal/firmware/dependencies/manifests/owned-build-dependencies.json) pins
 mbedTLS, libqrencode, PCRE2 and AmneziaWG. Their small source archives are in
-[sources/archives](../sources/archives/); the preparer verifies SHA256 and seeds
+[.internal/firmware/dependencies/sources/archives](../.internal/firmware/dependencies/sources/archives/); the preparer verifies SHA256 and seeds
 package caches without a network fallback. This does not imply that all other
 base/donor inputs are offline or mirrored.
 
 ### Prepare package archives offline
 
 Given an assembled SDK tree and a local directory containing the files in the
-[WR1200JS nested source manifest](../configs/wr1200js-nested-source-archives.json),
+[WR1200JS nested source manifest](../.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json),
 run from the project root:
 
 ```sh
@@ -260,7 +278,7 @@ python3 -B tools/prepare-owned-build-dependencies.py /path/to/assembled-sdk /pat
 ```
 
 With a fresh cache, the preparer verifies and installs five direct and twelve
-nested archives from sources/archives. The ZeroTier package recipe verifies its
+nested archives from .internal/firmware/dependencies/sources/archives. The ZeroTier package recipe verifies its
 archive SHA-256 and embedded Git commit ID, then extracts and prepares its
 pinned source without git fetch. The seeder and ZeroTier source test passed in
 a clean SDK staging tree at revision 0967d970. A complete firmware build still

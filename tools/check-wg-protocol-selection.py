@@ -7,7 +7,7 @@ import tempfile
 with tempfile.TemporaryDirectory(prefix='wg-selection-') as temp:
  root=Path(temp);module=root/'module'
  for name in ['wgc.sh','wgs.sh']:
-  text=(Path(__file__).resolve().parent.parent/'overlay/padavan-4.4/trunk/user/amneziawg'/name).read_text()
+  text=(Path(__file__).resolve().parent.parent/'.internal/firmware/overlay/padavan-4.4/trunk/user/amneziawg'/name).read_text()
   block=text[text.index('# Empty preserves'):text.index('IF_NAME=')]
   block=block.replace('/lib/modules/$(uname -r)/kernel/net/amneziawg',str(module))
   script=root/name

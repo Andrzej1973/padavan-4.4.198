@@ -23,7 +23,7 @@
 
 ## Зріз порівняння від 2026-11-05
 
-Наша донорська ревізія у sources.lock.json: d2c5846299949c57a4e867284069900b561dd2a4.
+Наша донорська ревізія у .internal/firmware/dependencies/sources.lock.json: d2c5846299949c57a4e867284069900b561dd2a4.
 Upstream master: c29b12da69b1593a6e8cf65cd43767fc99bb6386; 30 новіших комітів.
 Порівняння: https://github.com/nilabsent/padavan-ng/compare/d2c5846299949c57a4e867284069900b561dd2a4...c29b12da69b1593a6e8cf65cd43767fc99bb6386
 

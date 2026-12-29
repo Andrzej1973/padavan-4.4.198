@@ -61,7 +61,7 @@
         },
         "config": {
           "type": "string",
-          "pattern": "^configs\\.build/.+\\.config$"
+          "pattern": "^\\.internal/firmware/boards/profiles/.+\\.config$"
         },
         "recipient": {
           "$ref": "#/$defs/recipient"
@@ -95,7 +95,7 @@
         },
         "config": {
           "type": "string",
-          "pattern": "^configs\\.build/.+\\.config$"
+          "pattern": "^\\.internal/firmware/boards/profiles/.+\\.config$"
         },
         "build_enabled": {
           "type": "boolean"

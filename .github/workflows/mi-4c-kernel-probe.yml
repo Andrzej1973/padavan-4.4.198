@@ -196,7 +196,7 @@ jobs:
         run: |
           romfs="$RUNNER_TEMP/mi-4c-radio-romfs"
           compiler="$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc"
-          bash overlay/padavan-4.4/candidates/mi-mini/build-mimini-swconfig.sh \
+          bash .internal/firmware/overlay/padavan-4.4/candidates/mi-mini/build-mimini-swconfig.sh \
             "$RUNNER_TEMP/mi-4c-sdk/trunk/linux-4.4.x" "$compiler" "$romfs"
           install -D -m 0755 tools/mt7628/configure-mi-4c-switch.sh \
             "$romfs/sbin/configure-mi-4c-switch"

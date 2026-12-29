@@ -6,12 +6,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 def read_board_catalog(root=ROOT):
-    return json.loads((root / "boards.json").read_text(encoding="utf-8"))["boards"]
+    return json.loads((root / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))["boards"]
 
 
 def read_development_boards(root=ROOT):
     """Ports whose images are built for testing only; Builder does not offer them."""
-    registry = json.loads((root / "boards.json").read_text(encoding="utf-8"))
+    registry = json.loads((root / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
     return [entry for entry in registry.get("development_boards", []) if "recipient" in entry]
 
 

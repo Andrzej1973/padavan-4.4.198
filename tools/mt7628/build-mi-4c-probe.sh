@@ -15,7 +15,7 @@ mkdir -- "$output"
 python3 "$repo/tools/mt7628/stage-volatile-nvram.py" "$kernel"
 # The Mi Mini source bundle contains both switch families. For MT7628, select
 # its RT3050/RT5350 frame engine instead of Mi Mini's GSW/MT7530 path.
-ethernet=$(python3 -B "$repo/overlay/padavan-4.4/candidates/mi-mini/stage-mimini-lede-ethernet.py" \
+ethernet=$(python3 -B "$repo/.internal/firmware/overlay/padavan-4.4/candidates/mi-mini/stage-mimini-lede-ethernet.py" \
     "$output/ethernet-source")
 # The 4C has the same six-byte Ethernet MAC location in its Factory
 # partition. Reuse the staged read and defer probing until MTD is available.
@@ -43,7 +43,7 @@ if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true &&
     grep -Fq 'status = "disabled";' "$board_dts"
     sed -i '/^[[:space:]]*wmac@10300000 {/,/^[[:space:]]*};/s/status = "disabled";/status = "okay";/' "$board_dts"
 fi
-cp "$repo/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$output/.config"
+cp "$repo/.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$output/.config"
 
 # The SDK Kconfig selects BUILTIN_DTB only for MT7621.
 ralink_config="$kernel/arch/mips/ralink/Kconfig"

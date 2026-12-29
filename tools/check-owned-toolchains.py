@@ -12,13 +12,8 @@ checks = (
     ("tools/toolchain/check-extraction.py",),
     ("tools/toolchain/check-comparison.py",),
     ("tools/check-wr1200js-release-toolchain.py",),
-    ("tools/check-recipient-config-parity.py", "--board", "MI-MINI"),
     ("tools/check-inadyn-prep.py",),
     ("tools/check-shared-service-versions.py",),
-    ("tools/check-recipient-config-parity.py", "--board", "MI-4"),
-    ("tools/check-recipient-config-parity.py", "--board", "RT-AC1200GU"),
-    ("tools/check-recipient-config-parity.py", "--board", "SNR-ME1"),
-    ("tools/check-recipient-config-parity.py", "--board", "MI-R3Gv2"),
 )
 for command in checks:
     subprocess.run([sys.executable, "-B", str(root / command[0]), *command[1:]], cwd=root, check=True)

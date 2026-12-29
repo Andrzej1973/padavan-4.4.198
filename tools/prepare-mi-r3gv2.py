@@ -23,13 +23,13 @@ def stage(sdk):
     if revision != SDK_COMMIT:
         raise ValueError(f"Expected SDK {SDK_COMMIT}, found {revision}")
 
-    overlay = ROOT / "overlay/padavan-4.4"
+    overlay = ROOT / ".internal/firmware/overlay/padavan-4.4"
     copies = {
         BOARD / name: overlay / BOARD / name
         for name in ("board.h", "board.mk", "kernel-4.4.x.config")
     }
     copies[DTS] = overlay / DTS
-    copies[Path("trunk/.config")] = ROOT / "configs.build/mi-r3gv2.config"
+    copies[Path("trunk/.config")] = ROOT / ".internal/firmware/boards/profiles/mi-r3gv2.config"
     copies[BOARD / "l1profile.dat"] = sdk / RADIO_PROFILE
     if (sdk / BOARD).exists() or any((sdk / path).exists() for path in copies):
         raise ValueError("Expected an SDK without an already staged board")

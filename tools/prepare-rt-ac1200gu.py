@@ -11,7 +11,7 @@ from pathlib import Path
 MODEL = "RT-AC1200GU"
 SDK_COMMIT = "c25283e915a2a00a763774dd255b14aff997285e"
 ROOT = Path(__file__).resolve().parents[1]
-DONOR = ROOT / "reference/boards/nilabsent-padavan-ng"
+DONOR = ROOT / ".internal/firmware/reference/boards/nilabsent-padavan-ng"
 BOARD_FILES = Path("trunk/configs/boards")
 DTS = Path("trunk/linux-4.4.x/arch/mips/boot/dts/ralink/rt-ac1200gu.dts")
 
@@ -89,7 +89,7 @@ def stage(sdk):
     ralink = sdk / "trunk/user/rc/ralink.c"
     wired_mac = prepare_wired_mac(ralink.read_text())
 
-    overlay = ROOT / "overlay/padavan-4.4"
+    overlay = ROOT / ".internal/firmware/overlay/padavan-4.4"
     board.mkdir()
     for path in donor_files:
         shutil.copyfile(path, board / path.name)
@@ -97,7 +97,7 @@ def stage(sdk):
         shutil.copyfile(overlay / BOARD_FILES / MODEL / name, board / name)
     shutil.copyfile(first_radio, board / "l1profile.dat")
     shutil.copyfile(overlay / DTS, sdk / DTS)
-    shutil.copyfile(ROOT / "configs.build/rt-ac1200gu.config", config)
+    shutil.copyfile(ROOT / ".internal/firmware/boards/profiles/rt-ac1200gu.config", config)
     ralink.write_text(wired_mac)
     print(f"Staged {MODEL} for SDK {revision}")
 

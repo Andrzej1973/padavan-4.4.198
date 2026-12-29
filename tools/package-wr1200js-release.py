@@ -173,7 +173,7 @@ def write_release_zip(archive_path, files, order, stamp):
 
 
 def dependency_notices(root, reports):
-    records = json.loads((root / "sources.lock.json").read_text(encoding="utf-8"))["sources"]
+    records = json.loads((root / ".internal/firmware/dependencies/sources.lock.json").read_text(encoding="utf-8"))["sources"]
     notices = {}
     for service, version, archive_name, members in (
         ("curl", "8.24.0", "curl-8.24.0.tar.xz",
@@ -213,7 +213,7 @@ def dependency_notices(root, reports):
             continue
         if any(entry["enabled"] and entry["expected_version"] != version for entry in entries):
             raise ValueError(f"No matching distribution notice for {service} version")
-        archive_path = f"sources/archives/{archive_name}"
+        archive_path = f".internal/firmware/dependencies/sources/archives/{archive_name}"
         record, = (record for record in records if record.get("repository_archive") == archive_path)
         archive = root / archive_path
         if sha256(archive.read_bytes()) != record["sha256"]:
@@ -302,7 +302,7 @@ Toolchain archive SHA-256: `{TOOLCHAIN_SHA256}`.
 - Linux kernel updated from 4.4.198 (2019) to 4.4.302 (February 2022), the last 4.4 release of kernel.org, with its bug and security fixes. The MediaTek Wi-Fi and Ethernet drivers and all services are the same as in build #55.
 - The build checks that every kernel module matches the new kernel. No image with this kernel has been started on a router. Build #55 with the older kernel stays available if this one causes problems.
 
-[Source changes]({REPO_URL}/compare/{PREVIOUS}...{revision}) · [Merged kernel conflicts]({REPO_URL}/blob/{revision}/overlay/padavan-4.4/ports/linux-4.4.302/README.md)
+[Source changes]({REPO_URL}/compare/{PREVIOUS}...{revision}) · [Merged kernel conflicts]({REPO_URL}/blob/{revision}/.internal/firmware/overlay/padavan-4.4/ports/linux-4.4.302/README.md)
 
 ### Contents
 

@@ -6,7 +6,7 @@ A selected service can still require activation in Classic WebUI.
 
 ## YOUHUA WR1200JS
 
-[Base build configuration](../configs.build/wr1200js.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/wr1200js.config) · Linux 4.4.302
 
 ### wr1200js-standard
 
@@ -30,7 +30,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## Xiaomi Mi WiFi Mini (R1CM)
 
-[Base build configuration](../configs.build/mi-mini.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/mi-mini.config) · Linux 4.4.302
 
 ### mi-mini-standard
 
@@ -50,7 +50,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## Xiaomi Mi Router 4 (R4)
 
-[Base build configuration](../configs.build/mi-4.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/mi-4.config) · Linux 4.4.302
 
 ### mi-4-standard
 
@@ -74,7 +74,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## ASUS RT-AC1200GU
 
-[Base build configuration](../configs.build/rt-ac1200gu.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/rt-ac1200gu.config) · Linux 4.4.302
 
 ### rt-ac1200gu-standard
 
@@ -98,7 +98,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## SNR-CPE-ME1
 
-[Base build configuration](../configs.build/snr-me1.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/snr-me1.config) · Linux 4.4.302
 
 ### snr-me1-standard
 
@@ -122,7 +122,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## Xiaomi Mi Router 3G v2
 
-[Base build configuration](../configs.build/mi-r3gv2.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/mi-r3gv2.config) · Linux 4.4.302
 
 ### mi-r3gv2-standard
 
@@ -146,7 +146,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## Xiaomi Mi Router 3G
 
-[Base build configuration](../configs.build/mi-r3g.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/mi-r3g.config) · Linux 4.4.302
 
 ### mi-r3g-standard
 
@@ -170,7 +170,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## Lenovo Newifi D1
 
-[Base build configuration](../configs.build/newifi.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/newifi.config) · Linux 4.4.302
 
 ### newifi-standard
 
@@ -194,7 +194,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## D-Team Newifi D2
 
-[Base build configuration](../configs.build/newifi3.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/newifi3.config) · Linux 4.4.302
 
 ### newifi3-standard
 
@@ -218,7 +218,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## TOTOLINK A3004NS
 
-[Base build configuration](../configs.build/a3004ns.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/a3004ns.config) · Linux 4.4.302
 
 ### a3004ns-standard
 
@@ -242,7 +242,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## Lenovo Newifi Mini (Y1)
 
-[Base build configuration](../configs.build/newifi-mini.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/newifi-mini.config) · Linux 4.4.302
 
 ### newifi-mini-standard
 
@@ -262,7 +262,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## Xiaomi Mi Router 3 (SPI)
 
-[Base build configuration](../configs.build/mi-3-spi.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/mi-3-spi.config) · Linux 4.4.302
 
 ### mi-3-spi-standard
 
@@ -282,7 +282,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## Xiaomi Mi Router 3
 
-[Base build configuration](../configs.build/mi-3.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/mi-3.config) · Linux 4.4.302
 
 ### mi-3-standard
 
@@ -302,7 +302,7 @@ AmneziaWG, Band Steering, DNS over HTTPS, Dropbear SSH, HTTPS administration, IP
 
 ## ASUS RT-N56U A1
 
-[Base build configuration](../configs.build/rt-n56u.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/rt-n56u.config) · Linux 4.4.302
 
 ### rt-n56u-standard
 
@@ -310,15 +310,15 @@ Classic baseline with the board's configured features.
 
 **Selected services and features**
 
-AmneziaWG, Band Steering, Dropbear SSH, IPSet, Privoxy, USB audio, USB cameras, WireGuard.
+AmneziaWG, Band Steering, Dropbear SSH, IPSet, Privoxy, USB audio, USB cameras, WireGuard, Zapret2.
 
 **Shared enabled feature and service selectors**
 
-`ENABLE_DNSMASQ_REGEX`, `ENABLE_EXFAT`, `ENABLE_EXT4`, `ENABLE_FAT`, `ENABLE_FUSE`, `ENABLE_IPV6`, `ENABLE_SWAP`, `ENABLE_USB`, `INCLUDE_AMNEZIAWG`, `INCLUDE_AUDIO`, `INCLUDE_DROPBEAR`, `INCLUDE_DROPBEAR_FAST_CODE`, `INCLUDE_HID`, `INCLUDE_IFB`, `INCLUDE_IMQ`, `INCLUDE_IPSET`, `INCLUDE_LANG_RU`, `INCLUDE_LANG_UK`, `INCLUDE_LUA`, `INCLUDE_NDISC6_RDISC6`, `INCLUDE_PRIVOXY`, `INCLUDE_QOS`, `INCLUDE_QRENCODE`, `INCLUDE_SFE`, `INCLUDE_TPROXY`, `INCLUDE_UVC`, `INCLUDE_VENDOR_LOGO`, `INCLUDE_WIREGUARD`, `INCLUDE_WPAD`, `INCLUDE_WR_BAND_STEERING`, `INCLUDE_XFRM`, `INCLUDE_ZRAM`.
+`ENABLE_DNSMASQ_REGEX`, `ENABLE_EXFAT`, `ENABLE_EXT4`, `ENABLE_FAT`, `ENABLE_FUSE`, `ENABLE_IPV6`, `ENABLE_SWAP`, `ENABLE_USB`, `INCLUDE_AMNEZIAWG`, `INCLUDE_AUDIO`, `INCLUDE_DROPBEAR`, `INCLUDE_DROPBEAR_FAST_CODE`, `INCLUDE_HID`, `INCLUDE_IFB`, `INCLUDE_IMQ`, `INCLUDE_IPSET`, `INCLUDE_LANG_RU`, `INCLUDE_LANG_UK`, `INCLUDE_LUA`, `INCLUDE_NDISC6_RDISC6`, `INCLUDE_PRIVOXY`, `INCLUDE_QOS`, `INCLUDE_QRENCODE`, `INCLUDE_TPROXY`, `INCLUDE_UVC`, `INCLUDE_VENDOR_LOGO`, `INCLUDE_WIREGUARD`, `INCLUDE_WPAD`, `INCLUDE_WR_BAND_STEERING`, `INCLUDE_XFRM`, `INCLUDE_ZAPRET2`, `INCLUDE_ZRAM`.
 
 ## ASUS RT-N56U B1
 
-[Base build configuration](../configs.build/rt-n56ub1.config) · Linux 4.4.302
+[Base build configuration](../.internal/firmware/boards/profiles/rt-n56ub1.config) · Linux 4.4.302
 
 ### rt-n56ub1-standard
 

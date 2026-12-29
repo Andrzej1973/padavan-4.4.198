@@ -154,7 +154,7 @@ def main():
     validate.add_argument("profile")
     args = parser.parse_args()
     entries = list(catalog())
-    registry = json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))
+    registry = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
     development_boards = registry.get("development_boards", [])
     try:
         check_development_boards(development_boards, (board["id"] for board in registry["boards"]))

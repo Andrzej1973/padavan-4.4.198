@@ -13,7 +13,7 @@
 для Dropbear 2026.90–2026.95. Умови застосовності та межі локальної
 перевірки описані в [окремому звіті](DROPBEAR-CVE-2026-159627-2026-12-28.md).
 
-Локально SHA-256 усіх чотирьох архівів збігаються з [реєстром джерел](../../sources.lock.json). Усі шість перелічених ліцензійних файлів присутні й непорожні в архівах, зокрема окремі файли LibTomCrypt і LibTomMath у Dropbear. Для повного аудиту ще потрібно звірити ліцензії всіх компонентів і їхні відповідники в ZIP кожної плати, включно з умовами поширення, повідомленнями про авторство та наданням вихідного коду.
+Локально SHA-256 усіх чотирьох архівів збігаються з [реєстром джерел](../../.internal/firmware/dependencies/sources.lock.json). Усі шість перелічених ліцензійних файлів присутні й непорожні в архівах, зокрема окремі файли LibTomCrypt і LibTomMath у Dropbear. Для повного аудиту ще потрібно звірити ліцензії всіх компонентів і їхні відповідники в ZIP кожної плати, включно з умовами поширення, повідомленнями про авторство та наданням вихідного коду.
 
 Для OpenSSL наступний крок — перевірити конфігурацію цільової бібліотеки й фактичних споживачів. Кандидат оновлення має зберегти ABI, HTTPS WebUI, Stubby, DoH і HTTP/3 у застосовних профілях. Перевірку джерел, цільову збірку та фізичні тести фіксувати окремо. Для решти компонентів обсяг аудиту визначають ефективні конфігурації, звіти образів і вихідний код залежностей.
 
@@ -29,7 +29,7 @@ components. The inspected WR1200JS build 55 ZIP matched SHA-256
 This accounts for 35 firmware profiles, with PCRE2 and c-ares enabled in
 35 and NTFS-3G enabled in 29. The reports identify checked ROMFS files.
 The corresponding source archives match their SHA-256 entries in
-[sources.lock.json](../../sources.lock.json).
+[.internal/firmware/dependencies/sources.lock.json](../../.internal/firmware/dependencies/sources.lock.json).
 [Run and artifacts](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51794147813)
 
 | Dependency | Advisory review |

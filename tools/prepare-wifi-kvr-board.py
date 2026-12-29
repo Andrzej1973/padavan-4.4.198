@@ -29,7 +29,7 @@ if __name__ == '__main__':
     parser.add_argument('source', type=Path)
     args = parser.parse_args()
     relative = 'trunk/configs/boards/WR1200JS/kernel-4.4.x.config'
-    approved = Path(__file__).resolve().parent.parent / 'overlay/padavan-4.4' / relative
+    approved = Path(__file__).resolve().parent.parent / '.internal/firmware/overlay/padavan-4.4' / relative
     target = args.source / relative
     result = transform(target.read_text(encoding='utf-8'), approved.read_text(encoding='utf-8'))
     target.write_bytes(result.encode('utf-8'))

@@ -35,7 +35,7 @@ def check(tree, model='WR1200JS'):
         'name="sqm_enable" id="sqm_enable_1" value="1"',
         'name="sqm_enable" id="sqm_enable_0" value="0"',
         'form.submit();'))
-    installed=romfs/'usr/lib/sqm/run.sh';expected=HERE.parent/'overlay/padavan-4.4/ports/sqm/run.sh'
+    installed=romfs/'usr/lib/sqm/run.sh';expected=HERE.parent/'.internal/firmware/overlay/padavan-4.4/ports/sqm/run.sh'
     checks['reviewed_lifecycle']=installed.is_file() and installed.read_bytes()==expected.read_bytes()
     source=(tree/'trunk/user/rc/services.c').read_text()
     checks['start_requires_enable']='nvram_get_int("sqm_enable") != 1 || get_ap_mode()' in source

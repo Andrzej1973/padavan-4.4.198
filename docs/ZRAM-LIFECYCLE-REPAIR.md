@@ -1,6 +1,6 @@
 # ZRAM lifecycle repair requirements
 
-Source reviewed: `overlay/padavan-4.4/patches/zram-service.diff`.
+Source reviewed: `.internal/firmware/overlay/padavan-4.4/patches/zram-service.diff`.
 
 The current start path ignores module loading, disksize writes, mkswap and swapon results. The stop path ignores swapoff results and attempts module removal regardless. Restart always proceeds to start after stop. Consequently an enabled setting cannot prove active swap, and restart can attempt to initialize a device that remains in use after swapoff fails.
 

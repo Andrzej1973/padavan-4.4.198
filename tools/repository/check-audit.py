@@ -6,17 +6,18 @@ sys.dont_write_bytecode=True
 from board_catalog import load,select,MT7620_TOOLS,mt7620_files
 from audit import links
 root=Path(__file__).resolve().parents[2]
-original=json.loads((root/'boards.json').read_text())
+original=json.loads((root/'.internal/firmware/boards/boards.json').read_text())
 with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
- paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
- paths+=['overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+['tools/mt7620/'+n for n in MT7620_TOOLS]+['tools/mt7620/dts','.internal/build-engine/compile/recipient.sh','tools/rt3883']+mt7620_files(root)
- paths+=['overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
+ paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
+ paths+=['.internal/firmware/overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+['tools/mt7620/'+n for n in MT7620_TOOLS]+['tools/mt7620/dts','.internal/build-engine/compile/recipient.sh','tools/rt3883']+mt7620_files(root)
+ paths+=['.internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
  for name in paths:
   p=out/name;p.parent.mkdir(parents=True,exist_ok=True)
   if (root/name).is_dir():shutil.copytree(root/name,p,dirs_exist_ok=True)
   else:shutil.copyfile(root/name,p)
- def write(data):(out/'boards.json').write_text(json.dumps(data))
+ def write(data):
+  path=out/'.internal/firmware/boards/boards.json';path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(data))
  write(original);boards=load(out)
  recipients=[b for b in original['boards'] if b['recipe']=='recipient']
  for message, change in (
@@ -67,15 +68,15 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   else:raise AssertionError('Invalid Standard SQM policy accepted')
  profile.write_text(old)
  for name,old_value,new_value in [
-  ('overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts','YouHua WR1200JS','Wrong board'),
-  ('overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7621-spi-16m-wr1200js-layout.dtsi','0xf70000','0xf60000'),
-  ('overlay/padavan-4.4/scripts/verify-wr1200js-image.py','16187392','16187391')]:
+  ('.internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts','YouHua WR1200JS','Wrong board'),
+  ('.internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7621-spi-16m-wr1200js-layout.dtsi','0xf70000','0xf60000'),
+  ('.internal/firmware/overlay/padavan-4.4/scripts/verify-wr1200js-image.py','16187392','16187391')]:
   path=out/name;before=path.read_text();assert old_value in before;path.write_text(before.replace(old_value,new_value))
   try:load(out)
   except ValueError:pass
   else:raise AssertionError('DTS/image drift accepted: '+name)
   path.write_text(before)
- board=out/'overlay/padavan-4.4/trunk/configs/boards/WR1200JS/board.mk';board.unlink()
+ board=out/'.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/board.mk';board.unlink()
  try:load(out)
  except ValueError:pass
  else:raise AssertionError('Missing required board source accepted')
@@ -92,13 +93,13 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   except ValueError:pass
   else:raise AssertionError('Ralink board drift accepted: '+name)
   path.write_text(before)
- for name in ('tools/mt7620/stage.py','overlay/padavan-4.4/candidates/mi-mini/mimini-repeater-plan.h'):
+ for name in ('tools/mt7620/stage.py','.internal/firmware/overlay/padavan-4.4/candidates/mi-mini/mimini-repeater-plan.h'):
   path=out/name;before=path.read_bytes();path.unlink()
   try:load(out)
   except ValueError:pass
   else:raise AssertionError('Missing Mi Mini source accepted: '+name)
   path.write_bytes(before)
- catalogue=out/'boards.json';cbefore=catalogue.read_text()
+ catalogue=out/'.internal/firmware/boards/boards.json';cbefore=catalogue.read_text()
  for name,change in (('missing bundle',lambda b:b.pop('bundle')),
                      ('bundle without its config',lambda b:b['bundle']['paths'].remove(b['config'])),
                      ('bundle escaping path',lambda b:b['bundle']['paths'].append('../outside')),
@@ -132,7 +133,7 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  else:raise AssertionError('ASUS admitted without a bundle dependency')
  recipe.write_text(rbefore)
  write(original)
- (out/'a.md').write_text('[valid](boards.json) [missing](absent.md) [external](https://example.com)')
+ (out/'a.md').write_text('[valid](.internal/firmware/boards/boards.json) [missing](absent.md) [external](https://example.com)')
  assert links(out,['a.md'])==['a.md -> absent.md']
 print('PASS board catalogue compatibility, Mi Mini recipe admission/drift/missing workflow and #include files, per-workflow recipe filter, pending/unknown denial, bundle build-number drift, duplicate/path/SoC/schema/missing-source failures and moved-link detection')
 
@@ -150,9 +151,9 @@ previous = {'boards': {
     for board in original['boards']
 }}
 for changed, available, force, expected in (
-    ('configs.build/snr-me1.config', True, False, {'snr-me1': '106'}),
+    ('.internal/firmware/boards/profiles/snr-me1.config', True, False, {'snr-me1': '106'}),
     ('docs/SNR-ME1-PORT.md', True, False, {'snr-me1': '105'}),
-    ('overlay/padavan-4.4/trunk/configs/boards/A3004NS/board.h', True, False, {'a3004ns': '106'}),
+    ('.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/A3004NS/board.h', True, False, {'a3004ns': '106'}),
     ('tools/prepare-mi-r3gv2.py', True, False, {'mi-r3gv2': '106'}),
     ('', False, False, {board: '105' for board in previous['boards']}),
     ('', True, True, {board: '105' for board in previous['boards']}),
@@ -181,9 +182,9 @@ for change_kind in ("description", "recipient", "legacy layout"):
 
     def catalog_git(*args):
         if args[0] == "show":
-            data = recipes if args[-1].endswith("tools/recipient/boards.json") else old
+            data = recipes if args[-1].endswith("tools/recipient/.internal/firmware/boards/boards.json") else old
             return SimpleNamespace(returncode=0, stdout=json.dumps(data))
-        return SimpleNamespace(returncode=0, stdout="boards.json" if args[0] == "diff" else "")
+        return SimpleNamespace(returncode=0, stdout=".internal/firmware/boards/boards.json" if args[0] == "diff" else "")
 
     context["git"] = catalog_git
     context["artifact_available"] = lambda *_: True

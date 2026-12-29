@@ -9,7 +9,7 @@ from registry import BOARDS, board as recipient_board
 
 
 def catalog():
-    source = json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))
+    source = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
     by_id = {board["id"]: key for key, board in BOARDS.items()}
     for entry in source["boards"]:
         if not entry["build_enabled"]:
@@ -32,7 +32,7 @@ def catalog():
 def describe(entry):
     """Report board metadata without changing recipe inputs."""
     source = next(board for board in json.loads(
-        (ROOT / "boards.json").read_text(encoding="utf-8")
+        (ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8")
     )["boards"] if board["id"] == entry["id"])
     if source["recipe"] == "wr1200js":
         recipe = source["hardware"]

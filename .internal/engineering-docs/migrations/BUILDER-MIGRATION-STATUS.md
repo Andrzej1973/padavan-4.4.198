@@ -29,27 +29,30 @@ in place. Reproduce the complete tracked inventory with
 | `.github` | 15 | Keep workflows in the required GitHub location |
 | `.gitignore` | 1 | Keep root ignore rules |
 | `AGENTS.md` | 1 | Keep root agent instructions |
-| `CHANGELOG.md` | 1 | Keep root changelog |
-| `CONTRIBUTING.md` | 1 | Keep contributor entry point |
-| `README.md` | 1 | Keep product entry point |
-| `boards.json` | 1 | .internal/firmware/boards/ via an adapter |
-| `bootloaders` | 2 | PBR-M1 reference files moved to .internal/firmware/bootloaders/ |
-| `configs` | 4 | .internal/firmware/dependencies/ and toolchains/ after path audit |
-| `configs.build` | 15 | .internal/firmware/boards/ after config-loader compatibility tests |
-| `docs` | 835 | .internal/engineering-docs/ by topic, with link compatibility |
-| `overlay` | 297 | .internal/firmware/overlay/ after recipe path replay |
+| `docs/history/CHANGELOG.md` | 1 | Keep the changelog under the documentation history; no root-level file |
+| `.github/CONTRIBUTING.md` | 1 | GitHub contributor guidance in the supported `.github` location |
+| `README.md` | 1 | Keep short product entry point |
+| `builder` | 5 | Keep the stable Builder CLI, schemas and user-facing instructions as a small entry point |
+| `.internal/firmware/boards/boards.json` | 1 | Canonical admission registry under the firmware board area |
+| `.internal/firmware/bootloaders` | 2 | PBR-M1 reference binary and recovery notes; root redirect removed after link migration |
+| `.internal/firmware/dependencies/manifests` | 4 | Owned dependency manifests, moved after path audit |
+| `.internal/firmware/boards/profiles` | 15 profiles + README + donor reference | Requested board configs; profile paths updated in catalog, recipes and CI |
+| `docs` | 842 | Public documentation and navigation; retained as the stable documentation entry path |
+| `.internal/firmware/overlay` | 301 | Active firmware overlay, historical migration inputs and isolated candidates; paths migrated in CI, tools and docs |
 | `post-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
 | `pre-build.sh` | 1 | .internal/engineering-docs/migrations/archive/legacy-3.4/ |
-| `reference` | 1692 | .internal/firmware/boards/ reference evidence; historical material excluded from active input |
-| `sources` | 40 | .internal/firmware/dependencies/ after archive consumers migrate |
-| `sources.lock.json` | 1 | .internal/firmware/dependencies/ with compatibility accessor |
-| `third_party` | 265 | .internal/firmware/third_party/ |
-| `toolchains` | 2 | .internal/firmware/toolchains/ |
-| `tools` | 3013 | .internal/build-engine/ and .internal/tests/ by responsibility |
+| `.internal/firmware/reference` | 1,697 | Read-only donor snapshots; no automatic build discovery; Linux 3.4 material is archive-only and excluded from porting |
+| `.internal/firmware/dependencies/sources` | 40 | Source archives, license notices and source-specific lock files; all 40 blobs preserved with unchanged SHA |
+| `.internal/firmware/dependencies/sources.lock.json` | 1 | Canonical source provenance manifest under the firmware dependency area |
+| `.internal/firmware/third_party` | 265 | Vendored components with original notices; source snapshots kept in their internal location |
+| `.internal/firmware/toolchains` | 2 | Source-build compiler recipe/config, now grouped with firmware dependencies |
+| `tools` | 3,025 | Stable command paths used by workflows, recipes and tests; reusable engine modules are extracted under `.internal/build-engine/`; broad relocation is deferred until wrapper and workflow replay is complete |
+
+The root now contains only six directories (`.agents`, `.github`, `.internal`, `builder`, `docs`, `tools`) and four files (`README.md`, `AGENTS.md`, `.gitignore`, `.gitattributes`). `builder`, `docs` and `tools` remain visible because they are active entry points or stable paths consumed by workflows and documentation; moving them requires a separate complete path-compatibility audit.
 
 Other legacy paths stay in place during this stage. The catalog reads
 the current bundle and recipient registries. It does not duplicate their
-selectors. Root project status links to the current engineering status.
+selectors. The root README links directly to the current project status.
 
 ## Builder workflow
 
@@ -94,7 +97,7 @@ The input admission registry has a versioned contract in
 `builder/schemas/board-registry-v1.schema.json`; the generated `describe`
 record keeps the separate `builder/schemas/board-v1.schema.json`. Required
 Repository checks validate the input registry and reject invalid fixtures.
-The root `boards.json` provides admission, configuration paths, bundle
+The root `.internal/firmware/boards/boards.json` provides admission, configuration paths, bundle
 metadata and recipient recipes. Recipient recipe data lives in the same
 entry as its Builder board ID. The compatibility reader still returns
 product-keyed records for firmware tooling. Public names, firmware
@@ -177,8 +180,8 @@ selections are preserved.
 ## PBR-M1 Breed reference files
 
 The reference binary and its recovery notes now live under
-`.internal/firmware/bootloaders/breed/`. The previous documentation path
-redirects to the new location. Firmware recovery links continue to use
+`.internal/firmware/bootloaders/breed/`. The former root-level redirect was removed after active documentation links
+were updated to this canonical location. Firmware recovery links continue to use
 the existing `breed-mt7621-pbr-m1-r1337` tag, and the moved binary retains
 its recorded SHA-256.
 

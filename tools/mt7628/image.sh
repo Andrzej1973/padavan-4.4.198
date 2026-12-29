@@ -4,7 +4,7 @@
 set -euo pipefail
 action=${1:?action} board=${2:?product} sdk=$(realpath "$3") cross=${4:?cross prefix}
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
-port="$repo/overlay/padavan-4.4/candidates/mi-mini"
+port="$repo/.internal/firmware/overlay/padavan-4.4/candidates/mi-mini"
 romfs="$sdk/trunk/romfs" kernel="$sdk/trunk/linux-4.4.x" www="$sdk/trunk/romfs/www"
 
 if [ "$action" = install ]; then

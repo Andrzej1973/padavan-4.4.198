@@ -8,9 +8,9 @@ on:
       - builder/**
       - .internal/firmware/boards/**
       - .internal/tests/check-builder-board-schema.py
-      - boards.json
-      - configs.build/README.md
-      - 'configs.build/*.config'
+      - .internal/firmware/boards/boards.json
+      - .internal/firmware/boards/profiles/README.md
+      - '.internal/firmware/boards/profiles/*.config'
       - docs/README.md
       - docs/LOCAL-NIM-HELPER-NOTES.md
       - '*.md'
@@ -66,7 +66,7 @@ jobs:
         run: python3 -B tools/check-target-busybox-map.py
       - name: Check generated WR1200JS setup guide
         run: |
-          python3 -B tools/generate-router-guide.py configs.build/wr1200js.config \
+          python3 -B tools/generate-router-guide.py .internal/firmware/boards/profiles/wr1200js.config \
             --model WR1200JS --markdown "$RUNNER_TEMP/wr1200js-guide.md" \
             --text "$RUNNER_TEMP/wr1200js-guide.txt" --report "$RUNNER_TEMP/wr1200js-guide.json"
           python3 -B tools/check-router-guide.py "$RUNNER_TEMP/wr1200js-guide.md" "$RUNNER_TEMP/wr1200js-guide.txt"
@@ -74,6 +74,8 @@ jobs:
         run: bash tools/check-ci-negative-checks.sh
       - name: Check firmware bundle archive integrity
         run: python3 -B tools/repository/check-bundle-archive.py
+      - name: Check Archer C20 v4 optimization variants
+        run: python3 -B tools/repository/check-archer-c20-v4-configs.py
       - name: Check recipient service configurations
         run: |
           set -euo pipefail

@@ -25,7 +25,7 @@ with fixture_directory() as directory:
     dictionaries=user/'www/dict';dictionaries.mkdir()
     for name in ('EN.footer','UK.dict','RU.dict'):(dictionaries/name).write_text('',encoding='utf-8')
     for port,page in [('stubby','Advanced_Services_DoT.asp'),('doh','Advanced_Services_DoH.asp')]:
-        (pages/page).write_bytes((repo/'overlay/padavan-4.4/ports'/port/page).read_bytes())
+        (pages/page).write_bytes((repo/'.internal/firmware/overlay/padavan-4.4/ports'/port/page).read_bytes())
     subprocess.run([sys.executable,str(repo/'tools/prepare-dns-process-status.py'),str(root)],check=True)
     for page,service in [('Advanced_Services_DoT.asp','stubby'),('Advanced_Services_DoH.asp','doh')]:
         html=(pages/page).read_text(encoding='utf-8')

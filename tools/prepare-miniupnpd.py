@@ -8,7 +8,7 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PORT = ROOT / "overlay/padavan-4.4/ports/miniupnpd"
+PORT = ROOT / ".internal/firmware/overlay/padavan-4.4/ports/miniupnpd"
 TOP = "miniupnpd-2.3.14"
 # 2.3.6 forwarded ports behind a provider NAT through SDK patches; 2.3.9 made it an option.
 OLD = '\t\t"ext_ifname=%s\\n"\n\t\t"listening_ip=%s\\n"\n'
@@ -18,7 +18,7 @@ NEW = '\t\t"ext_ifname=%s\\n"\n\t\t"ext_allow_private_ipv4=yes\\n"\n\t\t"listeni
 def prepare(sdk, source_lock):
     record, = (item for item in json.loads(source_lock.read_text(encoding="utf-8"))["sources"]
                if item["id"] == "miniupnpd-update")
-    archive = source_lock.parent / record["repository_archive"]
+    archive = ROOT / record["repository_archive"]
     data = archive.read_bytes()
     if len(data) != record["size_bytes"] or hashlib.sha256(data).hexdigest() != record["sha256"]:
         raise ValueError(f"{archive.name} does not match its source record")
@@ -41,7 +41,7 @@ def prepare(sdk, source_lock):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path, help="assembled SDK root containing trunk/")
-    parser.add_argument("--source-lock", type=Path, default=ROOT / "sources.lock.json")
+    parser.add_argument("--source-lock", type=Path, default=ROOT / ".internal/firmware/dependencies/sources.lock.json")
     args = parser.parse_args()
     try:
         prepare(args.sdk.resolve(), args.source_lock.resolve())

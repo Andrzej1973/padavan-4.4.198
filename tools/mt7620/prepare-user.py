@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PORT = ROOT / "overlay/padavan-4.4/candidates/mi-mini"
+PORT = ROOT / ".internal/firmware/overlay/padavan-4.4/candidates/mi-mini"
 PAGES = "www/n56u_ribbon_fixed"
 
 ROLE = '''
