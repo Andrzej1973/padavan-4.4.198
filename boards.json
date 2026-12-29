@@ -6,7 +6,42 @@
       "name": "Xiaomi Mi Router 4C",
       "soc": "MT7628AN",
       "kernel": "4.4.302",
-      "documentation": "docs/MI-4C-PORT.md"
+      "documentation": "docs/MI-4C-PORT.md",
+      "config": "configs.build/mi-4c.config",
+      "recipient": {
+        "product": "MI-4C",
+        "title": "Xiaomi Mi Router 4C",
+        "linux": "4.4.302",
+        "macro": "BOARD_MI4C",
+        "soc": "MT7628",
+        "profiles": [
+          "Standard",
+          "SQM"
+        ],
+        "reference": "XIAOMI-U-Boot/MI-4C",
+        "dts": "mt7628an-mi-4c",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 16777216,
+        "radio_2g": "MT7628AN",
+        "radio_5g": "none",
+        "model": "Xiaomi Mi Router 4C",
+        "source": "reference",
+        "firmware_limit": "0xe50000",
+        "nand": false,
+        "usb_ports": 0,
+        "ports": [
+          1,
+          4,
+          2
+        ],
+        "firmware": {
+          "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "n"
+        },
+        "excluded": [
+          "WR_BAND_STEERING"
+        ],
+        "evidence": "docs/MI-4C-PORT.md"
+      }
     }
   ],
   "boards": [

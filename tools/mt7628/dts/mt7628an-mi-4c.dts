@@ -1,0 +1,110 @@
+/include/ "mt7628an-padavan.dtsi"
+
+/ {
+	model = "Xiaomi Mi Router 4C";
+	compatible = "xiaomi,mi-router-4c", "padavan,mt7628an", "ralink,mt7628an-soc";
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x04000000>;
+	};
+
+	pinctrl {
+		board_pins: board {
+			gpio-mux {
+				mtk,group = "gpio", "wdt", "wled_an";
+				mtk,function = "gpio";
+			};
+		};
+	};
+
+	/* Labels are the names that rc looks up. 1 = active low.
+	 * The sources disagree about the WAN indicator, so it is not described. */
+	leds {
+		compatible = "gpio-leds";
+
+		power {
+			label = "power";
+			gpios = <&gpio1 12 1>;	/* GPIO 44, yellow */
+		};
+
+		wifi {
+			label = "wifi";
+			gpios = <&gpio0 11 1>;	/* GPIO 11, blue */
+		};
+	};
+
+	gpio-keys-polled {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			gpios = <&gpio1 6 1>;	/* GPIO 38 */
+			linux,code = <408>;
+		};
+	};
+
+	palmbus@10000000 {
+		spi@b00 {
+			flash@0 {
+				compatible = "jedec,spi-nor";
+				reg = <0>;
+				spi-max-frequency = <25000000>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				/* The layout of the stock bootloader. Everything before the
+				 * firmware area stays as Xiaomi left it. The settings of
+				 * Padavan live at the end of the stock firmware area
+				 * 0x160000 + 0xea0000, which the bootloader does not read. */
+				partition@0 {
+					label = "Bootloader";
+					reg = <0x0 0x20000>;
+					read-only;
+				};
+
+				partition@20000 {
+					label = "Bootenv";
+					reg = <0x20000 0x10000>;
+					read-only;
+				};
+
+				partition@30000 {
+					label = "Factory";
+					reg = <0x30000 0x10000>;
+					read-only;
+				};
+
+				/* crash, cfg_bak and overlay */
+				partition@40000 {
+					label = "Stock";
+					reg = <0x40000 0x120000>;
+					read-only;
+				};
+
+				partition@160000 {
+					label = "firmware";
+					reg = <0x160000 0xe50000>;
+				};
+
+				partition@fb0000 {
+					label = "Config";
+					reg = <0xfb0000 0x10000>;
+				};
+
+				partition@fc0000 {
+					label = "Storage";
+					reg = <0xfc0000 0x40000>;
+				};
+			};
+		};
+	};
+
+	/* Switch ports of the WAN, LAN1 and LAN2 sockets; 0, 3 and 5 have none. */
+	esw@10110000 {
+		mediatek,portmap = <0x3d>;
+		mediatek,portdisable = <0x29>;
+		padavan,ports = <1 4 2>;
+	};
+};

@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from registry import ROOT, board
 
 # Boards with another SoC family: kernel half in stage.py, services in prepare-user.py.
-FAMILIES = {"MT7620": ROOT / "tools/mt7620", "RT3883": ROOT / "tools/rt3883"}
+FAMILIES = {"MT7620": ROOT / "tools/mt7620", "MT7628": ROOT / "tools/mt7628", "RT3883": ROOT / "tools/rt3883"}
 
 DONOR = "WR1200JS"
 OPTION = re.compile(r"^(?:# )?(CONFIG_[A-Za-z0-9_]+)(?:=(.*)| is not set)$")

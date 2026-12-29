@@ -9,12 +9,20 @@ def read_board_catalog(root=ROOT):
     return json.loads((root / "boards.json").read_text(encoding="utf-8"))["boards"]
 
 
+def read_development_boards(root=ROOT):
+    """Ports whose images are built for testing only; Builder does not offer them."""
+    registry = json.loads((root / "boards.json").read_text(encoding="utf-8"))
+    return [entry for entry in registry.get("development_boards", []) if "recipient" in entry]
+
+
 def read_recipient_registry(root=ROOT):
     """Expose the legacy product-keyed recipe records from the board catalog."""
+    return recipes_by_product(entry for entry in read_board_catalog(root) if entry["recipe"] == "recipient")
+
+
+def recipes_by_product(entries):
     recipes = {}
-    for entry in read_board_catalog(root):
-        if entry["recipe"] != "recipient":
-            continue
+    for entry in entries:
         recipe = dict(entry["recipient"])
         product = recipe.pop("product")
         if product in recipes:
@@ -24,14 +32,16 @@ def read_recipient_registry(root=ROOT):
 
 
 BOARDS = read_recipient_registry()
-BOARD_CONFIGS = {entry["id"]: entry["config"] for entry in read_board_catalog()}
+# The boards of the catalog and the ports in development.
+BUILDABLE = {**BOARDS, **recipes_by_product(read_development_boards())}
+BOARD_CONFIGS = {entry["id"]: entry["config"] for entry in read_board_catalog() + read_development_boards()}
 BOARD_MACROS = {"WR1200JS": "BOARD_WR1200JS",
-                **{name: board["macro"] for name, board in BOARDS.items()}}
+                **{name: board["macro"] for name, board in BUILDABLE.items()}}
 
 
 def board(product):
     try:
-        entry = dict(BOARDS[product])
+        entry = dict(BUILDABLE[product])
     except KeyError:
         raise SystemExit(f"Unknown recipient board: {product}") from None
     entry["product"] = product
@@ -63,4 +73,4 @@ if __name__ == "__main__":
     if args.get:
         print(board(args.get[0])[args.get[1]])
     else:
-        print("\n".join(BOARDS))
+        print("\n".join(BUILDABLE))

@@ -10,11 +10,11 @@ from pathlib import Path
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "recipient"))
-from registry import BOARDS
+from registry import BUILDABLE
 
 FIRMWARE_BYTES_BY_MODEL = {
     "SNR-ME1": 0xF70000,
-    **{model: int(board["firmware_limit"], 16) for model, board in BOARDS.items()},
+    **{model: int(board["firmware_limit"], 16) for model, board in BUILDABLE.items()},
 }
 
 
@@ -30,11 +30,11 @@ def verify(image, romfs, unsquashfs, model="RT-AC1200GU"):
     if header[28:32] != bytes([5, 5, 2, 3]):
         raise ValueError("Expected Linux/MIPS/LZMA kernel image")
     load, = struct.unpack_from(">I", header, 16)
-    soc = BOARDS.get(model, {}).get("soc", "MT7621")
-    if load != {"MT7621": 0x81001000, "MT7620": 0x80000000, "RT3883": 0x80000000}[soc]:
+    soc = BUILDABLE.get(model, {}).get("soc", "MT7621")
+    if load != {"MT7621": 0x81001000, "MT7620": 0x80000000, "MT7628": 0x80000000, "RT3883": 0x80000000}[soc]:
         raise ValueError(f"Expected the Padavan {soc} load address")
     offset, = struct.unpack_from(">I", header, 60)
-    alignment = 128 * 1024 if BOARDS.get(model, {}).get("nand") else 16
+    alignment = 128 * 1024 if BUILDABLE.get(model, {}).get("nand") else 16
     if not 64 < offset <= size - 96 or offset % alignment:
         raise ValueError("Rootfs offset is outside the image or unaligned for the board flash")
 

@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# image.sh install PRODUCT SDK CROSS          add the board programs to ROMFS before romfs.post
+# image.sh verify  PRODUCT SDK CROSS OUTPUT   check the finished kernel and ROMFS
+set -euo pipefail
+action=${1:?action} board=${2:?product} sdk=$(realpath "$3") cross=${4:?cross prefix}
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+port="$repo/overlay/padavan-4.4/candidates/mi-mini"
+romfs="$sdk/trunk/romfs" kernel="$sdk/trunk/linux-4.4.x" www="$sdk/trunk/romfs/www"
+
+if [ "$action" = install ]; then
+  sockets=$(python3 "$repo/tools/recipient/registry.py" --get "$board" ports | tr -d '[] ')
+  bash "$port/build-mimini-swconfig.sh" "$kernel" "${cross}gcc" "$romfs"
+  install -d "$romfs/usr/bin"
+  # The same VLAN plan as on MT7620; only swconfig knows the switch by another name.
+  grep -qx 'switch=mt7620' "$port/mimini-switch-stage"
+  sed 's/^switch=mt7620$/switch=rt305x/' "$port/mimini-switch-stage" > "$romfs/usr/bin/mimini-switch-stage"
+  chmod 0755 "$romfs/usr/bin/mimini-switch-stage"
+  "${cross}gcc" -std=gnu99 -Wall -Wextra -Werror -Os "-DSOCKET_PORTS=$sockets" \
+    "$port/mimini-switch-plan.c" -o "$romfs/usr/bin/mimini-switch-plan"
+  "${cross}strip" "$romfs/usr/bin/mimini-switch-plan"
+  exit 0
+fi
+
+output=${5:?output directory}
+# One build shows every failed check.
+failed=0
+fail() { echo "MT7628 image: $*" >&2; failed=1; }
+
+# Kernel: Ethernet, switch and the radio module of the board.
+"${cross}nm" "$kernel/vmlinux" > "$output/vmlinux-symbols.txt"
+for symbol in mt7628_esw_start rt305x_esw_set_bc_status mt_mtd_read_nm_wifi fe_probe; do
+  grep -Eq " [tT] $symbol$" "$output/vmlinux-symbols.txt" || fail "vmlinux lacks $symbol"
+done
+rm "$output/vmlinux-symbols.txt"
+for object in drivers/gpio/gpio-{mt7621,button-hotplug}.o drivers/leds/leds-gpio.o drivers/watchdog/mt7621_wdt.o \
+  drivers/spi/spi-mt7621.o drivers/net/ethernet/mediatek/{esw_rt3050,soc_rt3050}.o; do
+  test -s "$kernel/$object" || fail "the board driver $object was not compiled"
+done
+module=$(find "$romfs/lib/modules" -name mt7628_ap.ko)
+test -s "$module" || fail 'the 2.4 GHz driver is missing'
+"${cross}nm" "$module" > "$output/radio-symbols.txt"
+for symbol in RRM_CfgInit FT_CfgInitial ApCliIfUp Set_GreenAP_Proc Set_AP_KickStaRssiLow_Proc; do
+  grep -Eq " [tT] $symbol$" "$output/radio-symbols.txt" || fail "the 2.4 GHz driver lacks $symbol"
+done
+! grep -Eiq 'bndstrg|band_?steering' "$output/radio-symbols.txt" || fail 'the 2.4 GHz driver contains Band Steering'
+rm "$output/radio-symbols.txt"
+for name in sch_htb ip_set ip_set_hash_net ip6table_nat imq ifb; do
+  test -n "$(find "$romfs/lib/modules" -name "$name.ko" -print -quit)" || fail "the router module $name is missing"
+done
+dtb="$kernel/arch/mips/boot/dts/ralink/$(python3 "$repo/tools/recipient/registry.py" --get "$board" dts).dtb"
+python3 - "$repo" "$board" "$dtb" <<'PY' || failed=1
+import subprocess
+import sys
+
+sys.path.insert(0, sys.argv[1] + "/tools/recipient")
+from registry import board
+
+target, dtb = board(sys.argv[2]), sys.argv[3]
+flash = "/palmbus@10000000/spi@b00/flash@0"
+
+
+def get(*arguments):
+    return subprocess.run(["fdtget", *arguments], check=True, capture_output=True, text=True).stdout.split()
+
+
+end, writable, problems = 0, {}, []
+for node in sorted((name for name in get("-l", dtb, flash) if name.startswith("partition@")),
+                   key=lambda name: int(name.split("@")[1], 16)):
+    start, size = (int(value, 16) for value in get("-t", "x", dtb, f"{flash}/{node}", "reg"))
+    label = " ".join(get(dtb, f"{flash}/{node}", "label"))
+    if start != end:
+        problems.append(f"{label} starts at {start:#x}, not at {end:#x}")
+    end = start + size
+    if "read-only" not in get("-p", dtb, f"{flash}/{node}"):
+        writable[label] = (start, size)
+if end != target["flash_capacity_bytes"]:
+    problems.append(f"the partitions end at {end:#x}")
+if set(writable) != {"firmware", "Config", "Storage"}:
+    problems.append("writable partitions: " + ", ".join(sorted(writable)))
+elif writable["firmware"][1] != target["limit"]:
+    problems.append("the firmware partition differs from the registry")
+if problems:
+    raise SystemExit("MT7628 image: flash layout: " + "; ".join(problems))
+print("PASS the device tree covers the flash; only firmware, Config and Storage are writable")
+PY
+
+# Sockets: the plan of every WAN position, printed by the program of the image.
+for file in usr/bin/mimini-switch-stage usr/bin/mimini-switch-plan usr/sbin/swconfig; do
+  test -x "$romfs/$file" || fail "$file is missing"
+done
+grep -qx 'switch=rt305x' "$romfs/usr/bin/mimini-switch-stage" || fail 'the switch script names another switch'
+test -s "$romfs/lib/libnl-tiny.so" || fail 'libnl-tiny is missing'
+grep -aFq /usr/bin/mimini-switch-stage "$romfs/sbin/rc" || fail 'rc does not set the switch'
+rm -rf "$output/plan" && mkdir "$output/plan"
+for mode in 0 1 2 repeater; do
+  timeout 15s qemu-mipsel-static -L "$romfs" "$romfs/usr/bin/mimini-switch-plan" "$mode" > "$output/plan/$mode.txt"
+done
+python3 - "$output/plan" "$(python3 "$repo/tools/recipient/registry.py" --get "$board" ports)" <<'PY' || failed=1
+import json
+import sys
+from pathlib import Path
+
+folder, sockets = Path(sys.argv[1]), json.loads(sys.argv[2])
+for mode in range(3):
+    wan = (folder / f"{mode}.txt").read_text().splitlines()[1]
+    if wan != f"vlan 2: {sockets[mode]} 6t":
+        raise SystemExit(f"socket {mode} is not the WAN port of this board: {wan}")
+PY
+rm -r "$output/plan"
+
+# Nothing of the hardware that this board does not have.
+for name in 'mt76x2*' 'mt76x3*' 'mt7603*' 'mt7612*' 'mt7615*' 'usbcore*' 'xhci*' 'ehci*' 'usb-storage*' 'usbip*'; do
+  found=$(find "$romfs/lib/modules" -name "$name.ko" -print -quit)
+  test -z "$found" || fail "the image has a module for absent hardware: ${found##*/}"
+done
+for path in usr/sbin/wr-band-steering usr/sbin/wr-band-steering-ctl sbin/radio5_toggle sbin/usbip usr/sbin/p910nd \
+  usr/sbin/u2ec usr/sbin/lpd; do
+  test ! -e "$romfs/$path" && test ! -L "$romfs/$path" || fail "$path is in the image"
+done
+if grep -rlaE 'wr_bs_enable|wr-band-status' "$www" "$romfs/usr/sbin/httpd" "$romfs/sbin/rc"; then
+  fail 'Band Steering is still offered'
+fi
+if grep -Eq '^CONFIG_(PCI|USB|RT_BAND_STEERING|MT76X2_AP|MT76X3_AP)=' "$kernel/.config"; then
+  fail 'the kernel has PCI, USB, Band Steering or a second radio'
+fi
+# The capabilities that httpd reports hide the 5 GHz and USB pages.
+command=$(grep -E 'gcc .* -c .*web_ex\.c$' "$output/build.log" | sed 's/ -c / -E -P /; s/ -o [^ ]*//')
+if [ "$(wc -l <<< "$command")" -eq 1 ] && [ -n "$command" ]; then
+  (cd "$sdk/trunk/user/httpd" && PATH="$(dirname "$cross"):$PATH" bash -c "$command") > "$output/capabilities.c"
+  grep -Eq 'has_5g_radio = 0' "$output/capabilities.c" || fail 'httpd reports a 5 GHz radio'
+  grep -Eq 'has_2g_radio = 1' "$output/capabilities.c" || fail 'httpd reports no 2.4 GHz radio'
+  rm "$output/capabilities.c"
+else
+  fail 'the compiler command of web_ex.c is not in the build log'
+fi
+for setting in vlan_vid_cpu wan_stb_iso ether_jumbo ether_eee controlrate_broadcast; do
+  ! grep -aFwq "$setting" "$romfs/usr/sbin/httpd" || fail "httpd still accepts $setting"
+done
+! grep -Fq 'name="ether_eee"' "$www/Advanced_Switch_Content.asp" || fail 'the switch page offers EEE'
+! grep -Fq 'HW IGMP/MLD snooping' "$www/Advanced_IPTV_Content.asp" || fail 'the IPTV page offers hardware IGMP snooping'
+grep -Fq '802.11k (Radio Resource Management)' "$www/Advanced_WAdvanced2g_Content.asp" || fail 'the 802.11k setting is missing'
+grep -Fq '<tr style="display:none"><th><#WR_WIFI_SHARED_Label#>' "$www/Advanced_Wireless2g_Content.asp" ||
+  fail 'the Wi-Fi page offers to share settings with a second band'
+[ "$failed" = 0 ] || exit 1
+echo "PASS $board: MT7628 hardware in the image; no 5 GHz, Band Steering or USB"

@@ -14,7 +14,7 @@
       "const": 1
     },
     "development_boards": {
-      "description": "Ports in development. They are listed in the README files and cannot be built by Builder.",
+      "description": "Ports in development. They are listed in the README files and cannot be built by Builder. A port with a recipe can be built for testing by its firmware workflow.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/developmentBoard"
@@ -58,7 +58,19 @@
         "documentation": {
           "type": "string",
           "pattern": "^docs/.+\\.md$"
+        },
+        "config": {
+          "type": "string",
+          "pattern": "^configs\\.build/.+\\.config$"
+        },
+        "recipient": {
+          "$ref": "#/$defs/recipient"
         }
+      },
+      "dependentRequired": {
+        "recipient": [
+          "config"
+        ]
       }
     },
     "board": {
