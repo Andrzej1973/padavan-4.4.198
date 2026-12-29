@@ -89,7 +89,7 @@ def stage(sdk):
     ralink = sdk / "trunk/user/rc/ralink.c"
     wired_mac = prepare_wired_mac(ralink.read_text())
 
-    overlay = ROOT / "overlay/padavan-4.4"
+    overlay = ROOT / ".internal/firmware/overlay/padavan-4.4"
     board.mkdir()
     for path in donor_files:
         shutil.copyfile(path, board / path.name)
