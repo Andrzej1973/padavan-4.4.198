@@ -62,7 +62,7 @@ board is also part of the
 | --- | --- | ---: | ---: | --- |
 | [52164896204](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52164896204), 27 December 2026 | `35a6c8d33052b716442e19edc63734965ad864d2` | 7,219,093 | 710,763 | `4936f4559086f1f6b5f8d4ce905f730f64ae29d34b5f66ccab10ef4f81a0a2e2` |
 | [52488496246, size](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52488496246) | `797f333741dd878e3523632a29fe22be19ee0f5b` | 7,215,580 | 714,276 | `14309aa6ccac15603fabc4b12adc15e3607e183346bb55718e87c768f05d42a4` |
-| [52488762229, performance](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52488762229) | `581e774804` | 7,736,788 | 193,068 | `c5fe29cf7ce5fa104368bf17b7c6f5ae5d9f755b4ef24c183ad24e9edafddeb2` |
+| [52488762229, performance](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52488762229) | `581e77480498b3e47339820da2475fd2cdf5e3cd` | 7,736,788 | 193,068 | `c5fe29cf7ce5fa104368bf17b7c6f5ae5d9f755b4ef24c183ad24e9edafddeb2` |
 
 The size build leaves 521,208 more bytes available in the firmware partition.
 Both compact builds use the same service selectors and remain hardware-untested.
@@ -72,6 +72,11 @@ checksums. Its manifest revision, TRX size and TRX hash match the CI report.
 Its effective configuration includes Zapret2 and excludes HTTPS WebUI,
 SFE and curl/QUIC. ZIP SHA-256:
 `3e50b3c080bec05ed301fcc32fd1a94ada4fb9dfaecc6a10092bc9007e989b31`.
+
+The downloaded performance ZIP also passed all 12 payload checksums.
+Its effective service selectors, TRX size and TRX hash matched the profile
+and CI evidence above. ZIP SHA-256:
+`201ed7fe553fe0136c417b587a82d5db8b8840980a6f0f60cb6d4b792e670b9d`.
 
 Checked in this image: header and payload checksums, size limit, all files
 against the build tree, 159 kernel modules against Linux 4.4.302, versions of
