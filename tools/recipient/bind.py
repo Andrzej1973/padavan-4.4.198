@@ -159,7 +159,7 @@ def bind_kernel(tree, target, folder):
         values.update({"CONFIG_USB": "n", "CONFIG_BLK_DEV_SD": "n"})
     path.write_text(set_options(original, values), encoding="utf-8", newline="\n")
     subprocess.run([sys.executable, str(ROOT / "overlay/padavan-4.4/scripts/set-nfs-kernel-options.py"),
-                    str(ROOT / "configs.build/wr1200js.config"), str(path)], check=True)
+                    str(ROOT / ".internal/firmware/boards/profiles/wr1200js.config"), str(path)], check=True)
     final = options(path.read_text(encoding="utf-8"))
     for key, value in {"CONFIG_FIRST_IF_MT7603E": "y", "CONFIG_RT_SECOND_IF_" + target["radio_5g"]: "y",
                        "CONFIG_RT_FIRST_IF_RF_OFFSET": "0x0", "CONFIG_RT_SECOND_IF_RF_OFFSET": "0x8000",
@@ -183,7 +183,7 @@ def bind_firmware_config(tree, target):
     if target["soc"] in FAMILIES:
         values.update({"CONFIG_PRODUCT": target["soc"], "CONFIG_FIRMWARE_MT7621_OC": "n"})
     text = set_options(text, values)
-    requested = options((ROOT / "configs.build/wr1200js.config").read_text(encoding="utf-8"))
+    requested = options((ROOT / ".internal/firmware/boards/profiles/wr1200js.config").read_text(encoding="utf-8"))
     for name in ("CONFIG_FIRMWARE_ENABLE_USB", "CONFIG_FIRMWARE_INCLUDE_SQM"):
         # USB-less and IoT tools read an explicit selector.
         text = re.sub(rf"^(?:# {name} is not set|{name}=.*)$", f"{name}={requested[name]}", text, flags=re.M)
