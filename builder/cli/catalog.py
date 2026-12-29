@@ -19,20 +19,86 @@ def select(entries, model, profile):
     raise ValueError(f"Unknown or unavailable board: {model}")
 
 
-def markdown(entries):
+PROFILE_GUIDE = "docs/ROUTER-PROFILES.md"
+PROFILE_SUMMARIES = {
+    "Standard": "Classic baseline with the board's configured features.",
+    "SQM": "Classic with CAKE/SQM included and disabled by default.",
+    "IoT": "Classic with a separate 2.4 GHz IoT network on ra2.",
+}
+
+
+SERVICE_LABELS = {
+    "INCLUDE_AMNEZIAWG": "AmneziaWG",
+    "INCLUDE_CURL": "curl",
+    "INCLUDE_DOH": "DNS over HTTPS",
+    "INCLUDE_DROPBEAR": "Dropbear SSH",
+    "INCLUDE_HTTPS": "HTTPS administration",
+    "INCLUDE_IPSET": "IPSet",
+    "INCLUDE_IPERF3": "iperf3",
+    "INCLUDE_PRIVOXY": "Privoxy",
+    "INCLUDE_QUIC": "QUIC",
+    "INCLUDE_SSLOCAL": "Shadowsocks SOCKS client",
+    "INCLUDE_SSREDIR": "Shadowsocks transparent client",
+    "INCLUDE_STUBBY": "Stubby DNS over TLS",
+    "INCLUDE_UVC": "USB cameras",
+    "INCLUDE_AUDIO": "USB audio",
+    "INCLUDE_USBIP": "USB/IP",
+    "INCLUDE_WIREGUARD": "WireGuard",
+    "INCLUDE_WR_BAND_STEERING": "Band Steering",
+    "INCLUDE_ZAPRET2": "Zapret2",
+    "INCLUDE_ZEROTIER": "ZeroTier",
+}
+
+def markdown(entries, prefix=""):
     lines = ["| Model | Builder ID | Profiles | Linux |", "| --- | --- | --- | --- |"]
     for entry in entries:
-        profiles = ", ".join(entry["profiles"])
+        profiles = ", ".join(
+            f"[{profile}]({prefix}{PROFILE_GUIDE}#{entry['id']}-{profile.lower()})"
+            for profile in entry["profiles"]
+        )
+        evidence = entry["profile_evidence"]
+        if evidence:
+            profiles += f"; [{evidence['label']}]({evidence['url']})"
         lines.append(f"| {entry['model']} | `{entry['id']}` | {profiles} | {entry['kernel']} |")
     return "\n".join(lines)
+
+
+def profile_guide(entries):
+    lines = [
+        "# Router profiles",
+        "",
+        "These lists show build selections from the board configurations. The firmware",
+        "ZIP includes the effective build configuration for its exact revision.",
+        "A selected service can still require activation in Classic WebUI.",
+    ]
+    for entry in entries:
+        board = entry["id"]
+        config = entry["config"]
+        selected = sorted({
+            line.removeprefix("CONFIG_FIRMWARE_").removesuffix("=y")
+            for line in (ROOT / config).read_text(encoding="utf-8").splitlines()
+            if line.startswith(("CONFIG_FIRMWARE_INCLUDE_", "CONFIG_FIRMWARE_ENABLE_"))
+            and line.endswith("=y") and line != "CONFIG_FIRMWARE_INCLUDE_SQM=y"
+        })
+        lines.extend(["", f"## {entry['model']}", "",
+                      f"[Base build configuration](../{config}) · Linux {entry['kernel']}", ""])
+        for profile in entry["profiles"]:
+            lines.extend([f"### {board}-{profile.lower()}", "", PROFILE_SUMMARIES[profile], ""])
+        services = sorted(SERVICE_LABELS[key] for key in selected if key in SERVICE_LABELS)
+        if services:
+            lines.extend(["**Selected services and features**", "", ", ".join(services) + ".", ""])
+        lines.extend(["**Shared enabled feature and service selectors**", "",
+                      ", ".join(f"`{option}`" for option in selected) + "."])
+    return "\n".join(lines) + "\n"
 
 
 def sync_readmes(entries, update):
     start = "<!-- BEGIN GENERATED BOARD CATALOG -->"
     end = "<!-- END GENERATED BOARD CATALOG -->"
-    block = f"{start}\n{markdown(entries)}\n{end}"
     changes = {}
     for path in (ROOT / "README.md", ROOT / "builder/README.md"):
+        prefix = "../" if path.parent.name == "builder" else ""
+        block = f"{start}\n{markdown(entries, prefix)}\n{end}"
         content = path.read_text(encoding="utf-8")
         if content.count(start) != 1 or content.count(end) != 1 or content.index(start) >= content.index(end):
             raise ValueError(f"{path.relative_to(ROOT)} has invalid catalog markers")
@@ -41,6 +107,12 @@ def sync_readmes(entries, update):
             if not update:
                 raise ValueError(f"{path.relative_to(ROOT)} catalog differs from the build registries; run update-readme")
             changes[path] = content.replace(current, block, 1)
+    guide_path = ROOT / PROFILE_GUIDE
+    guide = profile_guide(entries)
+    if not guide_path.exists() or guide_path.read_text(encoding="utf-8") != guide:
+        if not update:
+            raise ValueError(f"{PROFILE_GUIDE} differs from the build configurations; run update-readme")
+        changes[guide_path] = guide
     for path, content in changes.items():
         path.write_text(content, encoding="utf-8")
 

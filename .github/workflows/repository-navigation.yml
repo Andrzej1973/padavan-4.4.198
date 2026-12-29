@@ -10,6 +10,7 @@ on:
       - .internal/tests/check-builder-board-schema.py
       - boards.json
       - configs.build/README.md
+      - 'configs.build/*.config'
       - docs/README.md
       - docs/LOCAL-NIM-HELPER-NOTES.md
       - '*.md'

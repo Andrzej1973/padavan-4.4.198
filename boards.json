@@ -296,7 +296,11 @@
     },
     {
       "id": "mi-mini",
-      "name": "Xiaomi Mi Mini",
+      "name": "Xiaomi Mi WiFi Mini (R1CM)",
+      "profile_evidence": {
+        "label": "Release #101",
+        "url": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/mi-mini-r1cm-build101"
+      },
       "config": "configs.build/mi-mini.config",
       "build_enabled": true,
       "recipe": "recipient",
@@ -809,7 +813,11 @@
     },
     {
       "id": "newifi-mini",
-      "name": "Lenovo Newifi Mini",
+      "name": "Lenovo Newifi Mini (Y1)",
+      "profile_evidence": {
+        "label": "CI verified",
+        "url": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/51677130474"
+      },
       "config": "configs.build/newifi-mini.config",
       "build_enabled": true,
       "recipe": "recipient",
