@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Stage the pinned MT7610E source and add its second-radio choice to the SNR SDK."""
+"""Stage the pinned MT7610E source and add its second-radio choice to the SDK.
+
+The command line is for SNR-CPE-ME1; tools/mt7628/stage.py imports stage_driver().
+"""
 
 import argparse
 from pathlib import Path
@@ -69,7 +72,10 @@ def stage(sdk, donor):
     trunk = sdk / "trunk"
     if 'CONFIG_FIRMWARE_PRODUCT_ID="SNR-ME1"' not in (trunk / ".config").read_text().splitlines():
         raise SystemExit("MT7610E staging requires the SNR-ME1 firmware config")
-    wireless = trunk / "linux-4.4.x/drivers/net/wireless/mediatek"
+    stage_driver(trunk / "linux-4.4.x/drivers/net/wireless/mediatek", donor)
+
+
+def stage_driver(wireless, donor):
     kconfig = wireless / "Kconfig"
     makefile = wireless / "Makefile"
     config = kconfig.read_text()

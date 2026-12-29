@@ -295,7 +295,7 @@
       "properties": {
         "product": {
           "type": "string",
-          "pattern": "^[A-Z0-9][A-Za-z0-9-]*$"
+          "pattern": "^[A-Z0-9][A-Za-z0-9_-]*$"
         },
         "dts": {
           "type": "string"
@@ -321,6 +321,10 @@
         "hardware_revision": {
           "type": "string"
         },
+        "image_format": {
+          "description": "What the bootloader starts. Without it the image is the uImage of the SDK.",
+          "enum": ["uimage", "tplink-v3"]
+        },
         "kernel": {
           "type": "object"
         },
@@ -341,6 +345,14 @@
         },
         "ports": {
           "type": "array"
+        },
+        "profile_configs": {
+          "description": "Build configurations of the profiles that do not use the config of the board.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^\\.internal/firmware/boards/profiles/.+\\.config$"
+          }
         },
         "profiles": {
           "type": "array"
@@ -365,6 +377,18 @@
         },
         "title": {
           "type": "string"
+        },
+        "tplink": {
+          "description": "Header and flash values of a TP-Link bootloader, for image_format tplink-v3.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hw_id", "hw_rev", "hw_ver_add", "flash_offset", "fw_length", "protected_from"],
+          "patternProperties": {
+            "^(hw_id|hw_rev|hw_ver_add|flash_offset|fw_length|protected_from)$": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]+$"
+            }
+          }
         },
         "usb_ports": {
           "type": "integer"

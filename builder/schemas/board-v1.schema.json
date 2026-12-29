@@ -120,7 +120,8 @@
         "enum": [
           "Standard",
           "SQM",
-          "IoT"
+          "IoT",
+          "Performance"
         ]
       }
     },

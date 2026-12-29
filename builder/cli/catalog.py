@@ -25,6 +25,7 @@ PROFILE_SUMMARIES = {
     "Standard": "Classic baseline with the board's configured features.",
     "SQM": "Classic with CAKE/SQM included and disabled by default.",
     "IoT": "Classic with a separate 2.4 GHz IoT network on ra2.",
+    "Performance": "The services of Standard, compiled for speed instead of size.",
 }
 
 

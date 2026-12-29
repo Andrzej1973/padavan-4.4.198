@@ -95,7 +95,14 @@ def inspect(root, config):
 
     regex = values.get("CONFIG_FIRMWARE_ENABLE_DNSMASQ_REGEX") == "y"
     report["features"]["dnsmasq_regex"] = regex
-    if regex:
+    # DNSMasq uses PCRE; PCRE2 is a library of Privoxy, which small boards leave out.
+    pcre2 = regex and values.get("CONFIG_FIRMWARE_INCLUDE_PRIVOXY") == "y"
+    report["features"]["pcre2"] = pcre2
+    if regex and not pcre2:
+        library = next((path for path in sorted((root / "lib").glob("libpcre.so.*")) if path.is_file()), None)
+        if library is None or b"8.45" not in library.read_bytes():
+            report["errors"].append("PCRE: DNSMasq regex is enabled without the 8.45 runtime")
+    if pcre2:
         candidates = sorted((root / "lib").glob("libpcre2-8.so.*"))
         library = next((path for path in candidates if path.is_file()), None)
         if library is None or b"10.50" not in library.read_bytes():

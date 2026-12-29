@@ -7,11 +7,12 @@ struct mimini_ethernet_plan {
     uint32_t wan, lan;
 };
 
-/* Logical order: original WAN, LAN1, LAN2. Physical IDs must come from
+/* Logical order: original WAN, LAN1, LAN2 and so on. Physical IDs must come from
  * the verified board mapping. CPU membership is resolved by the driver.
- * A replaced WAN socket is isolated, as on WR1200JS; a repeater uses all three. */
-static inline int mimini_ethernet_plan(const unsigned ports[3], unsigned wan,
-                                      int repeater, struct mimini_ethernet_plan *out)
+ * A replaced WAN socket is isolated, as on WR1200JS; a repeater uses all of them. */
+static inline int mimini_ethernet_plan(const unsigned *ports, unsigned count,
+                                      unsigned wan, int repeater,
+                                      struct mimini_ethernet_plan *out)
 {
     uint32_t all = 0;
     unsigned i;
@@ -19,9 +20,9 @@ static inline int mimini_ethernet_plan(const unsigned ports[3], unsigned wan,
     if (!out)
         return 0;
     out->wan = out->lan = 0;
-    if (!ports || wan >= 3 || (repeater != 0 && repeater != 1))
+    if (!ports || wan >= count || (repeater != 0 && repeater != 1))
         return 0;
-    for (i = 0; i < 3; ++i) {
+    for (i = 0; i < count; ++i) {
         uint32_t bit;
         if (ports[i] >= 32)
             return 0;
@@ -37,7 +38,7 @@ static inline int mimini_ethernet_plan(const unsigned ports[3], unsigned wan,
     return 1;
 }
 
-/* Switch ports of WAN, LAN1 and LAN2; the build passes the board's own list.
+/* Switch ports of WAN, LAN1, LAN2 and so on; the build passes the board's own list.
  * R1CM: Padavan 3.4 board profile and OpenWrt v24.10 ramips/mt7620
  * board.d/02_network. The CPU port is 6. */
 #ifndef SOCKET_PORTS
@@ -46,9 +47,9 @@ static inline int mimini_ethernet_plan(const unsigned ports[3], unsigned wan,
 static inline int r1cm_ethernet_plan(unsigned wan, int repeater,
                                      struct mimini_ethernet_plan *out)
 {
-    static const unsigned ports[3] = {SOCKET_PORTS};
+    static const unsigned ports[] = {SOCKET_PORTS};
 
-    return mimini_ethernet_plan(ports, wan, repeater, out);
+    return mimini_ethernet_plan(ports, sizeof(ports) / sizeof(ports[0]), wan, repeater, out);
 }
 
 struct r1cm_switch_vlan {

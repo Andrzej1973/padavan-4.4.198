@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
-"""Adapt the rc, httpd and Classic sources of a WR1200JS tree to a single-radio MT7628 board.
+"""Adapt the rc, httpd and Classic sources of a WR1200JS tree to an MT7628 board.
 
-    prepare-user.py <sdk>
+    prepare-user.py <sdk> <product>
 
 Run it after the WR1200JS recipe and the board binding. The services stay those
 of WR1200JS. This changes what the hardware does differently:
 - the WAN socket moves through swconfig (mimini-switch-stage), as on MT7620;
-- there is one radio, so nothing asks for or shares settings with a 5 GHz one;
+- with one radio, nothing asks for or shares settings with a 5 GHz one;
+- with MT7610E, the 5 GHz pages offer what that driver has;
+- without a VPN service, its pages and the links to them go too;
+- behind a TP-Link bootloader, tplink.py adapts the update page and the MAC addresses;
 - options that the switch and the radio driver do not have leave the pages and
   the backend: hardware NAT, hardware IGMP snooping, IPTV port and tagged WAN,
-  energy efficient Ethernet, storm limits in Mbit/s, 802.11v and Band Steering.
+  energy efficient Ethernet, storm limits in Mbit/s, 2.4 GHz 802.11v and Band
+  Steering.
 """
 import importlib.util
 import re
 import sys
 from pathlib import Path
+
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "recipient")]
+import tplink
+from registry import board
+from tplink_image import SALT
 
 PAGES = "www/n56u_ribbon_fixed"
 
@@ -28,7 +37,8 @@ def load(name):
 
 
 mt7620 = load("mt7620/prepare-user.py")
-prune_page = load("prepare-mt7610-web.py").prune_page
+mt7610 = load("prepare-mt7610-web.py")
+prune_page = mt7610.prune_page
 edit = mt7620.edit
 STEERING_ROW = re.compile(r"[ \t]*<tr id=\"row_band_steering\".*?</tr>[ \t]*\n", re.S)
 STORM = ("controlrate_unknown_unicast", "controlrate_unknown_multicast", "controlrate_multicast", "controlrate_broadcast")
@@ -48,8 +58,10 @@ def drop_settings(path, *patterns):
     path.write_text(source, encoding="utf-8", newline="\n")
 
 
-def switch(user):
+def switch(user, sockets):
     mt7620.switch(user)
+    edit(user / "rc/net_lan.c", ('strcmp(mode, "1") != 0 && strcmp(mode, "2") != 0',
+                                 f"(mode[0] < '1' || mode[0] > '{sockets - 1}' || mode[1])"))
     edit(user / "shared/cflags.mk", ("CFLAGS += -DUSE_HW_NAT\n", ""), ("CFLAGS += -DUSE_IPV6_HW_NAT\n", ""))
     drop_settings(user / "httpd/variables.c", r"wan_stb_\w+", r"vlan_(?:filter|(?:vid|pri|tag)_\w+)",
                   "hw_nat_mode", "ether_jumbo", "ether_eee", *STORM)
@@ -71,18 +83,32 @@ def switch(user):
 
 
 def steering(user):
-    """Band Steering needs two radios; its service is not built, so its control goes too."""
-    path = user / PAGES / "Advanced_WAdvanced2g_Content.asp"
-    source, count = STEERING_ROW.subn("", path.read_text(encoding="utf-8"))
-    if count != 1:
-        raise SystemExit("Unexpected Band Steering control")
-    path.write_text(source, encoding="utf-8", newline="\n")
-    edit(path, ('\tif (support_2g_band_steering())\n\t\tshowhide_div("row_band_steering", 1);\n', ""),
+    """Band Steering is not integrated for MT7628; its service is not built, so its control goes too."""
+    for band, name in (("2g", "Advanced_WAdvanced2g_Content.asp"), ("5g", "Advanced_WAdvanced_Content.asp")):
+        path = user / PAGES / name
+        source, count = STEERING_ROW.subn("", path.read_text(encoding="utf-8"))
+        if count != 1:
+            raise SystemExit("Unexpected Band Steering control")
+        path.write_text(source, encoding="utf-8", newline="\n")
+        edit(path, (f'\tif (support_{band}_band_steering())\n\t\tshowhide_div("row_band_steering", 1);\n', ""))
+    drop_settings(user / "httpd/variables.c", "(?:rt|wl)_band_steering")
+    source = (user / "httpd/web_ex.c").read_text(encoding="utf-8")
+    source, count = re.subn(r"(?m)^(\tint has_[25]g_band_steering = )1;", r"\g<1>0;", source)
+    if count != 2:
+        raise SystemExit("Unexpected Band Steering capability")
+    (user / "httpd/web_ex.c").write_text(source, encoding="utf-8", newline="\n")
+    edit(user / PAGES / "Advanced_WAdvanced2g_Content.asp",
          ('<script type="text/javascript" src="/wr-band-status.js"></script>\n', ""))
     (user / PAGES / "wr-band-status.js").unlink()
 
 
 def radio(user):
+    # The driver has 802.11k and 802.11r, but no 802.11v.
+    edit(user / PAGES / "Advanced_WAdvanced2g_Content.asp",
+         ("<th><#WLANConfig11n_80211kv#></th>", "<th>802.11k (Radio Resource Management)</th>"))
+
+
+def single_radio(user):
     # There is no second card, and an empty number breaks the preprocessor.
     line = "CFLAGS += -DUSE_WID_5G=$(CONFIG_RT_SECOND_CARD)\n"
     edit(user / "shared/cflags.mk", (line, "ifneq ($(CONFIG_RT_SECOND_CARD),)\n" + line + "endif\n"))
@@ -95,16 +121,43 @@ def radio(user):
     # Nothing to share the main network with; the script of the page needs the field.
     row = "<tr><th><#WR_WIFI_SHARED_Label#></th><td>"
     edit(user / PAGES / "Advanced_Wireless2g_Content.asp", (row, row.replace("<tr>", '<tr style="display:none">', 1)))
-    # The driver has 802.11k and 802.11r, but no 802.11v.
-    edit(user / PAGES / "Advanced_WAdvanced2g_Content.asp",
-         ("<th><#WLANConfig11n_80211kv#></th>", "<th>802.11k (Radio Resource Management)</th>"))
+
+
+def mt7610e(sdk):
+    """5 GHz of SNR-CPE-ME1: 802.11v without 802.11k and 802.11r, no signal thresholds."""
+    load("prepare-mt7610-wnm.py").prepare_web(sdk)
+    mt7610.prepare(sdk)
+
+
+def no_vpn(user, qr_code):
+    """httpd hides the VPN menus without a VPN service; its pages and the links to them go too."""
+    for name in ("vpnsrv.asp", "vpncli.asp", "vpn_clients.asp",
+                 # Without the Wi-Fi QR code only the VPN server page draws one.
+                 *(() if qr_code else ("qrcode.min.js", "wifi-qrcode-renderer.js"))):
+        (user / PAGES / name).unlink()
+    edit(user / PAGES / "device-map/internet.asp",
+         ('          <option value="../vpnsrv.asp"><#menu2#></option>\n', ""),
+         ('          <option value="../vpncli.asp"><#menu6#></option>\n', ""))
 
 
 def main():
-    user = Path(sys.argv[1]).resolve() / "trunk/user"
-    switch(user)
+    sdk, target = Path(sys.argv[1]).resolve(), board(sys.argv[2])
+    user = sdk / "trunk/user"
+    switch(user, len(target["ports"]))
     radio(user)
+    if target["radio_5g"] == "none":
+        single_radio(user)
+    else:
+        mt7610e(sdk)
     steering(user)
+    if {"WIREGUARD", "AMNEZIAWG"} <= set(target["excluded"]):
+        no_vpn(user, "QRENCODE" not in target["excluded"])
+    if "Performance" in target["profiles"]:
+        # The profile compiles user space with -O2, but OpenSSL took -O3 and did not fit the flash.
+        edit(sdk / "trunk/libs/libssl/3.5/Makefile", ("$(if $(CONFIG_CC_OPTIMIZE_FOR_SIZE),-Os,-O3)",
+                                                      "$(if $(CONFIG_CC_OPTIMIZE_FOR_SIZE),-Os,-O2)"))
+    if target["image_format"] == "tplink-v3":
+        tplink.prepare(user, target, edit, SALT)
     print("PASS: MT7628 user space prepared on the WR1200JS services")
 
 
