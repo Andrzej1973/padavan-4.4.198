@@ -1,20 +1,20 @@
 # Board profile architecture
 
-The admission registry is [boards.json](../boards.json). Package selection in
+The admission registry is [.internal/firmware/boards/boards.json](../.internal/firmware/boards/boards.json). Package selection in
 [configs.build](../configs.build/) does not by itself supply a board port.
 The stable selector [board-catalog.py](../tools/board-catalog.py) delegates
 validation to [board_catalog.py](../tools/repository/board_catalog.py).
 
 ## Catalog source boundary
 
-Each board in `boards.json` has a stable `id`, a display name, admission
+Each board in `.internal/firmware/boards/boards.json` has a stable `id`, a display name, admission
 status, config path and bundle metadata. Recipient boards carry the
 firmware product key, image model string and hardware recipe fields in
 their `recipient` object. The recipe adapter exposes these records by
 firmware product key to the build engine. The Builder CLI generates both
 README tables from the same catalog.
 
-These names have separate jobs. The `boards.json` `name` is shown to users.
+These names have separate jobs. The `.internal/firmware/boards/boards.json` `name` is shown to users.
 The `recipient.product` field identifies the firmware product. Its
 `model` value is used by image checks as the image model string. For example,
 Builder ID `mi-4` is displayed as `Xiaomi Mi Router 4 (R4)`, maps to recipe
