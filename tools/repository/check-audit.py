@@ -10,7 +10,7 @@ original=json.loads((root/'.internal/firmware/boards/boards.json').read_text())
 with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  out=Path(d)
  paths=[b['config'] for b in original['boards']]+[b['bundle']['workflow'] for b in original['boards'] if 'bundle' in b]+['.github/workflows/router-firmware-bundle.yml']+['.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/'+n for n in ['board.h','board.mk','kernel-4.4.x.config']]
- paths+=['.internal/firmware/overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+['tools/mt7620/'+n for n in MT7620_TOOLS]+['tools/mt7620/dts','.internal/build-engine/compile/recipient.sh','tools/rt3883']+mt7620_files(root)
+ paths+=['.internal/firmware/overlay/padavan-4.4/scripts/verify-wr1200js-image.py']+['tools/mt7620/'+n for n in MT7620_TOOLS]+['tools/mt7620/dts','.internal/build-engine/compile/recipient.sh','tools/mt7628','tools/rt3883']+mt7620_files(root)
  paths+=['.internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'+n for n in ['wr1200js.dts','mt7621-spi-16m-wr1200js-layout.dtsi']]
  for name in paths:
   p=out/name;p.parent.mkdir(parents=True,exist_ok=True)
@@ -87,7 +87,9 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   ('tools/mt7620/dts/mt7620a-padavan.dtsi','0x50000 0xf70000','0x50000 0xf80000'),
   ('tools/mt7620/image.sh','verify-band-steering-image.py','missing-image-gate.py'),
   ('tools/rt3883/dts/rt3883-rt-n56u.dts','0x50000 0x790000','0x50000 0x7a0000'),
-  ('tools/rt3883/image.sh','verify-band-steering-image.py','missing-image-gate.py')]:
+  ('tools/rt3883/image.sh','verify-band-steering-image.py','missing-image-gate.py'),
+  ('tools/mt7628/dts/mt7628an-mi-4c.dts','0x160000 0xe50000','0x160000 0xea0000'),
+  ('.internal/build-engine/compile/recipient.sh','tools/mt7628/image.sh verify','tools/mt7628/image.sh skip')]:
   path=out/name;before=path.read_text();assert old_value in before;path.write_text(before.replace(old_value,new_value))
   try:load(out)
   except ValueError:pass
@@ -117,8 +119,8 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  recipe=out/'.github/workflows/router-firmware-bundle.yml';rbefore=recipe.read_text()
  for name,old,new in (
   ('missing job','  mi-mini:\n','  mini-renamed:\n'),
-  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1]','needs: [select, wr1200js, mi-mini, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1]'),
-  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1]','needs: [select, wr1200js, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1]'),
+  ('bundle not waiting for MI-4','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1, mi-4c]','needs: [select, wr1200js, mi-mini, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1, mi-4c]'),
+  ('bundle not waiting for Mi Mini','needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1, mi-4c]','needs: [select, wr1200js, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1, mi-4c]'),
   ('job builds another board','      board: NEWIFI\n','      board: NEWIFI3\n'),
   ('build number not passed',"      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-mini'] }}\n",'')):
   assert rbefore.count(old)==1;recipe.write_text(rbefore.replace(old,new))

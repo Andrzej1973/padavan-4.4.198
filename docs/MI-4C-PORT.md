@@ -3,10 +3,11 @@
 Port of Padavan Classic on Linux 4.4.302 to Xiaomi Mi Router 4C (R4CM:
 MT7628AN, 64 MiB DDR2, 16 MiB SPI NOR).
 
-**NOT TESTED ON HARDWARE.** The board is in development: the
-[recipient firmware workflow](../.github/workflows/mt7621-recipient-firmware.yml)
-builds its images for testing, the Builder catalogue does not offer it. The
-results of the builds are in [Evidence](#evidence).
+**NOT TESTED ON HARDWARE.** The full Standard and SQM images are built and
+checked in GitHub Actions, see [Evidence](#evidence). The board is in the
+[Builder catalogue](../.internal/firmware/boards/boards.json); its images are
+kept as Actions artifacts only. They are made for the stock Xiaomi bootloader.
+Do not write them through Breed, see [Open questions](#open-questions).
 
 ## Board contract
 
@@ -85,7 +86,30 @@ supports MT7621, MT7622, MT7623 and Leopard only and has no MT7628 port.
 
 ## Evidence
 
-EVIDENCE
+| Level | Result |
+| --- | --- |
+| Preparation of all recipient boards | passed, [run 52531118538](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531118538) |
+| Standard and SQM images, image checks, package | passed, [run 52531119637](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531119637) |
+| Kernel probe with both device trees | passed, [run 52531118518](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531118518) |
+| Start, Ethernet, Wi-Fi and settings on a router | not tested |
+
+All three runs used revision `aca44623d35a655ee5c5bca4ed3a22f89cc798f2`, Linux
+4.4.302, the pinned SSP toolchain and ccache. The package of run 52531119637 is
+the artifact `mi-4c-classic-two-images`, kept until 2027-01-01. It holds
+`MI-4C-Classic-build100-untested.zip`, SHA-256
+`5f97d94daf85872a635f2ac2105b509ce32263022b5856b109f1abc3c5bff55d`.
+
+| Profile | Image, bytes | Free of 15,007,744 | SHA-256 of the TRX |
+| --- | ---: | ---: | --- |
+| Standard | 11,227,262 | 3,780,482 | `76952c2f82baeb63b05c5823086501cd00c53a99ad00704f4b52a5b62fb9f700` |
+| SQM | 11,262,476 | 3,745,268 | `009ba5d8ffcbe0766ea01e2c61e011a2d4fe83faf666292df9b9983cbd305f5d` |
+
+The workflow checks the effective kernel options, the device tree and its
+writable partitions, the services and pages in ROMFS, the absence of Band
+Steering, 5 GHz pages and USB, the image format and the size limit. The
+downloaded ZIP was checked again outside the workflow: all 36 entries of
+`SHA256SUMS` match, the header and payload CRC of both images are valid, and
+the headers name `MI-4C` with load address `0x80000000`.
 
 ## Open questions
 
@@ -131,7 +155,6 @@ verified the console path, IRQ and register width along with the reset
 and power LED bindings in the DTB. The [WMAC description build](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52263834680)
 also verified the radio's MMIO range, IRQ and Factory EEPROM reference.
 The WMAC node remains disabled during these kernel probes.
-The full Classic firmware remains under development.
 
 The workflow checks the codeload SDK archive before extraction. Its hash
 is specific to the compressed archive format and separate from the

@@ -1,49 +1,6 @@
 {
   "schema_version": 1,
-  "development_boards": [
-    {
-      "id": "mi-4c",
-      "name": "Xiaomi Mi Router 4C",
-      "soc": "MT7628AN",
-      "kernel": "4.4.302",
-      "documentation": "docs/MI-4C-PORT.md",
-      "config": ".internal/firmware/boards/profiles/mi-4c.config",
-      "recipient": {
-        "product": "MI-4C",
-        "title": "Xiaomi Mi Router 4C",
-        "linux": "4.4.302",
-        "macro": "BOARD_MI4C",
-        "soc": "MT7628",
-        "profiles": [
-          "Standard",
-          "SQM"
-        ],
-        "reference": "XIAOMI-U-Boot/MI-4C",
-        "dts": "mt7628an-mi-4c",
-        "flash_type": "spi-nor",
-        "flash_capacity_bytes": 16777216,
-        "radio_2g": "MT7628AN",
-        "radio_5g": "none",
-        "model": "Xiaomi Mi Router 4C",
-        "source": "reference",
-        "firmware_limit": "0xe50000",
-        "nand": false,
-        "usb_ports": 0,
-        "ports": [
-          1,
-          4,
-          2
-        ],
-        "firmware": {
-          "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "n"
-        },
-        "excluded": [
-          "WR_BAND_STEERING"
-        ],
-        "evidence": "docs/MI-4C-PORT.md"
-      }
-    }
-  ],
+  "development_boards": [],
   "boards": [
     {
       "id": "wr1200js",
@@ -1251,6 +1208,79 @@
           0
         ],
         "evidence": "docs/RT-N56UB1-PORT.md"
+      }
+    },
+    {
+      "id": "mi-4c",
+      "name": "Xiaomi Mi Router 4C (R4CM)",
+      "config": ".internal/firmware/boards/profiles/mi-4c.config",
+      "build_enabled": true,
+      "recipe": "recipient",
+      "status": "two-profile-candidate; not-tested-on-hardware",
+      "profile_evidence": {
+        "label": "CI verified",
+        "url": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531119637"
+      },
+      "bundle": {
+        "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
+        "artifact": "mi-4c-classic-two-images",
+        "release_tag_prefix": "mi-4c-classic-build",
+        "paths": [
+          ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
+          ".github/workflows/build-padavan-4.4-wr1200js.yml",
+          ".internal/build-engine/prepare/install-wr-toolchain.sh",
+          ".internal/firmware/boards/profiles/mi-4c.config",
+          ".internal/firmware/boards/profiles/wr1200js.config",
+          ".internal/firmware/dependencies/manifests/owned-*.json",
+          ".internal/firmware/dependencies/sources.lock.json",
+          "tools/prepare-miniupnpd.py",
+          "tools/prepare-inadyn.py",
+          "tools/prepare-security-sources.py",
+          ".internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json",
+          ".internal/firmware/dependencies/sources/archives/**",
+          ".internal/firmware/dependencies/sources/licenses/**",
+          ".internal/firmware/overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/setup/**",
+          "docs/MI-4C-PORT.md",
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI-U-Boot/MI-4C/**"
+        ]
+      },
+      "recipient": {
+        "product": "MI-4C",
+        "title": "Xiaomi Mi Router 4C",
+        "linux": "4.4.302",
+        "macro": "BOARD_MI4C",
+        "soc": "MT7628",
+        "profiles": [
+          "Standard",
+          "SQM"
+        ],
+        "reference": "XIAOMI-U-Boot/MI-4C",
+        "dts": "mt7628an-mi-4c",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 16777216,
+        "radio_2g": "MT7628AN",
+        "radio_5g": "none",
+        "model": "Xiaomi Mi Router 4C",
+        "source": "reference",
+        "firmware_limit": "0xe50000",
+        "nand": false,
+        "usb_ports": 0,
+        "ports": [
+          1,
+          4,
+          2
+        ],
+        "firmware": {
+          "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "n"
+        },
+        "excluded": [
+          "WR_BAND_STEERING"
+        ],
+        "evidence": "docs/MI-4C-PORT.md"
       }
     }
   ]

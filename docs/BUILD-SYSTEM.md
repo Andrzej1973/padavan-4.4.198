@@ -21,8 +21,8 @@ collects the packager-created ZIPs and writes `manifest.json` and `SHA256SUMS`;
 it does not create a firmware Release or release tag. The
 `router-firmware-bundle` Actions artifact contains all board ZIPs and is kept
 for three days. Download it from the manual run and save it locally before
-expiry. The bundle covers all fourteen enabled boards: Standard, SQM and IoT on
-MT7621, Standard and SQM on MT7620A, Standard on RT3883 (ASUS RT-N56U A1). SNR-ME1 passes its MT7610E 802.11v image gate.
+expiry. The bundle covers every enabled board: Standard, SQM and IoT on
+MT7621, Standard and SQM on MT7620A and MT7628AN, Standard on RT3883 (ASUS RT-N56U A1). SNR-ME1 passes its MT7610E 802.11v image gate.
 
 Current full firmware/kernel compilation runs on the GitHub Actions runner,
 consistent with the repository build policy. The user downloads and stores the

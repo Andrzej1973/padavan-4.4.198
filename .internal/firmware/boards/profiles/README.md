@@ -11,6 +11,8 @@ dispatches a single WR1200JS profile.
   recipe.
 - [`rt-n56u.config`](rt-n56u.config) is the only profile, Standard, for ASUS
   RT-N56U A1. Its 8 MiB flash holds a [reduced set of services](../../../../docs/RT-N56U-A1-PORT.md).
+- [`mi-4c.config`](mi-4c.config) is the Standard base for Xiaomi Mi Router 4C, a
+  board with one 2.4 GHz radio and no USB.
 - [Donor configurations](../../reference/boards) provide comparison inputs. The Mi Mini source profile in [reference/](reference/mi-mini.source.config) is comparison-only.
   [Potential firmware recipients](../../../../docs/POTENTIAL-FIRMWARE-RECIPIENTS.md)
   tracks boards awaiting dedicated ports.

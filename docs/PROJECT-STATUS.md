@@ -54,14 +54,7 @@ Standard і SQM у CI. Фізичне тестування цих портів �
 
 ## Наступні плати
 
-- **Xiaomi Mi Router 4C (MT7628AN).** У гілці порту GitHub Actions
-  підтвердив компіляцію Linux 4.4.302, DTB, mac80211 backport і
-  окремих виконуваних файлів `hostapd`. Спільна збірка драйвера MT7628
-  зі стеком Wi-Fi пройшла в [запуску №52308794439](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52308794439)
-  на `92eeb7a677` і створила артефакт із файлами радіо для ROMFS.
-  Далі йдуть калібрування,
-  інтеграція Classic та перевірка повного образу. Порт має статус
-  «у розробці». [Апаратний опис і докази](MI-4C-PORT.md).
+- **Xiaomi Mi Router 4C (MT7628AN).** Порт на Linux 4.4.302 зібрано й перевірено в CI, на обладнанні **не тестовано** (NOT TESTED ON HARDWARE). Run [№52531119637](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531119637) на `aca44623d35a655ee5c5bca4ed3a22f89cc798f2`: Standard — 11 227 262 байти, SQM — 11 262 476 байтів за межі 15 007 744. Для Wi-Fi взято заводський драйвер MediaTek MT7628, адаптований до Linux 4.4. Плату додано до каталогу Builder. Образи розраховані лише на заводський завантажувач. Відкрито: приймання на роутері та Breed — його адреса прошивки, межі запису й формат образу не підтверджені. [Порт і докази](MI-4C-PORT.md) · [Breed](MI-4C-BREED.md) · [Issue #178](https://github.com/Andrzej1973/padavan-classic-builder/issues/178).
 
 [Аудит документації та черга дев’яти моделей](POTENTIAL-FIRMWARE-RECIPIENTS.md).
 
