@@ -24,6 +24,13 @@ of the MT7612E driver, as on the Mi Mini.
 
 ## Services
 
+The compact Standard candidate adds Zapret2 and disables SFE. It keeps
+HTTP WebUI and Dropbear SSH and builds with size optimization. OpenSSL,
+HTTPS WebUI and curl/QUIC are excluded. The earlier full configuration
+produced a TRX exceeding the 7,929,856-byte partition limit in
+[run 52485230819](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52485230819).
+Both compact builds below passed the image and packaging checks in CI.
+
 Kept: Classic WebUI in English, Ukrainian and Russian, guest networks, Band
 Steering, Privoxy, USB modems, WireGuard and AmneziaWG, the IPSet tool and kernel
 modules, USB drives with FAT, exFAT and ext4 (no file sharing services) and RAW
@@ -31,8 +38,8 @@ printing (TCP port 9100).
 
 | Left out | Reason |
 | --- | --- |
-| CAKE/SQM, Shadowsocks, ZeroTier, Zapret2 | owner's decision |
-| OpenSSL, HTTPS WebUI, Stubby, DoH, curl, DDNS over HTTPS, WPA-Enterprise client | flash size, variant B of the assessment |
+| CAKE/SQM, Shadowsocks, ZeroTier | owner's decision |
+| OpenSSL, HTTPS WebUI, curl/QUIC, Stubby, DoH, DDNS over HTTPS, WPA-Enterprise client | flash budget |
 | IPSet list updates | the page downloads its lists with curl |
 | NTFS-3G, disk check and format tools, tcpdump, socat, iperf3, vlmcsd, USB/IP, LPR, u2ec | flash size, variant B |
 | IoT profile | needs the MT7603E radio |
@@ -54,6 +61,22 @@ board is also part of the
 | Run | Revision | Image, bytes | Free of 7,929,856 | SHA-256 |
 | --- | --- | ---: | ---: | --- |
 | [52164896204](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52164896204), 27 December 2026 | `35a6c8d33052b716442e19edc63734965ad864d2` | 7,219,093 | 710,763 | `4936f4559086f1f6b5f8d4ce905f730f64ae29d34b5f66ccab10ef4f81a0a2e2` |
+| [52488496246, size](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52488496246) | `797f333741dd878e3523632a29fe22be19ee0f5b` | 7,215,580 | 714,276 | `14309aa6ccac15603fabc4b12adc15e3607e183346bb55718e87c768f05d42a4` |
+| [52488762229, performance](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52488762229) | `581e77480498b3e47339820da2475fd2cdf5e3cd` | 7,736,788 | 193,068 | `c5fe29cf7ce5fa104368bf17b7c6f5ae5d9f755b4ef24c183ad24e9edafddeb2` |
+
+The size build leaves 521,208 more bytes available in the firmware partition.
+Both compact builds use the same service selectors and remain hardware-untested.
+
+The downloaded Standard Builder ZIP from the size run passed all 12 payload
+checksums. Its manifest revision, TRX size and TRX hash match the CI report.
+Its effective configuration includes Zapret2 and excludes HTTPS WebUI,
+SFE and curl/QUIC. ZIP SHA-256:
+`3e50b3c080bec05ed301fcc32fd1a94ada4fb9dfaecc6a10092bc9007e989b31`.
+
+The downloaded performance ZIP also passed all 12 payload checksums.
+Its effective service selectors, TRX size and TRX hash matched the profile
+and CI evidence above. ZIP SHA-256:
+`201ed7fe553fe0136c417b587a82d5db8b8840980a6f0f60cb6d4b792e670b9d`.
 
 Checked in this image: header and payload checksums, size limit, all files
 against the build tree, 159 kernel modules against Linux 4.4.302, versions of

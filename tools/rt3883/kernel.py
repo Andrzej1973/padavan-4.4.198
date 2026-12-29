@@ -67,8 +67,12 @@ def bind(text):
     return set_options(text, {**choices(), "RALINK_BUILTIN_DTB_NAME": f'"{DTS}"'})
 
 
-def check(expected, actual):
+def check(expected, actual, optimize_for_size=False):
     chosen = choices()
+    chosen.update(
+        CC_OPTIMIZE_FOR_SIZE="y" if optimize_for_size else "n",
+        CC_OPTIMIZE_FOR_PERFORMANCE="n" if optimize_for_size else "y",
+    )
     explained = {key for keys in EXPLAINED.values() for key in keys.split()} | mt7620.PROFILE_OPTIONS | set(chosen)
     lost = []
     for key, value in sorted(expected.items()):
@@ -93,8 +97,10 @@ def main():
     parser.add_argument("donor", type=Path)
     parser.add_argument("effective", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--optimize-for-size", action="store_true")
     args = parser.parse_args()
-    check(*(options(path.read_text(encoding="utf-8")) for path in (args.donor, args.effective)))
+    check(*(options(path.read_text(encoding="utf-8")) for path in (args.donor, args.effective)),
+          optimize_for_size=args.optimize_for_size)
     args.output.write_text(json.dumps({"board": "RT-N56U", "success": True, "excluded_services": sorted(EXCLUDED),
                                        "explained_by_hardware": EXPLAINED}, indent=2) + "\n", encoding="utf-8")
     print("PASS: every WR1200JS kernel option is present, excluded by decision or explained by the hardware")

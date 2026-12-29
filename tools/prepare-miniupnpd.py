@@ -18,7 +18,7 @@ NEW = '\t\t"ext_ifname=%s\\n"\n\t\t"ext_allow_private_ipv4=yes\\n"\n\t\t"listeni
 def prepare(sdk, source_lock):
     record, = (item for item in json.loads(source_lock.read_text(encoding="utf-8"))["sources"]
                if item["id"] == "miniupnpd-update")
-    archive = source_lock.parent / record["repository_archive"]
+    archive = ROOT / record["repository_archive"]
     data = archive.read_bytes()
     if len(data) != record["size_bytes"] or hashlib.sha256(data).hexdigest() != record["sha256"]:
         raise ValueError(f"{archive.name} does not match its source record")
