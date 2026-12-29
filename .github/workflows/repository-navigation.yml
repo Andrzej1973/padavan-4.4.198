@@ -18,6 +18,9 @@ on:
       - .internal/tests/check-public-doc-paths.py
       - tools/repository/check-documentation-state.py
       - tools/repository/check-public-doc-paths.py
+      - tools/repository/audit.py
+      - tools/repository/check-audit.py
+      - .internal/firmware/dependencies/**
       - docs/REPOSITORY-ARCHITECTURE.md
       - docs/REPOSITORY-STRUCTURE.md
       - docs/PADAVAN-NG-TRANSFORMATION-PLAN.md
@@ -61,6 +64,8 @@ jobs:
         run: python3 -B .internal/tests/check-builder-package.py
       - name: Verify tracked source archive checksums
         run: python3 -B tools/repository/audit.py --source-archives
+      - name: Check dependency license inventory and retained notices
+        run: python3 -B tools/repository/audit.py --licenses
       - name: Check repository navigation
         run: python3 -B tools/repository/audit.py --navigation
       - name: Check board catalogue and bundle selection
