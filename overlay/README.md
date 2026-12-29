@@ -14,5 +14,5 @@ from these paths must follow the current workflow and integration scripts.
 
 Package sources still include external build-time downloads. This repository
 is not yet a self-contained source mirror. Track origins and preservation
-status in [sources.lock.json](../sources.lock.json) and read
+status in [.internal/firmware/dependencies/sources.lock.json](../.internal/firmware/dependencies/sources.lock.json) and read
 [build system](../docs/BUILD-SYSTEM.md) for actual toolchain inputs.
