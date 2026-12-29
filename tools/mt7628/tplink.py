@@ -189,6 +189,9 @@ def upload(user, target, edit, salt):
          ("\timage_header_t header2;\n\timage_header_t *hdr, *hdr2=&header2;\n", ""),
          ("(sizeof(image_header_t) + (2 * 1024 * 1024))", "(TPLINK_HEADER_SIZE + (2 * 1024 * 1024))"),
          ('"file", check_header_image, sizeof(image_header_t))', '"file", check_header_image, TPLINK_HEADER_SIZE)'))
+    # The MD5 of the header needs OpenSSL also when the web page has no HTTPS.
+    https = "LDFLAGS += -L$(STAGEDIR)/lib -lssl -lcrypto\n"
+    edit(user / "httpd/Makefile", (https + "endif\n", https + "else\nLDFLAGS += -L$(STAGEDIR)/lib -lcrypto\nendif\n"))
 
 
 def prepare(user, target, edit, salt):
