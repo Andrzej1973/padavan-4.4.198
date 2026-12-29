@@ -35,7 +35,7 @@ checks = {
 dtb_policy = {'scope': 'Not inspected because uImage structure failed'}
 checks['iot_hwnat_dtb'] = False
 if all(passed for key, passed in checks.items() if key != 'iot_hwnat_dtb'):
-    inspect = runpy.run_path(str(Path(__file__).resolve().parents[3] /
+    inspect = runpy.run_path(str(Path(__file__).resolve().parents[5] /
                                 'tools/iot/hwnat-image-policy.py'))['inspect_image']
     try:
         dtb_policy = inspect(data)
