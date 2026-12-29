@@ -3,7 +3,7 @@ name: Board catalogue and bundle selection
 on:
   pull_request:
     paths:
-      - boards.json
+      - .internal/firmware/boards/boards.json
       - 'configs.build/**'
       - 'tools/repository/**'
       - 'tools/package-*.py'
