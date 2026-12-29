@@ -55,7 +55,7 @@ per-deliverable comparison before it can be closed or superseded.
 ## Tracked source archives
 
 At `ff9ba7f0f55ecf76e37b4e812c69d660031cd709`, all 33 tracked files in
-`sources/archives/` matched their SHA-256 in `sources.lock.json`. This
+`sources/archives/` matched their SHA-256 in `.internal/firmware/dependencies/sources.lock.json`. This
 includes the preserved DoH donor archive, which uses the `owned_copy`
 field. Its archived MIT notice matches the separately preserved copy
 byte for byte. Registered notices for 31 other archives were present and
