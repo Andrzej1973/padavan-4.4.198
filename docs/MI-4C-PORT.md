@@ -88,26 +88,28 @@ supports MT7621, MT7622, MT7623 and Leopard only and has no MT7628 port.
 
 | Level | Result |
 | --- | --- |
-| Preparation of all recipient boards | passed, [run 52531118538](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531118538) |
-| Standard and SQM images, image checks, package | passed, [run 52531119637](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531119637) |
+| Preparation of all recipient boards, 4C in the catalogue | passed, [run 52545437160](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545437160) |
+| Standard and SQM through Padavan Classic Builder, image checks, ZIP | passed, [run 52545444969](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) |
+| Standard and SQM before the board entered the catalogue | passed, [run 52531119637](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531119637) |
 | Kernel probe with both device trees | passed, [run 52531118518](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531118518) |
 | Start, Ethernet, Wi-Fi and settings on a router | not tested |
 
-All three runs used revision `aca44623d35a655ee5c5bca4ed3a22f89cc798f2`, Linux
-4.4.302, the pinned SSP toolchain and ccache. The package of run 52531119637 is
-the artifact `mi-4c-classic-two-images`, kept until 2027-01-01. It holds
-`MI-4C-Classic-build100-untested.zip`, SHA-256
-`5f97d94daf85872a635f2ac2105b509ce32263022b5856b109f1abc3c5bff55d`.
+The first two runs used revision `5413eecab45525369f69fff84aa14cd730d1433c`, the
+other two `aca44623d35a655ee5c5bca4ed3a22f89cc798f2`; all of them Linux 4.4.302,
+the pinned SSP toolchain and ccache. The Builder package is the artifact
+`padavan-classic-builder-mi-4c-All`, kept until 2027-01-01. It holds
+`MI-4C-Classic-All-build29.zip`, SHA-256
+`c602e9aaf08cb508b41941308fdd6f535378e7c26802d4f28240318444cc4134`.
 
 | Profile | Image, bytes | Free of 15,007,744 | SHA-256 of the TRX |
 | --- | ---: | ---: | --- |
-| Standard | 11,227,262 | 3,780,482 | `76952c2f82baeb63b05c5823086501cd00c53a99ad00704f4b52a5b62fb9f700` |
-| SQM | 11,262,476 | 3,745,268 | `009ba5d8ffcbe0766ea01e2c61e011a2d4fe83faf666292df9b9983cbd305f5d` |
+| Standard | 11,227,162 | 3,780,582 | `56ea89cf956194a25cb1a9ccd2932e8796515543d40e43286b06124a727b2087` |
+| SQM | 11,262,104 | 3,745,640 | `25faadc9f587e58f6e70726fcd46e650b61f2fb99761f39b99c57e106591881d` |
 
 The workflow checks the effective kernel options, the device tree and its
 writable partitions, the services and pages in ROMFS, the absence of Band
 Steering, 5 GHz pages and USB, the image format and the size limit. The
-downloaded ZIP was checked again outside the workflow: all 36 entries of
+downloaded ZIP was checked again outside the workflow: all 20 entries of
 `SHA256SUMS` match, the header and payload CRC of both images are valid, and
 the headers name `MI-4C` with load address `0x80000000`.
 
