@@ -1,7 +1,7 @@
 # Router build profiles
 
 The [shared firmware bundle](../.github/workflows/router-firmware-bundle.yml)
-calls the board recipes admitted in [boards.json](../boards.json).
+calls the board recipes admitted in [.internal/firmware/boards/boards.json](../.internal/firmware/boards/boards.json).
 [Build selected router firmware](../.github/workflows/build-multiple-boards.yml)
 dispatches a single WR1200JS profile.
 
