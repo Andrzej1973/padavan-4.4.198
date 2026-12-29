@@ -130,6 +130,8 @@ def bind_checks(step, target):
     script, name, product = step["run"], step["name"], target["product"]
     if name == "Verify compiled WR1200JS firmware":
         script = replace(script, "--board WR1200JS", f"--board {product}")
+        script = replace(script, "prepare-firmware-recovery-note.py . --verify-image",
+                         f"prepare-firmware-recovery-note.py . --verify-image --board {product}")
         script = replace(script, "'YouHua WR1200JS'", f"'{target['model']}'")
         script = replace(script, "$((0xf70000))", f"$(({target['firmware_limit']}))")
         script = replace(script, "WR1200JS 0xF70000 partition", f"{product} firmware partition")
@@ -166,9 +168,6 @@ def bind_checks(step, target):
                 script = replace(script, checker + " trunk/romfs", checker + " trunk/romfs --single-radio")
         if "SSLOCAL" in target["excluded"]:
             script = drop(script, "verify-shadowsocks-status-image.py", "prepare-shadowsocks-localization.py")
-        if target["image_format"] == "tplink-v3":
-            script = replace(script, "prepare-firmware-recovery-note.py . --verify-image",
-                             "prepare-firmware-recovery-note.py . --verify-image --tplink")
         if "WIREGUARD" in target["excluded"]:
             # No VPN client or server pages.
             script = drop(script, "vpn-status/verify-image.py")

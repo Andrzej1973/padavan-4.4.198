@@ -9,10 +9,12 @@ WR1200JS owners may instead have the Breed bootloader. The note becomes:
 3. Breed bootloader: how to open its web recovery, and a link to the Breed
    image kept in this repository (bootloaders/breed).
 
-Source only; `--verify-image` checks the shipped dictionaries and page.
+Boards whose firmware is made for their own stock bootloader have other notes in
+BOARD_NOTES. `--board PRODUCT` puts them into a prepared source; for the other
+boards it changes nothing.
 
-Neither note fits a router with the TP-Link bootloader, so `--tplink` replaces
-both in the prepared source, and checks its own text with `--verify-image`.
+Source only; `--verify-image` checks the shipped dictionaries and page, with
+`--board` for the notes of that board.
 """
 import argparse
 from pathlib import Path
@@ -45,26 +47,46 @@ NOTES = {
         'несколько секунд, откройте http://192.168.1.1 и загрузите прошивку в '
         'веб-интерфейсе Breed. ' + LINK % (BREED, 'Скачать Breed') + ' (MT7621, r1337).'),
 }
-TPLINK_NOTES = {
-    'EN': (
-        'If the upgrade fails, use the TFTP recovery of the stock TP-Link bootloader: give the '
-        'computer the address 192.168.0.66, serve tp_recovery.bin of this firmware by TFTP, '
-        'hold Reset while switching the power on and release it after about 7 seconds.',
-        'The upgrade takes only the .bin file for this router and keeps its stock bootloader.'),
-    'UK': (
-        'Якщо оновлення не вдалося, скористайтеся TFTP-відновленням заводського завантажувача '
-        'TP-Link: призначте комп’ютеру адресу 192.168.0.66, роздайте через TFTP файл '
-        'tp_recovery.bin цієї прошивки, утримуючи Reset, увімкніть живлення й відпустіть кнопку '
-        'приблизно через 7 секунд.',
-        'Для оновлення підходить лише файл .bin для цього роутера; заводський завантажувач '
-        'залишається на місці.'),
-    'RU': (
-        'Если обновление не удалось, используйте TFTP-восстановление заводского загрузчика '
-        'TP-Link: назначьте компьютеру адрес 192.168.0.66, раздайте через TFTP файл '
-        'tp_recovery.bin этой прошивки, удерживая Reset, включите питание и отпустите кнопку '
-        'примерно через 7 секунд.',
-        'Для обновления подходит только файл .bin для этого роутера; заводской загрузчик '
-        'остаётся на месте.'),
+BOARD_NOTES = {
+    'MI-4C': {
+        'EN': (
+            'If the upgrade fails, restore the saved flash contents with an SPI programmer or '
+            'through UART. Network recovery with this firmware has not been confirmed.',
+            'The upgrade takes only the .trx file for this router and keeps its stock Xiaomi '
+            'bootloader.'),
+        'UK': (
+            'Якщо оновлення не вдалося, відновіть збережений вміст flash програматором SPI або '
+            'через UART. Відновлення цієї прошивки через мережу не підтверджене.',
+            'Для оновлення підходить лише файл .trx для цього роутера; заводський завантажувач '
+            'Xiaomi залишається на місці.'),
+        'RU': (
+            'Если обновление не удалось, восстановите сохранённое содержимое flash '
+            'программатором SPI или через UART. Восстановление этой прошивки по сети не '
+            'подтверждено.',
+            'Для обновления подходит только файл .trx для этого роутера; заводской загрузчик '
+            'Xiaomi остаётся на месте.'),
+    },
+    'TL_C20-V4': {
+        'EN': (
+            'If the upgrade fails, use the TFTP recovery of the stock TP-Link bootloader: give the '
+            'computer the address 192.168.0.66, serve tp_recovery.bin of this firmware by TFTP, '
+            'hold Reset while switching the power on and release it after about 7 seconds.',
+            'The upgrade takes only the .bin file for this router and keeps its stock bootloader.'),
+        'UK': (
+            'Якщо оновлення не вдалося, скористайтеся TFTP-відновленням заводського завантажувача '
+            'TP-Link: призначте комп’ютеру адресу 192.168.0.66, роздайте через TFTP файл '
+            'tp_recovery.bin цієї прошивки, утримуючи Reset, увімкніть живлення й відпустіть кнопку '
+            'приблизно через 7 секунд.',
+            'Для оновлення підходить лише файл .bin для цього роутера; заводський завантажувач '
+            'залишається на місці.'),
+        'RU': (
+            'Если обновление не удалось, используйте TFTP-восстановление заводского загрузчика '
+            'TP-Link: назначьте компьютеру адрес 192.168.0.66, раздайте через TFTP файл '
+            'tp_recovery.bin этой прошивки, удерживая Reset, включите питание и отпустите кнопку '
+            'примерно через 7 секунд.',
+            'Для обновления подходит только файл .bin для этого роутера; заводской загрузчик '
+            'остаётся на месте.'),
+    },
 }
 SOURCES = {'EN': 'EN.footer', 'UK': 'UK.dict', 'RU': 'RU.dict'}
 PAGE_OLD = '                                            <li><#FW_n2#></li>\n'
@@ -98,17 +120,19 @@ def apply(root):
     print('Firmware recovery note: ASUS rescue mode and Breed links in EN/UK/RU')
 
 
-def retarget(root):
-    """Replace the notes of apply() by those for the TP-Link bootloader."""
+def retarget(root, board):
+    """Replace the notes of apply() by those of the board."""
+    if board not in BOARD_NOTES:
+        return
     for language, filename in SOURCES.items():
         path = root / 'trunk/user/www/dict' / filename
         text = path.read_text(encoding='utf-8')
-        for key, old, new in zip(('FW_n2=', 'FW_n3='), NOTES[language], TPLINK_NOTES[language]):
+        for key, old, new in zip(('FW_n2=', 'FW_n3='), NOTES[language], BOARD_NOTES[board][language]):
             if text.count(key + old + '\n') != 1:
                 raise SystemExit(filename + ': the prepared recovery note changed')
             text = text.replace(key + old + '\n', key + new + '\n')
         path.write_text(text, encoding='utf-8')
-    print('Firmware recovery note: TP-Link bootloader in EN/UK/RU')
+    print('Firmware recovery note: stock bootloader of ' + board + ' in EN/UK/RU')
 
 
 def verify(root, notes=NOTES):
@@ -128,12 +152,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('root', type=Path)
     parser.add_argument('--verify-image', action='store_true')
-    parser.add_argument('--tplink', action='store_true')
+    parser.add_argument('--board')
     args = parser.parse_args()
     if args.verify_image:
-        verify(args.root, TPLINK_NOTES if args.tplink else NOTES)
+        verify(args.root, BOARD_NOTES.get(args.board, NOTES))
+    elif args.board:
+        retarget(args.root, args.board)
     else:
-        (retarget if args.tplink else apply)(args.root)
+        apply(args.root)
 
 
 if __name__ == '__main__':
