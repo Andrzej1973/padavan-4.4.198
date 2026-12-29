@@ -127,7 +127,7 @@ mirror internal masks that only the driver knows.
 
 ### Implemented, awaiting CI compile evidence
 
-`overlay/padavan-4.4/patches/wan-port-runtime.diff` carries the change and the
+`.internal/firmware/overlay/padavan-4.4/patches/wan-port-runtime.diff` carries the change and the
 full build applies it and then runs `tools/wan-port/verify-runtime-patch.py`:
 
 - `g_wan_port_x` and `g_mask_wan_port_x` replace `WAN_PORT_X` and
@@ -161,7 +161,7 @@ package of a build matching the current `main` has not been examined yet.
 
 #### rc wiring
 
-`overlay/padavan-4.4/scripts/integrate-wan-port.py` adds `phy_wan_port_x_set()`
+`.internal/firmware/overlay/padavan-4.4/scripts/integrate-wan-port.py` adds `phy_wan_port_x_set()`
 to `switch.h` and `switch_mtk_esw.c`, adds `wan_switch_port()` to `net_lan.c`,
 and calls it from `switch_config_vlan()` before `phy_bridge_mode()`, so the
 selection is in place before the rebuild that consumes it:
