@@ -1,6 +1,6 @@
 # Xiaomi Mi 4 (MI-4) profile
 
-The central profile is `configs.build/mi-4.config`, alongside WR1200JS and Mi Mini. It holds the Standard selectors used by the port, with MI-4 identity and USB hardware services disabled. No existing WR1200JS or Mi Mini selector was changed.
+The central profile is `.internal/firmware/boards/profiles/mi-4.config`, alongside WR1200JS and Mi Mini. It holds the Standard selectors used by the port, with MI-4 identity and USB hardware services disabled. No existing WR1200JS or Mi Mini selector was changed.
 
 ## Board evidence
 
