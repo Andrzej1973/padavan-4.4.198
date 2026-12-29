@@ -76,3 +76,12 @@ corroborates the boundary conflict with the Padavan donor. The original
 commit describes U-Boot UART/TFTP loading, which does not establish the
 stock WebUI upgrade container or a safe placement for Padavan Config
 and Storage on an unmodified A1/A2.
+
+A [community K2P report](https://ericclose.github.io/phicomm-k2p-Padavan.html)
+records the device MTD table before bootloader replacement. It lists
+permanent_config as 0x50000 bytes and firmware as 0xF60000 bytes, matching
+the OpenWrt partition sizes. It labels the 64 KiB region after Bootloader
+as Config, whereas OpenWrt labels that region U-Boot environment. Keep
+that region protected until its contents and use are confirmed for each
+supported stock revision. This report does not verify the stock WebUI
+container or the persistence layout for Padavan.
