@@ -31,7 +31,7 @@ SMALL_FLASH_CHANGES = (
     "The build checks that every kernel module matches the kernel. No image of this board has been started on a router.",
 )
 # Revision of a published ZIP whose tag names an older one.
-PUBLISHED_REVISIONS = {"mi-mini-r1cm-build100": "c57390cd7ebfd5ed16f1b757cb25526b19d084d2"}
+PUBLISHED_REVISIONS = {}
 SHARED_CHANGES = (
     "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95, tcpdump 4.99.7 and c-ares 1.34.9.",
     "MiniUPnPd (UPnP, NAT-PMP and PCP port mapping) is updated from 2.3.6 to 2.3.14 and compiled with stack protection. Port mapping has not been tried on a router.",
@@ -39,9 +39,8 @@ SHARED_CHANGES = (
 # Boards whose previous release already has the shared updates.
 BOARD_CHANGES = {
     "MI-MINI": (
-        "Linux kernel updated from 4.4.198 (2019) to 4.4.302 (February 2022), the last 4.4 release of kernel.org, with its bug and security fixes. The Wi-Fi and Ethernet drivers and all services are the same as in build #100.",
-        "The build checks that every kernel module matches the new kernel. No image with this kernel has been started on a router. Build #100 with the older kernel stays available if this one causes problems.",
-        "MiniUPnPd 2.3.14: port mapping has not been tried on a router.",
+        *runpy.run_path(str(Path(__file__).with_name("release-changes.py")))["changes"]("101"),
+        "The kernel is still Linux 4.4.302. MiniUPnPd 2.3.14: port mapping has not been tried on a router.",
     ),
     "RT-N56U": SMALL_FLASH_CHANGES,
     "TL_C20-V4": (
@@ -66,7 +65,7 @@ MODELS = {
     "NEWIFI3": ("Newifi D2", "NEWIFI-D2-PORT.md", USB_RECIPIENT_REPORTS, "newifi3-classic-build", None),
     "A3004NS": ("TOTOLINK A3004NS", "A3004NS-PORT.md", USB_RECIPIENT_REPORTS, "a3004ns-classic-build", None),
     "MI-MINI": ("Xiaomi Mi WiFi Mini (R1CM)", "MI-MINI-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
-                "mi-mini-r1cm-build", "build #100"),
+                "mi-mini-r1cm-build", "build #101"),
     "NEWIFI-MINI": ("Lenovo Newifi Mini", "NEWIFI-MINI-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
                     "newifi-mini-classic-build", None),
     "MI3-SPI": ("Xiaomi Mi Router 3 with SPI flash", "MI-3-SPI-PORT.md",
