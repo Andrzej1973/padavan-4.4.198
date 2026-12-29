@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Let rc move the WAN role to the socket named by wan_src_phy.
 
-Companion to overlay/padavan-4.4/patches/wan-port-runtime.diff, which adds the
+Companion to .internal/firmware/overlay/padavan-4.4/patches/wan-port-runtime.diff, which adds the
 runtime override to the switch driver. In the pinned base tree wan_src_phy only
 selected the socket whose link reported WAN up, and the web UI already exposes it
 as the WAN source port next to wan_stb_x. This script wires that existing
