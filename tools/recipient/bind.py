@@ -32,6 +32,10 @@ BOARD_WIRING = ("CONFIG_MTD", "CONFIG_SPI", "CONFIG_RAETH", "CONFIG_GE", "CONFIG
 # channels 1-14, and MT7610E serves 5 GHz only.
 DONOR_RADIO = ("CONFIG_MT76X2_", "CONFIG_RT_SECOND_IF_MT7612E", "CONFIG_RT_SECOND_CARD",
                "CONFIG_RT_DOT11R_FT", "CONFIG_RT_DOT11K_RRM", "CONFIG_RT_80211N_DRAFT3")
+# MT7615 DBDC uses a single PCIe radio and its own vendor AP module.
+DBDC_DONOR_RADIO = ("CONFIG_FIRST_IF_", "CONFIG_SECOND_IF_", "CONFIG_RT_SECOND_IF_",
+                    "CONFIG_MT7603E_", "CONFIG_MT76X3_", "CONFIG_RT_BAND_STEERING",
+                    "CONFIG_RT_SECOND_CARD")
 # The SDK turns these on and off from the firmware profile.
 PROFILE_OPTIONS = {"CONFIG_NET_SCH_CAKE", "CONFIG_SHORTCUT_FE", "CONFIG_WIREGUARD"}
 # Dictionary key of the shared footer credit; the image check reads it by name.
@@ -52,7 +56,8 @@ def fail(message):
 def donor_only(key, target):
     """Donor hardware that this board does not have to share."""
     return (bool(DONOR_HARDWARE.match(key)) or (not target["usb_ports"] and bool(USB_ONLY.match(key)))
-            or (target["radio_5g"] != "MT7612E" and key.startswith(DONOR_RADIO)))
+            or (target["radio_5g"] != "MT7612E" and key.startswith(DONOR_RADIO))
+            or (target["radio_5g"] == "MT7615D" and key.startswith(DBDC_DONOR_RADIO)))
 
 
 def git(tree, *arguments):
@@ -161,9 +166,14 @@ def bind_kernel(tree, target, folder):
     subprocess.run([sys.executable, str(ROOT / ".internal/firmware/overlay/padavan-4.4/scripts/set-nfs-kernel-options.py"),
                     str(ROOT / ".internal/firmware/boards/profiles/wr1200js.config"), str(path)], check=True)
     final = options(path.read_text(encoding="utf-8"))
-    for key, value in {"CONFIG_FIRST_IF_MT7603E": "y", "CONFIG_RT_SECOND_IF_" + target["radio_5g"]: "y",
-                       "CONFIG_RT_FIRST_IF_RF_OFFSET": "0x0", "CONFIG_RT_SECOND_IF_RF_OFFSET": "0x8000",
-                       "CONFIG_MT7603E_BAND_STEERING_7603": "y", "CONFIG_RT_BAND_STEERING": "y",
+    radio_options = {"CONFIG_FIRST_IF_MT7615E": "y", "CONFIG_SECOND_IF_NONE": "y",
+                     "CONFIG_DBDC_MODE": "y", "CONFIG_MT7615_AP": "m",
+                     "CONFIG_FIRST_IF_MT7603E": "n", "CONFIG_MT76X3_AP": "n",
+                     "CONFIG_MT76X2_AP": "n"} if target["radio_5g"] == "MT7615D" else {
+                         "CONFIG_FIRST_IF_MT7603E": "y", "CONFIG_RT_SECOND_IF_" + target["radio_5g"]: "y",
+                         "CONFIG_RT_SECOND_IF_RF_OFFSET": "0x8000",
+                         "CONFIG_MT7603E_BAND_STEERING_7603": "y", "CONFIG_RT_BAND_STEERING": "y"}
+    for key, value in {**radio_options, "CONFIG_RT_FIRST_IF_RF_OFFSET": "0x0",
                        "CONFIG_MTD_NAND_MTK": "y" if target["nand"] else "n",
                        "CONFIG_SOC_MT7621": "y"}.items():
         if final.get(key, "n") != value:
