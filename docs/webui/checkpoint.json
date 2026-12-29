@@ -518,7 +518,7 @@
       "sha256": "c2da76ef25c3681844831c3a85dd099af78b5d35556dcedf32cc3d418f36ee9c"
     },
     {
-      "path": "sources.lock.json",
+      "path": ".internal/firmware/dependencies/sources.lock.json",
       "bytes": 9345,
       "sha256": "dbd62f7b975f7b7ccc2e0a52701fe57eca0c8f9f1ea67b3fad86b123a3c56666"
     },
