@@ -16,6 +16,11 @@ With `CONFIG_FIRMWARE_INCLUDE_ZAPRET2=y` the ROMFS contains:
 - `/usr/share/zapret2/zapret-auto.lua`;
 - `/usr/share/licenses/zapret2/LICENSE.txt`.
 
+`nfqws2` contains Lua 5.1 of the SDK. The pinned `zapret-lib.lua` uses `goto`,
+which Lua 5.1 does not have, so `prepare-package.py` replaces it in the staged
+copy; the snapshot itself stays unchanged. `check-image.sh ROMFS KERNEL_CONFIG`
+starts the finished program under QEMU with every built-in strategy.
+
 The runtime default is `zapret2_enable=0`. The WebUI field stores
 `/etc/storage/zapret2.args`. The service rejects an empty strategy, missing Lua
 support, an unavailable WAN interface or a strategy larger than 8192 bytes.
