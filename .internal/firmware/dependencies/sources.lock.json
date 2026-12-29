@@ -16,7 +16,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "usb-modeswitch-2.6.3/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "Upstream program license is GPL-2.0-or-later; retain COPYING in source and binary redistributions.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:usb-modeswitch-2.6.3/COPYING",
+          "url:https://www.draisberghof.de/usb_modeswitch/"
+        ],
+        "spdx_expression": "GPL-2.0-or-later"
+      }
     },
     {
       "id": "usb-modeswitch-data",
@@ -30,7 +40,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "usb-modeswitch-data-20261111/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "The data package is published under GPL-2.0-or-later; its pinned COPYING file is retained.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:usb-modeswitch-data-20261111/COPYING",
+          "url:https://github.com/digidietze/usb-modeswitch-data"
+        ],
+        "spdx_expression": "GPL-2.0-or-later"
+      }
     },
     {
       "id": "project-history",
@@ -40,7 +60,13 @@
       "branch": "experimental/Padavan-4.4.198",
       "preservation_status": "history-imported; local-git-bundle-created",
       "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/tree/experimental/Padavan-4.4.198",
-      "license_inventory_status": "pending-component-inventory"
+      "license_inventory_status": "pending-component-inventory",
+      "license_review": {
+        "status": "pending",
+        "scope_note": "Historical repository import; recursively inventory the licenses of the imported source tree and copied components before treating it as distributable.",
+        "reviewed_on": "2026-12-29",
+        "evidence": []
+      }
     },
     {
       "id": "padavan-kernel-userspace-base",
@@ -59,6 +85,12 @@
         "history": "separate shallow bare Git snapshot retained",
         "nested_downloads_preserved": false,
         "offline_build_verified": false
+      },
+      "license_review": {
+        "status": "pending",
+        "scope_note": "Large pinned kernel/userspace tree with mixed upstream and vendor-origin files; file/component-level scanning is required before assigning a tree-wide expression.",
+        "reviewed_on": "2026-12-29",
+        "evidence": []
       }
     },
     {
@@ -70,7 +102,13 @@
       "local_verified_radio_source": "../config-normalization/mi-mini-driver-full",
       "preservation_status": "radio-source-local; full-donor-pending",
       "owned_copy": null,
-      "license_inventory_status": "pending-component-inventory"
+      "license_inventory_status": "pending-component-inventory",
+      "license_review": {
+        "status": "pending",
+        "scope_note": "Donor repository and selected radio subtree are not fully inventoried; determine exact copied files and their notices before assigning a package-level expression.",
+        "reviewed_on": "2026-12-29",
+        "evidence": []
+      }
     },
     {
       "id": "mt7628-vendor-radio-donor",
@@ -83,7 +121,13 @@
       },
       "preservation_status": "fetched-by-commit-and-tree-sha; owned-source-copy-pending",
       "owned_copy": null,
-      "license_inventory_status": "vendor-source-notices-retained; component-review-pending"
+      "license_inventory_status": "vendor-source-notices-retained; component-review-pending",
+      "license_review": {
+        "status": "pending",
+        "scope_note": "Vendor radio source subtree needs file-level copyright and license review; retained vendor notices alone do not establish complete redistribution obligations.",
+        "reviewed_on": "2026-12-29",
+        "evidence": []
+      }
     },
     {
       "id": "mipsel-linux-uclibc-toolchain",
@@ -95,7 +139,13 @@
       "size_bytes": 28358192,
       "local_backup_relative_path": ".internal/firmware/dependencies/sources/archives/mipsel-linux-uclibc.tar.xz",
       "checksum_evidence": "Successful run 37133812785, job 111234099261; independently matched local download on 2026-10-03; owned GitHub release round-trip verification 2026-11-08",
-      "superseded_by_release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1"
+      "superseded_by_release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
+      "license_review": {
+        "status": "pending",
+        "scope_note": "Retired toolchain archive; compiler, binutils, libc, headers and runtime components need per-package license inventory. It is not the current selected toolchain.",
+        "reviewed_on": "2026-12-29",
+        "evidence": []
+      }
     },
     {
       "id": "pcre2",
@@ -114,7 +164,17 @@
         "pcre2-10.49/COPYING",
         "pcre2-10.49/LICENCE.md"
       ],
-      "repository_archive": ".internal/firmware/dependencies/sources/archives/pcre2-10.49.tar.bz2"
+      "repository_archive": ".internal/firmware/dependencies/sources/archives/pcre2-10.49.tar.bz2",
+      "license_review": {
+        "status": "partial",
+        "scope_note": "PCRE2 main library uses BSD-3-Clause WITH PCRE2-exception; optional JIT compiler is separately BSD-2-Clause. Record both scopes for archive/binary redistribution.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:pcre2-10.49/COPYING",
+          "archive:pcre2-10.49/LICENCE.md",
+          "url:https://github.com/PCRE2Project/pcre2/blob/pcre2-10.49/LICENCE.md"
+        ]
+      }
     },
     {
       "id": "c-ares-security-update",
@@ -128,7 +188,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "c-ares-1.34.9/LICENSE.md"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "Pinned c-ares source identifies the MIT license; retain LICENSE.md with source and binary redistributions.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:c-ares-1.34.9/LICENSE.md",
+          "url:https://github.com/c-ares/c-ares/blob/v1.34.9/LICENSE.md"
+        ],
+        "spdx_expression": "MIT"
+      }
     },
     {
       "id": "ntfs-3g-security-update",
@@ -143,7 +213,17 @@
       "archive_license_files": [
         "ntfs-3g-2026.11.30/COPYING",
         "ntfs-3g-2026.11.30/COPYING.LIB"
-      ]
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "NTFS tools/driver and fuse-lite library have different GPL/LGPL notices. Preserve COPYING and COPYING.LIB; verify exact LGPL version and which components are shipped in the firmware before recording a combined SPDX expression.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:ntfs-3g-2026.11.30/COPYING",
+          "archive:ntfs-3g-2026.11.30/COPYING.LIB",
+          "url:https://github.com/tuxera/ntfs-3g"
+        ]
+      }
     },
     {
       "id": "miniupnpd-update",
@@ -157,7 +237,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "miniupnpd-2.3.14/LICENSE"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "MiniUPnP upstream declares BSD-3-Clause; retain the archive LICENSE notice.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:miniupnpd-2.3.14/LICENSE",
+          "url:https://github.com/miniupnp/miniupnp"
+        ],
+        "spdx_expression": "BSD-3-Clause"
+      }
     },
     {
       "id": "inadyn-wr1200js-candidate",
@@ -171,7 +261,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "inadyn-2.13.0/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "In-a-Dyn upstream source headers and COPYING use GPL version 2 or, at the user's option, any later version.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:inadyn-2.13.0/COPYING",
+          "url:https://github.com/troglobit/inadyn"
+        ],
+        "spdx_expression": "GPL-2.0-or-later"
+      }
     },
     {
       "id": "pcre2-wr1200js-candidate",
@@ -185,7 +285,16 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "pcre2-10.50/LICENCE.md"
-      ]
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "PCRE2 main library uses BSD-3-Clause WITH PCRE2-exception; optional JIT compiler is separately BSD-2-Clause. Record both scopes for archive/binary redistribution.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:pcre2-10.50/LICENCE.md",
+          "url:https://github.com/PCRE2Project/pcre2/blob/pcre2-10.50/LICENCE.md"
+        ]
+      }
     },
     {
       "id": "https-dns-proxy-wr1200js-candidate",
@@ -199,7 +308,17 @@
       "license_inventory_status": "MIT-preserved-in-archive-and-.internal/firmware/dependencies/sources/licenses/https-dns-proxy-LICENSE",
       "archive_license_files": [
         "https_dns_proxy-f654e5577bbb0c8d9d60aced60db193d109b7888/LICENSE"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "The upstream LICENSE is MIT and is preserved in the archive and repository license evidence directory.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:https_dns_proxy-f654e5577bbb0c8d9d60aced60db193d109b7888/LICENSE",
+          "url:https://github.com/aarond10/https_dns_proxy/blob/f654e5577bbb0c8d9d60aced60db193d109b7888/LICENSE"
+        ],
+        "spdx_expression": "MIT"
+      }
     },
     {
       "id": "https-dns-proxy-donor-archive",
@@ -212,7 +331,17 @@
       "preservation_status": "preserved-exact-archive-owned-repository-and-local",
       "owned_copy": ".internal/firmware/dependencies/sources/archives/https_dns_proxy-0ba0525.tar.gz",
       "license_inventory_status": "MIT-preserved-in-archive-and-.internal/firmware/dependencies/sources/licenses/https-dns-proxy-LICENSE",
-      "note": "Donor filename does not independently prove upstream commit; exact archive bytes are pinned."
+      "note": "Donor filename does not independently prove upstream commit; exact archive bytes are pinned.",
+      "license_review": {
+        "status": "identified",
+        "scope_note": "The preserved donor archive is accompanied by the same upstream MIT notice retained at sources/licenses/https-dns-proxy-LICENSE.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "url:https://github.com/aarond10/https_dns_proxy/blob/f654e5577bbb0c8d9d60aced60db193d109b7888/LICENSE",
+          "local:.internal/firmware/dependencies/sources/licenses/https-dns-proxy-LICENSE"
+        ],
+        "spdx_expression": "MIT"
+      }
     },
     {
       "id": "mipsel-linux-uclibc-control-toolchain",
@@ -223,7 +352,13 @@
       "preservation_status": "retired-superseded-by-mipsel-linux-uclibc-ssp-toolchain",
       "license_inventory_status": "pending-component-inventory",
       "checksum_evidence": "Original upstream asset37588740 and owned release round-trip SHA256 verified 2026-11-08",
-      "superseded_by_release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1"
+      "superseded_by_release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
+      "license_review": {
+        "status": "pending",
+        "scope_note": "Retired historical toolchain; compiler, libc, binutils, headers and runtime package licenses have not been independently inventoried.",
+        "reviewed_on": "2026-12-29",
+        "evidence": []
+      }
     },
     {
       "id": "mbedtls",
@@ -237,7 +372,17 @@
       "archive_license_files": [
         "mbedtls-2.28.8/LICENSE"
       ],
-      "repository_archive": ".internal/firmware/dependencies/sources/archives/mbedtls-2.28.8.tar.gz"
+      "repository_archive": ".internal/firmware/dependencies/sources/archives/mbedtls-2.28.8.tar.gz",
+      "license_review": {
+        "status": "identified",
+        "scope_note": "Mbed TLS 2.28.8 is dual-licensed; preserve the complete LICENSE and make the selected license path explicit for downstream distributions.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:mbedtls-2.28.8/LICENSE",
+          "url:https://github.com/Mbed-TLS/mbedtls/blob/v2.28.8/LICENSE"
+        ],
+        "spdx_expression": "Apache-2.0 OR GPL-2.0-or-later"
+      }
     },
     {
       "id": "libqrencode",
@@ -251,7 +396,17 @@
       "archive_license_files": [
         "libqrencode-715e29fd4cd71b6e452ae0f4e36d917b43122ce8/COPYING"
       ],
-      "repository_archive": ".internal/firmware/dependencies/sources/archives/libqrencode-715e29fd4cd71b6e452ae0f4e36d917b43122ce8.tar.gz"
+      "repository_archive": ".internal/firmware/dependencies/sources/archives/libqrencode-715e29fd4cd71b6e452ae0f4e36d917b43122ce8.tar.gz",
+      "license_review": {
+        "status": "identified",
+        "scope_note": "Pinned libqrencode source states LGPL-2.1-or-later; preserve COPYING and comply with the applicable library relinking/source obligations.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:libqrencode-715e29fd4cd71b6e452ae0f4e36d917b43122ce8/COPYING",
+          "url:https://github.com/fukuchi/libqrencode/blob/715e29fd4cd71b6e452ae0f4e36d917b43122ce8/COPYING"
+        ],
+        "spdx_expression": "LGPL-2.1-or-later"
+      }
     },
     {
       "id": "wireguard-tools-build-archive",
@@ -266,7 +421,17 @@
         "wireguard-tools-1.0.20210914/COPYING"
       ],
       "preservation_status": "repository-archive-verified",
-      "license_inventory_status": "upstream-license-file-retained; component-inventory-pending"
+      "license_inventory_status": "upstream-license-file-retained; component-inventory-pending",
+      "license_review": {
+        "status": "identified",
+        "scope_note": "WireGuard tools upstream states GPLv2; preserve COPYING with source and binary distributions.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:wireguard-tools-1.0.20210914/COPYING",
+          "url:https://git.zx2c4.com/wireguard-tools/tree/README"
+        ],
+        "spdx_expression": "GPL-2.0-only"
+      }
     },
     {
       "id": "amneziawg-tools-build-archive",
@@ -280,7 +445,17 @@
       ],
       "repository_archive": ".internal/firmware/dependencies/sources/archives/amneziawg-tools-ee0f0a9aa34ff0a0da4b3433b9512781cfe02843.tar.gz",
       "preservation_status": "repository-archive-verified",
-      "license_inventory_status": "upstream-license-files-retained; component-inventory-pending"
+      "license_inventory_status": "upstream-license-files-retained; component-inventory-pending",
+      "license_review": {
+        "status": "identified",
+        "scope_note": "The pinned AmneziaWG tools fork includes GPL version 2 COPYING; retain the upstream notice.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:amneziawg-tools-ee0f0a9aa34ff0a0da4b3433b9512781cfe02843/COPYING",
+          "url:https://github.com/amnezia-vpn/amneziawg-tools/blob/ee0f0a9aa34ff0a0da4b3433b9512781cfe02843/COPYING"
+        ],
+        "spdx_expression": "GPL-2.0-only"
+      }
     },
     {
       "id": "wr1200js-source-candidate-toolchain",
@@ -297,7 +472,13 @@
         "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/723985600"
       ],
       "selection": "retired; firmware workflows use toolchain-source-ssp-v1",
-      "superseded_by_release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1"
+      "superseded_by_release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
+      "license_review": {
+        "status": "pending",
+        "scope_note": "Retired generated toolchain bundle. Installed notices and source archives are preserved, but per-component/package attribution and distribution obligations remain unfinished.",
+        "reviewed_on": "2026-12-29",
+        "evidence": []
+      }
     },
     {
       "id": "mipsel-linux-uclibc-ssp-toolchain",
@@ -317,7 +498,13 @@
       "linux_headers": "4.4.198",
       "stack_protection_runtime_verified": true,
       "preservation_status": "current-owned-SSP-release-pinned",
-      "license_inventory_status": "toolchain and package source archives published; component review remains separate"
+      "license_inventory_status": "toolchain and package source archives published; component review remains separate",
+      "license_review": {
+        "status": "pending",
+        "scope_note": "Current owned toolchain source release contains multiple packages (GCC, uClibc, binutils, kernel headers and associated components); no single SPDX expression is safe until the archive package and notice inventory is complete.",
+        "reviewed_on": "2026-12-29",
+        "evidence": []
+      }
     },
     {
       "id": "vlmcsd-svn1113-build-archive",
@@ -333,7 +520,13 @@
       "size_bytes": 238336,
       "local_backup_relative_path": ".internal/firmware/dependencies/sources/archives/vlmcsd-svn1113.tar.gz",
       "repository_archive": ".internal/firmware/dependencies/sources/archives/vlmcsd-svn1113.tar.gz",
-      "license_inventory_status": "not-inventoried-at-owner-direction"
+      "license_inventory_status": "not-inventoried-at-owner-direction",
+      "license_review": {
+        "status": "excluded",
+        "scope_note": "License inventory intentionally omitted at repository-owner direction. This is an administrative exclusion, not a finding that redistribution is permitted.",
+        "reviewed_on": "2026-12-29",
+        "evidence": []
+      }
     },
     {
       "id": "eudev-evidence-build-archive",
@@ -352,7 +545,16 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "eudev-9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "The upstream eudev project declares GPL-2.0; the archive's embedded/shared-library and compatibility components still need component-level review before declaring the complete source bundle cleared.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:eudev-9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3/COPYING",
+          "url:https://github.com/eudev-project/eudev"
+        ]
+      }
     },
     {
       "id": "dropbear-build-source",
@@ -369,7 +571,18 @@
         "dropbear-2024.85/LICENSE",
         "dropbear-2024.85/libtomcrypt/LICENSE",
         "dropbear-2024.85/libtommath/LICENSE"
-      ]
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "Dropbear's root notice is MIT-style, but the archive also contains LibTomCrypt, LibTomMath, OpenSSH, PuTTY and TweetNaCl-derived code with distinct notices. Do not assign one SPDX expression to the complete archive.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:dropbear-2024.85/LICENSE",
+          "archive:dropbear-2024.85/libtomcrypt/LICENSE",
+          "archive:dropbear-2024.85/libtommath/LICENSE",
+          "url:https://matt.ucc.asn.au/dropbear/dropbear.html"
+        ]
+      }
     },
     {
       "id": "dropbear-wr1200js-candidate",
@@ -385,7 +598,18 @@
         "dropbear-2026.95/LICENSE",
         "dropbear-2026.95/libtomcrypt/LICENSE",
         "dropbear-2026.95/libtommath/LICENSE"
-      ]
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "Dropbear's root notice is MIT-style, but the archive also contains LibTomCrypt, LibTomMath, OpenSSH, PuTTY and TweetNaCl-derived code with distinct notices. Do not assign one SPDX expression to the complete archive.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:dropbear-2026.95/LICENSE",
+          "archive:dropbear-2026.95/libtomcrypt/LICENSE",
+          "archive:dropbear-2026.95/libtommath/LICENSE",
+          "url:https://matt.ucc.asn.au/dropbear/dropbear.html"
+        ]
+      }
     },
     {
       "id": "openssl35-wr1200js-candidate",
@@ -400,7 +624,17 @@
       "archive_license_files": [
         "openssl-3.5.10/LICENSE.txt",
         "openssl-3.5.10/external/perl/Text-Template-1.56/LICENSE"
-      ]
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "OpenSSL 3.5.10 main project is Apache-2.0; the source archive also retains a separate Text-Template Perl component license, so the complete archive is multi-component.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:openssl-3.5.10/LICENSE.txt",
+          "archive:openssl-3.5.10/external/perl/Text-Template-1.56/LICENSE",
+          "url:https://github.com/openssl/openssl/blob/openssl-3.5.10/LICENSE.txt"
+        ]
+      }
     },
     {
       "id": "curl-wr1200js-candidate",
@@ -414,7 +648,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "curl-8.24.0/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "The curl source uses its curl-specific MIT-style license (SPDX identifier curl); retain COPYING.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:curl-8.24.0/COPYING",
+          "url:https://github.com/curl/curl/blob/curl-8_24_0/COPYING"
+        ],
+        "spdx_expression": "curl"
+      }
     },
     {
       "id": "nghttp2-wr1200js-candidate",
@@ -428,7 +672,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "nghttp2-1.71.0/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "nghttp2 is MIT-licensed; retain COPYING.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:nghttp2-1.71.0/COPYING",
+          "url:https://github.com/nghttp2/nghttp2"
+        ],
+        "spdx_expression": "MIT"
+      }
     },
     {
       "id": "ngtcp2-wr1200js-candidate",
@@ -442,7 +696,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "ngtcp2-1.27.0/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "ngtcp2 is MIT-licensed; retain COPYING.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:ngtcp2-1.27.0/COPYING",
+          "url:https://github.com/ngtcp2/ngtcp2"
+        ],
+        "spdx_expression": "MIT"
+      }
     },
     {
       "id": "nghttp3-wr1200js-candidate",
@@ -456,7 +720,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "nghttp3-1.20.0/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "nghttp3 is MIT-licensed; retain COPYING.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:nghttp3-1.20.0/COPYING",
+          "url:https://github.com/ngtcp2/nghttp3"
+        ],
+        "spdx_expression": "MIT"
+      }
     },
     {
       "id": "tcpdump-wr1200js-candidate",
@@ -469,7 +743,18 @@
       "preservation_status": "repository-archive-verified",
       "archive_license_files": [
         "tcpdump-4.99.7/LICENSE"
-      ]
+      ],
+      "license_inventory_status": "archive-license-file-retained; SPDX classification identified",
+      "license_review": {
+        "status": "identified",
+        "scope_note": "Pinned tcpdump source contains the three-condition BSD license. The previous missing license_inventory_status field is corrected; keep LICENSE in redistributed source/binaries.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:tcpdump-4.99.7/LICENSE",
+          "url:https://github.com/the-tcpdump-group/tcpdump/blob/tcpdump-4.99.7/LICENSE"
+        ],
+        "spdx_expression": "BSD-3-Clause"
+      }
     },
     {
       "id": "tcpdump-build-source",
@@ -484,7 +769,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "tcpdump-4.99.4/LICENSE"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "The preserved tcpdump 4.99.4 LICENSE contains the three-condition BSD terms; the repository also retains a notice copy for tcpdump/libpcap.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:tcpdump-4.99.4/LICENSE",
+          "url:https://github.com/the-tcpdump-group/tcpdump/blob/tcpdump-4.99.4/LICENSE"
+        ],
+        "spdx_expression": "BSD-3-Clause"
+      }
     },
     {
       "id": "dosfstools-build-source",
@@ -499,7 +794,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "dosfstools-4.2/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "The dosfstools project declares GPL version 3 or later; preserve COPYING.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:dosfstools-4.2/COPYING",
+          "url:https://github.com/dosfstools/dosfstools/blob/v4.2/COPYING"
+        ],
+        "spdx_expression": "GPL-3.0-or-later"
+      }
     },
     {
       "id": "inadyn-build-source",
@@ -514,7 +819,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "inadyn-2.12.0/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "In-a-Dyn upstream source uses GPL version 2 or any later version; preserve COPYING.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:inadyn-2.12.0/COPYING",
+          "url:https://github.com/troglobit/inadyn"
+        ],
+        "spdx_expression": "GPL-2.0-or-later"
+      }
     },
     {
       "id": "miniupnpd-build-source",
@@ -529,7 +844,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "miniupnpd-2.3.6/LICENSE"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "MiniUPnP upstream declares BSD-3-Clause; preserve LICENSE.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:miniupnpd-2.3.6/LICENSE",
+          "url:https://github.com/miniupnp/miniupnp"
+        ],
+        "spdx_expression": "BSD-3-Clause"
+      }
     },
     {
       "id": "getdns-build-source",
@@ -547,7 +872,19 @@
         "getdns-1.7.3/stubby/COPYING",
         "getdns-1.7.3/src/jsmn/LICENSE",
         "getdns-1.7.3/src/yxml/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "The getdns project identifies the New BSD license, but this archive also bundles Stubby, jsmn and yxml. Their separate COPYING/LICENSE files must be reviewed as components, not assumed covered by the root license.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:getdns-1.7.3/LICENSE",
+          "archive:getdns-1.7.3/stubby/COPYING",
+          "archive:getdns-1.7.3/src/jsmn/LICENSE",
+          "archive:getdns-1.7.3/src/yxml/COPYING",
+          "url:https://github.com/getdnsapi/getdns"
+        ]
+      }
     },
     {
       "id": "libyaml-build-source",
@@ -562,7 +899,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "yaml-0.2.5/License"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "LibYAML 0.2.5 is MIT-licensed; preserve License.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:yaml-0.2.5/License",
+          "url:https://github.com/yaml/libyaml/blob/0.2.5/License"
+        ],
+        "spdx_expression": "MIT"
+      }
     },
     {
       "id": "privoxy-build-source",
@@ -579,7 +926,18 @@
         "privoxy-4.2.0-stable/LICENSE",
         "privoxy-4.2.0-stable/LICENSE.GPLv3",
         "privoxy-4.2.0-stable/utils/docbook2man/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "Privoxy core is GPL-licensed; the archive also carries LICENSE.GPLv3 and a separate docbook2man COPYING notice. Confirm exactly which helper content is redistributed or built before assigning a package-wide SPDX expression.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:privoxy-4.2.0-stable/LICENSE",
+          "archive:privoxy-4.2.0-stable/LICENSE.GPLv3",
+          "archive:privoxy-4.2.0-stable/utils/docbook2man/COPYING",
+          "url:https://www.privoxy.org/"
+        ]
+      }
     },
     {
       "id": "ndisc6-build-source",
@@ -594,7 +952,17 @@
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
         "ndisc6-1.0.8/COPYING"
-      ]
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "The ndisc6 1.0.8 source identifies GPL version 2; retain COPYING.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:ndisc6-1.0.8/COPYING",
+          "url:https://www.remlab.net/ndisc6/"
+        ],
+        "spdx_expression": "GPL-2.0-only"
+      }
     },
     {
       "id": "zerotier-one-build-source",
@@ -611,7 +979,18 @@
         "LICENSE-MPL.txt",
         "LICENSE.txt"
       ],
-      "git_archive_commit": "fe29cd88886e4f58547ba7f740b2d73eb49ab222"
+      "git_archive_commit": "fe29cd88886e4f58547ba7f740b2d73eb49ab222",
+      "license_review": {
+        "status": "partial",
+        "scope_note": "The main ZeroTier agent tree is MPL-2.0, but LICENSE.txt excludes ext/ and nonfree/. Those subtrees retain separate terms; confirm that the build and redistribution scope excludes or separately clears them.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:LICENSE-MPL.txt",
+          "archive:LICENSE.txt",
+          "url:https://github.com/zerotier/ZeroTierOne/blob/1.16.2/LICENSE.txt",
+          "url:https://github.com/zerotier/ZeroTierOne/blob/1.16.2/LICENSE-MPL.txt"
+        ]
+      }
     }
   ]
 }

@@ -42,6 +42,7 @@
 - [Погоджений обсяг і порядок робіт](PROJECT-DELIVERY-SCOPE.md)
 - [Контракт завантаження образу](FINAL-DOWNLOAD-CONTRACT.md)
 - [Зафіксовані джерела](../.internal/firmware/dependencies/sources.lock.json)
+- [Аудит ліцензій залежностей](DEPENDENCY-LICENSE-AUDIT.md)
 
 ## Поточна розробка
 
