@@ -1,7 +1,7 @@
 """The Padavan 3.4 RTL8367M driver on Linux 4.4, with a movable WAN socket.
 
 rc moves the WAN role with commands 66 and 67 of the MT7621 switch driver
-(overlay/padavan-4.4/patches/wan-port-runtime.diff). Here they take the socket
+(.internal/firmware/overlay/padavan-4.4/patches/wan-port-runtime.diff). Here they take the socket
 number itself: 0 is the WAN socket, 1 to 4 are LAN1 to LAN4. The socket that
 gives the role away joins no VLAN and forwards only to itself.
 """
