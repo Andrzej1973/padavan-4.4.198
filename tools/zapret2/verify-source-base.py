@@ -44,10 +44,18 @@ def main() -> int:
         item = expected[name]
         if len(data) != item["size"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
             errors.append(f"modified: {name}")
+    # Files that differ from upstream on purpose keep the upstream hash in the manifest.
+    changed = manifest.get("modifications", [])
+    for change in changed:
+        item = expected.get(change["path"])
+        if item is None or item["sha256"] == change["upstream_sha256"] or not change["reason"]:
+            errors.append(f"invalid modification record: {change['path']}")
     if errors:
         print("Zapret2 source verification failed:\n" + "\n".join(errors), file=sys.stderr)
         return 1
     print(f"Zapret2 source verified: {len(actual)} files, {total} bytes, commit {manifest['commit']}")
+    for change in changed:
+        print(f"Changed here: {change['path']}: {change['reason']}")
     return 0
 
 

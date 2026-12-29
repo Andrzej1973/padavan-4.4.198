@@ -31,7 +31,7 @@ SMALL_FLASH_CHANGES = (
     "The build checks that every kernel module matches the kernel. No image of this board has been started on a router.",
 )
 # Revision of a published ZIP whose tag names an older one.
-PUBLISHED_REVISIONS = {"mi-mini-r1cm-build100": "c57390cd7ebfd5ed16f1b757cb25526b19d084d2"}
+PUBLISHED_REVISIONS = {}
 SHARED_CHANGES = (
     "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95, tcpdump 4.99.7 and c-ares 1.34.9.",
     "MiniUPnPd (UPnP, NAT-PMP and PCP port mapping) is updated from 2.3.6 to 2.3.14 and compiled with stack protection. Port mapping has not been tried on a router.",
@@ -39,9 +39,8 @@ SHARED_CHANGES = (
 # Boards whose previous release already has the shared updates.
 BOARD_CHANGES = {
     "MI-MINI": (
-        "Linux kernel updated from 4.4.198 (2019) to 4.4.302 (February 2022), the last 4.4 release of kernel.org, with its bug and security fixes. The Wi-Fi and Ethernet drivers and all services are the same as in build #100.",
-        "The build checks that every kernel module matches the new kernel. No image with this kernel has been started on a router. Build #100 with the older kernel stays available if this one causes problems.",
-        "MiniUPnPd 2.3.14: port mapping has not been tried on a router.",
+        *runpy.run_path(str(Path(__file__).with_name("release-changes.py")))["changes"]("101"),
+        "The kernel is still Linux 4.4.302. MiniUPnPd 2.3.14: port mapping has not been tried on a router.",
     ),
     "RT-N56U": SMALL_FLASH_CHANGES,
     "TL_C20-V4": (
@@ -66,7 +65,7 @@ MODELS = {
     "NEWIFI3": ("Newifi D2", "NEWIFI-D2-PORT.md", USB_RECIPIENT_REPORTS, "newifi3-classic-build", None),
     "A3004NS": ("TOTOLINK A3004NS", "A3004NS-PORT.md", USB_RECIPIENT_REPORTS, "a3004ns-classic-build", None),
     "MI-MINI": ("Xiaomi Mi WiFi Mini (R1CM)", "MI-MINI-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
-                "mi-mini-r1cm-build", "build #100"),
+                "mi-mini-r1cm-build", "build #101"),
     "NEWIFI-MINI": ("Lenovo Newifi Mini", "NEWIFI-MINI-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
                     "newifi-mini-classic-build", None),
     "MI3-SPI": ("Xiaomi Mi Router 3 with SPI flash", "MI-3-SPI-PORT.md",
@@ -77,10 +76,8 @@ MODELS = {
     "MI-4C": ("Xiaomi Mi Router 4C", "MI-4C-PORT.md",
               ("wan-web-image.json", "shared-service-versions.json", "kernel-parity.json", "recipient-binding.json"),
               "mi-4c-classic-build", None),
-    # No Band Steering: it is not integrated for the MT7628 driver.
     "TL_C20-V4": ("TP-Link Archer C20 v4", "ARCHER-C20-V4-PORT.md",
-                  ("wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json", "kernel-parity.json",
-                   "recipient-binding.json", "tplink-image.json"), "archer-c20-v4-classic-build", None),
+                  (*RECIPIENT_REPORTS, "tplink-image.json"), "archer-c20-v4-classic-build", None),
     "RT-N56U": ("ASUS RT-N56U A1", "RT-N56U-A1-PORT.md",
                 ("steering-status.json", "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json",
                  "recipient-binding.json", "band-steering-image.json"), "rt-n56u-a1-classic-build", None),
@@ -109,8 +106,8 @@ BOARD_RELEASE_NOTES = {
     "TL_C20-V4": (
         "First build, for testing. Only for hardware v4 (HWID 0x0c200004) with the stock TP-Link bootloader, not for v5. 8 MiB flash with firmware at 0x20000 and a limit of 0x760000 bytes, one WAN and four LAN sockets, the 2.4 GHz radio of the MT7628AN with the MediaTek driver 4.1.0.0 and MT7610E 5 GHz.",
         "Every profile folder has the update for the web page and tp_recovery.bin for the TFTP recovery of the stock bootloader.",
-        "The board has no USB port. Because of the 8 MiB flash there are no VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy, QoS and CAKE, tcpdump, socat and iperf3. Zapret2, IPSet, HTTPS, SSH and curl with QUIC are included.",
-        "Band Steering is not included: it is not integrated and verified for the MT7628 radio. The switch has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping. No IoT profile: it needs an MT7603E radio.",
+        "The board has no USB port. Because of the 8 MiB flash there are no VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy, QoS and CAKE, tcpdump, socat and iperf3. The set is chosen for Zapret2: Zapret2, IPSet, SSH and curl with HTTPS downloads are included; the web page opens only over HTTP. Zapret2 is off by default and needs a strategy and a domain list.",
+        "Band Steering is included and off by default; the driver pair MT7628 and MT7610E was tested with the service on a computer, not on a router. The switch has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping. No IoT profile: it needs an MT7603E radio.",
     ),
     "MI-R3Gv2": (
         "Xiaomi U-Boot SPI layout with Factory at 0x50000, Firmware at 0x180000 and the board-specific WAN/LAN PHY mapping.",

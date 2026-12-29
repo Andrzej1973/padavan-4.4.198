@@ -161,6 +161,10 @@ def bind_checks(step, target):
             # tools/mt7628/image.sh checks mt7628_ap.ko; MT7610E has only the 802.11v check.
             script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in; do")
             script = drop(script, "verify-wifi-kvr-image.py")
+            if "WR_BAND_STEERING" not in target["excluded"]:
+                # Neither an MT7603E radio nor hardware NAT.
+                script = drop(script, "'CONFIG_MT7603E_BAND_STEERING_7603=y'",
+                              "'Enabled module, requested offload [WAN]<->[LAN]'")
             if target["radio_5g"] == "none":
                 script = drop(script, "verify-wifi-5g-wnm-image.py")
         if target["radio_5g"] == "none":

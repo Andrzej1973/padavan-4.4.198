@@ -4,6 +4,7 @@ tools/recipient/bind.py calls this for boards with "soc": "MT7628":
 - Ethernet: the LEDE 17.01 frame engine and RT3050 switch driver, with /dev/mtk_esw for rc;
 - 2.4 GHz: the MediaTek MT7628 driver of a pinned Padavan 4.4 tree, as a module;
 - 5 GHz, if the board has it: the MediaTek MT7610E driver of SNR-CPE-ME1 on PCIe;
+- Band Steering in both drivers, if the board does not leave it out;
 - board.h and board.mk of the Padavan 3.4 board profile; the device tree has the flash layout.
 """
 import importlib.util
@@ -186,6 +187,8 @@ def stage(tree, target, donor):
     radio(kernel)
     if target["radio_5g"] == "MT7610E":
         radio_5g(kernel)
+    if "WR_BAND_STEERING" not in target["excluded"]:
+        script(HERE / "prepare-steering.py", kernel / WIRELESS, tree / "trunk/user/wr-band-steering")
     # The SDK selects a built-in device tree only for MT7621.
     edit(kernel / "arch/mips/ralink/Kconfig",
          ("\tconfig SOC_MT7620\n", "\tconfig SOC_MT7620\n\t\tselect BUILTIN_DTB\n"))

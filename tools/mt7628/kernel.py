@@ -34,7 +34,7 @@ HARDWARE = {
 NO_PCI = {"PCI": "n"}
 # The SDK builds its USB services whenever USB_SUPPORT is set.
 NO_USB = {"USB_SUPPORT": "n", "USB": "n", "PHY_MTK_TPHY": "n", "BLK_DEV_SD": "n"}
-# 2.4 GHz: the vendor driver of the radio inside the SoC. Its Band Steering code is not used.
+# 2.4 GHz: the vendor driver of the radio inside the SoC.
 RADIO = {
     "FIRST_IF_MT7603E": "n", "FIRST_IF_MT7628": "y",
     "MT7628_AP": "m", "MT7628_AP_LED": "n",
@@ -43,11 +43,11 @@ RADIO = {
     "RT_DOT11K_RRM": "y", "RT_DOT11R_FT": "y",
 }
 SINGLE_RADIO = {"SECOND_IF_NONE": "y", "RT_SECOND_IF_MT7612E": "n", "RT_BAND_STEERING": "n"}
-# 5 GHz: the vendor MT7610E driver of SNR-CPE-ME1 on the PCIe bus. The Band
-# Steering code of the MT7628 driver is not joined to the service, so neither radio gets it.
+# 5 GHz: the vendor MT7610E driver of SNR-CPE-ME1 on the PCIe bus. RT_BAND_STEERING
+# builds the Band Steering code of both drivers; see prepare-steering.py.
 MT7610E = {
     "PCI": "y", "SECOND_IF_NONE": "n", "RT_SECOND_IF_MT7612E": "n", "RT_SECOND_IF_MT7610E": "y",
-    "RT_SECOND_CARD": "7610", "RT_SECOND_IF_RF_OFFSET": "0x8000", "RT_BAND_STEERING": "n", "MT7610_AP": "m",
+    "RT_SECOND_CARD": "7610", "RT_SECOND_IF_RF_OFFSET": "0x8000", "MT7610_AP": "m",
     **{f"MT7610_AP_{name}": "y" for name in ("LLTD", "MBSS", "WDS", "APCLI", "TEMPERATURE_COMPENSATION")},
 }
 # Must survive Kconfig: drivers that depend on the choices above.
@@ -99,7 +99,7 @@ def choices(target, speed=False):
     if target["radio_5g"] == "none":
         values.update({**SINGLE_RADIO, **NO_PCI})
     elif target["radio_5g"] == "MT7610E":
-        values.update(MT7610E)
+        values.update({**MT7610E, "RT_BAND_STEERING": "n" if "WR_BAND_STEERING" in target["excluded"] else "y"})
     else:
         raise SystemExit("No MT7628 kernel options for the 5 GHz radio " + target["radio_5g"])
     if not target["usb_ports"]:

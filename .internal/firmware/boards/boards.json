@@ -52,22 +52,22 @@
         "kernel": {
           "CONFIG_MTD_SPLIT_TPLINK_FW": "y"
         },
-        "firmware": {
-          "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "n"
-        },
         "excluded": [
           "AMNEZIAWG",
           "DDNS_SSL",
           "DOH",
           "EAP_PEAP",
           "FS_TOOLS",
+          "HTTPS",
           "IFB",
           "IMQ",
           "IPERF3",
           "NDISC6_RDISC6",
+          "OPENSSL_EXE",
           "PRIVOXY",
           "QOS",
           "QRENCODE",
+          "QUIC",
           "SFE",
           "SOCAT",
           "SSLOCAL",
@@ -79,7 +79,6 @@
           "VLMCSD",
           "WIREGUARD",
           "WPAD",
-          "WR_BAND_STEERING",
           "XFRM",
           "ZEROTIER",
           "ZRAM"

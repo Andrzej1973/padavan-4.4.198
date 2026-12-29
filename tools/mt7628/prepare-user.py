@@ -12,8 +12,9 @@ of WR1200JS. This changes what the hardware does differently:
 - behind a TP-Link bootloader, tplink.py adapts the update page and the MAC addresses;
 - options that the switch and the radio driver do not have leave the pages and
   the backend: hardware NAT, hardware IGMP snooping, IPTV port and tagged WAN,
-  energy efficient Ethernet, storm limits in Mbit/s, 2.4 GHz 802.11v and Band
-  Steering.
+  energy efficient Ethernet, storm limits in Mbit/s and 2.4 GHz 802.11v;
+- Band Steering speaks the protocols of the two drivers, or goes with its control
+  from a board that leaves it out.
 """
 import importlib.util
 import re
@@ -83,7 +84,21 @@ def switch(user, sockets):
 
 
 def steering(user):
-    """Band Steering is not integrated for MT7628; its service is not built, so its control goes too."""
+    """The service speaks another protocol with each driver; see prepare-steering.py."""
+    # The steering profile guard names the radios of other boards.
+    edit(user / "rc/ralink.c", (
+        "#elif !defined(BOARD_MIMINI) && ",
+        "#elif defined(CONFIG_RALINK_MT7628)\n"
+        "#if !defined(USE_WID_2G) || USE_WID_2G != 7628 || !defined(USE_WID_5G) || USE_WID_5G != 7610\n"
+        '#error "MT7628 Band Steering requires the MT7628 radio and MT7610E"\n'
+        "#endif\n"
+        "#elif !defined(BOARD_MIMINI) && "))
+    edit(user / "wr-band-steering/Makefile",
+         ("include package.mk\n", "CPPFLAGS += -DWR_BAND_2G_PROTOCOL=WR_MT76X2 -DWR_BAND_5G_PROTOCOL=WR_MT7610\ninclude package.mk\n"))
+
+
+def no_steering(user):
+    """The service is not built, so its control goes too."""
     for band, name in (("2g", "Advanced_WAdvanced2g_Content.asp"), ("5g", "Advanced_WAdvanced_Content.asp")):
         path = user / PAGES / name
         source, count = STEERING_ROW.subn("", path.read_text(encoding="utf-8"))
@@ -131,7 +146,7 @@ def mt7610e(sdk):
 
 def no_vpn(user, qr_code):
     """httpd hides the VPN menus without a VPN service; its pages and the links to them go too."""
-    for name in ("vpnsrv.asp", "vpncli.asp", "vpn_clients.asp",
+    for name in ("vpnsrv.asp", "vpncli.asp", "vpn_clients.asp", "amneziawg.json",
                  # Without the Wi-Fi QR code only the VPN server page draws one.
                  *(() if qr_code else ("qrcode.min.js", "wifi-qrcode-renderer.js"))):
         (user / PAGES / name).unlink()
@@ -149,7 +164,7 @@ def main():
         single_radio(user)
     else:
         mt7610e(sdk)
-    steering(user)
+    (no_steering if "WR_BAND_STEERING" in target["excluded"] else steering)(user)
     if {"WIREGUARD", "AMNEZIAWG"} <= set(target["excluded"]):
         no_vpn(user, "QRENCODE" not in target["excluded"])
     if "Performance" in target["profiles"]:
