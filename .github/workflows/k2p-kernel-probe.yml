@@ -17,7 +17,6 @@ jobs:
       PADAVAN_COMMIT: c25283e915a2a00a763774dd255b14aff997285e
       PADAVAN_ARCHIVE_SHA256: 962a2a7e151adae5e3845d8589e638560ceaa471392d41e834a5107225f52279
       SSP_REVISION: b029270fd2c2e0eb00b770d34b4237ab76037cc4
-      CCACHE_DIR: ${{ runner.temp }}/k2p-ccache
       CCACHE_COMPILERCHECK: content
     steps:
       - uses: actions/checkout@v6
@@ -27,6 +26,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache device-tree-compiler kmod libelf-dev libssl-dev
+      - name: Configure ccache directory
+        run: printf 
       - uses: actions/cache@v4
         with:
           path: ${{ env.CCACHE_DIR }}
