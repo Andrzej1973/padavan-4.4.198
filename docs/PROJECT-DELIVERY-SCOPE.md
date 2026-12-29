@@ -1143,7 +1143,7 @@ supplied screenshot, remains English when the interface is Russian or Ukrainian.
 An available image-dictionary audit found 149 `_itemdesc` keys, with 10 missing
 from RU and 15 missing from UK; missing keys cause the English fallback. The
 same audit found 10 RU and 15 UK missing `_itemname` entries. The existing
-`overlay/padavan-4.4/scripts/localize-inherited-dicts.py` source-preparation and
+`.internal/firmware/overlay/padavan-4.4/scripts/localize-inherited-dicts.py` source-preparation and
 image-verification step now supplies the missing DNS, LAN and Wi-Fi text in
 EN/UK/RU. This is a source change only until CI includes it and the owner checks
 the installed pages; the audit used the available build #433 dictionary snapshot.
