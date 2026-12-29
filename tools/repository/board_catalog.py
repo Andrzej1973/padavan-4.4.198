@@ -151,7 +151,7 @@ def validate_bundle(root,b):
  recipient_workflow=local_file(root,expected_workflow).read_text()
  if b['recipe']=='recipient':
   dispatch=recipient_workflow.split('  workflow_dispatch:',1)[1].split('  workflow_call:',1)[0]
-  board_input=re.search(r'(?ms)^      board:\n(?P<body>(?:^        .*\n)+)',dispatch)
+  board_input=re.search(r'(?m)^      board:\n(?P<body>(?:^        [^\n]*\n)+)',dispatch)
   if not board_input or 'type: string' not in board_input.group('body') or 'options:' in board_input.group('body'):
    raise ValueError('Recipient manual dispatch must validate a free-form Product ID against the registry')
 
