@@ -6,7 +6,7 @@
       "kernel_option": "CONFIG_MT76X2_AP_TXBF_SUPPORT",
       "enabled": false,
       "evidence": [
-        "overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config",
+        ".internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config",
         "artifacts-410/padavan-linux-4.4.198-wr1200js/kernel-effective.config",
         "docs/evidence/WR1200JS-TXBF-CAPABILITY-2026-10-18.md"
       ],
@@ -17,7 +17,7 @@
       "enabled": false,
       "evidence": [
         "docs/evidence/WR1200JS-TXBF-CAPABILITY-2026-10-18.md",
-        "overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config"
+        ".internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config"
       ],
       "reason": "MT7612 in this board is a 2x2 802.11ac Wave 1 radio: no MU-MIMO. The live device keeps wl_mumimo unset and the earlier WebUI still rendered a row_mumimo control, which is misleading next to the disabled TXBF policy."
     },
@@ -31,7 +31,7 @@
         "CONFIG_MT7603E_DOT11R_FT_SUPPORT": true
       },
       "evidence": [
-        "overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config",
+        ".internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config",
         "docs/runtime/WR1200JS-2026-10-20-DETAILED-AUDIT.md",
         "docs/evidence/WR1200JS-KVR24-INTEGRATION-2026-10-20.md"
       ],
@@ -49,7 +49,7 @@
         "DOT11V_WNM_SUPPORT (mt76x2_ap Makefile, tools/mt7612e-wnm.sh)": true
       },
       "evidence": [
-        "overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config",
+        ".internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config",
         "docs/runtime/WR1200JS-2026-10-20-DETAILED-AUDIT.md",
         "docs/evidence/WR1200JS-WNM5G-INTEGRATION-2026-12-19.md"
       ],
