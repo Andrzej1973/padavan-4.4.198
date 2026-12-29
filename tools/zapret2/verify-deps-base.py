@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parents[2]
-BASE = REPO / "third_party" / "netfilter"
+BASE = REPO / ".internal/firmware/third_party/netfilter"
 MANIFEST = BASE / "SOURCE-MANIFEST.json"
 
 
