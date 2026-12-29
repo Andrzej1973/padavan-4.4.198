@@ -88,7 +88,7 @@ for page in [*www.glob("*.asp"), *www.glob("device-map/*.asp")]:
             broken.add(f"{page.name}: {link}")
 print("\n".join(["Links to pages outside the image:", *sorted(broken)]) if broken else "PASS every page link has its page")
 PY
-python3 -B "$repo/overlay/padavan-4.4/candidates/mi-mini/verify-band-steering-image.py" "$sdk" --nm "${cross}nm" \
+python3 -B "$repo/.internal/firmware/overlay/padavan-4.4/candidates/mi-mini/verify-band-steering-image.py" "$sdk" --nm "${cross}nm" \
   --board "ASUS RT-N56U A1" --builtin rt3883/rt2860v2 --module rt3883/rt3090 --module-file rt3090_ap.ko \
   --output "$output/band-steering-image.json"
 [ "$failed" = 0 ] || exit 1
