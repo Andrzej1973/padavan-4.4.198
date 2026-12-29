@@ -18,7 +18,7 @@ Makefile text eol=lf
 tools/iot/candidates/aux-remove-close-v39/** text eol=lf whitespace=-trailing-space,-blank-at-eof,-space-before-tab
 
 # Upstream LEDE patches; their manifest hashes the original bytes.
-overlay/padavan-4.4/candidates/mi-mini/lede-ethernet/** text eol=lf -whitespace
+.internal/firmware/overlay/padavan-4.4/candidates/mi-mini/lede-ethernet/** text eol=lf -whitespace
 
 # Preserve vendor context whitespace in the RT3092 calibration patch.
 tools/rt3883/rt3090-factory.patch whitespace=-trailing-space,-space-before-tab
@@ -45,6 +45,6 @@ tools/rt3883/rt3090-factory.patch whitespace=-trailing-space,-space-before-tab
 docs/iot/WR1200JS-ASSOC-GENERATION.patch whitespace=-trailing-space,-space-before-tab
 
 # Preserve upstream context whitespace in the IPv4 stable backport.
-overlay/padavan-4.4/patches/ipv4-raw-bind-lock.patch whitespace=-trailing-space,-space-before-tab
+.internal/firmware/overlay/padavan-4.4/patches/ipv4-raw-bind-lock.patch whitespace=-trailing-space,-space-before-tab
 # Bootloader and firmware images: never convert line endings.
 *.bin binary
