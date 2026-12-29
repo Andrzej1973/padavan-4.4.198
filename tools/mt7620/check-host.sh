@@ -2,7 +2,7 @@
 # Host tests of the MT7620 router programs: sockets, repeater uplink, printers, steering pair.
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
-port=overlay/padavan-4.4/candidates/mi-mini
+port=.internal/firmware/overlay/padavan-4.4/candidates/mi-mini
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 for name in apcli-observe ethernet-plan printer-scan uplink; do
