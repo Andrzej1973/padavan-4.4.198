@@ -380,7 +380,7 @@ Printer ports are LAN-only. Manual and automatic Wi-Fi uplink are implemented.
   Mi Mini work is active under the owner's resumed goal.
 
 The Mi Mini image preparation step must apply
-`python3 overlay/padavan-4.4/candidates/mi-mini/add-printer-web-help.py <sdk-root>`
+`python3 .internal/firmware/overlay/padavan-4.4/candidates/mi-mini/add-printer-web-help.py <sdk-root>`
 before packaging Classic WebUI. The help includes the official ASUS download
 page and states the interoperability limit. The overlay was checked on a
 copy of the Classic ASP page. Mi Mini image and router checks remain open.
