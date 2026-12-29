@@ -193,6 +193,10 @@ cp "$trunk/.config" "$output/firmware.effective.config"
 cp "$kernel/.config" "$output/kernel.effective.config"
 cp toolchain-sha256.txt recipient-binding.json "$output/"
 if [ "$(get image_format)" = tplink-v3 ]; then
+  if ! grep -Fxq 'CONFIG_KALLSYMS=y' "$kernel/.config"; then
+    # Names for the addresses of a crash log.
+    cp "$kernel/System.map" "$output/System.map.txt"
+  fi
   # This bootloader does not start the TRX, so the output has only its own images.
   firmware=("$(basename "${images[0]}" .trx).bin" tp_recovery.bin)
   python3 tools/mt7628/tplink_image.py build --board "$board" "${images[0]}" "${firmware[@]/#/$output/}" \

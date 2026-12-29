@@ -78,6 +78,10 @@ SERVICES = {
              "CRYPTO_SHA512 CRYPTO_HMAC CRYPTO_DRBG_MENU",
              r"CRYPTO_(?:RNG|RNG_DEFAULT|DRBG\w*|JITTERENTROPY|NULL)"),
 }
+# The speed profile of a small flash has no room for data that only helps to read a crash log.
+# The build keeps System.map, which names the addresses of such a log.
+SPEED = {"KALLSYMS": "n", "IKCONFIG": "n"}
+SPEED_CHILDREN = {"KALLSYMS_UNCOMPRESSED", "IKCONFIG_PROC"}
 # Drivers and file systems that only a USB port can use.
 USB_ONLY = re.compile(r"USB|SCSI|EXT[34]_|JBD2|FS_MBCACHE|FUSE_FS|CUSE|V?FAT_|EXFAT_")
 
@@ -88,8 +92,8 @@ def left_out(target):
             if name in target["excluded"] and not (name == "FS_TOOLS" and target["usb_ports"])]
 
 
-def choices(target):
-    """Every option that the hardware of this board sets."""
+def choices(target, speed=False):
+    """Every option that the hardware, the services and the profile of this board set."""
     values = {**HARDWARE, **RADIO}
     if target["radio_5g"] == "none":
         values.update({**SINGLE_RADIO, **NO_PCI})
@@ -102,12 +106,15 @@ def choices(target):
     # xt_FULLCONENAT uses the conntrack notifier. The SDK turns it on only for some services.
     values["NF_CONNTRACK_EVENTS"] = "y"
     values.update({key: "n" for name in left_out(target) for key in SERVICES[name][0].split()})
+    if speed:
+        values.update(SPEED)
     return {**values, **{key[7:]: value for key, value in target.get("kernel", {}).items()}}
 
 
 def bind(text, target):
     """Return the board configuration for the prepared WR1200JS configuration."""
-    return set_options(text, {**choices(target), "RALINK_BUILTIN_DTB_NAME": f'"{target["dts"]}"'})
+    speed = "Performance" in target["profiles"] and options(text).get("CC_OPTIMIZE_FOR_SIZE", "n") != "y"
+    return set_options(text, {**choices(target, speed), "RALINK_BUILTIN_DTB_NAME": f'"{target["dts"]}"'})
 
 
 def explanations(target):
@@ -115,11 +122,12 @@ def explanations(target):
 
 
 def check(expected, actual, target, profile):
-    chosen = choices(target)
+    speed = profile == "Performance"
+    chosen = choices(target, speed)
     explained = ({key for keys in explanations(target).values() for key in keys.split()}
                  | mt7620.PROFILE_OPTIONS | set(chosen))
     # One of the two is set by the profile; see the end of this function.
-    explained |= {"CC_OPTIMIZE_FOR_SIZE", "CC_OPTIMIZE_FOR_PERFORMANCE"}
+    explained |= {"CC_OPTIMIZE_FOR_SIZE", "CC_OPTIMIZE_FOR_PERFORMANCE"} | (SPEED_CHILDREN if speed else set())
     unused = re.compile("|".join(filter(None, (SERVICES[name][1] for name in left_out(target)))) or r"(?!)")
     problems = []
     for key, value in sorted(expected.items()):
