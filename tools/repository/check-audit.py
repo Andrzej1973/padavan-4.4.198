@@ -367,9 +367,9 @@ print('PASS dependency license inventory schema, evidence, pending/excluded hand
 from collections import Counter
 license_lock = json.loads((root/'.internal/firmware/dependencies/sources.lock.json').read_text())
 license_by_id = {item['id']: item for item in license_lock['sources']}
-assert len(license_lock['sources']) == 43
+assert len(license_lock['sources']) == 40
 assert Counter(item['license_review']['status'] for item in license_lock['sources']) == {
-    'identified': 22, 'partial': 14, 'pending': 1, 'excluded': 6,
+    'identified': 22, 'partial': 14, 'pending': 1, 'excluded': 3,
 }
 for source_id in (
     'padavan-kernel-userspace-base',
@@ -381,12 +381,16 @@ for source_id in (
     assert record['license_review']['status'] == 'partial'
     assert record['license_review'].get('spdx_expression') is None
     assert record['license_review']['evidence']
-for source_id in (
+retired_toolchain_ids = {
     'mipsel-linux-uclibc-toolchain',
     'mipsel-linux-uclibc-control-toolchain',
     'wr1200js-source-candidate-toolchain',
+}
+assert not (set(license_by_id) & retired_toolchain_ids), "Retired toolchains must not return to the active source lock"
+for source_id in (
     'nilabsent-package-and-mt7620-radio-donor',
     'mt7628-vendor-radio-donor',
+    'vlmcsd-svn1113-build-archive',
 ):
     record = license_by_id[source_id]
     assert record['license_review']['status'] == 'excluded'
