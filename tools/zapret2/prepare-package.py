@@ -40,45 +40,11 @@ clean:
 """
 
 
-# nfqws2 is built with Lua 5.1, which has no goto. The library leaves two loops with it.
-LUA_51 = (
-    (b"""\tlocal encrypted = false
-\twhile is_tls_record(tls, off, nil, partialOK) do
-""", b"""\tlocal encrypted = false
-\tlocal truncated = false
-\twhile is_tls_record(tls, off, nil, partialOK) do
-"""),
-    (b"""\t\t\t\t\tgoto endrec
-""", b"""\t\t\t\t\ttruncated = true
-\t\t\t\t\tbreak
-"""),
-    (b"""\t\t\tend
-\t\tend
-\t\t-- next record
-\t\toff = off + 5 + len
-\tend
-::endrec::
-""", b"""\t\t\tend
-\t\t\tif truncated then break end
-\t\tend
-\t\t-- next record
-\t\toff = off + 5 + len
-\tend
-"""),
-)
-
-
-def port_to_lua_51(folder: Path) -> None:
-    library = folder / "zapret-lib.lua"
-    content = library.read_bytes()
-    for original, replacement in LUA_51:
-        if content.count(original) != 1:
-            raise SystemExit("zapret-lib.lua changed; check its port to Lua 5.1")
-        content = content.replace(original, replacement)
-    library.write_bytes(content)
+# nfqws2 is built with Lua 5.1 of the SDK, which cannot read goto and labels.
+def require_lua_51(folder: Path) -> None:
     for script in sorted(folder.glob("*.lua")):
-        if re.search(rb"^\s*(goto\s+\w+|::\w+::)", script.read_bytes(), re.MULTILINE):
-            raise SystemExit(f"{script.name} uses goto; nfqws2 with Lua 5.1 cannot load it")
+        if re.search(rb"^\s*(goto\s+\w+|::\s*\w+\s*::)", script.read_bytes(), re.MULTILINE):
+            raise SystemExit(f"{script.name} uses goto; see docs/ZAPRET2-SOURCE-BASE.md")
 
 
 def main() -> int:
@@ -164,7 +130,7 @@ def main() -> int:
     for name in ("zapret-lib.lua", "zapret-antidpi.lua", "zapret-auto.lua"):
         shutil.copyfile(repo / ".internal/firmware/third_party/bol-van/zapret2/lua" / name,
                         lua / name)
-    port_to_lua_51(lua)
+    require_lua_51(lua)
     shutil.copyfile(repo / ".internal/firmware/third_party/bol-van/zapret2/docs/LICENSE.txt",
                     share / "LICENSE.txt")
     shutil.copyfile(here / "build-nfqws2.sh", target / "build-nfqws2.sh")

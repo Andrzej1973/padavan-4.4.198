@@ -3,6 +3,14 @@
   "commit": "7ed891086e276c9b749825d4d4b4d4e23180a593",
   "archive_sha256": "23b0670ef9227b990df8136c36bf6bf2530a668f0629830d2ff72eb28e4aef62",
   "file_count": 260,
+  "modifications": [
+    {
+      "path": "lua/zapret-lib.lua",
+      "upstream_size": 96738,
+      "upstream_sha256": "e5a0e83ca363f8df8ff8e7460fa1dc5e3b4a930932be1048593a9465fffbd944",
+      "reason": "goto replaced for Lua 5.1; see docs/ZAPRET2-SOURCE-BASE.md"
+    }
+  ],
   "files": [
     {
       "path": ".gitattributes",
@@ -891,8 +899,8 @@
     },
     {
       "path": "lua/zapret-lib.lua",
-      "size": 96738,
-      "sha256": "e5a0e83ca363f8df8ff8e7460fa1dc5e3b4a930932be1048593a9465fffbd944"
+      "size": 96799,
+      "sha256": "5c8b76958297f78d50cf13ff4ed6dbf3b421f058a15bd81fbb6fcb022fe498ba"
     },
     {
       "path": "lua/zapret-obfs.lua",

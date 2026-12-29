@@ -6,7 +6,8 @@ preparation steps.
 
 - `bol-van/zapret2/` is the preserved Zapret2 source snapshot.
 - `bol-van/zapret2-source-manifest.json` records its upstream revision and
-  per-file hashes.
+  per-file hashes. Its `modifications` name the files changed here; see
+  [the source base](../../../docs/ZAPRET2-SOURCE-BASE.md).
 - `netfilter/` contains the pinned support archives used by the Zapret2
   build helper.
 

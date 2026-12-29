@@ -1,3 +1,64 @@
+## Local change: `goto` in `zapret-lib.lua` (2026-12-29)
+
+The snapshot is bol-van/zapret2 commit
+[`7ed891086e27`](https://github.com/bol-van/zapret2/tree/7ed891086e276c9b749825d4d4b4d4e23180a593)
+with one changed file, `lua/zapret-lib.lua`.
+
+**Symptom.** Zapret2 is turned on, but `nfqws2` is not running and the service
+answers `nfqws2 failed to start`. The service hides the output of the program.
+Started by hand, it prints:
+
+```text
+LUA ERROR: /usr/share/zapret2/zapret-lib.lua:2650: '=' expected near 'endrec'
+```
+
+**Cause.** `tls_dissect()` leaves two nested loops with `goto endrec`. Lua has
+`goto` since version 5.2, and LuaJIT has it too. The firmware builds `nfqws2`
+with Lua 5.1.5 of the Padavan SDK, which cannot read the file, so the program
+stops at its start with every strategy.
+
+**Affected.** Seen in an image of TP-Link Archer C20 v4. All boards of the
+catalogue take this file and the same Lua, so expect the same fault in their
+images built from this snapshot; they need a new build. The images were checked for
+the presence of the files, but the program was not started.
+
+**Change.** A variable and two `break` replace the jump:
+
+```diff
+ 	local encrypted = false
++	local truncated = false
+ 	while is_tls_record(tls, off, nil, partialOK) do
+ ...
+-					goto endrec
++					truncated = true
++					break
+ 				end
+ ...
++			if truncated then break end
+ 		end
+ 		off = off + 5 + len
+ 	end
+-::endrec::
+```
+
+**Evidence.** The changed function in the MIPS `nfqws2` with Lua 5.1 and the
+original one with Lua 5.4 gave the same result for 9144 whole, split and cut TLS
+records. Before the change none of the five built-in strategies started under
+QEMU, after it all five do. Not tested on a router.
+
+**Protection.**
+
+- `modifications` in the manifest keeps the size and SHA-256 of the upstream
+  file; `verify-source-base.py` prints the changed files.
+- `prepare-package.py` stops the build when a packaged Lua file uses `goto`.
+- `check-image.sh` starts `nfqws2` of a finished image with every built-in
+  strategy. The MT7628 boards run it in each build.
+
+**Next update of the snapshot.** Upstream still had the `goto` in commit
+[`e61a41b327bb`](https://github.com/bol-van/zapret2/blob/e61a41b327bb0989f64f2c32de8ffed414fdf9e6/lua/zapret-lib.lua#L2720)
+of 2026-12-29. Repeat the change, or drop it and its `modifications` record once
+upstream supports Lua 5.1 again.
+
 ## WR1200JS #1521 source and donor comparison
 
 Zapret2 candidate CI [#28](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/45447797218) on 6c9c193faf03a6ffc07876b0e04a2511ed352e22 passed Classic generation and lifecycle checks and built a 665004-byte 32-bit MIPS nfqws2 with libc.so.0 as its sole dynamic dependency. The downloaded standalone binary has SHA-256 d1f49c2cebf392198f395e02475765f543a33b865ed3f6b7aaec46cb348d9f7a. Firmware inclusion and device operation require separate verification.
