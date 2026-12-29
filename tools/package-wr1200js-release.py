@@ -302,7 +302,7 @@ Toolchain archive SHA-256: `{TOOLCHAIN_SHA256}`.
 - Linux kernel updated from 4.4.198 (2019) to 4.4.302 (February 2022), the last 4.4 release of kernel.org, with its bug and security fixes. The MediaTek Wi-Fi and Ethernet drivers and all services are the same as in build #55.
 - The build checks that every kernel module matches the new kernel. No image with this kernel has been started on a router. Build #55 with the older kernel stays available if this one causes problems.
 
-[Source changes]({REPO_URL}/compare/{PREVIOUS}...{revision}) · [Merged kernel conflicts]({REPO_URL}/blob/{revision}/overlay/padavan-4.4/ports/linux-4.4.302/README.md)
+[Source changes]({REPO_URL}/compare/{PREVIOUS}...{revision}) · [Merged kernel conflicts]({REPO_URL}/blob/{revision}/.internal/firmware/overlay/padavan-4.4/ports/linux-4.4.302/README.md)
 
 ### Contents
 
