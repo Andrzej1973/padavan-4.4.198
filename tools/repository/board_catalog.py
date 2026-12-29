@@ -24,12 +24,12 @@ def read_config(path):
 
 def load(root):
  data=json.loads((root/'.internal/firmware/boards/boards.json').read_text())
- if data.get('schema_version')!=1:raise ValueError('Unsupported board catalogue schema')
+ if data.get('schema_version')!=2:raise ValueError('Unsupported board catalogue schema')
  for entry in data['boards']:
-  if ('recipient' in entry)!=(entry['recipe']=='recipient'):
-   raise ValueError('Recipient record does not match recipe: '+entry['id'])
-  if 'recipient' in entry and not entry['recipient'].get('product'):
-   raise ValueError('Missing recipient product: '+entry['id'])
+  if 'recipient' in entry or 'hardware' not in entry:
+   raise ValueError('Board must use the canonical hardware record: '+entry['id'])
+  if entry['recipe'] in ('recipient','wr1200js') and not entry.get('product'):
+   raise ValueError('Missing firmware product ID: '+entry['id'])
  boards=data['boards'];ids=set()
  recipients={entry['id']:(product,entry)
              for product,entry in read_recipient_registry(root).items()}
@@ -41,7 +41,7 @@ def load(root):
   if b['build_enabled']:validate_bundle(root,b)
   elif 'bundle' in b:raise ValueError('Pending board must not join the firmware bundle: '+b['id'])
   config=read_config(local_file(root,b['config']))
-  expected=recipients[b['id']][0] if b['id'] in recipients else b['id'].upper()
+  expected=b.get('product',b['id'].upper())
   if config.get('CONFIG_FIRMWARE_PRODUCT_ID','').strip('"')!=expected:raise ValueError('Board product ID/config mismatch: '+b['id'])
   if b['build_enabled'] and b['recipe']=='recipient':
    if b['id'] not in recipients:raise ValueError('Board is not in the recipient registry: '+b['id'])

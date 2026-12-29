@@ -118,7 +118,7 @@ def sync_readmes(entries, development_boards, update):
         development = []
         for board in development_boards:
             development.append(
-                f"**{board['name']} ({board['soc']})** — Linux {board['kernel']} port in development. "
+                f"**{board['name']} ({board['hardware']['soc']})** — Linux {board['linux']} port in development. "
                 f"[Port status]({prefix}{board['documentation']})."
             )
         content_block = "\n\n".join([markdown(entries, prefix), *development])

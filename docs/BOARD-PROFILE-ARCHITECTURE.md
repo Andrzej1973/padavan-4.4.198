@@ -7,25 +7,34 @@ validation to [board_catalog.py](../tools/repository/board_catalog.py).
 
 ## Catalog source boundary
 
-Each board in `.internal/firmware/boards/boards.json` has a stable `id`, a display name, admission
-status, config path and bundle metadata. Recipient boards carry the
-firmware product key, image model string and hardware recipe fields in
-their `recipient` object. The recipe adapter exposes these records by
-firmware product key to the build engine. The Builder CLI generates both
-README tables from the same catalog.
+Every board in `.internal/firmware/boards/boards.json` uses the same canonical
+record shape. Admission and delivery fields (`id`, `name`, `build_enabled`,
+`recipe`, `status`, `config`, `bundle`) sit beside the firmware identity
+(`product`, `title`, `linux`, `macro`, `profiles`, `platform`). All
+physical properties live in one `hardware` object: exact silicon and board
+revision, DTS/image model, flash and partition limits, radios, USB/port data,
+source provenance and hardware evidence. Development-only boards use the same
+product/platform/Linux/hardware layout but are kept outside the build-enabled
+`boards` list until admitted.
 
-These names have separate jobs. The `.internal/firmware/boards/boards.json` `name` is shown to users.
-The `recipient.product` field identifies the firmware product. Its
-`model` value is used by image checks as the image model string. For example,
-Builder ID `mi-4` is displayed as `Xiaomi Mi Router 4 (R4)`, maps to recipe
-product `MI-4`, and retains the image model string `Xiaomi 4`. Builder ID
-`newifi3` is displayed as `D-Team Newifi D2` and maps to recipe product
-`NEWIFI3`.
+There is no nested `recipient` record. The historical
+`tools/recipient/registry.py` API is now only a computed compatibility
+adapter for existing staging and build scripts; it projects canonical fields
+at runtime and does not maintain a second description. Builder catalogue
+generation and admission validation read the canonical JSON directly.
 
-Future catalog consolidation should preserve these identities, generated
-outputs, workflow bindings and profile selections. Move a field only after
-all readers and packagers have an adapter and regression tests show equivalent
-records and build inputs.
+The names have separate jobs. The root `name` is the public Builder label;
+`product` identifies the firmware product; `hardware.model` is the model
+string checked against the board DTS and image. For example, Builder ID
+`mi-4` is displayed as `Xiaomi Mi Router 4 (R4)`, maps to product `MI-4`,
+and retains the image model string `Xiaomi 4`. Builder ID `newifi3` is
+displayed as `D-Team Newifi D2` and maps to product `NEWIFI3`.
+
+`platform` selects the shared build/staging family (for example `MT7628`);
+`hardware.soc` retains the exact chip designation (for example
+`MT7628AN`). This distinction matters for family-level recipes which stage
+a related but not identical chip implementation.
+
 
 ## Current Builder admission snapshot — 2026-12-29
 

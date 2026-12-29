@@ -5,6 +5,12 @@ on:
     paths:
       - .internal/firmware/boards/boards.json
       - '.internal/firmware/boards/profiles/**'
+      - 'builder/schemas/**'
+      - 'builder/cli/catalog.py'
+      - 'tools/recipient/registry.py'
+      - '.internal/firmware/boards/board_catalog.py'
+      - '.internal/build-engine/assemble/**'
+      - '.internal/tests/check-builder-board-schema.py'
       - 'tools/repository/**'
       - 'tools/package-*.py'
       - 'tools/check-package-notices.py'

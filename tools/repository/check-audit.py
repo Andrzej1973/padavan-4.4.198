@@ -21,9 +21,9 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  write(original);boards=load(out)
  recipients=[b for b in original['boards'] if b['recipe']=='recipient']
  for message, change in (
-  ('Duplicate recipient product',lambda b:b['recipient'].update(product=recipients[1]['recipient']['product'])),
-  ('Recipient record does not match recipe',lambda b:b.pop('recipient')),
-  ('Missing recipient product',lambda b:b['recipient'].pop('product')),
+  ('Duplicate firmware product ID',lambda b:b.update(product=recipients[1]['product'])),
+  ('Missing firmware product',lambda b:b.pop('product')),
+  ('canonical hardware record',lambda b:b.update(recipient={'product':b['product']})),
  ):
   variant=copy.deepcopy(original)
   change(next(b for b in variant['boards'] if b['id']==recipients[0]['id']))
@@ -208,30 +208,37 @@ for changed, available, force, expected in (
     result = select_bundle(original['boards'], 'next', previous, force, 'example/repo')
     assert result['numbers'] == expected, result
     assert all(entry['build'] == '105' for entry in result['reuse'].values())
-for change_kind in ("description", "recipient", "legacy layout"):
+for change_kind in ("description", "hardware", "legacy layout"):
     old = copy.deepcopy(original)
-    recipes = {}
     if change_kind == "description":
         old["boards"][1]["name"] = "Old display name"
-    elif change_kind == "recipient":
-        old["boards"][1]["recipient"]["firmware_limit"] = "0x10000"
+    elif change_kind == "hardware":
+        old["boards"][1]["hardware"]["firmware_limit"] = "0x10000"
     else:
+        # Reconstruct the v1 nested recipient format to prove old bundle manifests
+        # can still be compared with v2 canonical records without false rebuilds.
         for record in old["boards"]:
-            if "recipient" in record:
-                recipe = record.pop("recipient")
-                product = recipe.pop("product")
-                recipes[product] = {"id": record["id"], **recipe}
+            if record["recipe"] != "recipient":
+                continue
+            hardware = record.pop("hardware")
+            recipe = {}
+            for key in ("product", "title", "linux", "macro", "profiles",
+                        "profile_configs", "firmware", "kernel", "excluded", "stage"):
+                if key in record:
+                    recipe[key] = record.pop(key)
+            recipe["soc"] = record.pop("platform")
+            recipe.update(hardware)
+            record["recipient"] = recipe
 
     def catalog_git(*args):
         if args[0] == "show":
-            data = recipes if args[-1].endswith("tools/recipient/.internal/firmware/boards/boards.json") else old
-            return SimpleNamespace(returncode=0, stdout=json.dumps(data))
+            return SimpleNamespace(returncode=0, stdout=json.dumps(old))
         return SimpleNamespace(returncode=0, stdout=".internal/firmware/boards/boards.json" if args[0] == "diff" else "")
 
     context["git"] = catalog_git
     context["artifact_available"] = lambda *_: True
     result = select_bundle(original["boards"], "next", previous, False, "example/repo")
-    expected = {"mi-mini": "106"} if change_kind == "recipient" else {}
+    expected = {"mi-mini": "106"} if change_kind == "hardware" else {}
     assert result["numbers"] == expected, (change_kind, result)
 migration_file, expected_blobs = next(iter(context["CATALOG_MIGRATION_BLOBS"].items()))
 for head_blob, expected in ((expected_blobs[1], False), ("different", True)):
