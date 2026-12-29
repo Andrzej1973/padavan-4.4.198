@@ -105,9 +105,9 @@ def main() -> int:
     fake = share / "fake"
     fake.mkdir()
     for name in ("quic_initial_www_google_com.bin", "stun.bin", "tls_clienthello_www_google_com.bin"):
-        shutil.copy2(repo / "third_party/bol-van/zapret2/files/fake" / name, fake / name)
-    shutil.copytree(repo / "third_party/bol-van/zapret2/nfq2", nfq2)
-    manifest = repo / "third_party/bol-van/zapret2-source-manifest.json"
+        shutil.copy2(repo / ".internal/firmware/third_party/bol-van/zapret2/files/fake" / name, fake / name)
+    shutil.copytree(repo / ".internal/firmware/third_party/bol-van/zapret2/nfq2", nfq2)
+    manifest = repo / ".internal/firmware/third_party/bol-van/zapret2-source-manifest.json"
     commit = json.loads(manifest.read_text(encoding="utf-8"))["commit"]
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise SystemExit("Invalid Zapret2 source commit")
@@ -118,12 +118,12 @@ def main() -> int:
         raise SystemExit("Unexpected nfqws2 version banner")
     stable = f'"Padavan build ({commit}) lua_compat_ver %u", LUA_COMPAT_VER'
     version_source.write_bytes(content.replace(original, stable.encode("ascii")))
-    for archive in (repo / "third_party/netfilter").glob("*.tar.bz2"):
+    for archive in (repo / ".internal/firmware/third_party/netfilter").glob("*.tar.bz2"):
         shutil.copyfile(archive, deps / archive.name)
     for name in ("zapret-lib.lua", "zapret-antidpi.lua", "zapret-auto.lua"):
-        shutil.copyfile(repo / "third_party/bol-van/zapret2/lua" / name,
+        shutil.copyfile(repo / ".internal/firmware/third_party/bol-van/zapret2/lua" / name,
                         lua / name)
-    shutil.copyfile(repo / "third_party/bol-van/zapret2/docs/LICENSE.txt",
+    shutil.copyfile(repo / ".internal/firmware/third_party/bol-van/zapret2/docs/LICENSE.txt",
                     share / "LICENSE.txt")
     shutil.copyfile(here / "build-nfqws2.sh", target / "build-nfqws2.sh")
     (target / "build-nfqws2.sh").chmod(0o755)

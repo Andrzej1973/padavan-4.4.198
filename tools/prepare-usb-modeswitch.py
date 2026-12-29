@@ -43,14 +43,14 @@ def main():
     if recipe.splitlines().count(old) != 1:
         raise SystemExit("Unexpected SDK USB ModeSwitch recipe")
     records = {record["id"]: record for record in json.loads(
-        (ROOT / "sources.lock.json").read_text(encoding="utf-8"))["sources"]}
+        (ROOT / ".internal/firmware/dependencies/sources.lock.json").read_text(encoding="utf-8"))["sources"]}
     source = records["usb-modeswitch"]
     data = records["usb-modeswitch-data"]
     prefix = f'usb-modeswitch-{source["revision"]}'
     data_prefix = f'usb-modeswitch-data-{data["revision"]}/usb_modeswitch.d'
     files = payload(source, [f"{prefix}/{name}" for name in ("usb_modeswitch.c", "usb_modeswitch.h", "COPYING")])
     rules = payload(data, [f"{data_prefix}/{identifier}" for identifier in CELLULAR_IDS])
-    patch_root = ROOT / "overlay/padavan-4.4"
+    patch_root = ROOT / ".internal/firmware/overlay/padavan-4.4"
     for name in (
         "usb-modem-wdm-interface.patch.xz",
         "usb-modem-bound-internet-probe.patch.xz",

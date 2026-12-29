@@ -87,7 +87,7 @@ for path in direct_firmware_workflows:
     assert "bash tools/toolchain/fetch-ssp-candidate.sh" in text, f"{path}: missing SSP fetch"
     assert f"--ssp-revision {ssp_revision}" in text, f"{path}: missing pinned SSP revision"
 
-owned = json.loads(read("configs/owned-ssp-toolchain.json"))
+owned = json.loads(read(".internal/firmware/dependencies/manifests/owned-ssp-toolchain.json"))
 assert owned["release"].endswith("/releases/tag/" + ssp_release)
 assert {f["filename"] for f in owned["files"]} == {
     "result.json", "mipsel-linux-uclibc-source-candidate.tar.xz"
@@ -112,7 +112,7 @@ assert snr_roaming["radio"] == "MT7610E" and snr_roaming["build_verified"] is Tr
 assert snr_roaming["runtime_verified"] is False and snr_roaming["extended_capabilities_bit"] == 19
 wnm_verifier = read("tools/verify-wifi-5g-wnm-image.py")
 assert "mt7610_capability_manifest_checks" in wnm_verifier
-catalog = json.loads(read("boards.json"))
+catalog = json.loads(read(".internal/firmware/boards/boards.json"))
 snr_bundle = next(board["bundle"] for board in catalog["boards"] if board["id"] == "snr-me1")
 assert "tools/**" in snr_bundle["paths"]
 assert snr_bundle["workflow"] == ".github/workflows/mt7621-recipient-firmware.yml"
@@ -150,7 +150,7 @@ recipient_packer = read("tools/package-rt-ac1200gu-three-images.py")
 assert '"SNR-ME1"' in recipient_packer and '"wifi-5g-wnm-image.json"' in recipient_packer
 assert "board 5 GHz 802.11v image gate did not pass" in recipient_packer
 assert "prepare-inadyn.py" in wr, "WR1200JS recipe: pinned Inadyn 2.13.0 preparation is missing"
-registry = json.loads(read("sources.lock.json"))
+registry = json.loads(read(".internal/firmware/dependencies/sources.lock.json"))
 records = {item.get("id"): item for item in registry["sources"]}
 current = records["mipsel-linux-uclibc-ssp-toolchain"]
 assert current["owned_asset_api"].endswith("/916707571")
@@ -172,7 +172,7 @@ for path in (
     ".github/workflows/zapret2-candidate.yml",
     ".github/workflows/band-steering-abi.yml",
     ".github/workflows/build-owned-toolchain.yml",
-    "configs/owned-ssp-toolchain.json",
+    ".internal/firmware/dependencies/manifests/owned-ssp-toolchain.json",
     "docs/BUILD-SYSTEM.md",
     "docs/BUILD-TOOLCHAIN-FROM-SOURCE.md",
     "docs/BUILD-TOOLCHAIN-PRESERVATION.md",
@@ -180,7 +180,7 @@ for path in (
     "docs/WR1200JS-RELEASE-BASELINE.md",
     "docs/PROJECT-STATUS.md",
     "README.md",
-    "CHANGELOG.md",
+    "docs/history/CHANGELOG.md",
     "tools/package-wr1200js-three-images.py",
     "tools/package-wr1200js-release.py",
     "tools/package-rt-ac1200gu-three-images.py",

@@ -13,7 +13,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--target-root',type=Path,help='Run the shipped script functions with image BusyBox and applets under QEMU')
 args=parser.parse_args()
 romfs=args.target_root.resolve() if args.target_root else None
-source_path=(romfs/'usr/bin/wgs.sh') if romfs else (Path(__file__).resolve().parent.parent/'overlay/padavan-4.4/trunk/user/amneziawg/wgs.sh')
+source_path=(romfs/'usr/bin/wgs.sh') if romfs else (Path(__file__).resolve().parent.parent/'.internal/firmware/overlay/padavan-4.4/trunk/user/amneziawg/wgs.sh')
 source=source_path.read_text()
 helper=source[source.index('wg_awg_options()'):source.index('wg_setconf()')]
 configure=source[source.index('wg_setconf()'):source.index('wg_prepare()')]

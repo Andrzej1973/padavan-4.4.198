@@ -163,7 +163,7 @@ make -f "$probe/image.mk" ROOTDIR="$trunk" CROSS_COMPILE="$cross" \
 shopt -s nullglob
 images=("$probe/images/"*.trx)
 test "${#images[@]}" = 1
-python3 overlay/padavan-4.4/scripts/verify-wr1200js-image.py "${images[0]}" \
+python3 .internal/firmware/overlay/padavan-4.4/scripts/verify-wr1200js-image.py "${images[0]}" \
   --report "$results/isolated-trx-board-gates.json"
 python3 -B tools/iot/verify-isolated-trx.py "${images[0]}" "$probe/romfs" \
   --unsquashfs "$trunk/tools/mksquashfs_xz/unsquashfs" \

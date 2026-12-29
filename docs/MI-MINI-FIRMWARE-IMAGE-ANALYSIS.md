@@ -113,7 +113,7 @@ OEM-компонента OS1. OpenWrt `xiaomifw.c` ідентифікує R1CM �
 
 Донорський TRX потребує шляху завантаження, який приймає Padavan uImage для MI-MINI, підтримує MIPS/LZMA і розміщує образ у відповідному розділі. Заводські пакети HDR1 призначені для OEM-ланцюжка оновлення. Встановлений завантажувач користувача, його команди, режим відновлення й допустимі формати не встановлені. Доказів обов’язковості Breed немає. Образ Breed для MT7621 із локальної колекції не слід відносити до R1CM на MT7620.
 
-Архівний і поточний профілі мають ідентичність MI-MINI і вмикають LPRD. Архівний явно вмикає, зокрема, U2EC, Stubby, DoH, DNSCrypt, SMB, SFTP і FTP, яких поточний профіль явно не вмикає. У поточному профілі окремо вибрано українську локалізацію, AmneziaWG та OpenSSL 3.5. Старі модулі з релізу 3.4.113 не переносяться в 4.4.198. У `boards.json` запис `mi-mini` має `build_enabled: false` і `recipe: null`. Профіль `configs.build/mi-mini.config` існує, а CI допускає лише окрему діагностику ядра та радіодрайвера. Діагностика ядра 4.4 підтвердила компіляцію й підготовку окремого MT7612E-модуля та наявність `usblp`. Вона не перевіряла завантажувальний образ, друк або радіо на пристрої. [Статус порту](mi-mini-port-status.md)
+Архівний і поточний профілі мають ідентичність MI-MINI і вмикають LPRD. Архівний явно вмикає, зокрема, U2EC, Stubby, DoH, DNSCrypt, SMB, SFTP і FTP, яких поточний профіль явно не вмикає. У поточному профілі окремо вибрано українську локалізацію, AmneziaWG та OpenSSL 3.5. Старі модулі з релізу 3.4.113 не переносяться в 4.4.198. У `.internal/firmware/boards/boards.json` запис `mi-mini` має `build_enabled: false` і `recipe: null`. Профіль `.internal/firmware/boards/profiles/mi-mini.config` існує, а CI допускає лише окрему діагностику ядра та радіодрайвера. Діагностика ядра 4.4 підтвердила компіляцію й підготовку окремого MT7612E-модуля та наявність `usblp`. Вона не перевіряла завантажувальний образ, друк або радіо на пристрої. [Статус порту](mi-mini-port-status.md)
 
 Для майбутньої збірки використовувати архів як контроль складу ROMFS і формату донорського образу. До приймання нового TRX потрібно підтвердити точну модель і ревізію, фактичну карту MTD, завантажувач і канал оновлення. Після цього зафіксувати окремі межі й формат для вибраного каналу, перевіряти CRC, адреси та границі компонентів, склад ROMFS, модулі відповідного ядра і збереження Config, Factory та Storage. Для повного порівняння OEM і порту потрібна фактична карта MTD пристрою.
 
@@ -176,7 +176,7 @@ These are explicit source selectors. They do not establish the effective kernel 
 цього звіту; поточні вимоги визначаються активною метою в чаті та правилами
 репозиторію, а не вмістом локального prompt-файла.
 
-- **Реєстр і CI — відкрито.** `boards.json` має вимкнений профіль без рецепта,
+- **Реєстр і CI — відкрито.** `.internal/firmware/boards/boards.json` має вимкнений профіль без рецепта,
   а `tools/repository/board_catalog.py` допускає лише рецепт WR1200JS.
   Потрібні окремий рецепт R1CM, перевірка його прив'язки до плати та штатна
   маршрутизація CI до цього рецепта.
@@ -202,7 +202,7 @@ These are explicit source selectors. They do not establish the effective kernel 
 
 ### 2026-11-28: перевірка ресурсів драйвера
 
-Локальний запуск `python3 -B overlay/padavan-4.4/candidates/mi-mini/check-platform-resource.py`
+Локальний запуск `python3 -B .internal/firmware/overlay/padavan-4.4/candidates/mi-mini/check-platform-resource.py`
 завершився з кодом 0. Тест перевірив відхилення відсутнього, неправильного,
 замалого або завеликого діапазону MMIO до його відображення, збереження
 помилок IRQ, відображення та підключення, а також одного власника ресурсу.
@@ -226,7 +226,7 @@ These are explicit source selectors. They do not establish the effective kernel 
 використовується явний параметр `--layout padavan-firmware`:
 
 ```sh
-python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py --layout padavan-firmware IMAGE.trx
+python3 .internal/firmware/overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py --layout padavan-firmware IMAGE.trx
 ```
 
 Режим `--layout stock-os1` діє за замовчуванням і застосовує бюджет
@@ -236,7 +236,7 @@ python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py --layout padav
 пройшов у режимі Padavan і був відхилений у stock-os1. Образ на
 один байт більший був відхилений у режимі Padavan.
 
-[`check-os1-image.py`](../overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py)
+[`check-os1-image.py`](../.internal/firmware/overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py)
 перевіряє розмір, ідентифікатор, поля формату uImage, довжину даних, CRC
 та межі SquashFS. Три архівні Padavan TRX з розділу вище пройшли.
 Тестовий образ довжиною 0xC80000 прийнято, а 0xC80001 відхилено.

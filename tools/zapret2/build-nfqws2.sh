@@ -7,7 +7,7 @@ set -eu
 TREE=${1:?padavan tree}
 OUT=${2:?output binary}
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-DEPS=${3:-$HERE/../../third_party/netfilter}
+DEPS=${3:-$HERE/../../.internal/firmware/third_party/netfilter}
 SRC="$TREE/trunk/user/zapret2/nfq2"
 
 [ -d "$SRC" ] || { echo "missing nfq2 sources at $SRC" >&2; exit 2; }

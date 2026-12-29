@@ -23,7 +23,7 @@ COMPILE = "Build WR1200JS firmware"
 COMPILER_ANCHOR = 'if [[ "${{ inputs.evidence_only }}" == true ]]; then\n'
 # The caller restores this cache itself.
 SKIPPED = {"Restore verified source dependency cache"}
-# Only for boards with "linux": "4.4.302" in boards.json.
+# Only for boards with "linux": "4.4.302" in .internal/firmware/boards/boards.json.
 KERNEL_UPDATE = "Update the kernel to Linux 4.4.302"
 VERIFY = (
     "Verify the tcpdump executable and SSP runtime in ROMFS",
@@ -160,7 +160,7 @@ def bind_checks(step, target):
             script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$'")
         if "DDNS_SSL" in target["excluded"]:
             script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_DDNS_SSL=y$'")
-            script = replace(script, "python3 ../overlay/padavan-4.4/scripts/verify-ddns-elf.py \\\n"
+            script = replace(script, "python3 ../.internal/firmware/overlay/padavan-4.4/scripts/verify-ddns-elf.py \\\n"
                              "  trunk/romfs ../ddns-elf-dependencies.json\n", "")
         if "CURL" in target["excluded"]:
             # The list update page downloads its lists with curl.
@@ -231,7 +231,7 @@ def request_config(target, profile):
         if text.splitlines().count(old) != 1:
             raise SystemExit(f"{target['config'].name} needs exactly one line: {old}")
         text = text.replace(old + "\n", new + "\n")
-    (ROOT / "configs.build/wr1200js.config").write_text(text, encoding="utf-8", newline="\n")
+    (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(text, encoding="utf-8", newline="\n")
 
 
 def main():

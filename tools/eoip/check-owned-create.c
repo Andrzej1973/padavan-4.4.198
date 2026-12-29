@@ -1,6 +1,6 @@
 #include <assert.h>
 #define main eoip_cli_main
-#include "../../overlay/padavan-4.4/candidates/eoip/eoipcr.c"
+#include "../../.internal/firmware/overlay/padavan-4.4/candidates/eoip/eoipcr.c"
 #undef main
 static unsigned sent;static int fail_send;
 int __wrap_rtnl_open(struct rtnl_handle *rth,unsigned subscriptions)

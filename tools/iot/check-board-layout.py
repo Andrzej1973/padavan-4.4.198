@@ -3,8 +3,8 @@ from pathlib import Path
 import subprocess,tempfile,runpy
 here=Path(__file__).resolve().parent
 validate=runpy.run_path(str(here/'verify-board-layout.py'))['validate_wr_layout']
-base='overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'
-inputs=[base+'wr1200js.dts',base+'mt7621-spi-16m-wr1200js-layout.dtsi','overlay/padavan-4.4/scripts/verify-wr1200js-image.py']
+base='.internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/'
+inputs=[base+'wr1200js.dts',base+'mt7621-spi-16m-wr1200js-layout.dtsi','.internal/firmware/overlay/padavan-4.4/scripts/verify-wr1200js-image.py']
 with tempfile.TemporaryDirectory(prefix='wr-tracked-layout-') as d:
  root=Path(d)
  for name in inputs:

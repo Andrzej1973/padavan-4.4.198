@@ -4,7 +4,7 @@
     prepare-linux-4.4.302.py SDK_CHECKOUT
 
 The patch and the resolved conflicts are described in
-overlay/padavan-4.4/ports/linux-4.4.302/README.md. Run it on the untouched SDK
+.internal/firmware/overlay/padavan-4.4/ports/linux-4.4.302/README.md. Run it on the untouched SDK
 checkout, before any other preparation step.
 """
 import hashlib
@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PATCH = Path(__file__).resolve().parents[1] / "overlay/padavan-4.4/ports/linux-4.4.302/update.patch.xz"
+PATCH = Path(__file__).resolve().parents[1] / ".internal/firmware/overlay/padavan-4.4/ports/linux-4.4.302/update.patch.xz"
 SHA256 = "5fecf2ff6d86c4b1f1fb5f0f8b47b645ee0897c3e0af792ea07d26f9933d4163"
 
 

@@ -84,7 +84,7 @@ wda = "#include <stdio.h>\n#include <stdlib.h>\n" + wda.replace(
 ''' + wda_result,
 )
 
-patch_root = Path(__file__).resolve().parents[1] / "overlay/padavan-4.4"
+patch_root = Path(__file__).resolve().parents[1] / ".internal/firmware/overlay/padavan-4.4"
 for name in ("rm500q-qmi-candidate.patch.xz", "rm520n-qmi-candidate.patch.xz"):
     subprocess.run(["patch", "-p1", "--fuzz=0", "--batch", "--forward"],
                    input=lzma.decompress((patch_root / "ports/linux-4.4.302" / name).read_bytes()),

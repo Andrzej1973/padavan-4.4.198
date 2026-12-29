@@ -2,7 +2,7 @@
 
 **Status (2026-12-24):** [Run #51631716220](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631716220) built Standard, SQM and IoT with the WR1200JS recipe at `75f7797bdd5788fdb9ebd6462bd744e554b1233c`. [Sizes, SHA-256 and limits of the checks](evidence/MT7621-RECIPIENTS-2026-12-24.md). Not tested on hardware.
 
-The pinned [Padavan 3.4 donor](../reference/boards/nilabsent-padavan-ng/SOURCE.json)
+The pinned [Padavan 3.4 donor](../.internal/firmware/reference/boards/nilabsent-padavan-ng/SOURCE.json)
 selects MT7621, MT7603E for 2.4 GHz, MT7612E for 5 GHz, one USB port,
 GMAC2 on internal switch port P5, WAN PHY 0 and LAN PHYs 1 through 4.
 The donor points to the 16 MiB Ralink partition template. Its radio offsets
@@ -25,7 +25,7 @@ artifacts from main. Physical hardware remains untested.
 
 ## Flash layouts observed in the sources
 
-- The [donor template](../reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config)
+- The [donor template](../.internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config)
   assigns Bootloader `0x30000` bytes, Config at `0x30000`, Factory at
   `0x40000`, Firmware at `0x50000` with a `0xf70000`-byte limit,
   and Storage at `0xfc0000`.

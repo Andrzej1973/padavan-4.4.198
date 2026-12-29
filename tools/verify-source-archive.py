@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parent
 if root.name == 'tools':
     root = root.parent
 source_id, archive = sys.argv[1:]
-registry = json.loads((root / 'sources.lock.json').read_text())
+registry = json.loads((root / '.internal/firmware/dependencies/sources.lock.json').read_text())
 matches = [item for item in registry['sources'] if item['id'] == source_id]
 if len(matches) != 1 or not re.fullmatch('[0-9a-f]{64}', matches[0].get('sha256') or ''):
     raise SystemExit('Missing or ambiguous pinned archive digest')

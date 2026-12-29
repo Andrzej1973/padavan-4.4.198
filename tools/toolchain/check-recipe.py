@@ -8,7 +8,7 @@ here=Path(__file__).resolve().parent;root=here.parent.parent
 def load(name):
  spec=importlib.util.spec_from_file_location(name,here/(name+'.py'));m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
 config=load('check-config');verifier=load('verify')
-profile=(root/'toolchains/wr1200js/crosstool.config').read_text()
+profile=(root/'.internal/firmware/toolchains/wr1200js/crosstool.config').read_text()
 # GCC_VERSION is a generated Kconfig default, not a user-provided mirror profile.
 normalized=profile+'\nCT_GCC_VERSION="10.5.0"\n'
 config.check(normalized)
@@ -26,7 +26,7 @@ for offset,value in [(4,2),(5,2),(18,62),(39,0x50),(37,0)]:
  try:verifier.elf(bad)
  except ValueError:pass
  else:raise AssertionError('Accepted wrong ELF ABI')
-lock=json.loads((root/'toolchains/wr1200js/sources.json').read_text())
+lock=json.loads((root/'.internal/firmware/toolchains/wr1200js/sources.json').read_text())
 assert lock['expected']=={'target':'mipsel-linux-uclibc','gcc':'10.5.0','libc':'1.0.48','linux_headers':'4.4.198'}
 for key in ['ctng','libc']:assert len(lock[key]['sha256'])==64
 subprocess.run(['bash','-n',str(here/'build.sh')],check=True)

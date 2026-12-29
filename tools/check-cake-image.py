@@ -18,9 +18,9 @@ with tempfile.TemporaryDirectory(prefix='wr-cake-image-gate-') as tmp:
  write('trunk/user/rc/services.c','if (nvram_get_int("sqm_enable") != 1 || get_ap_mode()) return;')
  for name in manifest['modules']:write('trunk/romfs/lib/modules/4.4.198/'+name,'fixture, not ELF')
  for name in ['bin/tc','bin/ip']:write('trunk/romfs/'+name,'fixture')
- page=write('trunk/romfs/www/Advanced_SQM.asp',(here.parent/'overlay/padavan-4.4/ports/sqm/Advanced_SQM.asp').read_text())
+ page=write('trunk/romfs/www/Advanced_SQM.asp',(here.parent/'.internal/firmware/overlay/padavan-4.4/ports/sqm/Advanced_SQM.asp').read_text())
  script=root/'trunk/romfs/usr/lib/sqm/run.sh';script.parent.mkdir(parents=True)
- script.write_bytes((here.parent/'overlay/padavan-4.4/ports/sqm/run.sh').read_bytes())
+ script.write_bytes((here.parent/'.internal/firmware/overlay/padavan-4.4/ports/sqm/run.sh').read_bytes())
  assert all(m.check(root)['checks'].values())
  assert not m.check(root, 'MI-4')['checks']['product_selected']
  write('trunk/.config', 'CONFIG_FIRMWARE_INCLUDE_SQM=y\nCONFIG_FIRMWARE_PRODUCT_ID="MI-4"\n')

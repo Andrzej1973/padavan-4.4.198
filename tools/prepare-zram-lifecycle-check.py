@@ -6,7 +6,7 @@ from pathlib import Path
 p = argparse.ArgumentParser()
 p.add_argument('--output', type=Path, required=True)
 a = p.parse_args()
-patch = Path(__file__).resolve().parent.parent / 'overlay/padavan-4.4/patches/zram-service.diff'
+patch = Path(__file__).resolve().parent.parent / '.internal/firmware/overlay/padavan-4.4/patches/zram-service.diff'
 lines = patch.read_text().splitlines()
 start = lines.index('+#if defined(SUPPORT_ZRAM)')
 end = lines.index('+#endif', start)

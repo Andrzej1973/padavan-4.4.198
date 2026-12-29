@@ -16,7 +16,7 @@ Inspected 2026-10-08 at main `b9ddc11fe1c6f5da3c9dbd98963ba03fea14c28c` (2025-07
 
 ## Preserved references
 
-20 original files for WR1200JS, MI-4, G-AX1800, G-AX1800-B and ZTT-RX6000 are retained under reference/boards/yummy026-padavan4.4-2, with Git blob verification and SHA256 provenance. The complete non-truncated boards catalogue contains 220 files. The two G-AX1800 variants have separate profiles; do not assume identical port mappings. These references do not enter the automatic build matrix or establish hardware validation.
+20 original files for WR1200JS, MI-4, G-AX1800, G-AX1800-B and ZTT-RX6000 are retained under .internal/firmware/reference/boards/yummy026-padavan4.4-2, with Git blob verification and SHA256 provenance. The complete non-truncated boards catalogue contains 220 files. The two G-AX1800 variants have separate profiles; do not assume identical port mappings. These references do not enter the automatic build matrix or establish hardware validation.
 
 ## Recommended follow-up
 

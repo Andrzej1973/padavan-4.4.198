@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory(prefix='wr-candidate-trx-audit-') as td:
  assert entries[module]['sha256']==read('ra2-no-host-module/target-result.json')['module_sha256']
  for item in pair['files'].values():assert item['sha256'] in {entry['sha256'] for entry in entries.values()}
  board=temp/'board.json'
- verifier=Path(__file__).resolve().parents[2]/'overlay/padavan-4.4/scripts/verify-wr1200js-image.py'
+ verifier=Path(__file__).resolve().parents[2]/'.internal/firmware/overlay/padavan-4.4/scripts/verify-wr1200js-image.py'
  subprocess.run(['python3',str(verifier),str(image),'--report',str(board)],check=True,stdout=subprocess.DEVNULL)
  board_result=json.loads(board.read_text())
 report={'revision':a.revision,'image_sha256':digest,'image_bytes':len(data),

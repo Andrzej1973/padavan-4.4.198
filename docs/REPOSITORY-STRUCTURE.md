@@ -5,25 +5,34 @@ Canonical architecture: [REPOSITORY-ARCHITECTURE.md](REPOSITORY-ARCHITECTURE.md)
 [internal migration report](../.internal/engineering-docs/migrations/BUILDER-MIGRATION-STATUS.md)
 tracks the remaining work and compatibility paths.
 
+The repository root is intentionally kept small: only `README.md`, `AGENTS.md`,
+`.gitignore` and `.gitattributes` remain as files. The six remaining directories are
+`.agents/`, `.github/`, `.internal/`, `builder/`, `docs/` and `tools/`. The first three
+hold agent instructions, GitHub automation and the hidden implementation tree;
+`builder/`, `docs/` and `tools/` remain stable user/developer entry paths until a
+separate compatibility audit proves they can be moved safely. Contributor guidance
+is under `.github/`, the changelog is under `docs/history/`, and operational
+firmware materials are grouped under `.internal/firmware/`.
+
 WR1200JS uses Classic in all three released profiles. Standard includes Main and
 Guest Wi-Fi. The SQM image adds CAKE/SQM with factory OFF. The IoT image adds
 isolated ra2 without CAKE/SQM. Physical IoT acceptance is based on build #1704.
-See [release changes and verification](../CHANGELOG.md).
+See [release changes and verification](../docs/history/CHANGELOG.md).
 
 ```text
 builder/                          model catalog CLI, public schemas, package entry point
 .internal/
-  firmware/boards/                adapter for the active board and recipe registries
+  firmware/boards/                canonical board manifest and catalog adapter
   build-engine/                   selection, preparation, compilation and packaging
   engineering-docs/               migration records and engineering audits
   tests/                          Builder and repository regression checks
-boards.json                       admission, config paths, bundle metadata and recipient recipes
-configs.build/                    requested board configs + donor reference/
-configs/                          owned dependency manifests
-sources.lock.json                 provenance, revisions, hashes, owned copies
-sources/archives/                 exact durable source inputs, not build output
-toolchains/wr1200js/               source-build compiler recipe/config
-overlay/padavan-4.4/
+.internal/firmware/boards/boards.json                       admission, config paths, bundle metadata and recipient recipes
+.internal/firmware/boards/profiles/                    requested board configs + donor reference/
+.internal/firmware/dependencies/manifests/ owned dependency manifests
+.internal/firmware/dependencies/sources.lock.json                 provenance, revisions, hashes, owned copies
+.internal/firmware/dependencies/sources/archives/                 exact durable source inputs, not build output
+.internal/firmware/toolchains/wr1200js/ source-build compiler recipe/config
+.internal/firmware/overlay/padavan-4.4/
   trunk/                          active source replacements and board/DTS files
   ports/                          explicitly integrated package ports
   patches/                        named version-sensitive source patches
@@ -33,8 +42,8 @@ tools/
   board-catalog.py                stable CI selector wrapper
   repository/                     shared profile/path validation and audit
   iot/, band-steering/, ...        feature-scoped generators and checks
-reference/boards/                 donor snapshots for review only
-third_party/                      vendored components with original notices
+.internal/firmware/reference/boards/                 donor snapshots for review only
+.internal/firmware/third_party/                      vendored components with original notices
 .github/workflows/                build, comparison, ABI and diagnostics lanes
 docs/
   README.md                       navigation
@@ -53,9 +62,9 @@ docs/PROJECT-STATUS.md current project coordination
 | Build the three WR1200JS profiles and package one ZIP | [WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml) |
 | Manually build a single WR1200JS firmware profile | [Build selected router firmware](../.github/workflows/build-multiple-boards.yml) |
 | Build WR1200JS from the selected revision and publish checks and artifacts | [WR1200JS reusable workflow](../.github/workflows/build-padavan-4.4-wr1200js.yml) |
-| Inspect the requested profile | [WR1200JS build configuration](../configs.build/wr1200js.config) |
-| Trace pinned source inputs and the compiler | [Source lock](../sources.lock.json) and [build system](BUILD-SYSTEM.md) |
-| Inspect the overlay applied to the SDK | [Padavan 4.4 overlay](../overlay/padavan-4.4/) |
+| Inspect the requested profile | [WR1200JS build configuration](../.internal/firmware/boards/profiles/wr1200js.config) |
+| Trace pinned source inputs and the compiler | [Source lock](../.internal/firmware/dependencies/sources.lock.json) and [build system](BUILD-SYSTEM.md) |
+| Inspect the overlay applied to the SDK | [Padavan 4.4 overlay](../.internal/firmware/overlay/padavan-4.4/) |
 
 ## Where to find the equivalents of the upstream directories
 
@@ -63,16 +72,16 @@ In [nilabsent/padavan-ng](https://github.com/nilabsent/padavan-ng), the root
 directories expose the firmware source, compiler and bootloader. In this
 repository the corresponding entry points are:
 
-- Firmware source and board changes: [SDK overlay](../overlay/padavan-4.4/trunk/) and [pinned sources](../sources.lock.json).
-- Compiler: [WR1200JS toolchain recipe](../toolchains/wr1200js/) and [build system](BUILD-SYSTEM.md).
-- Bootloader materials: [bootloaders](../bootloaders/).
-- User instructions and changes: [documentation index](README.md) and [changelog](../CHANGELOG.md).
+- Firmware source and board changes: [SDK overlay](../.internal/firmware/overlay/padavan-4.4/trunk/) and [pinned sources](../.internal/firmware/dependencies/sources.lock.json).
+- Compiler: [WR1200JS toolchain recipe](../.internal/firmware/toolchains/wr1200js/) and [build system](BUILD-SYSTEM.md).
+- Bootloader materials: [bootloaders](../.internal/firmware/bootloaders/).
+- User instructions and changes: [documentation index](README.md) and [changelog](../docs/history/CHANGELOG.md).
 
 ## Stage 2 layout decisions
 
 The firmware recipes assemble Linux 4.4.302 from pinned sources and the
 Padavan 4.4 overlay. The active source paths are
-`overlay/padavan-4.4/trunk/`, `toolchains/wr1200js/` and the board
+`.internal/firmware/overlay/padavan-4.4/trunk/`, `.internal/firmware/toolchains/wr1200js/` and the board
 registries above. The Builder CLI resolves admitted models by board ID
 and delegates to the existing recipes. Bootloader reference files are
 maintained separately from firmware image assembly.

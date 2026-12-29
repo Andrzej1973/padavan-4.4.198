@@ -6,9 +6,9 @@ from pathlib import Path
 from board_catalog import load
 ROOT=Path(__file__).resolve().parents[2]
 NAVIGATION_DOCS = ['README.md', 'docs/README.md', 'docs/LOCAL-NIM-HELPER-NOTES.md',
-                   'configs.build/README.md']
+                   '.internal/firmware/boards/profiles/README.md']
 DOCS=['REPOSITORY-ARCHITECTURE.md','REPOSITORY-STRUCTURE.md','PADAVAN-NG-TRANSFORMATION-PLAN.md','REPOSITORY-MIGRATION-REPORT.md','BUILD-SYSTEM.md','BOARD-PROFILE-ARCHITECTURE.md']
-GROUPS={'overlay':'Active overlay, package ports, isolated candidates; application is explicit','configs.build':'Requested board profiles; admission only through boards.json','configs':'Owned dependency manifests','reference':'Donor snapshots, never auto-selected as board targets','docs':'Contracts, evidence, historical records and navigation','tools':'Source transformations, checks and stable entry points','sources':'Preserved archives governed by sources.lock.json','toolchains':'Compiler source recipe profiles, no generated compiler trees','third_party':'Vendored components with their upstream notices','.github/workflows':'Build, diagnostics and publication recipes'}
+GROUPS={'.internal/firmware/overlay':'Active overlay, package ports, isolated candidates; application is explicit','.internal/firmware/boards/profiles':'Requested board profiles; admission only through .internal/firmware/boards/boards.json','.internal/firmware/dependencies/manifests':'Owned dependency manifests','.internal/firmware/reference':'Donor snapshots, never auto-selected as board targets','docs':'Contracts, evidence, historical records and navigation','tools':'Source transformations, checks and stable entry points','.internal/firmware/dependencies/sources':'Preserved archives governed by .internal/firmware/dependencies/sources.lock.json','.internal/firmware/toolchains':'Compiler source recipe profiles, no generated compiler trees','.internal/firmware/third_party':'Vendored components with their upstream notices','.github/workflows':'Build, diagnostics and publication recipes'}
 
 def run(*args):return subprocess.check_output(args,cwd=ROOT,text=True).strip()
 def links(root,docs):
@@ -37,13 +37,13 @@ def inventory():
    text=b.decode('utf-8',errors='replace');rows=[i+1 for i,l in enumerate(text.splitlines()) if 'nilabsent' in l.lower()]
    if rows:mentions[n]=rows
  duplicates=[{'sha256':h,'paths':paths} for h,paths in hashes.items() if len(paths)>1]
- return {'head':run('git','rev-parse','HEAD'),'branch':run('git','branch','--show-current'),'tracked_files':len(tracked),'untracked_files':untracked,'directories':{g:{'purpose':v,'files':counts[g],'bytes':sizes[g]} for g,v in GROUPS.items()},'nilabsent_mentions':mentions,'duplicate_groups':duplicates,'scratch_policy':'No files deleted/moved based on duplicate/untracked status; historical/reference ownership preserved','path_dependency_counts':{prefix:sum((ROOT/n).read_bytes().count(prefix.encode()) for n in existing if (ROOT/n).stat().st_size<2000000 and not n.startswith(('sources/','reference/'))) for prefix in ['configs.build/','overlay/padavan-4.4/','reference/boards/','tools/board-catalog.py']}}
+ return {'head':run('git','rev-parse','HEAD'),'branch':run('git','branch','--show-current'),'tracked_files':len(tracked),'untracked_files':untracked,'directories':{g:{'purpose':v,'files':counts[g],'bytes':sizes[g]} for g,v in GROUPS.items()},'nilabsent_mentions':mentions,'duplicate_groups':duplicates,'scratch_policy':'No files deleted/moved based on duplicate/untracked status; historical/reference ownership preserved','path_dependency_counts':{prefix:sum((ROOT/n).read_bytes().count(prefix.encode()) for n in existing if (ROOT/n).stat().st_size<2000000 and not n.startswith(('.internal/firmware/dependencies/sources/','.internal/firmware/reference/','.internal/firmware/overlay/'))) for prefix in ['.internal/firmware/boards/profiles/','.internal/firmware/overlay/padavan-4.4/','.internal/firmware/reference/boards/','tools/board-catalog.py']}}
 
 def source_archive_errors():
     """Check all tracked source archives against the canonical source lock."""
-    prefix = "sources/archives/"
+    prefix = ".internal/firmware/dependencies/sources/archives/"
     tracked = set(run("git", "ls-files", "-z", "--", prefix).rstrip("\0").split("\0")) - {""}
-    registry = json.loads((ROOT / "sources.lock.json").read_text())["sources"]
+    registry = json.loads((ROOT / ".internal/firmware/dependencies/sources.lock.json").read_text())["sources"]
     by_path = collections.defaultdict(list)
     for record in registry:
         for path in {record.get("repository_archive"), record.get("owned_copy")} - {None}:
@@ -74,9 +74,9 @@ def validate():
   if not (ROOT/group).is_dir():errors.append('Missing operational directory '+group)
  errors+=navigation_errors()
  errors+=source_archive_errors()
- registry=json.loads((ROOT/'sources.lock.json').read_text())['sources']
- for item in json.loads((ROOT/'configs/owned-build-dependencies.json').read_text()):
-  path=ROOT/'sources/archives'/item['filename']
+ registry=json.loads((ROOT/'.internal/firmware/dependencies/sources.lock.json').read_text())['sources']
+ for item in json.loads((ROOT/'.internal/firmware/dependencies/manifests/owned-build-dependencies.json').read_text()):
+  path=ROOT/'.internal/firmware/dependencies/sources/archives'/item['filename']
   relative=path.relative_to(ROOT).as_posix()
   entries=[source for source in registry if source.get('repository_archive')==relative]
   if len(entries)!=1 or entries[0].get('sha256')!=item['sha256']:
@@ -98,7 +98,7 @@ def validate():
       errors.append('Invalid archive license file '+relative+': '+name)
   except (tarfile.TarError, KeyError, OSError) as error:
    errors.append('Cannot inspect archive license files '+relative+': '+str(error))
- nested=json.loads((ROOT/'configs/wr1200js-nested-source-archives.json').read_text())
+ nested=json.loads((ROOT/'.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json').read_text())
  for item in nested:
   relative=item.get('repository_archive')
   if not relative:
@@ -121,8 +121,8 @@ def validate():
       errors.append('Invalid nested archive license file '+relative+': '+name)
   except (tarfile.TarError,KeyError,OSError) as error:
    errors.append('Cannot inspect nested archive '+relative+': '+str(error))
- kernel=ROOT/'overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config'
- dts={'board_dts':'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts','layout':'overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7621-spi-16m-wr1200js-layout.dtsi','status':'Exact existing DTS/model/include and SPI16M partitions checked; includes from pinned kernel and compiled DTB still require assembled-source/image validation'}
+ kernel=ROOT/'.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config'
+ dts={'board_dts':'.internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts','layout':'.internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7621-spi-16m-wr1200js-layout.dtsi','status':'Exact existing DTS/model/include and SPI16M partitions checked; includes from pinned kernel and compiled DTB still require assembled-source/image validation'}
  return {'errors':errors,'boards':boards,'dts_review':dts,'scope':'local source/profile/required-path/doc-link/archive checks; no full firmware/runtime verification','passed':not errors}
 
 if __name__ == '__main__':

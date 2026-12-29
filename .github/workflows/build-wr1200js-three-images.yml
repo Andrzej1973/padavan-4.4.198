@@ -13,7 +13,7 @@ on:
         options: [All, Standard, SQM, IoT]
         default: All
   # Called by router-firmware-bundle.yml after a push to main that changes a
-  # file of the WR1200JS image (its paths are in boards.json).
+  # file of the WR1200JS image (its paths are in .internal/firmware/boards/boards.json).
   workflow_call:
     inputs:
       firmware_build_number:
