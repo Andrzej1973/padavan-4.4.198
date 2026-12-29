@@ -1,10 +1,10 @@
 # Linux 4.4.302 for Padavan Classic
 
-The published WR1200JS and Xiaomi Mi Mini images use this kernel. WR1200JS
-selects it with `linux_update: true` in the three-image workflow. The
-recipient recipe selects it with `"linux": "4.4.302"` in
-`tools/recipient/.internal/firmware/boards/boards.json`. ASUS RT-AC1200GU passed the three-profile image checks.
-The table below lists the kernel selected by each recipient recipe.
+The Builder registry selects Linux 4.4.302 for every enabled board. WR1200JS
+uses `linux_update: true` in the three-image workflow; recipient boards declare
+`"linux": "4.4.302"` in the canonical
+[board registry](../../../../boards/boards.json). The table below is a review
+snapshot of all 16 enabled Builder IDs and their recipe inputs.
 
 The image header stores each version number in one byte, so 302 appears there as
 46. The upgrade page compares the model, size and checksums, not this number.
@@ -13,7 +13,7 @@ The file name and the firmware version page show 4.4.302.
 Linux 4.4.302 is the last 4.4 release of kernel.org (3 February 2022).
 `update.patch.xz` is the difference between the pinned SDK kernel (4.4.198 with
 vendor and Android changes) and its three-way merge with 4.4.302. The merge base
-is the unmodified 4.4.198. [The preparation script](../../../../tools/prepare-linux-4.4.302.py)
+is the unmodified 4.4.198. [The preparation script](../../../../../../tools/prepare-linux-4.4.302.py)
 checks the SHA-256 and applies the patch to the untouched SDK checkout.
 
 Left as in the SDK: `Documentation/` and `arch/` other than MIPS, `drivers/android`,
@@ -26,21 +26,24 @@ driver are unchanged by the merge.
 The table records recipe inputs. The TRX ceiling is in bytes. Actual size,
 SHA-256 and module vermagic must come from each candidate build.
 
-| Board | SoC | Flash | USB ports | TRX ceiling | Kernel selection |
-|---|---|---|---:|---:|---|
-| MI-4 | MT7621 | NAND | 0 | 20,971,520 | 4.4.198 |
-| MI-R3Gv2 | MT7621 | SPI | 0 | 15,204,352 | 4.4.302 |
-| RT-AC1200GU | MT7621 | SPI | 1 | 16,187,392 | 4.4.302 |
-| MI-R3G | MT7621 | NAND | 1 | 20,971,520 | 4.4.302 |
-| NEWIFI | MT7621 | SPI | 2 | 32,702,464 | 4.4.198 |
-| NEWIFI3 | MT7621 | SPI | 1 | 24,838,144 | 4.4.198 |
-| A3004NS | MT7621 | SPI | 1 | 16,187,392 | 4.4.198 |
-| SNR-ME1 | MT7621 | SPI | 1 | 16,187,392 | 4.4.302 |
-| MI-MINI | MT7620 | SPI | 1 | 16,187,392 | 4.4.302 |
-| NEWIFI-MINI | MT7620 | SPI | 1 | 16,187,392 | 4.4.198 |
-| MI3-SPI | MT7620 | SPI | 1 | 16,187,392 | 4.4.198 |
-| MI-3 | MT7620 | NAND | 1 | 16,777,216 | 4.4.198 |
-| RT-N56U | RT3883 | parallel NOR | 2 | 7,929,856 | 4.4.302 |
+| Builder ID | Product | SoC | Flash | USB ports | Firmware ceiling (bytes) | Kernel |
+|---|---|---|---:|---:|---:|---|
+| `wr1200js` | YOUHUA WR1200JS | MT7621 | SPI NOR, 16 MiB | 1 | 16,187,392 | 4.4.302 |
+| `mi-mini` | MI-MINI | MT7620 | SPI NOR, 16 MiB | 1 | 16,187,392 | 4.4.302 |
+| `mi-4` | MI-4 | MT7621 | NAND, 128 MiB | 0 | 20,971,520 | 4.4.302 |
+| `rt-ac1200gu` | RT-AC1200GU | MT7621 | SPI NOR, 16 MiB | 1 | 16,187,392 | 4.4.302 |
+| `snr-me1` | SNR-ME1 | MT7621 | SPI NOR, 16 MiB | 1 | 16,187,392 | 4.4.302 |
+| `mi-r3gv2` | MI-R3Gv2 | MT7621 | SPI NOR, 16 MiB | 0 | 15,204,352 | 4.4.302 |
+| `mi-r3g` | MI-R3G | MT7621 | nand, 128 MiB | 1 | 20,971,520 | 4.4.302 |
+| `newifi` | NEWIFI | MT7621 | SPI NOR, 32 MiB | 2 | 32,702,464 | 4.4.302 |
+| `newifi3` | NEWIFI3 | MT7621 | SPI NOR, 32 MiB | 1 | 24,838,144 | 4.4.302 |
+| `a3004ns` | A3004NS | MT7621 | SPI NOR, 16 MiB | 1 | 16,187,392 | 4.4.302 |
+| `newifi-mini` | NEWIFI-MINI | MT7620 | SPI NOR, 16 MiB | 1 | 16,187,392 | 4.4.302 |
+| `mi-3-spi` | MI3-SPI | MT7620 | SPI NOR, 16 MiB | 1 | 16,187,392 | 4.4.302 |
+| `mi-3` | MI-3 | MT7620 | nand, 128 MiB | 1 | 16,777,216 | 4.4.302 |
+| `rt-n56u` | RT-N56U | RT3883 | parallel NOR, 8 MiB | 2 | 7,929,856 | 4.4.302 |
+| `rt-n56ub1` | RT-N56UB1 | MT7621 | SPI NOR, 16 MiB | 2 | 16,187,392 | 4.4.302 |
+| `mi-4c` | MI-4C | MT7628 | SPI NOR, 16 MiB | 0 | 15,007,744 | 4.4.302 |
 
 Check the DTB model, active storage controller and partition layout.
 Compare the effective kernel configuration and module vermagic, and
@@ -49,9 +52,12 @@ For NAND, also check image alignment and the board-specific NAND driver.
 For SNR-ME1, retain the MT7610E WNM image check in every profile.
 Record the TRX size and SHA-256 for each profile before promotion.
 
-Extend validation from the ASUS SPI candidate to MT7621 NAND (MI-R3G),
-then cover USB-less and MT7610E boards. Check MT7620 SPI and NAND
-separately because they use a different Wi-Fi and storage path.
+The original staged rollout sequence is historical. The current Builder
+registry has 16 enabled board IDs and selects Linux 4.4.302 for all of them.
+The table above records recipe inputs, not hardware acceptance. Check each
+board's [port notes](../../../../../../docs/BOARD-PROFILE-ARCHITECTURE.md) and
+[project status](../../../../../../docs/PROJECT-STATUS.md) for image and device
+evidence; do not infer loader compatibility from a successful build.
 
 ### ASUS RT-AC1200GU image evidence
 

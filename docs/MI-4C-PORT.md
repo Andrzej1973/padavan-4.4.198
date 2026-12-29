@@ -9,6 +9,18 @@ checked in GitHub Actions, see [Evidence](#evidence). The board is in the
 kept as Actions artifacts only. They are made for the stock Xiaomi bootloader.
 Do not write them through Breed, see [Open questions](#open-questions).
 
+## Current Builder and acceptance status — 2026-12-29
+
+| Area | State |
+| --- | --- |
+| Builder admission | Enabled for Standard and SQM |
+| Full images and Builder ZIP | CI-verified in [run #52545444969](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) |
+| Bootloader compatibility | Stock Xiaomi bootloader and stock flash layout only |
+| Physical device/runtime | Not tested |
+| Breed | No installable image; candidate DTB is not a flashable image |
+
+Builder admission therefore means that the stock-layout images passed the repository's build and image checks. It does not mean that the images have booted on a physical R4CM or are safe to install through Breed.
+
 ## Board contract
 
 | Item | Value | Source |

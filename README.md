@@ -1,6 +1,6 @@
 # Padavan Classic Builder
 
-Padavan Classic firmware for supported routers, based on [Padavan Linux 4.4](https://github.com/vipshmily/padavan-4.4).
+Padavan Classic firmware builds for admitted router targets, based on [Padavan Linux 4.4](https://github.com/vipshmily/padavan-4.4).
 
 ## Build
 
@@ -9,7 +9,7 @@ Padavan Classic firmware for supported routers, based on [Padavan Linux 4.4](htt
 3. Download the firmware from the completed run's **Artifacts**.
 
 <details>
-<summary>Supported routers</summary>
+<summary>CI-buildable router targets</summary>
 
 <!-- BEGIN GENERATED BOARD CATALOG -->
 | Model | Builder ID | Profiles | Linux |
@@ -29,11 +29,13 @@ Padavan Classic firmware for supported routers, based on [Padavan Linux 4.4](htt
 | Xiaomi Mi Router 3 | `mi-3` | [Standard](docs/ROUTER-PROFILES.md#mi-3-standard), [SQM](docs/ROUTER-PROFILES.md#mi-3-sqm) | 4.4.302 |
 | ASUS RT-N56U A1 | `rt-n56u` | [Standard](docs/ROUTER-PROFILES.md#rt-n56u-standard) | 4.4.302 |
 | ASUS RT-N56U B1 | `rt-n56ub1` | [Standard](docs/ROUTER-PROFILES.md#rt-n56ub1-standard), [SQM](docs/ROUTER-PROFILES.md#rt-n56ub1-sqm), [IoT](docs/ROUTER-PROFILES.md#rt-n56ub1-iot) | 4.4.302 |
-| Xiaomi Mi Router 4C (R4CM) | `mi-4c` | [Standard](docs/ROUTER-PROFILES.md#mi-4c-standard), [SQM](docs/ROUTER-PROFILES.md#mi-4c-sqm); [CI verified](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531119637) | 4.4.302 |
+| Xiaomi Mi Router 4C (R4CM) | `mi-4c` | [Standard](docs/ROUTER-PROFILES.md#mi-4c-standard), [SQM](docs/ROUTER-PROFILES.md#mi-4c-sqm); [CI verified](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) | 4.4.302 |
 
 **TP-Link Archer C20 v4 (MT7628AN)** — Linux 4.4.302 port in development. [Port status](docs/ARCHER-C20-V4-PORT.md).
 <!-- END GENERATED BOARD CATALOG -->
 </details>
+
+A successful CI image build does not by itself mean that a router has passed physical acceptance or that the image supports every bootloader. Check [project status](docs/PROJECT-STATUS.md) and the board-specific port notes before installation.
 
 ## Project
 

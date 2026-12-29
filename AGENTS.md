@@ -77,12 +77,13 @@
 
 ### Xiaomi Mi Router 4C / MT7628AN
 
-- Порт Xiaomi Mi Router 4C на Linux 4.4.302 є окремим активним напрямом розробки та має розвиватися як повноцінний кандидат на майбутню підтримку.
-- Використовуй сумісні напрацювання нашого MT7620/Linux 4.4.302 коду там, де доведена спільність механізму. Не вважай MT7628AN і MT7620A тотожними: окремо перевіряй bus, registers, interrupts, firmware, EEPROM/calibration, switch/Ethernet, Wi-Fi driver APIs і периферію.
-- Актуальний стан, апаратний контракт, відомі обмеження та результати перевірок веди в тематичному документі порту, зокрема docs/MI-4C-PORT.md у гілках, де він уже існує. Перед роботою перевір поточну гілку й актуальну версію цього документа; не копіюй сюди застарілі SHA або разові результати CI.
-- Compile-only kernel/DTB probe, окремі об'єкти чи модулі не є повною прошивкою. Не позначай 4C готовим і не додавай до стандартної матриці Builder, доки не інтегровані потрібні драйвери, калібрування, AP service, Classic backend/WebUI, профілі, ROMFS та повний bootloader-сумісний образ і не пройдені image gates.
-- Не вмикай для 4C dual-band, 5 GHz, USB або інші функції, для яких апаратної підтримки немає. Не змінюй flash layout або read-only safeguards без незалежної перевірки bootloader і розмітки.
-
+- `mi-4c` is build-enabled in the canonical board catalogue and Builder for Standard and SQM. PR [#195](https://github.com/Andrzej1973/padavan-classic-builder/pull/195) merged the Linux 4.4.302 port, and Builder run [#52545444969](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) verified both full images and the packaged ZIP.
+- Its admission is limited to the stock Xiaomi bootloader and stock flash layout: firmware begins at `0x160000`, with a maximum image window of `0xe50000`. This is a CI image-build status, not physical-device acceptance.
+- The board has **not been tested on hardware**. Do not describe it as device-verified or assume WAN/LAN, MAC, radio calibration, LEDs, Reset or settings persistence work on a physical unit until those checks are recorded.
+- There is **no Breed-compatible installation image**. The preserved Breed candidate is only a read-only DTB/layout probe; the supplied binary identified as Xiaomi 4C is a repack for Mi Router 4A with different firmware offsets. Never write the stock-layout image through Breed. A Breed image requires an R4CM-specific loader, confirmed writable window, recovery path and complete image verification.
+- Keep the 4C profile limited to Standard and SQM. Do not enable USB, 5 GHz, Band Steering or IoT features that this single-radio, no-USB board does not support.
+- Use compatible MT7620/Linux 4.4.302 work only where the mechanism is proven common. Do not treat MT7628AN and MT7620A as identical: verify bus, registers, interrupts, firmware, EEPROM/calibration, switch/Ethernet, Wi-Fi driver APIs and peripherals independently.
+- Keep the current board contract, evidence and unresolved hardware/Breed work in [`docs/MI-4C-PORT.md`](docs/MI-4C-PORT.md), [`docs/MI-4C-BREED.md`](docs/MI-4C-BREED.md) and [Issue #178](https://github.com/Andrzej1973/padavan-classic-builder/issues/178). `build_enabled` may be true after full image gates for a specifically named bootloader while physical acceptance remains pending; both states must be reported separately.
 ## 6. Референсні плати та сумісність
 
 - WR1200JS і Xiaomi Mi Mini — основні референсні моделі для перевірених механізмів Classic, мережевих служб, профілів та портів. Їхні реалізації можна використовувати як донорські приклади після порівняння апаратури й драйверних ABI.

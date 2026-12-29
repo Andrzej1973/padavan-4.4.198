@@ -7,7 +7,6 @@ MT7610EN, 64 MiB DDR2, 8 MiB SPI NOR, five 100 Mbit/s sockets, no USB.
 Builder catalogue, and its images are kept as Actions artifacts only. They are
 made for the stock TP-Link bootloader.
 
-
 ## Which image for which bootloader
 
 | Bootloader | Image | State |
@@ -132,6 +131,21 @@ QoS and CAKE, DDNS over HTTPS, zram, tcpdump, socat, iperf3 and vlmcsd. Not
 possible on this hardware or with these drivers: USB, Band Steering, IoT,
 hardware NAT, IPTV port and tagged WAN, 802.11v on 2.4 GHz, 802.11k and
 802.11r on 5 GHz.
+
+The first image was 537,495 bytes over the limit. It fits because of these
+changes; none of them removes one of the services above:
+
+- the kernel leaves out the modules of the services that the board does not
+  have: file systems and code pages of USB drives, QoS, IMQ, IFB, WireGuard and
+  the ciphers of IPsec (`SERVICES` in [kernel.py](../tools/mt7628/kernel.py));
+- the VPN pages, their links and QR code scripts are gone, not only hidden;
+- Performance compiles OpenSSL with `-O2` like the rest, not with `-O3`;
+- the Performance kernel has no symbol names (`KALLSYMS`) and no copy of its
+  configuration (`IKCONFIG`). The addresses in its crash log are named by
+  `System.map.txt`, which the build keeps beside the image. Standard has both.
+
+For a first test **Standard** is the better choice: more free space, and a crash
+log that can be read directly.
 
 ## Evidence
 

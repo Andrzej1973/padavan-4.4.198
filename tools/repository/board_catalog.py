@@ -71,9 +71,6 @@ def validate_recipient(root,b,config,product,entry):
  for k,v in (('ENABLE_USB',usb),('INCLUDE_USBIP','n' if 'USBIP' in entry.get('excluded',()) else usb)):
   if config.get('CONFIG_FIRMWARE_'+k,'n')!=v:raise ValueError('Selector does not match the USB ports of '+product+': '+k)
  if config.get('CONFIG_FIRMWARE_INCLUDE_SQM')!='n':raise ValueError('Standard '+product+' profile must exclude CAKE/SQM')
- recipe=local_file(root,'.github/workflows/router-firmware-bundle.yml').read_text()
- job=re.search(r'^  '+re.escape(b['id'])+r':\n((?:    .*\n|\n)+)',recipe,re.M)
- if '\n      board: '+product+'\n' not in job.group(1):raise ValueError('Bundle job builds another board: '+b['id'])
 
 def validate_mt7628(root,product,entry):
  """MT7628 boards take the WR1200JS recipe with the hardware files of tools/mt7628."""
@@ -116,15 +113,51 @@ def validate_bundle(root,b):
  if not isinstance(paths,list) or not paths or any(not isinstance(x,str) or not x or x.startswith('/') or '..' in x.split('/') for x in paths) or len(paths)!=len(set(paths)):raise ValueError('Invalid bundle paths: '+b['id'])
  for required in (bundle['workflow'],b['config']):
   if required not in paths:raise ValueError('Bundle paths must cover '+required+': '+b['id'])
- # A ready board needs its job in the automatic bundle workflow.
- recipe=local_file(root,'.github/workflows/router-firmware-bundle.yml').read_text()
- job=re.search(r'^  '+re.escape(b['id'])+r':\n((?:    .*\n|\n)+)',recipe,re.M)
- if not job or "contains(fromJSON(needs.select.outputs.rebuild), '"+b['id']+"')" not in job.group(1) \
-    or 'uses: ./'+bundle['workflow'] not in job.group(1):raise ValueError('No router-firmware-bundle job for '+b['id'])
- if 'release_tag_prefix' in bundle and "firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['"+b['id']+"'] }}" not in job.group(1):
-  raise ValueError('Bundle job does not pass the build number for '+b['id'])
- if not re.search(r'^  bundle:\n    needs: \[select(?:, [a-z0-9-]+)*\]',recipe,re.M) or b['id'] not in re.search(r'^  bundle:\n    needs: \[([^\]]*)\]',recipe,re.M).group(1).split(', '):
-  raise ValueError('Bundle job does not wait for '+b['id'])
+ # The registry is the source of truth for recipients. A single reusable
+ # workflow job expands it into a matrix; only WR1200JS uses a dedicated job.
+ workflow=local_file(root,'.github/workflows/router-firmware-bundle.yml').read_text()
+ if b['recipe']=='recipient':
+  job_id='recipients'
+  expected_workflow='.github/workflows/mt7621-recipient-firmware.yml'
+  job_match=re.search(r'^  recipients:\n((?:    .*\n|\n)+)',workflow,re.M)
+  required=(
+   "if: ${{ needs.select.outputs.recipients != '[]' }}",
+   "include: ${{ fromJSON(needs.select.outputs.recipients) }}",
+   "board: ${{ matrix.product }}",
+   "firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)[matrix.id] }}",
+   "fail-fast: false",
+  )
+  if not job_match or any(item not in job_match.group(1) for item in required):
+   raise ValueError('Recipient matrix job is missing its registry mapping: '+b['id'])
+ elif b['recipe']=='wr1200js':
+  job_id='wr1200js'
+  expected_workflow='.github/workflows/build-wr1200js-three-images.yml'
+  job_match=re.search(r'^  wr1200js:\n((?:    .*\n|\n)+)',workflow,re.M)
+  required=(
+   "contains(fromJSON(needs.select.outputs.rebuild), 'wr1200js')",
+   "firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['wr1200js'] }}",
+  )
+  if not job_match or any(item not in job_match.group(1) for item in required):
+   raise ValueError('WR1200JS bundle job is missing its registry mapping')
+ else:
+  raise ValueError('Unsupported bundle recipe: '+str(b['recipe']))
+ if bundle['workflow']!=expected_workflow or 'uses: ./'+expected_workflow not in job_match.group(1):
+  raise ValueError('Bundle workflow does not match recipe for '+b['id'])
+ aggregate=re.search(r'^  bundle:\n((?:    .*\n|\n)+)',workflow,re.M)
+ needs=re.search(r'^    needs: \[([^\]]*)\]',aggregate.group(1),re.M) if aggregate else None
+ dependencies=set(needs.group(1).split(', ')) if needs else set()
+ if not {'select','wr1200js','recipients'}<=dependencies:
+  raise ValueError('Bundle job must wait for select, WR1200JS and the recipient matrix')
+ recipient_workflow=local_file(root,expected_workflow).read_text()
+ if b['recipe']=='recipient':
+  dispatch=recipient_workflow.split('  workflow_dispatch:',1)[1].split('  workflow_call:',1)[0]
+  board_input=re.search(r'(?m)^      board:\n(?P<body>(?:^        [^\n]*\n)+)',dispatch)
+  if not board_input or 'type: string' not in board_input.group('body') or 'options:' in board_input.group('body'):
+   raise ValueError('Recipient manual dispatch must validate a free-form Product ID against the registry')
+  call_workflow=recipient_workflow.split('  workflow_call:',1)[1]
+  call_board=re.search(r'(?m)^      board:\n(?P<body>(?:^        [^\n]*\n)+)',call_workflow)
+  if not call_board or 'type: string' not in call_board.group('body') or 'required: true' not in call_board.group('body'):
+   raise ValueError('Recipient reusable workflow must accept a required Product ID string')
 
 def select(boards,selection,recipe=None):
  ids={b['id'] for b in boards};requested=ids if selection=='all-supported' else set(selection.split(','))
