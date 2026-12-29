@@ -1,4 +1,4 @@
-"""Shared board admission validation; boards.json remains the only catalogue."""
+"""Shared board admission validation; .internal/firmware/boards/boards.json remains the only catalogue."""
 import ast,json,re,sys
 from pathlib import Path
 
@@ -23,7 +23,7 @@ def read_config(path):
  return values
 
 def load(root):
- data=json.loads((root/'boards.json').read_text())
+ data=json.loads((root/'.internal/firmware/boards/boards.json').read_text())
  if data.get('schema_version')!=1:raise ValueError('Unsupported board catalogue schema')
  for entry in data['boards']:
   if ('recipient' in entry)!=(entry['recipe']=='recipient'):
