@@ -294,7 +294,7 @@ jobs:
           python3 tools/check-source-retry.py
           # Reusable workflow may verify an ancestor predating this checker.
           # New atomic-download sources must always supply and pass it.
-          if ci_grep '^SRC_FALLBACK_URL = ' overlay/padavan-4.4/ports/stubby/libyaml/Makefile; then
+          if ci_grep '^SRC_FALLBACK_URL = ' .internal/firmware/overlay/padavan-4.4/ports/stubby/libyaml/Makefile; then
             python3 tools/check-libyaml-download.py
           else
             echo 'Legacy verified source: atomic libyaml download test not applicable'
@@ -355,44 +355,44 @@ jobs:
           python3 tools/prepare-build-identity.py padavan-4.4 \
             --number "$FIRMWARE_BUILD_NUMBER" --commit "$SOURCE_SHA"
           patch --batch --forward -p1 -d padavan-4.4 \
-            < overlay/padavan-4.4/patches/zram-service.diff
+            < .internal/firmware/overlay/padavan-4.4/patches/zram-service.diff
           # Runtime WAN role override: lets rc move the WAN role to another
           # external socket while the board's original socket stays isolated.
           patch --batch --forward -p1 -d padavan-4.4 \
-            < overlay/padavan-4.4/patches/wan-port-runtime.diff
+            < .internal/firmware/overlay/padavan-4.4/patches/wan-port-runtime.diff
           python3 tools/wan-port/verify-runtime-patch.py padavan-4.4
           # Wire rc to the override: wan_src_phy names the WAN socket, the board
           # socket stays isolated, tagged sockets are refused.
-          python3 overlay/padavan-4.4/scripts/integrate-wan-port.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/integrate-wan-port.py padavan-4.4
           python3 tools/wan-port/verify-service-integration.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/integrate-vpn-profiles.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/integrate-vpn-profiles.py padavan-4.4
           python3 tools/vpn-profiles/prepare-storage-permissions.py padavan-4.4
           python3 tools/zapret2/prepare-package.py padavan-4.4 \
             --config .internal/firmware/boards/profiles/wr1200js.config
-          python3 overlay/padavan-4.4/scripts/allow-vpn-management.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/allow-vpn-management.py padavan-4.4
           python3 tools/wan-port/prepare-web.py padavan-4.4
           node tools/wan-port/check-web.js padavan-4.4
-          python3 overlay/padavan-4.4/scripts/fix-web-event-masks.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/fix-web-event-masks.py padavan-4.4
           python3 tools/prepare-zram-status-web.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-json-route.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-json-route.py padavan-4.4
           mkdir -p padavan-4.4/trunk/libs/libqrencode
-          cp overlay/padavan-4.4/trunk/libs/libqrencode/Makefile \
+          cp .internal/firmware/overlay/padavan-4.4/trunk/libs/libqrencode/Makefile \
             padavan-4.4/trunk/libs/libqrencode/Makefile
-          python3 overlay/padavan-4.4/scripts/add-qrencode.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-udpxy-selector.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/prepare-ttyd-optional.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-qrencode.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-udpxy-selector.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/prepare-ttyd-optional.py padavan-4.4
           mkdir -p padavan-4.4/trunk/user/ndisc6
-          cp overlay/padavan-4.4/trunk/user/ndisc6/Makefile \
+          cp .internal/firmware/overlay/padavan-4.4/trunk/user/ndisc6/Makefile \
             padavan-4.4/trunk/user/ndisc6/Makefile
-          python3 overlay/padavan-4.4/scripts/add-ndisc6.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-ndisc6.py padavan-4.4
           mkdir -p padavan-4.4/trunk/libs/libudev padavan-4.4/trunk/user/usbip
-          cp overlay/padavan-4.4/trunk/libs/libudev/Makefile \
+          cp .internal/firmware/overlay/padavan-4.4/trunk/libs/libudev/Makefile \
             padavan-4.4/trunk/libs/libudev/Makefile
-          cp overlay/padavan-4.4/trunk/user/usbip/Makefile \
+          cp .internal/firmware/overlay/padavan-4.4/trunk/user/usbip/Makefile \
             padavan-4.4/trunk/user/usbip/Makefile
-          cp overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/src/usbip_network.{c,h} \
+          cp .internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/src/usbip_network.{c,h} \
             padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/src/
-          python3 overlay/padavan-4.4/scripts/add-usbip.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-usbip.py padavan-4.4
           python3 tools/prepare-usbip-status.py padavan-4.4 --config .internal/firmware/boards/profiles/wr1200js.config
           python3 tools/usbip/prepare-firewall.py padavan-4.4 --config .internal/firmware/boards/profiles/wr1200js.config
           python3 tools/usbip/prepare-lifecycle.py padavan-4.4 --config .internal/firmware/boards/profiles/wr1200js.config
@@ -406,33 +406,33 @@ jobs:
           cp tools/usbip/device-policy.sh tools/usbip/device-action.sh padavan-4.4/trunk/user/usbip/
           cp tools/usbip/restore.sh padavan-4.4/trunk/user/usbip/
           cp tools/usbip/export-table.c tools/usbip/export-store.h tools/usbip/export-codec.h tools/usbip/export-rules.h padavan-4.4/trunk/user/usbip/
-          cp overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c \
+          cp .internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c \
             padavan-4.4/trunk/linux-4.4.x/tools/usb/usbip/libsrc/usbip_common.c
-          python3 overlay/padavan-4.4/scripts/add-amneziawg.py padavan-4.4 amnezia-source
-          python3 overlay/padavan-4.4/scripts/prepare-openssl35.py padavan-4.4 amnezia-source \
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-amneziawg.py padavan-4.4 amnezia-source
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/prepare-openssl35.py padavan-4.4 amnezia-source \
             --archive .internal/firmware/dependencies/sources/archives/openssl-3.5.10.tar.gz
-          python3 overlay/padavan-4.4/scripts/prepare-quic.py padavan-4.4 amnezia-source --source-lock .internal/firmware/dependencies/sources.lock.json
-          python3 overlay/padavan-4.4/scripts/add-lua-selector.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-fs-tools-selector.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-tproxy-selector.py padavan-4.4
-          python3 overlay/padavan-4.4/ports/sqm/prepare-lifecycle.py padavan-4.4
-          python3 overlay/padavan-4.4/ports/sqm/prepare-web.py padavan-4.4
-          python3 overlay/padavan-4.4/ports/sqm/prepare-packaging.py padavan-4.4
-          python3 overlay/padavan-4.4/ports/qos/prepare-packaging.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/prepare-quic.py padavan-4.4 amnezia-source --source-lock .internal/firmware/dependencies/sources.lock.json
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-lua-selector.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-fs-tools-selector.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-tproxy-selector.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/ports/sqm/prepare-lifecycle.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/ports/sqm/prepare-web.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/ports/sqm/prepare-packaging.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/ports/qos/prepare-packaging.py padavan-4.4
           sh -n padavan-4.4/trunk/user/sqm-qos/scripts/run.sh
           python3 -B tools/check-cake-default.py padavan-4.4
           python3 -B tools/check-cake-image.py
-          python3 overlay/padavan-4.4/scripts/add-amneziawg-nvram.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-amneziawg-lifecycle.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-amneziawg-firewall.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-amneziawg-web-capabilities.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-amneziawg-web-actions.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-amneziawg-web-assets.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-amneziawg-nvram.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-amneziawg-lifecycle.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-amneziawg-firewall.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-amneziawg-web-capabilities.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-amneziawg-web-actions.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-amneziawg-web-assets.py padavan-4.4
           python3 tools/prepare-service-toggle-colors.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-amneziawg-vpn-labels.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-amneziawg-pages.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/localize-wireguard-page.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/localize-inherited-dicts.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-amneziawg-vpn-labels.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-amneziawg-pages.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/localize-wireguard-page.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/localize-inherited-dicts.py padavan-4.4
           python3 tools/prepare-flash-save-feedback.py padavan-4.4
           python3 tools/prepare-classic-power-controls.py padavan-4.4
           python3 tools/wifi-capabilities/apply-board-capabilities.py padavan-4.4 \
@@ -441,28 +441,28 @@ jobs:
           # stored-profile table must be injected after every page copy.
           python3 tools/vpn-profiles/prepare-web.py padavan-4.4
           python3 tools/vpn-profiles/check-web.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-wr1200js-footer-credit.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/localize-rssi-thresholds.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/preserve-ddns-defaults.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/add-logo-ddns-selectors.py padavan-4.4 amnezia-source
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-wr1200js-footer-credit.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/localize-rssi-thresholds.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/preserve-ddns-defaults.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/add-logo-ddns-selectors.py padavan-4.4 amnezia-source
           python3 tools/prepare-inadyn.py padavan-4.4 --source-lock .internal/firmware/dependencies/sources.lock.json
           python3 tools/prepare-security-sources.py padavan-4.4
           python3 tools/prepare-miniupnpd.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/integrate-eoip.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/integrate-eoip.py padavan-4.4
           python3 tools/eoip/prepare-defaults.py padavan-4.4 --config .internal/firmware/boards/profiles/wr1200js.config
-          python3 overlay/padavan-4.4/scripts/integrate-dnsmasq-regex.py padavan-4.4 amnezia-source
-          python3 overlay/padavan-4.4/scripts/integrate-wpad.py padavan-4.4
-          python3 overlay/padavan-4.4/scripts/harden-zerotier-lifecycle.py padavan-4.4
-          python3 overlay/padavan-4.4/ports/zerotier/prepare-ui-lifecycle.py padavan-4.4
-          python3 overlay/padavan-4.4/ports/zerotier/prepare-build.py padavan-4.4 \
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/integrate-dnsmasq-regex.py padavan-4.4 amnezia-source
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/integrate-wpad.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/harden-zerotier-lifecycle.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/ports/zerotier/prepare-ui-lifecycle.py padavan-4.4
+          python3 .internal/firmware/overlay/padavan-4.4/ports/zerotier/prepare-build.py padavan-4.4 \
             --prepare-script tools/prepare-zerotier-source.py
           sh -n padavan-4.4/trunk/user/zerotier/zerotier.sh
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_STUBBY=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            python3 overlay/padavan-4.4/ports/stubby/integrate-build.py padavan-4.4 \
+            python3 .internal/firmware/overlay/padavan-4.4/ports/stubby/integrate-build.py padavan-4.4 \
               --config .internal/firmware/boards/profiles/wr1200js.config
           fi
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            python3 overlay/padavan-4.4/ports/privoxy/integrate-port.py padavan-4.4 \
+            python3 .internal/firmware/overlay/padavan-4.4/ports/privoxy/integrate-port.py padavan-4.4 \
               --config .internal/firmware/boards/profiles/wr1200js.config
             recipe=padavan-4.4/trunk/libs/libpcre2/Makefile
             grep -Fxq 'SRC_NAME = pcre2-10.49' "$recipe"
@@ -472,7 +472,7 @@ jobs:
             make -C "$(dirname "$recipe")" download_test
           fi
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            python3 overlay/padavan-4.4/ports/doh/integrate-port.py padavan-4.4 \
+            python3 .internal/firmware/overlay/padavan-4.4/ports/doh/integrate-port.py padavan-4.4 \
               --config .internal/firmware/boards/profiles/wr1200js.config --upstream-candidate
           fi
           python3 tools/prepare-dns-process-status.py padavan-4.4
@@ -487,20 +487,20 @@ jobs:
           python3 tools/prepare-discovery-status.py padavan-4.4
           python3 tools/prepare-wr1200js-cpu-watchdog.py padavan-4.4
           python3 tools/prepare-vpn-interface-status.py padavan-4.4
-          cp overlay/padavan-4.4/trunk/user/rp-l2tp/Makefile \
+          cp .internal/firmware/overlay/padavan-4.4/trunk/user/rp-l2tp/Makefile \
             padavan-4.4/trunk/user/rp-l2tp/Makefile
-          cp overlay/padavan-4.4/trunk/user/ntfs-3g/Makefile \
+          cp .internal/firmware/overlay/padavan-4.4/trunk/user/ntfs-3g/Makefile \
             padavan-4.4/trunk/user/ntfs-3g/Makefile
-          cp overlay/padavan-4.4/trunk/configs/boards/WR1200JS/board.h \
+          cp .internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/board.h \
             padavan-4.4/trunk/configs/boards/WR1200JS/board.h
-          cp overlay/padavan-4.4/trunk/configs/boards/WR1200JS/partitions.config \
+          cp .internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/partitions.config \
             padavan-4.4/trunk/configs/boards/WR1200JS/partitions.config
           # Keep rejected hunks for the vendor-kernel adaptation if a
           # third-party IMQ backport does not match this pinned tree.
           if ! patch --batch --forward -p1 \
               -d padavan-4.4/trunk/linux-4.4.x \
-              < overlay/padavan-4.4/patches/linux-4.4-imq.diff; then
-            python3 overlay/padavan-4.4/scripts/apply-imq-vendor.py
+              < .internal/firmware/overlay/padavan-4.4/patches/linux-4.4-imq.diff; then
+            python3 .internal/firmware/overlay/padavan-4.4/scripts/apply-imq-vendor.py
           fi
           # Merge only USB/PHY and disk filesystem configuration from the one-USB reference board,
           # retaining the complete WR1200JS radio and board-specific kernel config.
@@ -668,9 +668,9 @@ jobs:
           done
           grep -q '{ "sqm_enable", "0" }' padavan-4.4/trunk/user/shared/defaults.c
           mkdir -p padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink
-          cp -a overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts \
+          cp -a .internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/wr1200js.dts \
             padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/
-          cp -a overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7621-spi-16m-wr1200js-layout.dtsi \
+          cp -a .internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/mt7621-spi-16m-wr1200js-layout.dtsi \
             padavan-4.4/trunk/linux-4.4.x/arch/mips/boot/dts/ralink/
           for node in xhci u3phy1; do
             grep -A1 "^&$node {" \
@@ -777,7 +777,7 @@ jobs:
           python3 tools/connected-devices/prepare-radio.py padavan-4.4
           python3 tools/connected-devices/prepare-background.py padavan-4.4
           python3 tools/vpn-status/check-legacy-ui.py \
-            overlay/padavan-4.4/trunk/user/www/n56u_ribbon_fixed/vpncli.asp
+            .internal/firmware/overlay/padavan-4.4/trunk/user/www/n56u_ribbon_fixed/vpncli.asp
           python3 tools/prepare-vpn-handshake-status.py padavan-4.4
           python3 tools/prepare-shadowsocks-status.py padavan-4.4
           python3 tools/prepare-shadowsocks-localization.py padavan-4.4
@@ -798,13 +798,13 @@ jobs:
 
       - name: Apply requested userspace optimization policy
         run: |
-          python3 overlay/padavan-4.4/scripts/set-userspace-performance.py \
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/set-userspace-performance.py \
             padavan-4.4/trunk .internal/firmware/boards/profiles/wr1200js.config
           grep -E '^(UOPT|LOPT)[[:space:]]*=' padavan-4.4/trunk/config.arch
 
       - name: Configure optional NFS kernel support
         run: |
-          python3 overlay/padavan-4.4/scripts/set-nfs-kernel-options.py \
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/set-nfs-kernel-options.py \
             .internal/firmware/boards/profiles/wr1200js.config \
             padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config
 
@@ -819,12 +819,12 @@ jobs:
           python3 tools/prepare-owned-build-dependencies.py padavan-4.4 .cache/owned-build-dependencies --wr1200js-nested-bundle .internal/firmware/dependencies/sources/archives
       - name: Stage the WR1200JS Dropbear update
         run: |
-          python3 overlay/padavan-4.4/ports/ssh/prepare-dropbear.py \
+          python3 .internal/firmware/overlay/padavan-4.4/ports/ssh/prepare-dropbear.py \
             padavan-4.4 .internal/firmware/dependencies/sources/archives/dropbear-2026.95.tar.bz2 \
             --config .internal/firmware/boards/profiles/wr1200js.config
       - name: Stage compact tcpdump 4.99.7
         run: |
-          python3 overlay/padavan-4.4/ports/tcpdump/prepare.py \
+          python3 .internal/firmware/overlay/padavan-4.4/ports/tcpdump/prepare.py \
             padavan-4.4 .internal/firmware/dependencies/sources/archives/tcpdump-4.99.7.tar.gz
       - name: Set stable kernel build metadata
         env:
@@ -1095,7 +1095,7 @@ jobs:
             readelf -h trunk/romfs/usr/bin/ttyd | grep -q 'Machine:.*MIPS'
             grep -q 'ttyd -- -W -i br0' trunk/romfs/usr/bin/ttyd.sh
           fi
-          python3 ../overlay/padavan-4.4/scripts/set-nfs-kernel-options.py \
+          python3 ../.internal/firmware/overlay/padavan-4.4/scripts/set-nfs-kernel-options.py \
             ../.internal/firmware/boards/profiles/wr1200js.config trunk/linux-4.4.x/.config --verify
           set -x
           for option in QOS IMQ IFB IPSET XFRM; do
@@ -1257,7 +1257,7 @@ jobs:
             cmp ../tools/usbip/restore.sh trunk/romfs/usr/libexec/wr-usbip/restore.sh
             test -x trunk/romfs/usr/libexec/wr-usbip/export-table
             readelf -h trunk/romfs/usr/libexec/wr-usbip/export-table | grep -q 'Machine:.*MIPS'
-            python3 ../overlay/padavan-4.4/scripts/verify-usbip-elf.py \
+            python3 ../.internal/firmware/overlay/padavan-4.4/scripts/verify-usbip-elf.py \
               trunk/romfs ../usbip-elf-dependencies.json
             usbip_version="$(timeout 15s qemu-mipsel-static -L trunk/romfs trunk/romfs/sbin/usbip version)"
             usbipd_version="$(timeout 15s qemu-mipsel-static -L trunk/romfs trunk/romfs/sbin/usbipd --version)"
@@ -1312,7 +1312,7 @@ jobs:
             test -x trunk/romfs/usr/bin/wgc.sh
             test -x trunk/romfs/usr/bin/wgs.sh
             test -x trunk/romfs/usr/bin/wg2-server.sh
-            cmp ../overlay/padavan-4.4/trunk/user/amneziawg/wg2-server.sh trunk/romfs/usr/bin/wg2-server.sh
+            cmp ../.internal/firmware/overlay/padavan-4.4/trunk/user/amneziawg/wg2-server.sh trunk/romfs/usr/bin/wg2-server.sh
             grep -q 'id="wg2_server_panel"' trunk/romfs/www/vpnsrv.asp
             grep -q 'new WRWifiQRCode(qr,' trunk/romfs/www/vpnsrv.asp
             for action in ApplyWG2Server WG2ServerStatus WG2PeerExportInfo; do
@@ -1337,7 +1337,7 @@ jobs:
             grep -q '^#define USE_NGHTTP3 1$' trunk/libs/libcurl/curl-8.24.0/lib/curl_config.h
             test -x trunk/romfs/usr/bin/curl
             readelf -h trunk/romfs/usr/bin/curl | grep -q 'Machine:.*MIPS'
-            python3 ../overlay/padavan-4.4/scripts/verify-curl-elf.py \
+            python3 ../.internal/firmware/overlay/padavan-4.4/scripts/verify-curl-elf.py \
               trunk/romfs ../curl-elf-dependencies.json
           fi
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_TPROXY=y$' trunk/.config; then
@@ -1458,7 +1458,7 @@ jobs:
             grep -aFq '/usr/sbin/wr-classic-ipset-watch' trunk/romfs/sbin/rc
           fi
           python3 ../tools/prepare-shadowsocks-localization.py trunk/romfs --verify-image
-          python3 ../overlay/padavan-4.4/scripts/verify-ddns-elf.py \
+          python3 ../.internal/firmware/overlay/padavan-4.4/scripts/verify-ddns-elf.py \
             trunk/romfs ../ddns-elf-dependencies.json
           grep -a -q 'YouHua WR1200JS' trunk/linux-4.4.x/vmlinux
           cp trunk/.config ../firmware-effective.config
@@ -1692,10 +1692,10 @@ jobs:
           if len(header) != 64 or int.from_bytes(header[8:12], 'big') != int(sys.argv[2]):
               raise SystemExit('uImage timestamp differs from source epoch')
           PY
-          if ci_grep -F 'iot_hwnat_dtb_policy' overlay/padavan-4.4/scripts/verify-wr1200js-image.py; then
+          if ci_grep -F 'iot_hwnat_dtb_policy' .internal/firmware/overlay/padavan-4.4/scripts/verify-wr1200js-image.py; then
             python3 tools/iot/check-hwnat-image-policy.py
           fi
-          python3 overlay/padavan-4.4/scripts/verify-wr1200js-image.py \
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/verify-wr1200js-image.py \
             "$image" \
             --report firmware-image-checks.json
           case "$SQM_PROFILE" in
@@ -1784,12 +1784,12 @@ jobs:
 
       - name: Verify WPAD image packaging
         run: |
-          python3 overlay/padavan-4.4/scripts/verify-wpad.py \
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/verify-wpad.py \
             padavan-4.4/trunk wpad-image-checks.json
 
       - name: Verify inherited settings backup and restore page
         run: |
-          python3 overlay/padavan-4.4/scripts/verify-settings-backup.py \
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/verify-settings-backup.py \
             padavan-4.4/trunk/romfs settings-backup-image-checks.json
           node tools/check-settings-backup-behavior.js \
             padavan-4.4/trunk/romfs/www/Advanced_SettingBackup_Content.asp
@@ -1810,21 +1810,21 @@ jobs:
         run: |
           source tools/ci-negative-checks.sh
           if ci_grep -x 'CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y' padavan-4.4/trunk/.config; then
-            python3 overlay/padavan-4.4/scripts/localize-wireguard-page.py padavan-4.4 --verify-image
+            python3 .internal/firmware/overlay/padavan-4.4/scripts/localize-wireguard-page.py padavan-4.4 --verify-image
           fi
 
       - name: Verify inherited dictionary translations
-        run: python3 overlay/padavan-4.4/scripts/localize-inherited-dicts.py padavan-4.4 --verify-image
+        run: python3 .internal/firmware/overlay/padavan-4.4/scripts/localize-inherited-dicts.py padavan-4.4 --verify-image
       - name: Verify WR1200JS footer attribution and upstream notices
-        run: python3 overlay/padavan-4.4/scripts/add-wr1200js-footer-credit.py padavan-4.4 --verify-image
+        run: python3 .internal/firmware/overlay/padavan-4.4/scripts/add-wr1200js-footer-credit.py padavan-4.4 --verify-image
       - name: Verify RSSI threshold captions and tooltips in image dictionaries
-        run: python3 overlay/padavan-4.4/scripts/localize-rssi-thresholds.py padavan-4.4 --verify-image
+        run: python3 .internal/firmware/overlay/padavan-4.4/scripts/localize-rssi-thresholds.py padavan-4.4 --verify-image
 
       - name: Verify Stubby image packaging and ELF dependencies
         run: |
           source tools/ci-negative-checks.sh
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_STUBBY=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            python3 overlay/padavan-4.4/ports/stubby/verify-image.py \
+            python3 .internal/firmware/overlay/padavan-4.4/ports/stubby/verify-image.py \
               padavan-4.4/trunk stubby-image-checks.json
           fi
 
@@ -1832,7 +1832,7 @@ jobs:
         run: |
           source tools/ci-negative-checks.sh
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_STUBBY=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            sh overlay/padavan-4.4/ports/stubby/check-stubby-runtime.sh \
+            sh .internal/firmware/overlay/padavan-4.4/ports/stubby/check-stubby-runtime.sh \
               padavan-4.4/trunk/romfs --outage 2>&1 | tee stubby-runtime.txt
             if ci_grep '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' .internal/firmware/boards/profiles/wr1200js.config; then
               python3 tools/check-encrypted-dnsmasq-combination.py \
@@ -1847,7 +1847,7 @@ jobs:
         run: |
           source tools/ci-negative-checks.sh
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_STUBBY=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            sh overlay/padavan-4.4/ports/dns-common/check-listener-conflicts.sh
+            sh .internal/firmware/overlay/padavan-4.4/ports/dns-common/check-listener-conflicts.sh
           fi
 
       - name: Verify zram dependencies and shipped swap priority support
@@ -2071,7 +2071,7 @@ jobs:
         run: |
           source tools/ci-negative-checks.sh
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            python3 overlay/padavan-4.4/ports/privoxy/verify-image.py \
+            python3 .internal/firmware/overlay/padavan-4.4/ports/privoxy/verify-image.py \
               padavan-4.4/trunk privoxy-image-checks.json
             python3 tools/check-privoxy-target-config.py padavan-4.4/trunk/romfs \
               --report privoxy-target-config.json
@@ -2092,7 +2092,7 @@ jobs:
         run: |
           source tools/ci-negative-checks.sh
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPERF3=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            python3 overlay/padavan-4.4/ports/iperf3/verify-image.py \
+            python3 .internal/firmware/overlay/padavan-4.4/ports/iperf3/verify-image.py \
               padavan-4.4/trunk iperf3-image-checks.json
             python3 tools/band-steering/verify-package-closure.py \
               padavan-4.4/trunk/romfs padavan-4.4/trunk/romfs \
@@ -2113,7 +2113,7 @@ jobs:
 
       - name: Verify SSH status UI and handler in image
         run: |
-          python3 overlay/padavan-4.4/ports/ssh/verify-image.py \
+          python3 .internal/firmware/overlay/padavan-4.4/ports/ssh/verify-image.py \
             padavan-4.4/trunk ssh-image-checks.json \
             --source-page padavan-4.4/trunk/user/www/n56u_ribbon_fixed/Advanced_Services_Content.asp
 
@@ -2136,7 +2136,7 @@ jobs:
         run: |
           source tools/ci-negative-checks.sh
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_DOH=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            python3 overlay/padavan-4.4/ports/doh/verify-image.py \
+            python3 .internal/firmware/overlay/padavan-4.4/ports/doh/verify-image.py \
               padavan-4.4/trunk doh-image-checks.json
           fi
 
@@ -2207,7 +2207,7 @@ jobs:
         run: |
           source tools/ci-negative-checks.sh
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            python3 overlay/padavan-4.4/ports/zerotier/verify-image.py padavan-4.4
+            python3 .internal/firmware/overlay/padavan-4.4/ports/zerotier/verify-image.py padavan-4.4
           fi
 
       - name: Exercise ZeroTier persistence guard with image BusyBox
@@ -2222,13 +2222,13 @@ jobs:
         run: |
           source tools/ci-negative-checks.sh
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            python3 overlay/padavan-4.4/ports/zerotier/localize-ui-page.py padavan-4.4 --verify-image
+            python3 .internal/firmware/overlay/padavan-4.4/ports/zerotier/localize-ui-page.py padavan-4.4 --verify-image
           fi
       - name: Verify grouped ZeroTier advanced controls
         run: |
           source tools/ci-negative-checks.sh
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' .internal/firmware/boards/profiles/wr1200js.config; then
-            python3 overlay/padavan-4.4/ports/zerotier/prepare-advanced-controls.py padavan-4.4 --verify-image
+            python3 .internal/firmware/overlay/padavan-4.4/ports/zerotier/prepare-advanced-controls.py padavan-4.4 --verify-image
           fi
 
       - name: Upload ZeroTier image diagnostics
@@ -2708,7 +2708,7 @@ jobs:
           compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
           test -n "$compiler"
           cross="${compiler%gcc}"
-          candidate="$PWD/overlay/padavan-4.4/candidates/eoip/unified"
+          candidate="$PWD/.internal/firmware/overlay/padavan-4.4/candidates/eoip/unified"
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" M="$candidate" modules \
             2>&1 | tee eoip-compile.log
           test -s "$candidate/eoip.ko"
@@ -2732,8 +2732,8 @@ jobs:
           path: |
             eoip-compile.log
             eoip-tool-compile.log
-            overlay/padavan-4.4/candidates/eoip/unified/eoip.ko
-            overlay/padavan-4.4/candidates/eoip/eoip
+            .internal/firmware/overlay/padavan-4.4/candidates/eoip/unified/eoip.ko
+            .internal/firmware/overlay/padavan-4.4/candidates/eoip/eoip
 
       - name: Compile package against actual isolated steering drivers
         if: ${{ inputs.run_candidate_checks && inputs.candidate_scope == 'all' && (!cancelled() && steps.firmware_build.conclusion == 'success' && steps.steering_prepare.outputs.enabled != 'y') }}
@@ -2813,7 +2813,7 @@ jobs:
           TARGET_STAGE="$PWD/padavan-4.4/trunk/stage" \
           PCRE2_STAGE="$PWD/pcre2-candidate-build/stage" \
           TARGET_CFLAGS="-O2 -mips32r2" \
-            sh overlay/padavan-4.4/candidates/privoxy/compile-privoxy.sh
+            sh .internal/firmware/overlay/padavan-4.4/candidates/privoxy/compile-privoxy.sh
 
       - name: Upload Privoxy candidate diagnostics
         if: ${{ inputs.run_candidate_checks && inputs.candidate_scope == 'all' && (always()) }}
@@ -2838,7 +2838,7 @@ jobs:
           TARGET_CC="$compiler" \
           TARGET_STAGE="$PWD/padavan-4.4/trunk/stage" \
           STUBBY_CANDIDATE_DIR="$PWD/stubby-candidate-build" \
-            bash overlay/padavan-4.4/candidates/stubby/compile-stubby.sh
+            bash .internal/firmware/overlay/padavan-4.4/candidates/stubby/compile-stubby.sh
 
       - name: Upload Stubby candidate diagnostics
         if: ${{ inputs.run_candidate_checks && inputs.candidate_scope == 'all' && (always()) }}
@@ -2863,7 +2863,7 @@ jobs:
           test ! -e "$kernel"
           cp -a "$source_kernel" "$kernel"
           patch --batch --forward --fuzz=0 -p1 -d "$kernel" \
-            < overlay/padavan-4.4/patches/ipv4-raw-bind-lock.patch
+            < .internal/firmware/overlay/padavan-4.4/patches/ipv4-raw-bind-lock.patch
           compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
           test -x "$compiler"
           cross="${compiler%gcc}"
@@ -2899,7 +2899,7 @@ jobs:
           compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
           test -n "$compiler"
           cross="${compiler%gcc}"
-          candidate="$PWD/overlay/padavan-4.4/candidates/cpu-sleep"
+          candidate="$PWD/.internal/firmware/overlay/padavan-4.4/candidates/cpu-sleep"
           python3 "$candidate/prepare-link-candidate.py" "$kernel"
           python3 "$candidate/activate-link-config.py" "$kernel"
           make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig \
