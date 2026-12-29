@@ -101,3 +101,19 @@ outside the Padavan writable ranges. The proposal requires verification
 of fixed bootloader erase bounds, the image header and upgrade path,
 and unambiguous MTD lookup for the relocated Config. Do not use the
 candidate as an installable layout until those checks pass.
+
+## Classic radio integration evidence
+
+The pinned K2P board.mk defines BOARD_MT7615_DBDC. Its l1profile.dat
+selects a 16 KiB EEPROM window at offset zero within the radio data and
+lists main interfaces ra0 and rax0. The SDK shared/netutils.h maps 2.4 GHz
+to rax0 (guest rax1) and 5 GHz to ra0 (guest ra1) for this board. The
+SDK rc/net_wifi.c already has MT7615 DBDC branches for interface
+lifecycle. Preserve these names and the two board-specific SKU tables
+when staging Classic, and verify both main and guest interfaces in the
+final image. Runtime operation and the steering ABI remain unverified.
+
+The local Linux 4.4.302 probe produced and decoded k2p.dtb, SHA-256
+7488e78d28dfff57c97cc3b8e4f0d7ae57c7a8f234101865db3303d9280a834e.
+It retains the conflicting donor layout described above. This establishes
+DTB construction with the pinned SDK and SSP toolchain only.
