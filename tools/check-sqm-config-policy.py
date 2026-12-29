@@ -51,7 +51,7 @@ for key in required:
     failed,data=run('y','CONFIG_FIRMWARE_INCLUDE_SQM=y',altered)
     assert failed and key in data['mismatches'],key
 repo=Path(__file__).resolve().parents[1]
-profile=verifier.read_config(repo/'configs.build/wr1200js.config')
+profile=verifier.read_config(repo/'.internal/firmware/boards/profiles/wr1200js.config')
 assert profile.get('CONFIG_FIRMWARE_INCLUDE_SQM')=='n', 'standard WR1200JS profile must exclude CAKE/SQM'
 workflow=(repo/'.github/workflows/build-padavan-4.4-wr1200js.yml').read_text()
 assert "profile)\n              sed -i 's/^CONFIG_FIRMWARE_INCLUDE_SQM=[yn]$/CONFIG_FIRMWARE_INCLUDE_SQM=y/'" in workflow
