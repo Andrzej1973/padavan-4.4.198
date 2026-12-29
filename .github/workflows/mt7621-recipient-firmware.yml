@@ -38,7 +38,7 @@ on:
       - '.internal/build-engine/prepare/**'
       - 'tools/mt7620/**'
       - 'tools/rt3883/**'
-      - 'configs.build/*.config'
+      - '.internal/firmware/boards/profiles/*.config'
       - 'overlay/padavan-4.4/**'
 
 permissions:
