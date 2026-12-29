@@ -31,6 +31,7 @@
 ## 4. Архітектура Builder і підтримка нових плат
 
 - Продовжуй наявну архітектуру; не переписуй Builder з нуля й не створюй паралельний механізм збірки без доведеної потреби.
+- Канонічний firmware overlay: `.internal/firmware/.internal/firmware/overlay/padavan-4.4/`; не повертай кореневу папку `overlay/`.
 - Канонічний каталог допущених плат і рецептів: `.internal/firmware/boards/boards.json`. Не створюй паралельний реєстр.
 - Канонічні build-профілі плат: `.internal/firmware/boards/profiles/`; їхні шляхи задаються полем `config` у каталозі плат. Не повертай окремий кореневий `configs.build/`.
 - Маніфест походження й контрольних сум джерел: `.internal/firmware/dependencies/sources.lock.json`. Усі preparation scripts і workflow мають читати цей єдиний файл.
