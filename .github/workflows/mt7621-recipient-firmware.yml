@@ -6,9 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       board:
-        description: Product ID from .internal/firmware/boards/boards.json
-        type: choice
-        options: [MI-4, MI-R3Gv2, RT-AC1200GU, RT-N56UB1, MI-R3G, NEWIFI, NEWIFI3, A3004NS, SNR-ME1, MI-MINI, NEWIFI-MINI, MI3-SPI, MI-3, RT-N56U, MI-4C]
+        description: Product ID from boards.json; validated against the canonical registry
+        type: string
         required: true
       firmware_build_number:
         description: Build number of all images
