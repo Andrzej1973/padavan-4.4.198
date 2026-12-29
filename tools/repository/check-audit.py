@@ -187,6 +187,7 @@ for changed, available, force, expected in (
     ('docs/SNR-ME1-PORT.md', True, False, {'snr-me1': '105'}),
     ('.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/A3004NS/board.h', True, False, {'a3004ns': '106'}),
     ('tools/prepare-mi-r3gv2.py', True, False, {'mi-r3gv2': '106'}),
+    ('.github/workflows/router-firmware-bundle.yml', True, False, {}),
     ('', False, False, {board: '105' for board in previous['boards']}),
     ('', True, True, {board: '105' for board in previous['boards']}),
     ('', True, False, {}),
