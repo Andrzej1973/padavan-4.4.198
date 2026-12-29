@@ -152,4 +152,8 @@ component notices.
 binds downloaded per-board ZIPs to the selected revision, archive name and
 SHA-256 in the recipe receipt. The regression check covers all three fields.
 [Incremental bundle run 52472835457](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52472835457)
-is the integration check for the updated assembler.
+completed successfully at `707abd95da56b066cae51cb796486ce13052b90a`.
+The downloaded manifest records 15 rebuilt board packages, all at the
+workflow revision, with 45 files across the board entries. This run covers
+the receipt gate for freshly built packages. It does not exercise reuse
+of a package from a previous run.
