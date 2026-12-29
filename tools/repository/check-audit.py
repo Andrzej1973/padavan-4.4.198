@@ -16,7 +16,8 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
   p=out/name;p.parent.mkdir(parents=True,exist_ok=True)
   if (root/name).is_dir():shutil.copytree(root/name,p,dirs_exist_ok=True)
   else:shutil.copyfile(root/name,p)
- def write(data):(out/'.internal/firmware/boards/boards.json').write_text(json.dumps(data))
+ def write(data):
+  path=out/'.internal/firmware/boards/boards.json';path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(data))
  write(original);boards=load(out)
  recipients=[b for b in original['boards'] if b['recipe']=='recipient']
  for message, change in (
