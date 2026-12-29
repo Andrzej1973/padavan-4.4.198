@@ -1,6 +1,7 @@
 # Dependency license audit
 
-**Review date:** 2026-12-29  
+**Review date:** 2026-12-29
+
 **Registry:** [`sources.lock.json`](../.internal/firmware/dependencies/sources.lock.json)
 
 ## Result
