@@ -154,6 +154,10 @@ def validate_bundle(root,b):
   board_input=re.search(r'(?m)^      board:\n(?P<body>(?:^        [^\n]*\n)+)',dispatch)
   if not board_input or 'type: string' not in board_input.group('body') or 'options:' in board_input.group('body'):
    raise ValueError('Recipient manual dispatch must validate a free-form Product ID against the registry')
+  call_workflow=recipient_workflow.split('  workflow_call:',1)[1]
+  call_board=re.search(r'(?m)^      board:\\n(?P<body>(?:^        [^\\n]*\\n)+)',call_workflow)
+  if not call_board or 'type: string' not in call_board.group('body') or 'required: true' not in call_board.group('body'):
+   raise ValueError('Recipient reusable workflow must accept a required Product ID string')
 
 def select(boards,selection,recipe=None):
  ids={b['id'] for b in boards};requested=ids if selection=='all-supported' else set(selection.split(','))
