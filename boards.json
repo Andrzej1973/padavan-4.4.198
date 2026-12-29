@@ -1147,6 +1147,7 @@
           1,
           0
         ],
+        "excluded": ["SFE"],
         "evidence": "docs/RT-N56UB1-PORT.md"
       }
     }

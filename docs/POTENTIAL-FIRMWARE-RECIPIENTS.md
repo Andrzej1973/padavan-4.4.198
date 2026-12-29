@@ -11,6 +11,14 @@
 дослідження. Допуск до стандартної матриці збірки визначають
 перевірки профілю й готового образу.
 
+[Компактний конфіг-кандидат](../configs.build/reference/archer-c20-v4.config)
+задає мінімальний склад для Classic і Zapret2. Плата має 8 МіБ flash,
+а рецепт OpenWrt задає орієнтир 7808 КіБ (7 995 392 байти) для образу.
+Для Padavan цей бюджет потрібно звірити з розміткою і заголовком
+завантажувача V4, а потім виміряти готовий образ. Увімкнено оптимізацію
+за розміром. Підтримка обох радіо та перевірка образу ще попереду.
+[Рецепт OpenWrt](https://github.com/openwrt/openwrt/blob/main/target/linux/ramips/image/mt76x8.mk)
+
 ## vipshmily/padavan-4.4 porting queue
 
 The owner deferred the technical audit of the 41 additional profiles to the
