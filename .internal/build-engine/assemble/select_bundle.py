@@ -260,6 +260,32 @@ def select(boards, head, previous, rebuild_all, repo, tags=(), keep_number=()):
     return selection
 
 
+def recipient_matrix(boards, rebuild):
+    """Return matrix rows for selected recipient boards, in registry order."""
+    requested = list(rebuild)
+    if len(requested) != len(set(requested)):
+        raise ValueError("Duplicate board ID in recipient matrix selection")
+    by_id = {board["id"]: board for board in boards}
+    unknown = set(requested) - set(by_id)
+    if unknown:
+        raise ValueError("Unknown board IDs in recipient matrix: " + ", ".join(sorted(unknown)))
+    rows = []
+    for board in boards:
+        if board["id"] not in requested:
+            continue
+        if not board.get("build_enabled") or "bundle" not in board:
+            raise ValueError("Cannot build a pending board in recipient matrix: " + board["id"])
+        if board["recipe"] == "wr1200js":
+            continue
+        if board["recipe"] != "recipient":
+            raise ValueError("No matrix build recipe for board: " + board["id"])
+        product = (board.get("recipient") or {}).get("product")
+        if not product:
+            raise ValueError("Recipient board has no product ID: " + board["id"])
+        rows.append({"id": board["id"], "product": product})
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--head', required=True)
@@ -280,9 +306,11 @@ def main():
                        [x.strip() for x in args.keep_number.split(',') if x.strip()])
     args.output.write_text(json.dumps(selection, indent=2) + '\n', encoding='utf-8')
     if args.github_output:
+        matrix = recipient_matrix(boards, selection['rebuild'])
         with args.github_output.open('a', encoding='utf-8') as out:
             out.write('rebuild=' + json.dumps(selection['rebuild']) + '\n')
             out.write('numbers=' + json.dumps(selection['numbers']) + '\n')
+            out.write('recipients=' + json.dumps(matrix) + '\n')
     for board_id, reason in selection['reasons'].items():
         print(f"{board_id}: {'rebuild' if board_id in selection['rebuild'] else 'reuse'} ({reason})")
 
