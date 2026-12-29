@@ -9,8 +9,8 @@ test ! -e "$work"
 case "$results/" in "$work/"*) echo 'Results must survive scratch cleanup' >&2; exit 1;; esac
 cd "$repo"
 mkdir -p "$work" "$results"
-cp "$repo/toolchains/wr1200js/sources.json" "$results/sources.json"
-cp "$repo/toolchains/wr1200js/crosstool.config" "$results/requested.config"
+cp "$repo/.internal/firmware/toolchains/wr1200js/sources.json" "$results/sources.json"
+cp "$repo/.internal/firmware/toolchains/wr1200js/crosstool.config" "$results/requested.config"
 if [ "${TOOLCHAIN_STACK_PROTECTION:-false}" = true ]; then
     grep -Fxq '# CT_LIBC_UCLIBC_HAS_SSP is not set' "$results/requested.config"
     sed -i 's/^# CT_LIBC_UCLIBC_HAS_SSP is not set$/CT_LIBC_UCLIBC_HAS_SSP=y/;
@@ -20,7 +20,7 @@ fi
 # Every removed path is the fresh phase directory created above; cache lives outside it.
 cleanup() { du -sh "$work"; rm -rf -- "$work"; }
 trap cleanup EXIT
-python3 - "$repo/toolchains/wr1200js/sources.json" "$work" <<'PY'
+python3 - "$repo/.internal/firmware/toolchains/wr1200js/sources.json" "$work" <<'PY'
 import hashlib,json,subprocess,sys
 from pathlib import Path
 lock=json.loads(Path(sys.argv[1]).read_text());work=Path(sys.argv[2])
@@ -29,7 +29,7 @@ for key,name in [('ctng','ctng.tar.xz'),('libc','uClibc-ng-1.0.48.tar.xz')]:
  subprocess.run(['curl','--fail','--location','--retry','3','--connect-timeout','20','--max-time','300','-H','Accept: application/octet-stream','-o',str(p),lock[key]['url']],check=True)
  if hashlib.sha256(p.read_bytes()).hexdigest()!=lock[key]['sha256']:raise SystemExit('Source digest mismatch: '+key)
 PY
-revision=$(python3 -c 'import json;print(json.load(open("toolchains/wr1200js/sources.json"))["padavan"]["revision"])')
+revision=$(python3 -c 'import json;print(json.load(open(".internal/firmware/toolchains/wr1200js/sources.json"))["padavan"]["revision"])')
 mkdir "$work/source"
 git -C "$work/source" init
 git -C "$work/source" remote add origin https://github.com/vipshmily/padavan-4.4.git
@@ -62,7 +62,7 @@ fi
 # Keep exact inputs, fetched package archives and Linux sources with the binary.
 # Exclude Git metadata and build intermediates; never archive credentials/cache state.
 cp "$results/requested.config" "$work/profile.config"
-cp "$repo/toolchains/wr1200js/sources.json" "$work/sources.json"
+cp "$repo/.internal/firmware/toolchains/wr1200js/sources.json" "$work/sources.json"
 cp "$results/effective.config" "$work/effective.config"
 cp -a "$repo/tools/toolchain" "$work/recipe"
 tar --sort=name --mtime='UTC 2026-11-08' --owner=0 --group=0 --numeric-owner \
