@@ -81,7 +81,8 @@ SERVICES = {
 # The speed profile of a small flash has no room for data that only helps to read a crash log.
 # The build keeps System.map, which names the addresses of such a log.
 SPEED = {"KALLSYMS": "n", "IKCONFIG": "n"}
-SPEED_CHILDREN = {"KALLSYMS_UNCOMPRESSED", "IKCONFIG_PROC"}
+# BUILD_BIN2C is a build tool that only IKCONFIG selects.
+SPEED_CHILDREN = {"KALLSYMS_UNCOMPRESSED", "IKCONFIG_PROC", "BUILD_BIN2C"}
 # Drivers and file systems that only a USB port can use.
 USB_ONLY = re.compile(r"USB|SCSI|EXT[34]_|JBD2|FS_MBCACHE|FUSE_FS|CUSE|V?FAT_|EXFAT_")
 
