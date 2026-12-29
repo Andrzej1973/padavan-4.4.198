@@ -129,7 +129,11 @@ if [ "$soc" = MT7620 ]; then
 elif [ "$soc" = MT7628 ]; then
   bash tools/mt7628/image.sh install "$board" "$sdk" "$cross"
 fi
-make -C "$trunk" "${make_options[@]}" romfs.post image 2>&1 | tee "$output/image.log"
+if [ "${RECIPIENT_ROMFS_ONLY:-false}" = true ]; then
+  make -C "$trunk" "${make_options[@]}" romfs.post 2>&1 | tee "$output/romfs.log"
+else
+  make -C "$trunk" "${make_options[@]}" romfs.post image 2>&1 | tee "$output/image.log"
+fi
 
 if [ "$(get linux)" = 4.4.302 ]; then
   python3 tools/check-kernel-modules.py "$trunk" 4.4.302 --report "$output/kernel-modules.json"
@@ -149,6 +153,16 @@ for media in 'UVC USB_VIDEO_CLASS uvcvideo.ko' 'AUDIO SND_USB_AUDIO snd-usb-audi
     fi
   fi
 done
+
+if [ "${RECIPIENT_ROMFS_ONLY:-false}" = true ]; then
+  test -x "$romfs/sbin/rc"
+  test -x "$romfs/usr/sbin/httpd"
+  test -s "$romfs/www/index.asp"
+  cp "$trunk/.config" "$output/firmware.effective.config"
+  printf '%s %s: ROMFS staging and module checks passed
+' "$board" "$profile"
+  exit 0
+fi
 
 # The same image checks that WR1200JS passes, bound to this board.
 TOOLCHAIN_VARIANT=ssp python3 .internal/build-engine/prepare/recipient_recipe.py verify --board "$board" --profile "$profile"
