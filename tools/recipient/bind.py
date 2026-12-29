@@ -87,7 +87,7 @@ def stage_board(tree, target):
         # The stage script also writes the pre-recipe service configuration.
         (tree / "trunk/.config").unlink()
     elif target["source"] == "overlay":
-        overlay = ROOT / "overlay/padavan-4.4/trunk"
+        overlay = ROOT / ".internal/firmware/overlay/padavan-4.4/trunk"
         if folder.exists():
             fail("the SDK already contains " + target["product"])
         folder.mkdir()
@@ -158,7 +158,7 @@ def bind_kernel(tree, target, folder):
     if not target["usb_ports"]:
         values.update({"CONFIG_USB": "n", "CONFIG_BLK_DEV_SD": "n"})
     path.write_text(set_options(original, values), encoding="utf-8", newline="\n")
-    subprocess.run([sys.executable, str(ROOT / "overlay/padavan-4.4/scripts/set-nfs-kernel-options.py"),
+    subprocess.run([sys.executable, str(ROOT / ".internal/firmware/overlay/padavan-4.4/scripts/set-nfs-kernel-options.py"),
                     str(ROOT / ".internal/firmware/boards/profiles/wr1200js.config"), str(path)], check=True)
     final = options(path.read_text(encoding="utf-8"))
     for key, value in {"CONFIG_FIRST_IF_MT7603E": "y", "CONFIG_RT_SECOND_IF_" + target["radio_5g"]: "y",
