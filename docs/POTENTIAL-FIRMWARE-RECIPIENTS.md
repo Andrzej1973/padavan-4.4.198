@@ -29,61 +29,61 @@ applicable profile with the existing image checks and ZIP packager.
 
 | Upstream profile | Status |
 | --- | --- |
-| [B70](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/B70) | Queued for hardware and recipe audit |
-| [BELL-A040WQ](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/BELL-A040WQ) | Queued for hardware and recipe audit |
-| [C-Life-XG1](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/C-Life-XG1) | Queued for hardware and recipe audit |
-| [CR660x](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/CR660x) | Queued for hardware and recipe audit |
-| [DIR-878](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/DIR-878) | Queued for hardware and recipe audit |
-| [DIR-882](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/DIR-882) | Queued for hardware and recipe audit |
-| [EA7500](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/EA7500) | Queued for hardware and recipe audit |
-| [G-AX1800](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/G-AX1800) | Queued for hardware and recipe audit |
-| [GHL](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/GHL) | Queued for hardware and recipe audit |
-| [HAR-20S2U1](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/HAR-20S2U1) | Queued for hardware and recipe audit |
-| [JCG-836PRO](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-836PRO) | Queued for hardware and recipe audit |
-| [JCG-AC860M](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-AC860M) | Queued for hardware and recipe audit |
-| [JCG-Q11Pro](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Q11Pro) | Queued for hardware and recipe audit |
-| [JCG-Q20](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Q20) | Queued for hardware and recipe audit |
-| [JCG-Q20-PB](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Q20-PB) | Queued for hardware and recipe audit |
-| [JCG-Y2](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Y2) | Queued for hardware and recipe audit |
-| [K2P](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/K2P) | Queued for hardware and recipe audit |
-| [K2P-USB](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/K2P-USB) | Queued for hardware and recipe audit |
-| [MI-4](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-4) | Builder catalog: `mi-4` |
-| [MI-R3G](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-R3G) | Builder catalog: `mi-r3g` |
-| [MI-R3P](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-R3P) | Queued for hardware and recipe audit |
-| [MI-R3P-PB](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-R3P-PB) | Queued for hardware and recipe audit |
-| [MI-R3P-SPI](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-R3P-SPI) | Queued for hardware and recipe audit |
-| [MI-R4A](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-R4A) | Queued for hardware and recipe audit |
-| [MR2600](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MR2600) | Queued for hardware and recipe audit |
-| [MSG1500](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MSG1500) | Queued for hardware and recipe audit |
-| [MSG1500-Z](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MSG1500-Z) | Queued for hardware and recipe audit |
-| [NETGEAR-BZV](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/NETGEAR-BZV) | Queued for hardware and recipe audit |
-| [NEWIFI](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/NEWIFI) | Builder catalog: `newifi` |
-| [NEWIFI3](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/NEWIFI3) | Builder catalog: `newifi3` |
-| [QM-B1](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/QM-B1) | Queued for hardware and recipe audit |
-| [R2100](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/R2100) | Queued for hardware and recipe audit |
-| [R6800](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/R6800) | Queued for hardware and recipe audit |
-| [R7450](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/R7450) | Queued for hardware and recipe audit |
-| [RE-CP-02](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/RE-CP-02) | Queued for hardware and recipe audit |
-| [RE-SP-01B](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/RE-SP-01B) | Queued for hardware and recipe audit |
-| [RM2100](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/RM2100) | Queued for hardware and recipe audit |
-| [RT-AC85P](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/RT-AC85P) | Queued for hardware and recipe audit |
-| [SIM-AX1800T](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/SIM-AX1800T) | Queued for hardware and recipe audit |
-| [TX1801](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/TX1801) | Queued for hardware and recipe audit |
-| [WE410443-TC](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/WE410443-TC) | Queued for hardware and recipe audit |
-| [WIA3300-10](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/WIA3300-10) | Queued for hardware and recipe audit |
-| [WR1200JS](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/WR1200JS) | Builder catalog: `wr1200js` |
-| [XY-C1](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/XY-C1) | Queued for hardware and recipe audit |
-| [ZTE-E8820S](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/ZTE-E8820S) | Queued for hardware and recipe audit |
-| [ZTE-E8820V2](../reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/ZTE-E8820V2) | Queued for hardware and recipe audit |
+| [B70](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/B70) | Queued for hardware and recipe audit |
+| [BELL-A040WQ](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/BELL-A040WQ) | Queued for hardware and recipe audit |
+| [C-Life-XG1](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/C-Life-XG1) | Queued for hardware and recipe audit |
+| [CR660x](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/CR660x) | Queued for hardware and recipe audit |
+| [DIR-878](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/DIR-878) | Queued for hardware and recipe audit |
+| [DIR-882](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/DIR-882) | Queued for hardware and recipe audit |
+| [EA7500](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/EA7500) | Queued for hardware and recipe audit |
+| [G-AX1800](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/G-AX1800) | Queued for hardware and recipe audit |
+| [GHL](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/GHL) | Queued for hardware and recipe audit |
+| [HAR-20S2U1](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/HAR-20S2U1) | Queued for hardware and recipe audit |
+| [JCG-836PRO](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-836PRO) | Queued for hardware and recipe audit |
+| [JCG-AC860M](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-AC860M) | Queued for hardware and recipe audit |
+| [JCG-Q11Pro](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Q11Pro) | Queued for hardware and recipe audit |
+| [JCG-Q20](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Q20) | Queued for hardware and recipe audit |
+| [JCG-Q20-PB](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Q20-PB) | Queued for hardware and recipe audit |
+| [JCG-Y2](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Y2) | Queued for hardware and recipe audit |
+| [K2P](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/K2P) | Queued for hardware and recipe audit |
+| [K2P-USB](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/K2P-USB) | Queued for hardware and recipe audit |
+| [MI-4](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-4) | Builder catalog: `mi-4` |
+| [MI-R3G](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-R3G) | Builder catalog: `mi-r3g` |
+| [MI-R3P](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-R3P) | Queued for hardware and recipe audit |
+| [MI-R3P-PB](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-R3P-PB) | Queued for hardware and recipe audit |
+| [MI-R3P-SPI](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-R3P-SPI) | Queued for hardware and recipe audit |
+| [MI-R4A](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-R4A) | Queued for hardware and recipe audit |
+| [MR2600](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MR2600) | Queued for hardware and recipe audit |
+| [MSG1500](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MSG1500) | Queued for hardware and recipe audit |
+| [MSG1500-Z](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MSG1500-Z) | Queued for hardware and recipe audit |
+| [NETGEAR-BZV](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/NETGEAR-BZV) | Queued for hardware and recipe audit |
+| [NEWIFI](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/NEWIFI) | Builder catalog: `newifi` |
+| [NEWIFI3](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/NEWIFI3) | Builder catalog: `newifi3` |
+| [QM-B1](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/QM-B1) | Queued for hardware and recipe audit |
+| [R2100](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/R2100) | Queued for hardware and recipe audit |
+| [R6800](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/R6800) | Queued for hardware and recipe audit |
+| [R7450](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/R7450) | Queued for hardware and recipe audit |
+| [RE-CP-02](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/RE-CP-02) | Queued for hardware and recipe audit |
+| [RE-SP-01B](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/RE-SP-01B) | Queued for hardware and recipe audit |
+| [RM2100](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/RM2100) | Queued for hardware and recipe audit |
+| [RT-AC85P](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/RT-AC85P) | Queued for hardware and recipe audit |
+| [SIM-AX1800T](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/SIM-AX1800T) | Queued for hardware and recipe audit |
+| [TX1801](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/TX1801) | Queued for hardware and recipe audit |
+| [WE410443-TC](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/WE410443-TC) | Queued for hardware and recipe audit |
+| [WIA3300-10](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/WIA3300-10) | Queued for hardware and recipe audit |
+| [WR1200JS](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/WR1200JS) | Builder catalog: `wr1200js` |
+| [XY-C1](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/XY-C1) | Queued for hardware and recipe audit |
+| [ZTE-E8820S](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/ZTE-E8820S) | Queued for hardware and recipe audit |
+| [ZTE-E8820V2](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/ZTE-E8820V2) | Queued for hardware and recipe audit |
 
 ## ASUS RT-N56U
 
 | Ревізія | Донорський профіль | SoC | Flash | USB | Статус |
 | --- | --- | --- | ---: | ---: | --- |
-| A1 | [RT-N56U](../reference/boards/asus-rt-n56u/boards/ASUS/RT-N56U) | RT3883 | 8 MiB паралельна NOR | 2 | [Порт](RT-N56U-A1-PORT.md) зібрано й перевірено в CI; на обладнанні не тестовано |
-| B1 | [RT-N56UB1](../reference/boards/asus-rt-n56u/boards/ASUS/RT-N56UB1) | MT7621 | 16 MiB SPI | 2 | Вихідний профіль Linux 3.4 |
+| A1 | [RT-N56U](../.internal/firmware/reference/boards/asus-rt-n56u/boards/ASUS/RT-N56U) | RT3883 | 8 MiB паралельна NOR | 2 | [Порт](RT-N56U-A1-PORT.md) зібрано й перевірено в CI; на обладнанні не тестовано |
+| B1 | [RT-N56UB1](../.internal/firmware/reference/boards/asus-rt-n56u/boards/ASUS/RT-N56UB1) | MT7621 | 16 MiB SPI | 2 | Вихідний профіль Linux 3.4 |
 
-[Маніфест SHA-256](../reference/boards/asus-rt-n56u/SOURCE.json) фіксує
+[Маніфест SHA-256](../.internal/firmware/reference/boards/asus-rt-n56u/SOURCE.json) фіксує
 ревізію Nilabsent, конфіги збірки, параметри плат, ядра й розділів.
 Для B1 перший кандидат на перенесення — рецепт WR1200JS. Потрібно звірити
 DTS, GPIO, карту портів, калібрування обох радіо, USB і формат TRX.
@@ -98,7 +98,7 @@ DTS, GPIO, карту портів, калібрування обох радіо
 **Стан: початкову ревізію завершено; ASUS RT-AC1200GU — перша модель активної черги.** Знімок джерел — `818c683496`, уточнення — `7b4cfdc46f`. Записи в черзі демонструють наявність довідкового профілю в Git, а не готовність або фізичну перевірку порту. SNR-CPE-ME1 не входить до дев’яти моделей цієї черги; за окремим рішенням власника він залишається в матриці ручного bundle та потрапляє до ZIP за тими самими build/image gates без додаткового ліцензійного gate.
 
 - Вхідні точки — [README](../README.md), [стан проєкту](PROJECT-STATUS.md), [каталог активних збірок](../.internal/firmware/boards/boards.json), [архітектура профілів](BOARD-PROFILE-ARCHITECTURE.md) і [система збірки](BUILD-SYSTEM.md). У поточному каталозі ручний bundle охоплює WR1200JS, Mi Mini, SNR-CPE-ME1 та сім плат MT7621 на рецепті WR1200JS. Наявність запису означає, що плату включено до build matrix, але не доводить повного паритету служб або роботи на обладнанні. Інші кандидати додаються до matrix після незалежного рецепта й потрібних image gates.
-- Джерела для звірки — [довідкові профілі та їхнє походження](../reference/boards/PADAVAN-NG-SOURCES.md), `.internal/firmware/dependencies/sources.lock.json`, `.internal/firmware/boards/profiles/`, [накладки](../overlay/padavan-4.4) і [сценарії CI](../.github/workflows). Для кожної моделі потрібна звірка board.h, board.mk, kernel config, DTS, розділів і пакувальника з точними ревізіями джерел.
+- Джерела для звірки — [довідкові профілі та їхнє походження](../.internal/firmware/reference/boards/PADAVAN-NG-SOURCES.md), `.internal/firmware/dependencies/sources.lock.json`, `.internal/firmware/boards/profiles/`, [накладки](../overlay/padavan-4.4) і [сценарії CI](../.github/workflows). Для кожної моделі потрібна звірка board.h, board.mk, kernel config, DTS, розділів і пакувальника з точними ревізіями джерел.
 - Історичні записи в `docs/evidence/`, `docs/runtime/`, `docs/iot/`, `docs/history/` та `docs/donor-audits/` зберігаються як датовані докази. Старі статуси зі звітів не переносяться в актуальну документацію без повторної звірки.
 - Перші розбіжності — статус R4 ще описував злиття PR як майбутній крок, а опис ручної збірки не пояснював, що її обмеження WR1200JS не стосується спільного пакета. Виправлення внесено в [стан проєкту](PROJECT-STATUS.md) і [систему збірки](BUILD-SYSTEM.md).
 
@@ -106,13 +106,13 @@ DTS, GPIO, карту портів, калібрування обох радіо
 
 - Перевірено чинні [архітектуру профілів](BOARD-PROFILE-ARCHITECTURE.md), [профілі збірки](../.internal/firmware/boards/profiles/README.md), [карту репозиторію](REPOSITORY-STRUCTURE.md) і [обсяг випуску](PROJECT-DELIVERY-SCOPE.md). Виправлено твердження про вимкнені Mi Mini й R4, обов’язковий IoT для всіх плат і незавершене приймання ra2 WR1200JS.
 - Для [матриці міграції](PORT-LINUX-4.4.198-CONFIG-MATRIX.md) і [аудиту залежностей Mi Mini](MI-MINI-DEPENDENCY-REVIEW.md) додано посилання на чинні правила. Первинні висновки та зафіксовані версії залишено в цих звітах.
-- [Інвентар донорів](../reference/boards/PADAVAN-NG-SOURCES.md) тепер веде до цієї черги. Донорські ревізії Linux 3.4 залишаються вхідними даними для перевірки, а не підтвердженням сумісності з Linux 4.4.198.
+- [Інвентар донорів](../.internal/firmware/reference/boards/PADAVAN-NG-SOURCES.md) тепер веде до цієї черги. Донорські ревізії Linux 3.4 залишаються вхідними даними для перевірки, а не підтвердженням сумісності з Linux 4.4.198.
 
 ### Межі апаратних джерел та образів
 
 Пошук у Git охопив інструкції збірки, toolchain, DTS/GPIO, флеш і калібрування, формати образів, журнали CI, звіти про пристрої та індексовані Markdown-записи. Поточні точки перевірки — [WR1200JS TRX](../overlay/padavan-4.4/scripts/verify-wr1200js-image.py), [образи плат-реципієнтів](../tools/verify-rt-ac1200gu-image.py), [Mi Mini OS1](MI-MINI-FIRMWARE-IMAGE-ANALYSIS.md) та [опис Breed](../.internal/firmware/bootloaders/breed/README.md). Назва розширення `.trx` не означає спільного формату або одного способу встановлення для різних плат. Рецепти й тести чинних плат залишаються модельними.
 
-Для дев’яти моделей і додаткової U-Boot-альтернативи R3G v2 звірено з [маніфестом донорського знімка](../reference/boards/nilabsent-padavan-ng/SOURCE.json) SHA-256 усіх 40 файлів `board.h`, `board.mk`, конфігів ядра та покажчиків розділів. Покажчики ведуть до п’яти різних шаблонів, чиї SHA-256 також збігаються:
+Для дев’яти моделей і додаткової U-Boot-альтернативи R3G v2 звірено з [маніфестом донорського знімка](../.internal/firmware/reference/boards/nilabsent-padavan-ng/SOURCE.json) SHA-256 усіх 40 файлів `board.h`, `board.mk`, конфігів ядра та покажчиків розділів. Покажчики ведуть до п’яти різних шаблонів, чиї SHA-256 також збігаються:
 
 - `pt_ralink_16m.config` — ASUS RT-AC1200GU, Xiaomi 3G v2 у звичайній гілці донора, A3004NS, MI-3 SPI і Newifi-Mini.
 - `pt_xiaomi_16m_spi_orig.config` — окрема U-Boot-альтернатива 3G v2.
@@ -151,7 +151,7 @@ DTS, GPIO, карту портів, калібрування обох радіо
 8. **Xiaomi Mi Router 3 (MI-3)** — `XIAOMI/MI-3`. [Стан порту](MI-3-PORT.md).
 9. **Lenovo Newifi-Mini** — `NEWIFI/NEWIFI-MINI`. [Стан порту](NEWIFI-MINI-PORT.md).
 
-Шляхи в списках відносні до [інвентарю плат Nilabsent](../reference/boards/nilabsent-padavan-ng/trunk/configs/boards). Альтернативні джерела звіряти з [описом донорів](../reference/boards/PADAVAN-NG-SOURCES.md).
+Шляхи в списках відносні до [інвентарю плат Nilabsent](../.internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards). Альтернативні джерела звіряти з [описом донорів](../.internal/firmware/reference/boards/PADAVAN-NG-SOURCES.md).
 
 ## Перевірка й пакування кожної моделі
 
