@@ -122,7 +122,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .cache/owned-build-dependencies
-          key: owned-build-deps-${{ runner.os }}-${{ hashFiles('configs/owned-build-dependencies.json') }}
+          key: owned-build-deps-${{ runner.os }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-build-dependencies.json') }}
       - name: Replay the WR1200JS recipe and bind the board
         env:
           BOARD: ${{ matrix.board }}
@@ -170,15 +170,15 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .cache/owned-build-dependencies
-          key: owned-build-deps-${{ runner.os }}-${{ hashFiles('configs/owned-build-dependencies.json') }}
+          key: owned-build-deps-${{ runner.os }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-build-dependencies.json') }}
       - name: Restore the board compiler cache
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('configs/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('configs/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-
-            ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('configs/owned-ssp-toolchain.json') }}-
+            ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-
+            ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-
             ${{ runner.os }}-${{ runner.arch }}-recipient-
       - name: Replay the WR1200JS recipe and bind the board
         run: |
@@ -207,7 +207,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('configs/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.board }}-${{ matrix.profile }}-verified-image
