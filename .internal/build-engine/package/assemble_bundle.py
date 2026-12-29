@@ -82,6 +82,14 @@ def verify_board_zip(path):
                 raise ValueError(f"{path}: missing installation instructions for {image}")
 
 
+def verify_receipt(receipt, revision, archive, digest):
+    if (receipt.get('revision'), receipt.get('archive'), receipt.get('archive_sha256')) != (
+        revision, archive, digest
+    ):
+        raise ValueError('archive or revision differs from the build receipt')
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--selection', type=Path, required=True)
@@ -118,8 +126,14 @@ def main():
             verify_board_zip(archives[0])
         except (ValueError, KeyError, zipfile.BadZipFile) as error:
             raise SystemExit(f'{board_id}: invalid release ZIP: {error}') from error
-        release = target / 'release.json'
-        build = json.loads(release.read_text(encoding='utf-8')).get('build') if release.is_file() else None
+        try:
+            receipt = json.loads((target / 'release.json').read_text(encoding='utf-8'))
+            archive = archives[0]
+            archive_digest = next(f['sha256'] for f in files if args.output / f['name'] == archive)
+            verify_receipt(receipt, source['revision'], archive.name, archive_digest)
+        except (ValueError, OSError) as error:
+            raise SystemExit(f'{board_id}: invalid build receipt: {error}') from error
+        build = receipt.get('build')
         expected = selection.get('numbers', {}).get(board_id) if rebuilt else source.get('build')
         if expected is not None and str(build) != expected:
             raise SystemExit(f'{board_id} artifact has build {build}, expected {expected}')

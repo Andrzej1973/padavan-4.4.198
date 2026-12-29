@@ -6,7 +6,8 @@ import runpy
 import tempfile
 import zipfile
 
-verify = runpy.run_path(str(Path(__file__).with_name("assemble-firmware-bundle.py")))["verify_board_zip"]
+assembler = runpy.run_path(str(Path(__file__).with_name("assemble-firmware-bundle.py")))
+verify = assembler["verify_board_zip"]
 name = "Standard/router.trx"
 image = b"firmware"
 digest = hashlib.sha256(image).hexdigest()
@@ -38,6 +39,17 @@ with tempfile.TemporaryDirectory() as work:
                 raise
         else:
             assert valid, f"Accepted {case} archive"
+
+receipt = {"revision": "a" * 40, "archive": "router.zip", "archive_sha256": digest}
+verify_receipt = runpy.run_path(str(assembler["ENGINE"] / "assemble_bundle.py"))["verify_receipt"]
+verify_receipt(receipt, "a" * 40, "router.zip", digest)
+for field in receipt:
+    try:
+        verify_receipt({**receipt, field: "different"}, "a" * 40, "router.zip", digest)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(f"Accepted mismatched receipt field {field}")
 
 package = Path(__file__).resolve().parents[1] / "package-rt-ac1200gu-three-images.py"
 public_files = runpy.run_path(str(package))["public_profile_files"]
