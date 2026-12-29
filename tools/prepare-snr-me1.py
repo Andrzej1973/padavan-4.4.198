@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OVERLAY = ROOT / "overlay/padavan-4.4/trunk"
+OVERLAY = ROOT / ".internal/firmware/overlay/padavan-4.4/trunk"
 BOARD = "SNR-ME1"
 MAC_ANCHOR = "get_wired_mac_e2p_offset(int is_wan)\n{\n#if defined (BOARD_N14U) || defined (BOARD_N11P)"
 
