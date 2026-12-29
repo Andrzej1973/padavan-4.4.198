@@ -70,7 +70,7 @@ repository the corresponding entry points are:
 
 - Firmware source and board changes: [SDK overlay](../overlay/padavan-4.4/trunk/) and [pinned sources](../.internal/firmware/dependencies/sources.lock.json).
 - Compiler: [WR1200JS toolchain recipe](../.internal/firmware/toolchains/wr1200js/) and [build system](BUILD-SYSTEM.md).
-- Bootloader materials: [bootloaders](../bootloaders/).
+- Bootloader materials: [bootloaders](../.internal/firmware/bootloaders/).
 - User instructions and changes: [documentation index](README.md) and [changelog](../docs/history/CHANGELOG.md).
 
 ## Stage 2 layout decisions
