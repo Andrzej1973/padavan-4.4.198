@@ -7,11 +7,11 @@ on:
       - 'tools/check-cron-status.py'
       - 'tools/prepare-discovery-status.py'
       - 'tools/check-discovery-status.py'
-      - 'overlay/padavan-4.4/ports/ssh/verify-image.py'
+      - '.internal/firmware/overlay/padavan-4.4/ports/ssh/verify-image.py'
       - 'tools/prepare-iperf3-status.py'
       - 'tools/prepare-privoxy-status.py'
       - 'tools/check-service-status-expiry.js'
-      - 'overlay/padavan-4.4/patches/zram-service.diff'
+      - '.internal/firmware/overlay/padavan-4.4/patches/zram-service.diff'
       - 'tools/prepare-zram-lifecycle-check.py'
       - 'tools/prepare-zram-status-web.py'
       - 'tools/prepare-zram-status-check.py'
@@ -25,7 +25,7 @@ on:
       - 'tools/usbip/**'
       - 'tools/eoip/**'
       - 'tools/wan-port/**'
-      - 'overlay/padavan-4.4/candidates/eoip/**'
+      - '.internal/firmware/overlay/padavan-4.4/candidates/eoip/**'
       - 'tools/prepare-dns-process-check.py'
       - 'tools/check-dns-refresh.py'
       - 'tools/doh-instance-status.h'
@@ -34,8 +34,8 @@ on:
       - 'tools/verify-strongswan-image.py'
       - 'tools/check-strongswan-image.py'
       - 'tools/strongswan/**'
-      - 'overlay/padavan-4.4/ports/stubby/Advanced_Services_DoT.asp'
-      - 'overlay/padavan-4.4/ports/doh/Advanced_Services_DoH.asp'
+      - '.internal/firmware/overlay/padavan-4.4/ports/stubby/Advanced_Services_DoT.asp'
+      - '.internal/firmware/overlay/padavan-4.4/ports/doh/Advanced_Services_DoH.asp'
       - 'tools/retry-source-command.py'
       - 'tools/check-source-retry.py'
       - 'tools/collect-wr1200js-readiness.sh'
@@ -53,8 +53,8 @@ on:
       - 'tools/export-vpn-qr-fixtures.js'
       - 'tools/check-wg-server-export.py'
       - 'tools/check-wg2-server.py'
-      - 'overlay/padavan-4.4/trunk/user/amneziawg/wg2-server.sh'
-      - 'overlay/padavan-4.4/trunk/user/amneziawg/wgs.sh'
+      - '.internal/firmware/overlay/padavan-4.4/trunk/user/amneziawg/wg2-server.sh'
+      - '.internal/firmware/overlay/padavan-4.4/trunk/user/amneziawg/wgs.sh'
       - 'tools/wifi-qrcode-renderer.js'
       - '.github/workflows/zram-lifecycle.yml'
   workflow_dispatch:
@@ -178,9 +178,9 @@ jobs:
           ASAN_OPTIONS=detect_leaks=1 checks/eoip-observation
           gcc -std=gnu99 -Wall -Wextra -Werror -fsanitize=address,undefined tools/eoip/check-netlink-query.c -o checks/eoip-query
           ASAN_OPTIONS=detect_leaks=1 timeout 10s checks/eoip-query
-          gcc -std=gnu99 -Wall -Wextra -I tools/eoip -fsanitize=address,undefined tools/eoip/check-owned-create.c overlay/padavan-4.4/candidates/eoip/libnetlink.c -Wl,--wrap=rtnl_open,--wrap=rtnl_close,--wrap=rtnl_talk -o checks/eoip-owned-create
+          gcc -std=gnu99 -Wall -Wextra -I tools/eoip -fsanitize=address,undefined tools/eoip/check-owned-create.c .internal/firmware/overlay/padavan-4.4/candidates/eoip/libnetlink.c -Wl,--wrap=rtnl_open,--wrap=rtnl_close,--wrap=rtnl_talk -o checks/eoip-owned-create
           ASAN_OPTIONS=detect_leaks=1 checks/eoip-owned-create
-          gcc -std=gnu99 -Wall -Wextra -I tools/eoip -fsanitize=address,undefined tools/eoip/check-owned-remove.c overlay/padavan-4.4/candidates/eoip/libnetlink.c -Wl,--wrap=rtnl_open,--wrap=rtnl_close,--wrap=rtnl_talk -o checks/eoip-owned-remove
+          gcc -std=gnu99 -Wall -Wextra -I tools/eoip -fsanitize=address,undefined tools/eoip/check-owned-remove.c .internal/firmware/overlay/padavan-4.4/candidates/eoip/libnetlink.c -Wl,--wrap=rtnl_open,--wrap=rtnl_close,--wrap=rtnl_talk -o checks/eoip-owned-remove
           ASAN_OPTIONS=detect_leaks=1 checks/eoip-owned-remove
           gcc -std=gnu99 -Wall -Wextra -Werror -fsanitize=address,undefined tools/eoip/check-runtime-state.c -o checks/eoip-runtime-state
           ASAN_OPTIONS=detect_leaks=1 checks/eoip-runtime-state
