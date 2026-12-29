@@ -436,7 +436,7 @@ turn on only the selectors or claim support from a successful build alone.
 
 Zapret2 preparation (2026-10-24): a pinned, complete upstream source snapshot,
 per-file hashes, license and component/dependency inventory are recorded in
-`third_party/bol-van/zapret2/`, `third_party/bol-van/zapret2-source-manifest.json`
+`.internal/firmware/third_party/bol-van/zapret2/`, `.internal/firmware/third_party/bol-van/zapret2-source-manifest.json`
 and `docs/ZAPRET2-SOURCE-BASE.md`. This preserves sources for Stage 2; no
 Padavan build rule, selector, ROMFS content or router service is enabled yet.
 
