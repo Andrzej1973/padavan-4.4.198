@@ -73,6 +73,8 @@ jobs:
         run: bash tools/check-ci-negative-checks.sh
       - name: Check firmware bundle archive integrity
         run: python3 -B tools/repository/check-bundle-archive.py
+      - name: Check Archer C20 v4 optimization variants
+        run: python3 -B tools/repository/check-archer-c20-v4-configs.py
       - name: Check recipient service configurations
         run: |
           set -euo pipefail
