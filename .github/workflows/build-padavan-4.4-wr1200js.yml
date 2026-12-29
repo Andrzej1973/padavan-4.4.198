@@ -2659,7 +2659,7 @@ jobs:
           IOT_CHECKED_FW_RELOAD: ${{ inputs.iot_profile && inputs.evidence_only }}
           IOT_PACKAGE_ONLY: ${{ inputs.iot_package_only }}
           IOT_EVIDENCE_ONLY: ${{ inputs.evidence_only }}
-        run: bash tools/iot/ci-compile-merged-candidate.sh
+        run: bash tools/iot/ci/ci-compile-merged-candidate.sh
 
       - name: Upload the verified IoT TRX
         if: ${{ success() && inputs.iot_profile && inputs.evidence_only && inputs.run_candidate_checks && steps.source.outputs.sha == github.sha }}
