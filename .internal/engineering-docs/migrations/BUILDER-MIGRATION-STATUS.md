@@ -36,7 +36,7 @@ in place. Reproduce the complete tracked inventory with
 
 Other legacy paths stay in place during this stage. The catalog reads
 the current bundle and recipient registries. It does not duplicate their
-selectors. Root project status links to the current engineering status.
+selectors. The root README links directly to the current project status.
 
 ## Builder workflow
 
