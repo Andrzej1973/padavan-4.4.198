@@ -31,7 +31,8 @@ HARDWARE = {
 }
 # Boards without a PCIe device or a USB port.
 NO_PCI = {"PCI": "n"}
-NO_USB = {"USB": "n", "PHY_MTK_TPHY": "n", "BLK_DEV_SD": "n"}
+# The SDK builds its USB services whenever USB_SUPPORT is set.
+NO_USB = {"USB_SUPPORT": "n", "USB": "n", "PHY_MTK_TPHY": "n", "BLK_DEV_SD": "n"}
 # 2.4 GHz: the vendor driver of the radio inside the SoC. There is no Band Steering.
 RADIO = {
     "FIRST_IF_MT7603E": "n", "FIRST_IF_MT7628": "y",
@@ -48,11 +49,11 @@ EXPLAINED = {
     **mt7620.EXPLAINED,
     "the board has one radio": "RT_SECOND_CARD RT_SECOND_IF_RF_OFFSET RT_SINGLE_SKU",
     "the board has no PCIe device": (
-        "PCI_DOMAINS PCI_QUIRKS PCI_DISABLE_COMMON_QUIRKS OF_ADDRESS_PCI OF_PCI OF_PCI_IRQ "
+        "DEVPORT PCI_DOMAINS PCI_QUIRKS PCI_DISABLE_COMMON_QUIRKS OF_ADDRESS_PCI OF_PCI OF_PCI_IRQ "
         "GENERIC_PCI_IOMAP NO_GENERIC_PCI_IOPORT_MAP"),
 }
-# Drivers and file systems that only a USB port can use, as in tools/recipient/bind.py.
-USB_ONLY = re.compile(r"USB(?!IP)|SCSI|EXT[34]_|JBD2|FS_MBCACHE|FUSE_FS|CUSE|V?FAT_|EXFAT_")
+# Drivers and file systems that only a USB port can use.
+USB_ONLY = re.compile(r"USB|SCSI|EXT[34]_|JBD2|FS_MBCACHE|FUSE_FS|CUSE|V?FAT_|EXFAT_")
 
 
 def choices(target):
