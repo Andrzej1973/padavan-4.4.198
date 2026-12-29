@@ -5,7 +5,7 @@ on:
   push:
     paths:
       - 'tools/zapret2/**'
-      - 'third_party/netfilter/**'
+      - '.internal/firmware/third_party/netfilter/**'
       - '.github/workflows/zapret2-candidate.yml'
 
 permissions:
