@@ -69,8 +69,10 @@ def bind(text):
 
 def check(expected, actual, optimize_for_size=False):
     chosen = choices()
-    if optimize_for_size:
-        chosen.update(CC_OPTIMIZE_FOR_SIZE="y", CC_OPTIMIZE_FOR_PERFORMANCE="n")
+    chosen.update(
+        CC_OPTIMIZE_FOR_SIZE="y" if optimize_for_size else "n",
+        CC_OPTIMIZE_FOR_PERFORMANCE="n" if optimize_for_size else "y",
+    )
     explained = {key for keys in EXPLAINED.values() for key in keys.split()} | mt7620.PROFILE_OPTIONS | set(chosen)
     lost = []
     for key, value in sorted(expected.items()):
