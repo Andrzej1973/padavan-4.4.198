@@ -230,7 +230,7 @@ The production workflow still fetches the donor over Git, and the
 complete offline build has not been run.
 
 The local source compiler archive and its producer report match
-`configs/owned-ssp-toolchain.json`. Firmware builds now require the
+`.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json`. Firmware builds now require the
 stack-protection toolchain from
 [toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
 The relocated GCC 10.5.0 toolchain passed the MIPS32r2 O32 C/C++ link and QEMU
@@ -272,7 +272,7 @@ python3 -B tools/prepare-owned-build-dependencies.py "$sdk" "$cache" \
   --wr1200js-nested-bundle .scratch/wr1200js-nested-sources
 ```
 
-The script verifies the [nested archive manifest](../configs/wr1200js-nested-source-archives.json)
+The script verifies the [nested archive manifest](../.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json)
 before using the staged archives. With an empty cache, local preparation
 verified all ten archives. The original `download_test` targets for
 Dropbear, tcpdump, dosfstools, Inadyn, and MiniUPnPd passed with `wget`
