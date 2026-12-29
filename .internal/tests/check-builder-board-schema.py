@@ -153,6 +153,29 @@ def check_registry_schema():
         raise SystemExit("Board admission schema rejected a pending board without a recipe")
 
 
+def check_mi4c_status(registry, entries):
+    board = next((item for item in registry["boards"] if item["id"] == "mi-4c"), None)
+    if board is None or board["build_enabled"] is not True:
+        raise SystemExit("Mi Router 4C must remain Builder-enabled after image verification")
+    expected_status = (
+        "ci-image-verified; stock-bootloader-only; "
+        "device-runtime-pending; breed-image-pending"
+    )
+    if board.get("status") != expected_status:
+        raise SystemExit("Mi Router 4C admission status must keep CI, loader and device states separate")
+    if board["recipient"].get("profiles") != ["Standard", "SQM"]:
+        raise SystemExit("Mi Router 4C must expose only Standard and SQM")
+    expected_run = "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969"
+    if board.get("profile_evidence", {}).get("url") != expected_run:
+        raise SystemExit("Mi Router 4C must link to the full Builder image/ZIP verification run")
+    if not any(item["id"] == "mi-4c" for item in entries):
+        raise SystemExit("Mi Router 4C is absent from the generated Builder catalogue")
+    port_notes = (ROOT / "docs/MI-4C-PORT.md").read_text(encoding="utf-8")
+    for marker in ("NOT TESTED ON HARDWARE", "stock Xiaomi bootloader", "No installable image"):
+        if marker not in port_notes:
+            raise SystemExit(f"Mi Router 4C port notes are missing acceptance boundary: {marker}")
+
+
 def main():
     schema = json.loads((ROOT / "builder/schemas/board-v1.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
@@ -161,6 +184,7 @@ def main():
     entries = list(catalog())
     registry = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
     check_readme_catalog_update_preserves_wrapper(entries, registry.get("development_boards", []))
+    check_mi4c_status(registry, entries)
     recipient_models = runpy.run_path(
         str(ROOT / "tools/package-rt-ac1200gu-three-images.py")
     )["MODELS"]
@@ -208,7 +232,7 @@ def main():
         if validator.is_valid(broken):
             raise SystemExit("Builder schema accepted an invalid board record")
 
-    print(f"PASS: {len(entries)} board records, registry schema, five record negatives and README wrapper regeneration")
+    print(f"PASS: {len(entries)} board records, schema negatives, Mi 4C status contract and README wrapper regeneration")
 
 
 if __name__ == "__main__":
