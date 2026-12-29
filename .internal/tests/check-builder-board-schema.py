@@ -103,7 +103,7 @@ def check_registry_schema():
     schema = json.loads((ROOT / "builder/schemas/board-registry-v1.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
-    registry = json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))
+    registry = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
     errors = list(validator.iter_errors(registry))
     if errors:
         raise SystemExit(f"Board admission registry violates its schema: {errors[0].message}")
