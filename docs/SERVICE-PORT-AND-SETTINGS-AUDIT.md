@@ -74,7 +74,7 @@ the changes in a permitted WR1200JS image run, inspect its exact artifacts,
 then refresh read-only device checks when the executor's SSH restriction is
 resolved. No router state was changed.
 
-The active `configs.build/wr1200js.config` was also evaluated against the
+The active `.internal/firmware/boards/profiles/wr1200js.config` was also evaluated against the
 navigation capability map. Expected links are Stubby, DoH, WireGuard/AmneziaWG
 profiles, ZeroTier, Shadowsocks, Privoxy, WPAD/PAC, HTTP/HTTPS, SSH, Telnet,
 iPerf3, Cron, KMS, LLTD discovery and ASUS Info Discovery. EoIP is excluded by
