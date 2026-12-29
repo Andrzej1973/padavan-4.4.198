@@ -11,7 +11,7 @@ dispatches a single WR1200JS profile.
   recipe.
 - [`rt-n56u.config`](rt-n56u.config) is the only profile, Standard, for ASUS
   RT-N56U A1. Its 8 MiB flash holds a [reduced set of services](../../../../docs/RT-N56U-A1-PORT.md).
-- [Donor configurations](../../../../reference/boards) provide comparison inputs.
+- [Donor configurations](../../../../reference/boards) provide comparison inputs. The Mi Mini source profile in [reference/](reference/mi-mini.source.config) is comparison-only.
   [Potential firmware recipients](../../../../docs/POTENTIAL-FIRMWARE-RECIPIENTS.md)
   tracks boards awaiting dedicated ports.
 
