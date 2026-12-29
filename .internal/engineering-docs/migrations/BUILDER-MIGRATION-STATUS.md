@@ -30,7 +30,7 @@ in place. Reproduce the complete tracked inventory with
 | `reference` | 1692 | .internal/firmware/boards/ reference evidence; historical material excluded from active input |
 | `.internal/firmware/dependencies/sources` | 40 | Source archives, license notices and source-specific lock files; all 40 blobs preserved with unchanged SHA |
 | `.internal/firmware/dependencies/sources.lock.json` | 1 | Canonical source provenance manifest under the firmware dependency area |
-| `third_party` | 265 | .internal/firmware/third_party/ |
+| `third_party` | 265 | .internal/firmware/.internal/firmware/third_party/ |
 | `.internal/firmware/toolchains` | 2 | Source-build compiler recipe/config, now grouped with firmware dependencies |
 | `tools` | 3013 | .internal/build-engine/ and .internal/tests/ by responsibility |
 
