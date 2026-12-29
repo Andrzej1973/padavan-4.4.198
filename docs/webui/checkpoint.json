@@ -43,7 +43,7 @@
       "sha256": "945749c38d3ed8c4f322b20e749edcbaa4941cc88a62c539598fb0ea93fe8189"
     },
     {
-      "path": "configs.build/wr1200js.config",
+      "path": ".internal/firmware/boards/profiles/wr1200js.config",
       "bytes": 11587,
       "sha256": "67146fca6069e2275397dc81e4a9ff7fdbafda241a4e804515b469d2ed387e9a"
     },
