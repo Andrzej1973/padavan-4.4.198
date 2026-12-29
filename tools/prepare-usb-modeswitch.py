@@ -50,7 +50,7 @@ def main():
     data_prefix = f'usb-modeswitch-data-{data["revision"]}/usb_modeswitch.d'
     files = payload(source, [f"{prefix}/{name}" for name in ("usb_modeswitch.c", "usb_modeswitch.h", "COPYING")])
     rules = payload(data, [f"{data_prefix}/{identifier}" for identifier in CELLULAR_IDS])
-    patch_root = ROOT / "overlay/padavan-4.4"
+    patch_root = ROOT / ".internal/firmware/overlay/padavan-4.4"
     for name in (
         "usb-modem-wdm-interface.patch.xz",
         "usb-modem-bound-internet-probe.patch.xz",
