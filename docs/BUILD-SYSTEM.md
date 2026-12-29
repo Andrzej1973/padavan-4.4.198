@@ -67,18 +67,18 @@ and `release_tag_prefix` for its package build-number sequence), make the
 workflow callable with a `firmware_build_number` input when numbered, and add
 its job to the manual bundle workflow.
 `tools/repository/check-audit.py` rejects a buildable board without them.
-See [scope and device evidence](../CHANGELOG.md) for package and hardware-test status.
+See [scope and device evidence](../docs/history/CHANGELOG.md) for package and hardware-test status.
 
 [Build selected router firmware](../.github/workflows/build-multiple-boards.yml)
 is the manual entry point for one WR1200JS profile. It filters the catalog
 by the WR1200JS recipe. The shared router firmware bundle uses the separate
-board recipes declared in [boards.json](../boards.json).
+board recipes declared in [.internal/firmware/boards/boards.json](../.internal/firmware/boards/boards.json).
 
 The reusable [WR1200JS recipe](../.github/workflows/build-padavan-4.4-wr1200js.yml)
 assembles Linux 4.4 from vipshmily/padavan-4.4 at
 c25283e915a2a00a763774dd255b14aff997285e, donor nilabsent/padavan-ng at
 d2c5846299949c57a4e867284069900b561dd2a4 and this repository's explicit overlay
-and transformation scripts. [sources.lock.json](../sources.lock.json) records
+and transformation scripts. [.internal/firmware/dependencies/sources.lock.json](../.internal/firmware/dependencies/sources.lock.json) records
 provenance. The local reference snapshots are not a complete build tree.
 
 The manual board-selection workflow validates repository layout and profile
@@ -109,7 +109,7 @@ changes from that baseline.
 - **SQM** — Standard with CAKE/SQM, off by default.
 - **IoT** — Standard with an isolated 2.4 GHz IoT network. [Українською](WR1200JS-RA2-USER-GUIDE-UK.md) · [English](WR1200JS-RA2-USER-GUIDE-EN.md)
 
-WR1200JS also supports Band Steering (off by default), WAN reassignment to a LAN port, WireGuard/WG2, AmneziaWG and Zapret2. [Changelog](../CHANGELOG.md)
+WR1200JS also supports Band Steering (off by default), WAN reassignment to a LAN port, WireGuard/WG2, AmneziaWG and Zapret2. [Changelog](../docs/history/CHANGELOG.md)
 
 ## Install WR1200JS
 
@@ -194,7 +194,7 @@ artifact. It never creates a firmware Release. The artifact is retained for
 three days, so download and store it locally after the run.
 
 Use a fresh checkout of the fork to inspect the build inputs. In
-`boards.json`, the board ID is `wr1200js` and its base configuration is
+`.internal/firmware/boards/boards.json`, the board ID is `wr1200js` and its base configuration is
 `configs.build/wr1200js.config`. Switch the checkout to the commit you intend
 to build and record its full SHA with `git rev-parse HEAD`. Select a published
 commit on the fork's `main` branch when dispatching the workflow.
