@@ -513,7 +513,7 @@
       "sha256": "16f6b1031c85d3ab9adf264f93c0ee47215c882e6f66a2be144b2b48af218158"
     },
     {
-      "path": "overlay/patches/0002-stubby-options-webui.patch",
+      "path": ".internal/firmware/overlay/patches/0002-stubby-options-webui.patch",
       "bytes": 2006,
       "sha256": "c2da76ef25c3681844831c3a85dd099af78b5d35556dcedf32cc3d418f36ee9c"
     },
