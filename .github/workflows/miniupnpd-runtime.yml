@@ -7,7 +7,7 @@ on:
     paths:
       - '.github/workflows/miniupnpd-runtime.yml'
       - 'overlay/padavan-4.4/ports/miniupnpd/**'
-      - '.internal/firmware/dependencies/.internal/firmware/dependencies/sources/archives/miniupnpd-2.3.14.tar.gz'
+      - '.internal/firmware/dependencies/sources/archives/miniupnpd-2.3.14.tar.gz'
       - 'tools/check-miniupnpd-runtime.py'
       - 'tools/ci-negative-checks.sh'
       - 'tools/check-ci-negative-checks.sh'
@@ -31,7 +31,7 @@ jobs:
           bash tools/check-ci-negative-checks.sh
           source tools/ci-negative-checks.sh
           mkdir build
-          tar xzf .internal/firmware/dependencies/.internal/firmware/dependencies/sources/archives/miniupnpd-2.3.14.tar.gz -C build
+          tar xzf .internal/firmware/dependencies/sources/archives/miniupnpd-2.3.14.tar.gz -C build
           cd build/miniupnpd-2.3.14
           patch -p1 -i "$GITHUB_WORKSPACE/overlay/padavan-4.4/ports/miniupnpd/padavan.patch"
           ./configure --firewall=iptables --vendorcfg --leasefile --disable-pppconn
