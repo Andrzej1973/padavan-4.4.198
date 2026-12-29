@@ -48,7 +48,7 @@ require_block_condition(
 )
 assert "hashFiles('tools/iot/check-host-compatibility.py')" not in reusable
 
-prepared = (ROOT / "configs.build/wr1200js.config").read_text(encoding="utf-8")
+prepared = (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").read_text(encoding="utf-8")
 assert "\nCONFIG_FIRMWARE_INCLUDE_SQM=n\n" in "\n" + prepared + "\n"
 
 print(

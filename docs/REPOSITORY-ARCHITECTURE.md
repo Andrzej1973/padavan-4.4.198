@@ -4,7 +4,7 @@ This repository is a **versioned firmware assembly layer**, not a complete kerne
 checkout. The active image recipe fetches vipshmily/padavan-4.4 at
 c25283e915a2a00a763774dd255b14aff997285e, applies our overlay and ordered source
 transformations, selects WR1200JS, builds kernel/userspace and checks ROMFS/TRX.
-The exact source pin and owned inputs are recorded in [sources.lock.json](../sources.lock.json).
+The exact source pin and owned inputs are recorded in [.internal/firmware/dependencies/sources.lock.json](../.internal/firmware/dependencies/sources.lock.json).
 A source recipe, compiler success and runtime acceptance are separate facts.
 
 ## From source to download
@@ -19,14 +19,14 @@ See [build system and toolchain](BUILD-SYSTEM.md) and the
 
 | Layer | Canonical location | Responsibility |
 |---|---|---|
-| Build admission | [boards.json](../boards.json) | Only explicitly enabled boards receive image jobs |
-| Requested policy | [configs.build](../configs.build/) | Board package/config requests, not proof of support |
-| Board hardware | [WR1200JS board](../overlay/padavan-4.4/trunk/configs/boards/WR1200JS/) | ID, GPIO, kernel configuration |
-| Kernel/SoC integration | [kernel overlay](../overlay/padavan-4.4/trunk/linux-4.4.x/) | DTS/layout, selected source replacements |
-| Shared firmware/services | [overlay trunk](../overlay/padavan-4.4/trunk/), [ports](../overlay/padavan-4.4/ports/), [tools](../tools/) | Shared implementation and explicit generators |
-| Experimental board/driver work | [candidates](../overlay/padavan-4.4/candidates/), [IoT tools](../tools/iot/) | Isolated source candidates, not automatic image inclusion |
-| Source preservation | [sources](../sources/), [toolchain profiles](../toolchains/) | Owned exact archives, provenance and compiler recipes |
-| Donor evidence | [reference](../reference/) | Read-only comparison snapshots; no automatic target discovery |
+| Build admission | [.internal/firmware/boards/boards.json](../.internal/firmware/boards/boards.json) | Only explicitly enabled boards receive image jobs |
+| Requested policy | [board profiles](../.internal/firmware/boards/profiles/) | Board package/config requests, not proof of support |
+| Board hardware | [WR1200JS board](../.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/) | ID, GPIO, kernel configuration |
+| Kernel/SoC integration | [kernel overlay](../.internal/firmware/overlay/padavan-4.4/trunk/linux-4.4.x/) | DTS/layout, selected source replacements |
+| Shared firmware/services | [overlay trunk](../.internal/firmware/overlay/padavan-4.4/trunk/), [ports](../.internal/firmware/overlay/padavan-4.4/ports/), [tools](../tools/) | Shared implementation and explicit generators |
+| Experimental board/driver work | [candidates](../.internal/firmware/overlay/padavan-4.4/candidates/), [IoT tools](../tools/iot/) | Isolated source candidates, not automatic image inclusion |
+| Source preservation | [sources](../.internal/firmware/dependencies/sources/), [toolchain profiles](../.internal/firmware/toolchains/) | Owned exact archives, provenance and compiler recipes |
+| Donor evidence | [reference](../.internal/firmware/reference/) | Read-only comparison snapshots; no automatic target discovery |
 | Evidence/coordination | [docs](./), [project status](PROJECT-STATUS.md) | Dated results and single-writer context |
 
 ## Reorganization implemented locally
@@ -34,7 +34,7 @@ See [build system and toolchain](BUILD-SYSTEM.md) and the
 `tools/board-catalog.py` stays the stable command/output entry point. Its
 admission logic is consolidated in `tools/repository/board_catalog.py`, shared
 with the new architecture validator. This is one module move with a compatibility
-wrapper, not a second catalogue. The original boards.json schema is unchanged.
+wrapper, not a second catalogue. The original .internal/firmware/boards/boards.json schema is unchanged.
 Validation checks board/config identity, enabled recipe, required source files,
 WR1200JS SoC/kernel selectors, existing DTS/include and exact flash partitions.
 

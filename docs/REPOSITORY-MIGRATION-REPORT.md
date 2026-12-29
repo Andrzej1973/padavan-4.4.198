@@ -71,7 +71,7 @@ python3 tools/check-owned-build-dependencies.py
 
 Regression and dependency checks passed. The validation JSON records the
 source/profile/path/link/archive result; it is not a compiled DTB or image.
-Old/new selector stdout, selected-boards.json and GITHUB_OUTPUT are compared
+Old/new selector stdout, selected-.internal/firmware/boards/boards.json and GITHUB_OUTPUT are compared
 in isolated temporary directories for all-supported and explicit WR1200JS.
 Shared checkout outputs are not overwritten for this test.
 

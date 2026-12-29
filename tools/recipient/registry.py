@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 def read_board_catalog(root=ROOT):
-    return json.loads((root / "boards.json").read_text(encoding="utf-8"))["boards"]
+    return json.loads((root / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))["boards"]
 
 
 def read_recipient_registry(root=ROOT):

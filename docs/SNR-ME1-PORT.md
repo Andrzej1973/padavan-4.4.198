@@ -5,7 +5,7 @@
 ## Поточний стан — 24 грудня 2026 року
 
 Плату збирає [рецепт WR1200JS](../.github/workflows/build-padavan-4.4-wr1200js.yml) через
-[реєстр плат](../boards.json), як і сім інших плат MT7621. Нові версії служб
+[реєстр плат](../.internal/firmware/boards/boards.json), як і сім інших плат MT7621. Нові версії служб
 WR1200JS потрапляють до неї без ручного перенесення.
 
 Run [№51646961856](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51646961856) на
@@ -117,7 +117,7 @@ Workflow SNR застосовує підготовку, перевіряє си�
 
 ## Плата та джерела
 
-- Nilabsent Padavan 3.4 має профіль `SNR/SNR-ME1` з MT7621, MT7603E на 2,4 ГГц і MT7610E на 5 ГГц. Донор вимагає single MAC mode, один USB і прапорець `BOARD_SNRME1`. Профіль містить власні board.h, board.mk, kernel config і таблицю розділів. [Маніфест донора](../reference/boards/nilabsent-padavan-ng/SOURCE.json)
+- Nilabsent Padavan 3.4 має профіль `SNR/SNR-ME1` з MT7621, MT7603E на 2,4 ГГц і MT7610E на 5 ГГц. Донор вимагає single MAC mode, один USB і прапорець `BOARD_SNRME1`. Профіль містить власні board.h, board.mk, kernel config і таблицю розділів. [Маніфест донора](../.internal/firmware/reference/boards/nilabsent-padavan-ng/SOURCE.json)
 - OpenWrt v24.10.5 підтверджує MT7603EN на PCIe0 та MT7610EN на PCIe1, GPIO 14 для Reset, GPIO 13 для USB LED і GPIO 17 для живлення USB. У Factory калібрування лежить за `0x0` і `0x8000`, MAC LAN і WAN за `0xe000` і `0xe006`. У DTS WAN під'єднано до PHY4 через GMAC1. Потрібно звірити з single MAC mode та перевірити відповідність нумерації портів у Linux 4.4.198. [DTS OpenWrt v24.10.5](https://github.com/openwrt/openwrt/blob/v24.10.5/target/linux/ramips/dts/mt7621_snr_snr-cpe-me1.dts)
 - Донор Padavan виділяє 16 МіБ адресного простору у таблиці розділів, хоча його конфіг ядра має `CONFIG_RT2880_FLASH_32M=y`. OpenWrt описує SPI NOR GD25Q128 на 16 МіБ. За Padavan-розміткою Bootloader і Factory мають бути захищені, Firmware починається з `0x50000` і має межу `0xf70000`, останні `0x40000` залишаються під Storage. Потрібно звірити ємність, середовище U-Boot, точний формат штатного образу та допустимі межі запису. [Дані плати](https://deviwiki.com/wiki/NAG_SNR-CPE-ME1)
 
@@ -157,7 +157,7 @@ Factory. У DTB присутня конфігурація GMAC1 і немає в
 `becf55adf009c223527d7b5aa55decfd0f045cbe`. Кеш дав 1680 влучань із
 1822 викликів, придатних для кешування (92,21%). Перевірка підтверджує
 компіляцію й лінкування. Калібрування і підключення клієнтів потребують
-окремої перевірки. Новий конфіг `configs.build/snr-me1.config` використовує
+окремої перевірки. Новий конфіг `.internal/firmware/boards/profiles/snr-me1.config` використовує
 набір служб ASUS як базу. На цій історичній ревізії Band Steering було
 вимкнено до перевірки ABI MT7610E; пізніший run #51446795653 пройшов
 MT7610E Band Steering та 802.11v image gates для всіх профілів.
@@ -238,8 +238,8 @@ Verify the package against SHA256SUMS. Stock loader acceptance and installation 
 У конфігурації SNR-ME1
 фізичні PHY для WAN, LAN1, LAN2, LAN3 і LAN4 мають номери 4, 3, 2, 1 і 0.
 Для WR1200JS та ASUS RT-AC1200GU відповідний порядок — 0, 1, 2, 3 і 4.
-Джерела: [конфіг SNR-ME1](../overlay/padavan-4.4/trunk/configs/boards/SNR-ME1/kernel-4.4.x.fragment)
-і [конфіг ASUS](../overlay/padavan-4.4/trunk/configs/boards/RT-AC1200GU/kernel-4.4.x.config).
+Джерела: [конфіг SNR-ME1](../.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/SNR-ME1/kernel-4.4.x.fragment)
+і [конфіг ASUS](../.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/RT-AC1200GU/kernel-4.4.x.config).
 
 Classic має зберігати логічний номер роз'єму в NVRAM. Backend повинен
 перетворювати його на номер PHY за конфігурацією конкретної плати, а

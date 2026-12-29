@@ -238,7 +238,7 @@ Complete these steps in order, carrying all existing acceptance requirements for
 HTOP and MTR are not required for router operation or Padavan Modern status
 graphs. The standard WR1200JS image excludes them. Keep independent commented
 `CONFIG_FIRMWARE_INCLUDE_HTOP=y` and `CONFIG_FIRMWARE_INCLUDE_MTR=y` selectors
-in `configs.build/wr1200js.config` so an operator can request either package
+in `.internal/firmware/boards/profiles/wr1200js.config` so an operator can request either package
 without copying recipes into each board profile. Do not enable them by default
 on WR1200JS or assume that another router has the same image headroom.
 
@@ -436,7 +436,7 @@ turn on only the selectors or claim support from a successful build alone.
 
 Zapret2 preparation (2026-10-24): a pinned, complete upstream source snapshot,
 per-file hashes, license and component/dependency inventory are recorded in
-`third_party/bol-van/zapret2/`, `third_party/bol-van/zapret2-source-manifest.json`
+`.internal/firmware/third_party/bol-van/zapret2/`, `.internal/firmware/third_party/bol-van/zapret2-source-manifest.json`
 and `docs/ZAPRET2-SOURCE-BASE.md`. This preserves sources for Stage 2; no
 Padavan build rule, selector, ROMFS content or router service is enabled yet.
 
@@ -1143,7 +1143,7 @@ supplied screenshot, remains English when the interface is Russian or Ukrainian.
 An available image-dictionary audit found 149 `_itemdesc` keys, with 10 missing
 from RU and 15 missing from UK; missing keys cause the English fallback. The
 same audit found 10 RU and 15 UK missing `_itemname` entries. The existing
-`overlay/padavan-4.4/scripts/localize-inherited-dicts.py` source-preparation and
+`.internal/firmware/overlay/padavan-4.4/scripts/localize-inherited-dicts.py` source-preparation and
 image-verification step now supplies the missing DNS, LAN and Wi-Fi text in
 EN/UK/RU. This is a source change only until CI includes it and the owner checks
 the installed pages; the audit used the available build #433 dictionary snapshot.

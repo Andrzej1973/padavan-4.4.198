@@ -161,7 +161,7 @@ HTTPS, WPA-Enterprise на боці клієнта, Shadowsocks, ZeroTier, Zapre
 
 ## Джерела
 
-- [Донорський профіль A1](../reference/boards/asus-rt-n56u/SOURCE.json), Nilabsent `3e257a833ea437a3decf8bc1f39eeea44bde21e8`.
+- [Донорський профіль A1](../.internal/firmware/reference/boards/asus-rt-n56u/SOURCE.json), Nilabsent `3e257a833ea437a3decf8bc1f39eeea44bde21e8`.
 - SDK: `vipshmily/padavan-4.4`, `c25283e915a2a00a763774dd255b14aff997285e`.
 - LEDE 17.01, `beaa2ecc10b5a3d1ea95c95fe1ff4c32f5e88965`: [RT-N56U.dts](https://github.com/openwrt/openwrt/blob/beaa2ecc10b5a3d1ea95c95fe1ff4c32f5e88965/target/linux/ramips/dts/RT-N56U.dts), [rt3883.dtsi](https://github.com/openwrt/openwrt/blob/beaa2ecc10b5a3d1ea95c95fe1ff4c32f5e88965/target/linux/ramips/dts/rt3883.dtsi).
 - [Порт Mi Mini](MI-MINI-PORT.md) і [докази випуску №101](evidence/LINUX-4.4.302-2026-12-25.md).

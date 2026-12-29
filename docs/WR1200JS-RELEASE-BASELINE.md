@@ -197,7 +197,7 @@ One enabled dependency outside the five owned build archives is
 `vlmcsd-svn1113.tar.gz`. When absent from the assembled SDK, the workflow
 fetches it from Wind4's GitHub `svn1113` tag and verifies SHA-256
 `62f55c48f5de1249c2348ab6b96dabbe7e38899230954b0c8774efb01d9c42cc`.
-The verified local SDK archive recorded in `sources.lock.json` already
+The verified local SDK archive recorded in `.internal/firmware/dependencies/sources.lock.json` already
 contains `trunk/user/vlmcsd/vlmcsd-svn1113.tar.gz`. Its embedded archive
 matches the expected digest, so this SDK supplies the package offline.
 
@@ -230,7 +230,7 @@ The production workflow still fetches the donor over Git, and the
 complete offline build has not been run.
 
 The local source compiler archive and its producer report match
-`configs/owned-ssp-toolchain.json`. Firmware builds now require the
+`.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json`. Firmware builds now require the
 stack-protection toolchain from
 [toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
 The relocated GCC 10.5.0 toolchain passed the MIPS32r2 O32 C/C++ link and QEMU
@@ -272,7 +272,7 @@ python3 -B tools/prepare-owned-build-dependencies.py "$sdk" "$cache" \
   --wr1200js-nested-bundle .scratch/wr1200js-nested-sources
 ```
 
-The script verifies the [nested archive manifest](../configs/wr1200js-nested-source-archives.json)
+The script verifies the [nested archive manifest](../.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json)
 before using the staged archives. With an empty cache, local preparation
 verified all ten archives. The original `download_test` targets for
 Dropbear, tcpdump, dosfstools, Inadyn, and MiniUPnPd passed with `wget`
@@ -332,7 +332,7 @@ qualifying a release package.
 | `trunk/libs/libngtcp2` | `7f3f480606c3458c4f3f4319b953ff754a9c988d` |
 | `trunk/user/www/logo` | `1f03d65459787a69794b0260a1bca6f162803730` |
 | `trunk/user/dnsmasq` | `e86d5afd3e21079cd4f8d0889854436981def891` |
-See [sources.lock.json](../sources.lock.json) for source pins and
+See [.internal/firmware/dependencies/sources.lock.json](../.internal/firmware/dependencies/sources.lock.json) for source pins and
 the recorded self-contained build status.
 
 ### Build evidence for 363346cc

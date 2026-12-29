@@ -15,7 +15,7 @@ def main():
     parser.add_argument('directory', type=Path)
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[2]
-    lock = json.loads((repo / 'sources.lock.json').read_text(encoding='utf-8'))
+    lock = json.loads((repo / '.internal/firmware/dependencies/sources.lock.json').read_text(encoding='utf-8'))
     args.directory.mkdir()
     for label, source_id in zip(('wg', 'awg'), SOURCE_IDS):
         entry, = [item for item in lock['sources'] if item['id'] == source_id]

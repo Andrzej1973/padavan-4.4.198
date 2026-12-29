@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 transform = runpy.run_path(str(Path(__file__).resolve().parents[1] /
-                               'overlay/padavan-4.4/scripts/localize-inherited-dicts.py'))
+                               '.internal/firmware/overlay/padavan-4.4/scripts/localize-inherited-dicts.py'))
 entries = transform['ENTRIES']
 help_entries = transform['HELP_ENTRIES']
 translate = transform['transform_dictionaries']

@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix="inadyn-prep-check-") as temporary:
     with tarfile.open(archive, "w:xz") as package:
         package.add(source_dir, arcname="inadyn-2.13.0")
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    lock = root / "sources.lock.json"
+    lock = root / ".internal/firmware/dependencies/sources.lock.json"
     lock.write_text(json.dumps({"sources": [{
         "id": "inadyn-wr1200js-candidate", "revision": "2.13.0",
         "repository_archive": "source/inadyn-2.13.0.tar.xz", "sha256": digest,

@@ -7,7 +7,7 @@ import tempfile
 with tempfile.TemporaryDirectory(prefix='wg-setconf-') as temp:
  root=Path(temp)
  for name in ['wgc.sh','wgs.sh']:
-  text=(Path(__file__).resolve().parent.parent/'overlay/padavan-4.4/trunk/user/amneziawg'/name).read_text()
+  text=(Path(__file__).resolve().parent.parent/'.internal/firmware/overlay/padavan-4.4/trunk/user/amneziawg'/name).read_text()
   start=text.index('    local res status');end=text.index('\n}\n',start)
   block=text[start:end].replace('"/tmp/${IF_NAME}.conf.$$"','"$SAFE_TEMP/conf"')
   script=root/name

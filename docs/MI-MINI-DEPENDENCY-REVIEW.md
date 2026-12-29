@@ -5,7 +5,7 @@ Historical package and dependency review. See the [project status](PROJECT-STATU
 ## Owner update — 2026-11-07
 
 The owner requested enabling the recommended additional LPR printing path:
-`configs.build/mi-mini.config` now selects `CONFIG_FIRMWARE_INCLUDE_LPRD=y`.
+`.internal/firmware/boards/profiles/mi-mini.config` now selects `CONFIG_FIRMWARE_INCLUDE_LPRD=y`.
 RAW printing reuses the existing USB `p910nd` mechanism; U2EC stays excluded.
 This is package inclusion in an unbuilt candidate, not a runtime service start
 or proof of printer compatibility. Before image acceptance verify LPRng and

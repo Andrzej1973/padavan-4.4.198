@@ -1,19 +1,15 @@
 # Padavan Classic Builder
 
-Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.com/vipshmily/padavan-4.4), with components from [nilabsent/padavan-ng](https://github.com/nilabsent/padavan-ng). [Original Padavan project](https://bitbucket.org/padavan/rt-n56u).
+Padavan Classic firmware for supported routers, based on [Padavan Linux 4.4](https://github.com/vipshmily/padavan-4.4).
 
-[Builder quick start](builder/README.md) · [Project status](PROJECT-STATUS.md)
+## Build
 
-## Build your firmware
-
-1. Open [Padavan Classic Builder](https://github.com/Andrzej1973/padavan-classic-builder/actions/workflows/padavan-classic-builder.yml) and select **Run workflow**.
-2. Open the router list below, enter its Builder ID and select one supported profile or **All**.
-3. Download the Builder artifact from the completed run. The inner ZIP includes the firmware, instructions, manifest and checksums.
-
-## Routers
+1. Open [GitHub Actions](.github/workflows/padavan-classic-builder.yml).
+2. Select **Run workflow**, choose a router and build profile.
+3. Download the firmware from the completed run's **Artifacts**.
 
 <details>
-<summary>Show router models and profile IDs</summary>
+<summary>Supported routers</summary>
 
 <!-- BEGIN GENERATED BOARD CATALOG -->
 | Model | Builder ID | Profiles | Linux |
@@ -34,26 +30,13 @@ Padavan Classic router firmware based on [vipshmily/padavan-4.4](https://github.
 | ASUS RT-N56U A1 | `rt-n56u` | [Standard](docs/ROUTER-PROFILES.md#rt-n56u-standard) | 4.4.302 |
 | ASUS RT-N56U B1 | `rt-n56ub1` | [Standard](docs/ROUTER-PROFILES.md#rt-n56ub1-standard), [SQM](docs/ROUTER-PROFILES.md#rt-n56ub1-sqm), [IoT](docs/ROUTER-PROFILES.md#rt-n56ub1-iot) | 4.4.302 |
 <!-- END GENERATED BOARD CATALOG -->
-
 </details>
 
-All listed models target Linux 4.4.302. See the
-[kernel port evidence](overlay/padavan-4.4/ports/linux-4.4.302/README.md) for verification details.
+## Project
 
-All firmware workflows now use the pinned
-[MIPS SSP toolchain](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1).
-The published packages are
-[WR1200JS build #56](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/wr1200js-classic-build56)
-with Standard, SQM and IoT images and
-[Mi Mini build #101](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/mi-mini-r1cm-build101)
-with Standard and SQM images. Both use Linux 4.4.302. WR1200JS #56 was partially verified on a physical
-router (boot, Classic WebUI and WG2 IPv4 full tunnel). Mi Mini #101 has
-not been tested on hardware.
+- [Build instructions](builder/README.md)
+- [Firmware profiles](docs/ROUTER-PROFILES.md)
+- [Documentation](docs/README.md)
+- [Project status](docs/PROJECT-STATUS.md)
 
-For several boards in one run, use the
-[all-board package workflow](.github/workflows/router-firmware-bundle.yml).
-Download firmware artifacts before their three-day retention expires.
-
-## Documentation
-
-[Build in a fork](docs/BUILD-SYSTEM.md#build-in-a-fork) · [Firmware development and porting policy](docs/FIRMWARE-DEVELOPMENT-AND-PORTING.md) · [Porting queue](docs/POTENTIAL-FIRMWARE-RECIPIENTS.md) · [Prepare package archives offline](docs/BUILD-SYSTEM.md#prepare-package-archives-offline) · [Documentation index](docs/README.md) · [Project status](docs/PROJECT-STATUS.md) · [Board catalog](boards.json) · [Changelog](CHANGELOG.md)
+Builds are provided as workflow artifacts for local use. Firmware releases are not published automatically.

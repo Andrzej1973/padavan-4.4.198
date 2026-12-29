@@ -19,7 +19,7 @@ No new WR1200JS roaming implementation, Wi-Fi HNAT kthread fix or newer compatib
 
 ## Preserved board references
 
-20 original Linux 4.4 board files for WR1200JS, MI-4, K2P and K2P-USB are preserved under reference/boards/tsl0922-padavan. provenance.json contains exact Git blob and SHA256 checks and the complete non-truncated 137-file upstream board catalogue. References are unchanged and do not enter the automatic build matrix.
+20 original Linux 4.4 board files for WR1200JS, MI-4, K2P and K2P-USB are preserved under .internal/firmware/reference/boards/tsl0922-padavan. provenance.json contains exact Git blob and SHA256 checks and the complete non-truncated 137-file upstream board catalogue. References are unchanged and do not enter the automatic build matrix.
 
 ## Recommended follow-up
 

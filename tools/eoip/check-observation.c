@@ -1,7 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include "observation.h"
-#include "../../overlay/padavan-4.4/candidates/eoip/unified/eoip_proto.h"
+#include "../../.internal/firmware/overlay/padavan-4.4/candidates/eoip/unified/eoip_proto.h"
 _Static_assert(IFLA_EOIP_KA_INTERVAL==32&&IFLA_EOIP_KA_RETRIES==33,"EoIP observation ABI changed");
 static unsigned char message[512],nested[128],parameters[64];
 static size_t add(unsigned char *p,size_t at,unsigned type,const void *data,size_t n)

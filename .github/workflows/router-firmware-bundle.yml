@@ -79,7 +79,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-  # One job per bundled board; its workflow uploads the artifact named in boards.json.
+  # One job per bundled board; its workflow uploads the artifact named in .internal/firmware/boards/boards.json.
   wr1200js:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'wr1200js') }}

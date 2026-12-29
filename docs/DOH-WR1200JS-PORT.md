@@ -1,6 +1,6 @@
 # DoH port for WR1200JS Linux 4.4.198
 
-Central DoH=y previously lacked a prepared target mapping: run37139627972 failed specifically on this selector. This port uses the exact preserved donor archive (MIT), not Stubby or generic dnsproxy. See sources/https-dns-proxy.lock.json for provenance; the donor filename does not independently identify an upstream commit.
+Central DoH=y previously lacked a prepared target mapping: run37139627972 failed specifically on this selector. This port uses the exact preserved donor archive (MIT), not Stubby or generic dnsproxy. See .internal/firmware/dependencies/sources/https-dns-proxy.lock.json for provenance; the donor filename does not independently identify an upstream commit.
 
 Added build selector, libcurl/c-ares/libev dependencies and target O2 CMake build; preserved all ten doh_* defaults with enable=0. Existing stored NVRAM is not rewritten. Supports four HTTPS URLs, inherited resolver catalogue/custom URLs, standalone/dnsmasq modes, loopback/LAN/all-IPv4 listeners, bootstrap DNS and HTTP/3 option. Explicit pinned CA bundle, verified PID ownership, restart lock and startup rollback are used. BusyBox readlink is enabled only by this selected port.
 

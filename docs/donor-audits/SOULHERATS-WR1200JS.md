@@ -16,7 +16,7 @@ Pinned master: `83a7672e469dee6220193f6596bc1b14cb5bf7a8` (2026-09-24, Update CI
 
 ## Preserved references
 
-`reference/boards/soulherats-wr1200js-router/` holds 11 original board files for WR1200JS, MI-MINI and MI-4, with exact Git blob and SHA256 checks in provenance.json. They retain their original kernel-3.4 names and contents. They are not adapted Linux 4.4 profiles and are not in the enabled build catalogue. Editor swap files were excluded. The manifest also records the other 323 non-swap file paths in the complete upstream board catalogue for later selection.
+`.internal/firmware/reference/boards/soulherats-wr1200js-router/` holds 11 original board files for WR1200JS, MI-MINI and MI-4, with exact Git blob and SHA256 checks in provenance.json. They retain their original kernel-3.4 names and contents. They are not adapted Linux 4.4 profiles and are not in the enabled build catalogue. Editor swap files were excluded. The manifest also records the other 323 non-swap file paths in the complete upstream board catalogue for later selection.
 
 The initial whole-repository recursive API tree was truncated. Board catalogue evidence was therefore obtained through an independent recursive boards subtree, which was not truncated. This audit does not claim an exhaustive code comparison of the full donor repository.
 

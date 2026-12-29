@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PORT = ROOT / "overlay/padavan-4.4/candidates/mi-mini"
+PORT = ROOT / ".internal/firmware/overlay/padavan-4.4/candidates/mi-mini"
 # Staged values become readable only after "set apply", as in the switch driver.
 SWCONFIG = '''#!/bin/sh
 state=${0%/*}/state

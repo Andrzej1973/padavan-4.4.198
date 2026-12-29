@@ -10,15 +10,15 @@
 Makefile text eol=lf
 
 # Firmware packaging verifies these notices against upstream archive bytes.
-sources/licenses/dropbear-2024.85-LICENSE -text !eol
-sources/licenses/tcpdump-4.99.4-LICENSE -text !eol
+.internal/firmware/dependencies/.internal/firmware/dependencies/sources/licenses/dropbear-2024.85-LICENSE -text !eol
+.internal/firmware/dependencies/.internal/firmware/dependencies/sources/licenses/tcpdump-4.99.4-LICENSE -text !eol
 
 # Keep the reviewed vendor-driver overlay text-viewable while preserving
 # inherited vendor whitespace; its manifest hashes the LF checkout bytes.
 tools/iot/candidates/aux-remove-close-v39/** text eol=lf whitespace=-trailing-space,-blank-at-eof,-space-before-tab
 
 # Upstream LEDE patches; their manifest hashes the original bytes.
-overlay/padavan-4.4/candidates/mi-mini/lede-ethernet/** text eol=lf -whitespace
+.internal/firmware/overlay/padavan-4.4/candidates/mi-mini/lede-ethernet/** text eol=lf -whitespace
 
 # Preserve vendor context whitespace in the RT3092 calibration patch.
 tools/rt3883/rt3090-factory.patch whitespace=-trailing-space,-space-before-tab
@@ -38,13 +38,13 @@ tools/rt3883/rt3090-factory.patch whitespace=-trailing-space,-space-before-tab
 *.woff2 binary
 
 # Keep router configurations in source archives for downloads and forks.
-# Do not mark configs.build or configs.release configurations export-ignore.
+# Do not mark .internal/firmware/boards/profiles or configs.release configurations export-ignore.
 
 
 # Preserve native SDK context whitespace in the reviewed association patch.
 docs/iot/WR1200JS-ASSOC-GENERATION.patch whitespace=-trailing-space,-space-before-tab
 
 # Preserve upstream context whitespace in the IPv4 stable backport.
-overlay/padavan-4.4/patches/ipv4-raw-bind-lock.patch whitespace=-trailing-space,-space-before-tab
+.internal/firmware/overlay/padavan-4.4/patches/ipv4-raw-bind-lock.patch whitespace=-trailing-space,-space-before-tab
 # Bootloader and firmware images: never convert line endings.
 *.bin binary
