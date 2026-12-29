@@ -213,7 +213,7 @@ def dependency_notices(root, reports):
             continue
         if any(entry["enabled"] and entry["expected_version"] != version for entry in entries):
             raise ValueError(f"No matching distribution notice for {service} version")
-        archive_path = f"sources/archives/{archive_name}"
+        archive_path = f".internal/firmware/dependencies/sources/archives/{archive_name}"
         record, = (record for record in records if record.get("repository_archive") == archive_path)
         archive = root / archive_path
         if sha256(archive.read_bytes()) != record["sha256"]:
