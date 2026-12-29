@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[2]
 NAVIGATION_DOCS = ['README.md', 'docs/README.md', 'docs/LOCAL-NIM-HELPER-NOTES.md',
                    'configs.build/README.md']
 DOCS=['REPOSITORY-ARCHITECTURE.md','REPOSITORY-STRUCTURE.md','PADAVAN-NG-TRANSFORMATION-PLAN.md','REPOSITORY-MIGRATION-REPORT.md','BUILD-SYSTEM.md','BOARD-PROFILE-ARCHITECTURE.md']
-GROUPS={'overlay':'Active overlay, package ports, isolated candidates; application is explicit','configs.build':'Requested board profiles; admission only through .internal/firmware/boards/boards.json','configs':'Owned dependency manifests','reference':'Donor snapshots, never auto-selected as board targets','docs':'Contracts, evidence, historical records and navigation','tools':'Source transformations, checks and stable entry points','sources':'Preserved archives governed by .internal/firmware/dependencies/sources.lock.json','toolchains':'Compiler source recipe profiles, no generated compiler trees','third_party':'Vendored components with their upstream notices','.github/workflows':'Build, diagnostics and publication recipes'}
+GROUPS={'overlay':'Active overlay, package ports, isolated candidates; application is explicit','configs.build':'Requested board profiles; admission only through .internal/firmware/boards/boards.json','.internal/firmware/dependencies/manifests':'Owned dependency manifests','reference':'Donor snapshots, never auto-selected as board targets','docs':'Contracts, evidence, historical records and navigation','tools':'Source transformations, checks and stable entry points','sources':'Preserved archives governed by .internal/firmware/dependencies/sources.lock.json','toolchains':'Compiler source recipe profiles, no generated compiler trees','third_party':'Vendored components with their upstream notices','.github/workflows':'Build, diagnostics and publication recipes'}
 
 def run(*args):return subprocess.check_output(args,cwd=ROOT,text=True).strip()
 def links(root,docs):
@@ -75,7 +75,7 @@ def validate():
  errors+=navigation_errors()
  errors+=source_archive_errors()
  registry=json.loads((ROOT/'.internal/firmware/dependencies/sources.lock.json').read_text())['sources']
- for item in json.loads((ROOT/'configs/owned-build-dependencies.json').read_text()):
+ for item in json.loads((ROOT/'.internal/firmware/dependencies/manifests/owned-build-dependencies.json').read_text()):
   path=ROOT/'sources/archives'/item['filename']
   relative=path.relative_to(ROOT).as_posix()
   entries=[source for source in registry if source.get('repository_archive')==relative]
@@ -98,7 +98,7 @@ def validate():
       errors.append('Invalid archive license file '+relative+': '+name)
   except (tarfile.TarError, KeyError, OSError) as error:
    errors.append('Cannot inspect archive license files '+relative+': '+str(error))
- nested=json.loads((ROOT/'configs/wr1200js-nested-source-archives.json').read_text())
+ nested=json.loads((ROOT/'.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json').read_text())
  for item in nested:
   relative=item.get('repository_archive')
   if not relative:
