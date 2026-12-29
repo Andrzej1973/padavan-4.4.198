@@ -7,10 +7,15 @@ from pathlib import Path
 parser = argparse.ArgumentParser()
 parser.add_argument('trunk', type=Path)
 parser.add_argument('report', type=Path)
+parser.add_argument('--requested', type=Path)
 args = parser.parse_args()
 root = args.trunk / 'romfs'
 config = (args.trunk / '.config').read_text().splitlines()
 enabled = 'CONFIG_FIRMWARE_INCLUDE_IPERF3=y' in config
+if args.requested is not None:
+    requested = args.requested.read_text().splitlines()
+    if enabled != ('CONFIG_FIRMWARE_INCLUDE_IPERF3=y' in requested):
+        raise SystemExit('iPerf3 selector differs between the requested and effective config')
 if not enabled:
     paths = ('usr/bin/iperf3', 'usr/bin/iperf3.sh')
     unexpected = [name for name in paths if (root / name).exists() or (root / name).is_symlink()]
