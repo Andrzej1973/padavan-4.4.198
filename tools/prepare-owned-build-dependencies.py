@@ -33,7 +33,8 @@ def seed(root,cache,entries,fetch,bundle=None):
   print('Verified owned source:',name,digest)
 
 # Package directories that the recipe creates only for a selected service.
-OPTIONAL={'trunk/user/stubby':'STUBBY','trunk/libs/libyaml':'STUBBY'}
+OPTIONAL={'trunk/user/stubby':'STUBBY','trunk/libs/libyaml':'STUBBY',
+          'trunk/user/privoxy':'PRIVOXY','trunk/libs/libpcre2':'PRIVOXY'}
 
 def requested(entries,config):
  selected=set(config.splitlines())
@@ -58,11 +59,12 @@ if __name__=='__main__':
   if selector!=['CONFIG_FIRMWARE_INCLUDE_USBIP=n']:
    parser.error('--without-usbip requires exactly one CONFIG_FIRMWARE_INCLUDE_USBIP=n assignment')
  repository=Path(__file__).resolve().parent.parent
- entries=json.loads((repository/'.internal/firmware/dependencies/manifests/owned-build-dependencies.json').read_text())
+ profile=(repository/'.internal/firmware/boards/profiles/wr1200js.config').read_text(encoding='utf-8')
+ entries=requested(json.loads((repository/'.internal/firmware/dependencies/manifests/owned-build-dependencies.json').read_text()),profile)
  seed(args.sdk,args.cache,entries,download,repository/'.internal/firmware/dependencies/sources/archives')
  if args.wr1200js_nested_bundle is not None:
   entries=json.loads((repository/'.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json').read_text())
   if args.without_usbip:
    entries=[entry for entry in entries if entry['directory']!='trunk/libs/libudev']
-  entries=requested(entries,(repository/'.internal/firmware/boards/profiles/wr1200js.config').read_text(encoding='utf-8'))
+  entries=requested(entries,profile)
   seed(args.sdk,args.cache,entries,download,args.wr1200js_nested_bundle)

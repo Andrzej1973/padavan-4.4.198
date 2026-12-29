@@ -2615,6 +2615,7 @@ function tls_dissect(tls, offset, partialOK)
 	local tdis = {}
 	local off = offset
 	local encrypted = false
+	local truncated = false
 	while is_tls_record(tls, off, nil, partialOK) do
 		if not tdis.rec then tdis.rec = {} end
 		local len = tls_record_data_len(tls, off)
@@ -2647,17 +2648,18 @@ function tls_dissect(tls, offset, partialOK)
 				-- next record
 				if not is_tls_record(tls, off + 5 + len, nil, partialOK) or tls_record_type(tls, off + 5 + len) ~= typ then
 					if not partialOK then return end
-					goto endrec
+					truncated = true
+					break
 				end
 				off = off + 5 + len
 				len = tls_record_data_len(tls, off)
 				tdis.rec[#tdis.rec+1] = { type = typ, htype = htyp, len=len, ver = u16(tls, off+1), encrypted = false, not_first = true, name = tostring(TLS_RECORD_TYPE_NAMES[typ]), data = string.sub(tls, off+5, off+5+len-1) }
 			end
+			if truncated then break end
 		end
 		-- next record
 		off = off + 5 + len
 	end
-::endrec::
 
 	if tdis.handshake then
 		for htyp, handshake in pairs(tdis.handshake) do

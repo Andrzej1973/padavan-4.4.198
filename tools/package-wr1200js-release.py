@@ -28,8 +28,8 @@ TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f285
 TOOLCHAIN_REVISION = "b029270fd2c2e0eb00b770d34b4237ab76037cc4"
 PROFILES = ("Standard", "SQM", "IoT")
 KERNEL = "4.4.302"
-# Revision of the published build 55 ZIP; its tag names an older one.
-PREVIOUS = "c57390cd7ebfd5ed16f1b757cb25526b19d084d2"
+# The last published build.
+PREVIOUS_BUILD, PREVIOUS = "56", "59dd5c7e480e648f2fb9ca47ac09fb5f0aa5fcad"
 HEADER = """# WR1200JS Classic {profile}
 
 Збірка №{build} на базі №1704. Ревізія: {revision}.
@@ -203,7 +203,8 @@ def dependency_notices(root, reports):
         for report in reports:
             entry = report["services"].get(service)
             if entry is None:
-                if service == "pcre2" and not report.get("features", {}).get("dnsmasq_regex"):
+                features = report.get("features", {})
+                if service == "pcre2" and not features.get("pcre2", features.get("dnsmasq_regex")):
                     continue
                 raise ValueError(f"Firmware report does not identify {service}")
             if service == "pcre2" and report.get("features", {}).get("dnsmasq_regex") and not entry["enabled"]:
@@ -290,6 +291,8 @@ def package(staging, output_dir, revision, profile="All"):
     write_release_zip(archive_path, files, order + sorted(name for name in files if name.startswith("Notices/")) + ["SHA256SUMS"], stamp)
     archive_sha = sha256(archive_path.read_bytes())
 
+    changes = runpy.run_path(str(Path(__file__).with_name("release-changes.py")))["changes"](PREVIOUS_BUILD)
+    changes = "\n".join(f"- {line}" for line in changes)
     notes = f"""## WR1200JS Padavan Classic — build #{build}
 
 **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
@@ -297,12 +300,11 @@ def package(staging, output_dir, revision, profile="All"):
 This package was rebuilt from revision `{revision}` with toolchain `{TOOLCHAIN_RELEASE}`.
 Toolchain archive SHA-256: `{TOOLCHAIN_SHA256}`.
 
-### Changes since build #55
+### Changes since build #{PREVIOUS_BUILD}
 
-- Linux kernel updated from 4.4.198 (2019) to 4.4.302 (February 2022), the last 4.4 release of kernel.org, with its bug and security fixes. The MediaTek Wi-Fi and Ethernet drivers and all services are the same as in build #55.
-- The build checks that every kernel module matches the new kernel. No image with this kernel has been started on a router. Build #55 with the older kernel stays available if this one causes problems.
+{changes}
 
-[Source changes]({REPO_URL}/compare/{PREVIOUS}...{revision}) · [Merged kernel conflicts]({REPO_URL}/blob/{revision}/.internal/firmware/overlay/padavan-4.4/ports/linux-4.4.302/README.md)
+The kernel is still Linux {KERNEL}. [What was wrong with Zapret2]({REPO_URL}/blob/{revision}/docs/ZAPRET2-SOURCE-BASE.md) · [Source changes]({REPO_URL}/compare/{PREVIOUS}...{revision})
 
 ### Contents
 

@@ -261,9 +261,15 @@ def main():
     args = parser.parse_args()
     target, tree = board(args.board), args.tree.resolve()
     receipt = tree / "band-steering-source-integration.json"
-    steering = json.loads(receipt.read_text(encoding="utf-8"))
-    if steering.get("product") != DONOR or steering.get("preparation_complete") is not True:
-        fail("complete WR1200JS Band Steering preparation required")
+    template = tree / "trunk/configs/templates" / (DONOR + ".config")
+    steering_enabled = options(template.read_text(encoding="utf-8")).get(
+        "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING") == "y"
+    if steering_enabled:
+        if not receipt.is_file():
+            fail("complete WR1200JS Band Steering preparation required")
+        steering = json.loads(receipt.read_text(encoding="utf-8"))
+        if steering.get("product") != DONOR or steering.get("preparation_complete") is not True:
+            fail("complete WR1200JS Band Steering preparation required")
     family = FAMILIES.get(target["soc"])
     if family:
         sys.path.insert(0, str(family))
@@ -275,11 +281,12 @@ def main():
     changed = rebind_identity(tree, target)
     bind_ports(tree, target)
     if family:
-        subprocess.run([sys.executable, "-B", str(family / "prepare-user.py"), str(tree)], check=True)
+        subprocess.run([sys.executable, "-B", str(family / "prepare-user.py"), str(tree), target["product"]], check=True)
     subprocess.run([sys.executable, "-B", str(ROOT / "tools/prepare-firmware-recovery-note.py"), str(tree),
                     "--board", target["product"]], check=True)
-    steering.update(product=target["product"], prepared_from=DONOR)
-    receipt.write_text(json.dumps(steering, indent=2) + "\n", encoding="utf-8")
+    if steering_enabled:
+        steering.update(product=target["product"], prepared_from=DONOR)
+        receipt.write_text(json.dumps(steering, indent=2) + "\n", encoding="utf-8")
     args.report.write_text(json.dumps({
         "board": target["product"], "macro": target["macro"], "ports": target["ports"],
         "kernel_options": dict(sorted(kernel.items())), "rebound_files": changed,

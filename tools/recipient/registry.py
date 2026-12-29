@@ -54,14 +54,27 @@ def board(product):
     entry.setdefault("excluded", [])
     entry.setdefault("romfs_only", False)
     entry["limit"] = int(entry["firmware_limit"], 16)
+    entry.setdefault("image_format", "uimage")
     config = BOARD_CONFIGS.get(entry["id"])
     if not config:
         raise SystemExit(f"Missing config in the board catalog for {product}")
-    path = Path(config)
-    if path.is_absolute() or ".." in path.parts:
-        raise SystemExit(f"Invalid config path in the board catalog for {product}")
-    entry["config"] = ROOT / path
+
+    def config_path(name):
+        path = Path(name)
+        if path.is_absolute() or ".." in path.parts:
+            raise SystemExit(f"Invalid config path in the board catalog for {product}")
+        return ROOT / path
+    entry["config"] = config_path(config)
+    # Profiles that need more than another CAKE selection have their own file.
+    entry["profile_configs"] = {name: config_path(path) for name, path in entry.get("profile_configs", {}).items()}
+    if not set(entry["profile_configs"]) <= set(entry["profiles"]):
+        raise SystemExit(f"{product} has a config for an unknown profile")
     return entry
+
+
+def profile_config(target, profile):
+    """The build configuration of one profile."""
+    return target["profile_configs"].get(profile, target["config"])
 
 
 if __name__ == "__main__":

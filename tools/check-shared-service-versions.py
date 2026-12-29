@@ -30,6 +30,7 @@ with tempfile.TemporaryDirectory(prefix="service-version-check-") as temporary:
         "CONFIG_FIRMWARE_ENABLE_FUSE=y\n"
         "CONFIG_FIRMWARE_INCLUDE_NTFS_3G=y\n"
         "CONFIG_FIRMWARE_ENABLE_DNSMASQ_REGEX=y\n"
+        "CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y\n"
     )
     put(root, "romfs/bin/inadyn", b"In-a-dyn version 2.13.0\n")
     put(root, "romfs/usr/bin/curl", b"curl/8.24.0 MIPS build\n")
@@ -60,6 +61,17 @@ with tempfile.TemporaryDirectory(prefix="service-version-check-") as temporary:
     report = module.inspect(root / "romfs", config)
     assert report["success"] is False and report["features"]["pcre2_10_50_verified"] is False, report
     assert any("PCRE2" in error for error in report["errors"]), report
+
+    # Without Privoxy there is no PCRE2, and DNSMasq needs its own PCRE.
+    selected = config.read_text()
+    config.write_text(selected.replace("CONFIG_FIRMWARE_INCLUDE_PRIVOXY=y\n", ""))
+    report = module.inspect(root / "romfs", config)
+    assert report["success"] is False and any("PCRE:" in error for error in report["errors"]), report
+    put(root, "romfs/lib/libpcre.so.1", b"8.45 2021-06-15\0")
+    report = module.inspect(root / "romfs", config)
+    assert report["success"] is True and report["features"]["pcre2"] is False, report
+    assert "pcre2" not in report["services"], report
+    config.write_text(selected)
 
     put(root, "romfs/bin/inadyn", b"In-a-dyn version 2.12.0\n")
     report = module.inspect(root / "romfs", config)

@@ -63,6 +63,77 @@ def source_archive_errors():
             continue
         if digest != records[0].get("sha256"):
             errors.append(f"Source archive SHA-256 mismatch: {name}")
+            continue
+        license_files = records[0].get("archive_license_files", [])
+        if license_files:
+            try:
+                with tarfile.open(ROOT / name) as archive:
+                    for license_name in license_files:
+                        member = archive.getmember(license_name)
+                        if not member.isfile() or member.size == 0:
+                            errors.append(f"Invalid archive license file {name}: {license_name}")
+            except (tarfile.TarError, KeyError, OSError) as error:
+                errors.append(f"Cannot inspect archive license files {name}: {error}")
+    return errors
+
+
+def license_inventory_errors(root=ROOT):
+    """Require every locked source to state its license-review scope and evidence."""
+    lock_path = root / ".internal/firmware/dependencies/sources.lock.json"
+    try:
+        sources = json.loads(lock_path.read_text(encoding="utf-8"))["sources"]
+    except (OSError, KeyError, TypeError, json.JSONDecodeError) as error:
+        return ["Cannot read dependency license inventory: " + str(error)]
+    errors = []
+    allowed = {"identified", "partial", "pending", "excluded"}
+    seen = set()
+    for source in sources:
+        source_id = source.get("id")
+        if not isinstance(source_id, str) or not source_id:
+            errors.append("Dependency license inventory has a source without an ID")
+            continue
+        if source_id in seen:
+            errors.append("Duplicate dependency source ID in license inventory: " + source_id)
+        seen.add(source_id)
+        legacy_status = source.get("license_inventory_status")
+        if not isinstance(legacy_status, str) or not legacy_status.strip():
+            errors.append("Dependency has no license_inventory_status: " + source_id)
+        review = source.get("license_review")
+        if not isinstance(review, dict):
+            errors.append("Dependency has no structured license_review: " + source_id)
+            continue
+        status = review.get("status")
+        if status not in allowed:
+            errors.append("Unsupported dependency license review status for " + source_id + ": " + str(status))
+            continue
+        note = review.get("scope_note")
+        if not isinstance(note, str) or not note.strip():
+            errors.append("Dependency license review needs a scope_note: " + source_id)
+        expression = review.get("spdx_expression")
+        if expression is not None and (not isinstance(expression, str) or not expression.strip()):
+            errors.append("Invalid SPDX expression for dependency: " + source_id)
+        evidence = review.get("evidence", [])
+        if not isinstance(evidence, list) or any(not isinstance(item, str) or not item.strip() for item in evidence):
+            errors.append("Invalid license evidence list for dependency: " + source_id)
+            continue
+        if status in {"identified", "partial"} and not evidence:
+            errors.append("Reviewed dependency has no license evidence: " + source_id)
+        if status == "identified" and not expression:
+            errors.append("Identified dependency needs an SPDX expression: " + source_id)
+        if status in {"pending", "excluded"} and expression:
+            errors.append("Unreviewed/excluded dependency must not claim an SPDX expression: " + source_id)
+        archive_files = set(source.get("archive_license_files", []))
+        for item in evidence:
+            if item.startswith("archive:") and item[8:] not in archive_files:
+                errors.append("License evidence is not registered in archive_license_files for " + source_id + ": " + item)
+            elif item.startswith("url:") and not item[4:].startswith("https://"):
+                errors.append("License evidence URL must use HTTPS for " + source_id + ": " + item)
+            elif item.startswith("local:"):
+                local_path = root / item[6:]
+                if not local_path.is_file():
+                    errors.append("Missing local license evidence for " + source_id + ": " + item[6:])
+            elif not item.startswith(("archive:", "url:", "local:")):
+                errors.append("Unknown license evidence kind for " + source_id + ": " + item)
     return errors
 
 
@@ -74,6 +145,7 @@ def validate():
   if not (ROOT/group).is_dir():errors.append('Missing operational directory '+group)
  errors+=navigation_errors()
  errors+=source_archive_errors()
+ errors+=license_inventory_errors(ROOT)
  registry=json.loads((ROOT/'.internal/firmware/dependencies/sources.lock.json').read_text())['sources']
  for item in json.loads((ROOT/'.internal/firmware/dependencies/manifests/owned-build-dependencies.json').read_text()):
   path=ROOT/'.internal/firmware/dependencies/sources/archives'/item['filename']
@@ -131,6 +203,7 @@ if __name__ == '__main__':
  mode.add_argument('--inventory', action='store_true')
  mode.add_argument('--navigation', action='store_true')
  mode.add_argument('--source-archives', action='store_true')
+ mode.add_argument('--licenses', action='store_true')
  parser.add_argument('--report', type=Path)
  args = parser.parse_args()
  if args.inventory:
@@ -141,6 +214,9 @@ if __name__ == '__main__':
  elif args.source_archives:
   errors = source_archive_errors()
   name, report = 'source-archives', {'passed': not errors, 'errors': errors}
+ elif args.licenses:
+  errors = license_inventory_errors()
+  name, report = 'licenses', {'passed': not errors, 'errors': errors}
  else:
   name, report = 'validate', validate()
  if args.report:

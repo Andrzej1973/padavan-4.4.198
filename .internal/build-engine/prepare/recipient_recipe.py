@@ -15,6 +15,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools/recipient"))
+import registry
 from registry import ROOT, board
 
 WORKFLOW = ROOT / ".github/workflows/build-padavan-4.4-wr1200js.yml"
@@ -139,7 +140,7 @@ def bind_checks(step, target):
         script = replace(script, "python3 ../tools/wifi-capabilities/apply-board-capabilities.py . \\\n"
                          "  --manifest ../tools/wifi-capabilities/boards/wr1200js.json \\\n"
                          "  --verify-image --report ../wifi-capability-report.json\n", "")
-        if target["radio_5g"] == "MT7610E":
+        if target["radio_5g"] == "MT7610E" and target["soc"] == "MT7621":
             # The MT7610E driver has no RSSI thresholds, so it has no RSSI observer either.
             script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in mt76x3; do")
         if target["soc"] == "MT7620":
@@ -157,14 +158,32 @@ def bind_checks(step, target):
                           "'Enabled module, requested offload [WAN]<->[LAN]'",
                           "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
         if target["soc"] == "MT7628":
-            # tools/mt7628/image.sh checks the only radio module, mt7628_ap.ko.
+            # tools/mt7628/image.sh checks mt7628_ap.ko; MT7610E has only the 802.11v check.
             script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in; do")
-            script = drop(script, "verify-wifi-kvr-image.py", "verify-wifi-5g-wnm-image.py")
+            script = drop(script, "verify-wifi-kvr-image.py")
+            if "WR_BAND_STEERING" not in target["excluded"]:
+                # Neither an MT7603E radio nor hardware NAT.
+                script = drop(script, "'CONFIG_MT7603E_BAND_STEERING_7603=y'",
+                              "'Enabled module, requested offload [WAN]<->[LAN]'")
+            if target["radio_5g"] == "none":
+                script = drop(script, "verify-wifi-5g-wnm-image.py")
         if target["radio_5g"] == "none":
             for checker in ("shared-wifi/verify-ui-image.py", "verify-wifi-qr-image.py"):
                 script = replace(script, checker + " trunk/romfs", checker + " trunk/romfs --single-radio")
         if "SSLOCAL" in target["excluded"]:
             script = drop(script, "verify-shadowsocks-status-image.py", "prepare-shadowsocks-localization.py")
+        if "WIREGUARD" in target["excluded"]:
+            # No VPN client or server pages.
+            script = drop(script, "vpn-status/verify-image.py")
+        if traffic := {"QOS", "IMQ", "IFB", "XFRM"} & set(target["excluded"]):
+            script = replace(script, "for option in QOS IMQ IFB IPSET XFRM; do", "for option in {}; do".format(
+                " ".join(name for name in ("QOS", "IMQ", "IFB", "IPSET", "XFRM") if name not in traffic)))
+        if "IMQ" in target["excluded"]:
+            script = drop(script, "'^CONFIG_IMQ=m$'", "'^CONFIG_NETFILTER_XT_TARGET_IMQ=m$'")
+        if "IFB" in target["excluded"]:
+            script = drop(script, "'^CONFIG_IFB=m$'")
+        if "CONFIG_FIRMWARE_ENABLE_EXT4=y" not in target["config"].read_text(encoding="utf-8").splitlines():
+            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_EXT4=y$'")
         if "ZEROTIER" in target["excluded"]:
             script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$'")
         if "DDNS_SSL" in target["excluded"]:
@@ -185,6 +204,10 @@ def bind_checks(step, target):
                              "  test ! -e \"trunk/romfs/sbin/$utility\"\n"
                              "done\n"
                              "if false; then\n")
+    elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7628":
+        second = {"MT7610E": "mt7610", "none": "none"}[target["radio_5g"]]
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         f"check-built-radio-capacity.py padavan-4.4 --first-radio mt7628 --second-radio {second}")
     elif name == "Verify station capacities from compiled radio flags" and target["radio_5g"] == "MT7610E":
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
                          "check-built-radio-capacity.py padavan-4.4 --second-radio mt7610")
@@ -195,9 +218,6 @@ def bind_checks(step, target):
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
                          "check-built-radio-capacity.py padavan-4.4 --first-radio rt3883/rt2860v2 "
                          "--second-radio rt3883/rt3090")
-    elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7628":
-        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
-                         "check-built-radio-capacity.py padavan-4.4 --first-radio mt7628 --second-radio none")
     elif name == "Verify every served WebUI file has an httpd route":
         script = replace(script, "BOARD_WR1200JS", target["macro"])
     if "WR1200JS" in script:
@@ -237,9 +257,9 @@ def execute(steps, environment, keep_going=False):
 
 def profile_config(target, profile):
     """Resolve the recipient's selected services and the profile-owned SQM value."""
-    config = target["config"]
     if profile not in target["profiles"]:
         raise SystemExit(f"{target['product']} does not support {profile}")
+    config = registry.profile_config(target, profile)
     lines = config.read_text(encoding="utf-8").splitlines(keepends=True)
     toggles = set()
     for line in lines:
@@ -293,7 +313,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=("list", "prepare", "verify"))
     parser.add_argument("--board", required=True)
-    parser.add_argument("--profile", choices=("Standard", "SQM", "IoT"), default="Standard")
+    parser.add_argument("--profile", choices=("Standard", "SQM", "IoT", "Performance"), default="Standard")
     args = parser.parse_args()
     recipe = load_steps(WORKFLOW.read_text(encoding="utf-8"))
     selected_board = board(args.board)

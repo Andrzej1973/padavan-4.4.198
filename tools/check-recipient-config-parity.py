@@ -22,6 +22,12 @@ USB_EXCEPTIONS = {
     "CONFIG_FIRMWARE_INCLUDE_NTFS_3G",
     "CONFIG_FIRMWARE_INCLUDE_U2EC",
     "CONFIG_FIRMWARE_INCLUDE_USBIP",
+    # File systems and swap of USB drives.
+    "CONFIG_FIRMWARE_ENABLE_FAT",
+    "CONFIG_FIRMWARE_ENABLE_EXFAT",
+    "CONFIG_FIRMWARE_ENABLE_EXT4",
+    "CONFIG_FIRMWARE_ENABLE_FUSE",
+    "CONFIG_FIRMWARE_ENABLE_SWAP",
 }
 
 
@@ -73,7 +79,7 @@ def compare(board, candidate):
     if board in SHADOWSOCKS_ADDITIVE and actual.get("CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS") != "y":
         raise ValueError(f"{board}: the recipient Shadowsocks service is missing")
 
-    print(f"PASS {board}: Standard service selectors match WR1200JS with documented board differences")
+    print(f"PASS {board}: service selectors of {Path(candidate).name} match WR1200JS with documented board differences")
 
 
 def main():
@@ -82,7 +88,9 @@ def main():
     parser.add_argument("--config", type=Path)
     args = parser.parse_args()
     try:
-        compare(args.board, args.config or recipient_board(args.board)["config"])
+        target = recipient_board(args.board)
+        for config in [args.config] if args.config else [target["config"], *target["profile_configs"].values()]:
+            compare(args.board, config)
     except (OSError, ValueError) as error:
         raise SystemExit(str(error)) from error
 

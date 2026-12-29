@@ -36,6 +36,8 @@ status and port notes before installation. The all-board bundle remains availabl
 | Xiaomi Mi Router 4C (R4CM) | `mi-4c` | [Standard](../docs/ROUTER-PROFILES.md#mi-4c-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-4c-sqm); [CI verified](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) | 4.4.302 |
 
 **Phicomm K2P A1/A2 (MT7621)** — Linux 4.4.302 port in development. [Port status](../docs/K2P-PORT.md).
+
+**TP-Link Archer C20 v4 (MT7628AN)** — Linux 4.4.302 port in development. [Port status](../docs/ARCHER-C20-V4-PORT.md).
 <!-- END GENERATED BOARD CATALOG -->
 
 Run the catalog from the repository root.

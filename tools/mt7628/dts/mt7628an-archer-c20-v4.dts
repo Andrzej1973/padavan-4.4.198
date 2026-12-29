@@ -1,0 +1,140 @@
+/include/ "mt7628an-padavan.dtsi"
+
+/* Pins, sockets and flash areas: OpenWrt mt7628an_tplink_archer-c20-v4.dts and
+ * mt7628an_tplink_8m.dtsi, the same as Padavan 3.4 TL_C20-V4. */
+/ {
+	model = "TP-Link Archer C20 v4";
+	compatible = "tplink,archer-c20-v4", "padavan,mt7628an", "ralink,mt7628an-soc";
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x04000000>;
+	};
+
+	pinctrl {
+		board_pins: board {
+			gpio-mux {
+				mtk,group = "i2s", "gpio", "refclk", "wdt", "p0led_an",
+					"p1led_an", "p2led_an", "p3led_an", "p4led_an";
+				mtk,function = "gpio";
+			};
+		};
+	};
+
+	/* Labels are the names that rc looks up. 1 = active low. rc has no use
+	 * for the orange WAN (GPIO 11) and the WPS (GPIO 41) indicators. */
+	leds {
+		compatible = "gpio-leds";
+
+		power {
+			label = "power";
+			gpios = <&gpio0 2 1>;	/* GPIO 2 */
+		};
+
+		lan {
+			label = "lan";
+			gpios = <&gpio1 10 1>;	/* GPIO 42 */
+		};
+
+		wan {
+			label = "wan";
+			gpios = <&gpio1 11 1>;	/* GPIO 43, green */
+		};
+
+		sw2g {
+			label = "sw2g";
+			gpios = <&gpio1 7 1>;	/* GPIO 39 */
+		};
+
+		sw5g {
+			label = "sw5g";
+			gpios = <&gpio1 8 1>;	/* GPIO 40 */
+		};
+	};
+
+	gpio-keys-polled {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			gpios = <&gpio1 6 1>;	/* GPIO 38 */
+			linux,code = <408>;
+		};
+
+		wps {
+			label = "wps";
+			gpios = <&gpio1 5 1>;	/* GPIO 37 */
+			linux,code = <529>;
+		};
+	};
+
+	palmbus@10000000 {
+		spi@b00 {
+			flash@0 {
+				compatible = "jedec,spi-nor";
+				reg = <0>;
+				spi-max-frequency = <10000000>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				/* The layout of the stock bootloader. Its firmware area
+				 * is 0x20000 + 0x7a0000; Padavan keeps the last 0x40000
+				 * of it for its storage and, like the stock firmware,
+				 * its settings at 0x7c0000. */
+				partition@0 {
+					label = "Bootloader";
+					reg = <0x0 0x20000>;
+					read-only;
+				};
+
+				partition@20000 {
+					label = "firmware";
+					reg = <0x20000 0x760000>;
+				};
+
+				partition@780000 {
+					label = "Storage";
+					reg = <0x780000 0x40000>;
+				};
+
+				partition@7c0000 {
+					label = "Config";
+					reg = <0x7c0000 0x10000>;
+				};
+
+				/* The MAC address of the router is at 0xf100. */
+				partition@7d0000 {
+					label = "Romfile";
+					reg = <0x7d0000 0x10000>;
+					read-only;
+				};
+
+				partition@7e0000 {
+					label = "Rom";
+					reg = <0x7e0000 0x10000>;
+					read-only;
+				};
+
+				/* Calibration: 2.4 GHz at 0x0, 5 GHz at 0x8000. */
+				partition@7f0000 {
+					label = "Factory";
+					reg = <0x7f0000 0x10000>;
+					read-only;
+				};
+			};
+		};
+	};
+
+	/* Switch ports of the WAN and LAN1 to LAN4 sockets; 5 has none. */
+	esw@10110000 {
+		mediatek,portmap = <0x3e>;
+		mediatek,portdisable = <0x20>;
+		padavan,ports = <0 1 2 3 4>;
+	};
+
+	/* MT7610EN, 5 GHz. */
+	pcie@10140000 {
+		status = "okay";
+	};
+};

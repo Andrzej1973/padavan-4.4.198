@@ -38,6 +38,91 @@
         "evidence": "docs/K2P-PORT.md",
         "romfs_only": true
       }
+    },
+    {
+      "id": "archer-c20-v4",
+      "name": "TP-Link Archer C20 v4",
+      "soc": "MT7628AN",
+      "kernel": "4.4.302",
+      "documentation": "docs/ARCHER-C20-V4-PORT.md",
+      "config": ".internal/firmware/boards/profiles/reference/archer-c20-v4.config",
+      "recipient": {
+        "product": "TL_C20-V4",
+        "title": "TP-Link Archer C20 v4",
+        "linux": "4.4.302",
+        "macro": "BOARD_ARCHER_C20",
+        "soc": "MT7628",
+        "hardware_revision": "v4",
+        "profiles": [
+          "Standard",
+          "Performance"
+        ],
+        "profile_configs": {
+          "Performance": ".internal/firmware/boards/profiles/reference/archer-c20-v4-performance.config"
+        },
+        "reference": "TPLINK/TL_C20-V4",
+        "dts": "mt7628an-archer-c20-v4",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 8388608,
+        "radio_2g": "MT7628AN",
+        "radio_5g": "MT7610E",
+        "model": "TP-Link Archer C20 v4",
+        "source": "reference",
+        "firmware_limit": "0x760000",
+        "image_format": "tplink-v3",
+        "tplink": {
+          "hw_id": "0xc200004",
+          "hw_rev": "0x1",
+          "hw_ver_add": "0x4",
+          "flash_offset": "0x20000",
+          "fw_length": "0x7a0000",
+          "protected_from": "0x7c0000"
+        },
+        "nand": false,
+        "usb_ports": 0,
+        "ports": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "kernel": {
+          "CONFIG_MTD_SPLIT_TPLINK_FW": "y"
+        },
+        "excluded": [
+          "AMNEZIAWG",
+          "DDNS_SSL",
+          "DOH",
+          "EAP_PEAP",
+          "FS_TOOLS",
+          "HTTPS",
+          "IFB",
+          "IMQ",
+          "IPERF3",
+          "NDISC6_RDISC6",
+          "OPENSSL_EXE",
+          "PRIVOXY",
+          "QOS",
+          "QRENCODE",
+          "QUIC",
+          "SFE",
+          "SOCAT",
+          "SSLOCAL",
+          "SSREDIR",
+          "STUBBY",
+          "TCPDUMP",
+          "TPROXY",
+          "VENDOR_LOGO",
+          "VLMCSD",
+          "WIREGUARD",
+          "WPAD",
+          "XFRM",
+          "ZEROTIER",
+          "ZRAM"
+        ],
+        "evidence": "docs/ARCHER-C20-V4-PORT.md"
+      }
     }
   ],
   "boards": [
