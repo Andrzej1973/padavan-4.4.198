@@ -187,12 +187,9 @@ Zapret2 is off by default. It needs a strategy: one of the five built-in ones,
 which also needs a list of domains, or arguments of the user. All TCP and UDP
 packets to the Internet then pass the queue 200 of `nfqws2`.
 
-Until this change `nfqws2` stopped at once in the images of every board. The
-image has Lua 5.1, but `zapret-lib.lua` of the pinned release uses `goto`, which
-Lua has only since 5.2. [prepare-package.py](../tools/zapret2/prepare-package.py)
-now replaces it in the copy for the image and refuses a library that uses it
-elsewhere. The ported function gave the same result as the original with Lua 5.4
-for 9144 whole, split and cut TLS records.
+The first images of this board had a Zapret2 that could not start, because its
+Lua library uses `goto` and `nfqws2` has Lua 5.1. The library is
+[changed](ZAPRET2-SOURCE-BASE.md) for all boards.
 
 [check-image.sh](../tools/zapret2/check-image.sh) starts `nfqws2` of the finished
 image under QEMU with each built-in strategy, reads split TLS records with its

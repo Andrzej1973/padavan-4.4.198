@@ -146,7 +146,7 @@ def mt7610e(sdk):
 
 def no_vpn(user, qr_code):
     """httpd hides the VPN menus without a VPN service; its pages and the links to them go too."""
-    for name in ("vpnsrv.asp", "vpncli.asp", "vpn_clients.asp",
+    for name in ("vpnsrv.asp", "vpncli.asp", "vpn_clients.asp", "amneziawg.json",
                  # Without the Wi-Fi QR code only the VPN server page draws one.
                  *(() if qr_code else ("qrcode.min.js", "wifi-qrcode-renderer.js"))):
         (user / PAGES / name).unlink()
