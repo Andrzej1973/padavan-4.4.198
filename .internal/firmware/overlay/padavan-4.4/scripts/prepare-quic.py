@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import shutil
 
+ROOT = Path(__file__).resolve().parents[5]
+
 p = argparse.ArgumentParser()
 p.add_argument('target', type=Path)
 p.add_argument('source', type=Path)
@@ -42,7 +44,7 @@ if a.source_lock:
     lock = {entry["id"]: entry for entry in json.loads(a.source_lock.read_text())['sources']}
     for name, old_version in zip(("libcurl", *names), ("8.20.0", "1.23.0", "1.16.0", "1.69.0")):
         entry = lock[name.removeprefix("lib") + "-wr1200js-candidate"]
-        path = a.source_lock.parent / entry["repository_archive"]
+        path = ROOT / entry["repository_archive"]
         with path.open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != entry["sha256"]:
                 raise SystemExit(f"Archive checksum mismatch: {path}")

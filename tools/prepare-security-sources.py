@@ -31,7 +31,7 @@ def prepare(sdk, source_lock):
     pending = []
     for name, directory, top in SOURCES:
         record = records[name]
-        archive = source_lock.parent / record["repository_archive"]
+        archive = ROOT / record["repository_archive"]
         data = archive.read_bytes()
         if len(data) != record["size_bytes"] or hashlib.sha256(data).hexdigest() != record["sha256"]:
             raise ValueError(f"{archive.name} does not match its source record")

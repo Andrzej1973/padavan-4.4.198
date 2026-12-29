@@ -70,9 +70,23 @@ start = source.index('\nif [ "$soc" = MT7620 ]; then\n  python3 tools/mt7620/ker
 block = source[start:source.index('\nif [ "${RECIPIENT_PREPARE_ONLY', start)]
 for soc, checker in {"MT7620": "tools/mt7620/kernel.py", "RT3883": "tools/rt3883/kernel.py",
                      "MT7621": "tools/recipient/check-kernel.py"}.items():
-    stubs = f"soc={soc} board=x profile=x output=x trunk=x kernel=x sdk=x dtb=x\n" \
-            'get() { echo False; }\nfdtget() { echo okay; }\npython3() { echo "$1"; }\n'
-    called = subprocess.run(["bash", "-eu"], input=stubs + block, text=True, check=True, stdout=subprocess.PIPE).stdout.split()
-    assert called == [checker], (soc, called)
+    configs = ("rt-n56u", "wr1200js") if soc == "RT3883" else ("wr1200js",)
+    for config in configs:
+        stubs = (
+            f"soc={soc} board=x profile=x output=x trunk=x kernel=x sdk=x dtb=x\n"
+            f'get() {{ if [ "$1" = config ]; then echo ".internal/firmware/boards/profiles/{config}.config"; else echo False; fi; }}\n'
+            'fdtget() { echo okay; }\n'
+            'python3() { echo "$1"; for arg in "$@"; do if [ "$arg" = --optimize-for-size ]; then echo "$arg"; fi; done; }\n'
+        )
+        expected = [checker]
+        if soc == "RT3883" and "CONFIG_CC_OPTIMIZE_FOR_SIZE=y" in (
+            ROOT / f".internal/firmware/boards/profiles/{config}.config"
+        ).read_text(encoding="utf-8").splitlines():
+            expected.append("--optimize-for-size")
+        called = subprocess.run(
+            ["bash", "-eu"], cwd=ROOT, input=stubs + block, text=True,
+            check=True, stdout=subprocess.PIPE,
+        ).stdout.split()
+        assert called == expected, (soc, config, called)
 
 print(f"PASS: bound image checks for all {len(BOARDS)} recipient boards")

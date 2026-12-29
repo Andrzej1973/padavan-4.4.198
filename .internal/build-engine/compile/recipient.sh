@@ -84,8 +84,15 @@ if [ "$soc" = MT7620 ]; then
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done
 elif [ "$soc" = RT3883 ]; then
+  optimization=()
+  # SDK configure can drop this Builder-only selector from trunk/.config.
+  requested_config=$(get config)
+  test -r "$requested_config"
+  if grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_SIZE=y' "$requested_config"; then
+    optimization+=(--optimize-for-size)
+  fi
   python3 tools/rt3883/kernel.py check "$trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$kernel/.config" \
-    --output "$output/kernel-parity.json"
+    --output "$output/kernel-parity.json" "${optimization[@]}"
   for node in ethernet@10100000 wmac@10180000 pci@10140000 usb@101c0000 usb@101c1000; do
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done
