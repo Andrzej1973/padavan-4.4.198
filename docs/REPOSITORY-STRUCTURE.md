@@ -28,7 +28,7 @@ builder/                          model catalog CLI, public schemas, package ent
 .internal/firmware/dependencies/sources.lock.json                 provenance, revisions, hashes, owned copies
 .internal/firmware/dependencies/sources/archives/                 exact durable source inputs, not build output
 .internal/firmware/toolchains/wr1200js/ source-build compiler recipe/config
-overlay/padavan-4.4/
+.internal/firmware/overlay/padavan-4.4/
   trunk/                          active source replacements and board/DTS files
   ports/                          explicitly integrated package ports
   patches/                        named version-sensitive source patches
@@ -60,7 +60,7 @@ docs/PROJECT-STATUS.md current project coordination
 | Build WR1200JS from the selected revision and publish checks and artifacts | [WR1200JS reusable workflow](../.github/workflows/build-padavan-4.4-wr1200js.yml) |
 | Inspect the requested profile | [WR1200JS build configuration](../.internal/firmware/boards/profiles/wr1200js.config) |
 | Trace pinned source inputs and the compiler | [Source lock](../.internal/firmware/dependencies/sources.lock.json) and [build system](BUILD-SYSTEM.md) |
-| Inspect the overlay applied to the SDK | [Padavan 4.4 overlay](../overlay/padavan-4.4/) |
+| Inspect the overlay applied to the SDK | [Padavan 4.4 overlay](../.internal/firmware/overlay/padavan-4.4/) |
 
 ## Where to find the equivalents of the upstream directories
 
@@ -68,7 +68,7 @@ In [nilabsent/padavan-ng](https://github.com/nilabsent/padavan-ng), the root
 directories expose the firmware source, compiler and bootloader. In this
 repository the corresponding entry points are:
 
-- Firmware source and board changes: [SDK overlay](../overlay/padavan-4.4/trunk/) and [pinned sources](../.internal/firmware/dependencies/sources.lock.json).
+- Firmware source and board changes: [SDK overlay](../.internal/firmware/overlay/padavan-4.4/trunk/) and [pinned sources](../.internal/firmware/dependencies/sources.lock.json).
 - Compiler: [WR1200JS toolchain recipe](../.internal/firmware/toolchains/wr1200js/) and [build system](BUILD-SYSTEM.md).
 - Bootloader materials: [bootloaders](../.internal/firmware/bootloaders/).
 - User instructions and changes: [documentation index](README.md) and [changelog](../docs/history/CHANGELOG.md).
@@ -77,7 +77,7 @@ repository the corresponding entry points are:
 
 The firmware recipes assemble Linux 4.4.302 from pinned sources and the
 Padavan 4.4 overlay. The active source paths are
-`overlay/padavan-4.4/trunk/`, `toolchains/wr1200js/` and the board
+`.internal/firmware/overlay/padavan-4.4/trunk/`, `toolchains/wr1200js/` and the board
 registries above. The Builder CLI resolves admitted models by board ID
 and delegates to the existing recipes. Bootloader reference files are
 maintained separately from firmware image assembly.
