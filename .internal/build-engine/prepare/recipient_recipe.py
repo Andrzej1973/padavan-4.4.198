@@ -160,7 +160,7 @@ def bind_checks(step, target):
             script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$'")
         if "DDNS_SSL" in target["excluded"]:
             script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_DDNS_SSL=y$'")
-            script = replace(script, "python3 ../overlay/padavan-4.4/scripts/verify-ddns-elf.py \\\n"
+            script = replace(script, "python3 ../.internal/firmware/overlay/padavan-4.4/scripts/verify-ddns-elf.py \\\n"
                              "  trunk/romfs ../ddns-elf-dependencies.json\n", "")
         if "CURL" in target["excluded"]:
             # The list update page downloads its lists with curl.
