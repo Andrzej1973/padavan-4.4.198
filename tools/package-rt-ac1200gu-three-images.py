@@ -102,7 +102,7 @@ BOARD_RELEASE_NOTES = {
         "No IoT profile: it needs an MT7603E radio.",
     ),
     "TL_C20-V4": (
-        "First build, for testing. Only for hardware v4 (HWID 0x0c200004) with the stock TP-Link bootloader, not for v5 and not for Breed. 8 MiB flash with firmware at 0x20000 and a limit of 0x760000 bytes, one WAN and four LAN sockets, the 2.4 GHz radio of the MT7628AN with the MediaTek driver 4.1.0.0 and MT7610E 5 GHz.",
+        "First build, for testing. Only for hardware v4 (HWID 0x0c200004) with the stock TP-Link bootloader, not for v5. 8 MiB flash with firmware at 0x20000 and a limit of 0x760000 bytes, one WAN and four LAN sockets, the 2.4 GHz radio of the MT7628AN with the MediaTek driver 4.1.0.0 and MT7610E 5 GHz.",
         "Every profile folder has the update for the web page and tp_recovery.bin for the TFTP recovery of the stock bootloader.",
         "The board has no USB port. Because of the 8 MiB flash there are no VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy, QoS and CAKE, tcpdump, socat and iperf3. Zapret2, IPSet, HTTPS, SSH and curl with QUIC are included.",
         "Band Steering is not included, because the MT7628 driver does not support it. The switch has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping. No IoT profile: it needs an MT7603E radio.",

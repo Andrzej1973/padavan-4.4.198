@@ -5,15 +5,14 @@ MT7610EN, 64 MiB DDR2, 8 MiB SPI NOR, five 100 Mbit/s sockets, no USB.
 
 **NOT TESTED ON HARDWARE.** The board is in development: it is not in the
 Builder catalogue, and its images are kept as Actions artifacts only. They are
-made for the stock TP-Link bootloader. There is no image for Breed, see
-[Breed](#breed).
+made for the stock TP-Link bootloader.
+
 
 ## Which image for which bootloader
 
 | Bootloader | Image | State |
 | --- | --- | --- |
 | Stock TP-Link U-Boot of v4 | `tp_recovery.bin` for the first installation, `TL_C20-V4-Classic-….bin` for updates from Padavan | built and checked in CI, not tested on a router |
-| Breed | none | blocked, see [Breed](#breed) |
 | Stock U-Boot of v5 | none | another flash layout and hardware ID (`0x0c200005`); the v4 images do not fit |
 
 ## Hardware revision
@@ -96,28 +95,14 @@ WAN has +1, 5 GHz −1 and 2.4 GHz −2. The radio drivers get theirs through th
 generated profile, so nothing is written to Factory. Padavan 3.4 instead wrote
 addresses into the calibration area.
 
-## Breed
+## Other bootloaders
 
-No Breed image is built. Checked on 2026-12-29:
-
-- The [official list](https://breed.hackpascal.net/) has no Breed for Archer C20.
-  The general file for this SoC is `breed-mt7688-reset38.bin`: 1.1 r1337
-  (2021-12-15, git-f9b74d0), 90,074 bytes, SHA-256
-  `51f1c14cca89aeacb3b47c1f7bc1507186e19a6e9904f666da4287ce1740f373`, MD5 as in
-  the `md5sum.txt` of the site. Its Reset button, GPIO 38, is the one of this router.
-- It starts firmware at `0x30000`, `0x40000`, `0x50000` or `0x60000` and wants a
-  uImage there. The stock layout has the firmware at `0x20000`.
-- Its loader also reads TP-Link headers of versions 1 and 2, not version 3.
-- Its layouts place the calibration at `0x30000`, `0x40000` or `0x50000`. On this
-  router the calibration and the MAC address are at the end of the flash, and
-  the Breed page limits an upload only by the end of the flash. An upload that
-  is too long would destroy them.
-
-**Blocker:** no Breed is confirmed on Archer C20 v4, and the available one can
-start neither the stock layout nor its header. A Breed variant would need a
-uImage at one of the addresses above, its own device tree and a smaller limit
-that protects `0x7d0000–0x7fffff`, and a start log of this Breed on the router.
-These facts come from the static contents of the file; it was not run.
+The port supports the stock bootloader only, by a decision of 2026-12-29. No
+other bootloader is needed, and none may be written to the router. Breed was
+part of the original task and is dropped: its
+[official list](https://breed.hackpascal.net/) has no file for Archer C20, and
+the general file for this SoC starts firmware neither at `0x20000` nor with a
+TP-Link header of version 3.
 
 ## How the image is built
 
@@ -160,14 +145,13 @@ hardware NAT, IPTV port and tagged WAN, 802.11v on 2.4 GHz, 802.11k and
 - Hardware: start from the stock bootloader, sockets, MAC addresses, both
   radios, LEDs, buttons and saving of settings.
 - A serial log with the revision, and a dump that confirms the flash map.
-- Breed, see [above](#breed).
 
 ## Using the Classic profiles
 
 **NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE**
 
 These images target TP-Link Archer C20 **v4** with the stock TP-Link
-bootloader. Do not use them on v1, v2, v5 or another model, and not with Breed.
+bootloader. Do not use them on v1, v2, v5 or another model.
 No image has been started on a router. Have an SPI programmer or UART ready
 before trying.
 

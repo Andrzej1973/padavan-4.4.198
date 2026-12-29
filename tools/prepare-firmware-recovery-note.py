@@ -50,22 +50,21 @@ TPLINK_NOTES = {
         'If the upgrade fails, use the TFTP recovery of the stock TP-Link bootloader: give the '
         'computer the address 192.168.0.66, serve tp_recovery.bin of this firmware by TFTP, '
         'hold Reset while switching the power on and release it after about 7 seconds.',
-        'The upgrade takes only the .bin file for this router. No Breed bootloader is confirmed '
-        'for it: do not replace the stock bootloader.'),
+        'The upgrade takes only the .bin file for this router and keeps its stock bootloader.'),
     'UK': (
         'Якщо оновлення не вдалося, скористайтеся TFTP-відновленням заводського завантажувача '
         'TP-Link: призначте комп’ютеру адресу 192.168.0.66, роздайте через TFTP файл '
         'tp_recovery.bin цієї прошивки, утримуючи Reset, увімкніть живлення й відпустіть кнопку '
         'приблизно через 7 секунд.',
-        'Для оновлення підходить лише файл .bin для цього роутера. Перевіреного завантажувача '
-        'Breed для нього немає: не замінюйте заводський завантажувач.'),
+        'Для оновлення підходить лише файл .bin для цього роутера; заводський завантажувач '
+        'залишається на місці.'),
     'RU': (
         'Если обновление не удалось, используйте TFTP-восстановление заводского загрузчика '
         'TP-Link: назначьте компьютеру адрес 192.168.0.66, раздайте через TFTP файл '
         'tp_recovery.bin этой прошивки, удерживая Reset, включите питание и отпустите кнопку '
         'примерно через 7 секунд.',
-        'Для обновления подходит только файл .bin для этого роутера. Проверенного загрузчика '
-        'Breed для него нет: не заменяйте заводской загрузчик.'),
+        'Для обновления подходит только файл .bin для этого роутера; заводской загрузчик '
+        'остаётся на месте.'),
 }
 SOURCES = {'EN': 'EN.footer', 'UK': 'UK.dict', 'RU': 'RU.dict'}
 PAGE_OLD = '                                            <li><#FW_n2#></li>\n'

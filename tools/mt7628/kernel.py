@@ -78,6 +78,8 @@ def choices(target):
         raise SystemExit("No MT7628 kernel options for the 5 GHz radio " + target["radio_5g"])
     if not target["usb_ports"]:
         values.update(NO_USB)
+    # xt_FULLCONENAT uses the conntrack notifier. The SDK turns it on only for some services.
+    values["NF_CONNTRACK_EVENTS"] = "y"
     return {**values, **{key[7:]: value for key, value in target.get("kernel", {}).items()}}
 
 
