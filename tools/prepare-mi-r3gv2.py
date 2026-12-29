@@ -23,7 +23,7 @@ def stage(sdk):
     if revision != SDK_COMMIT:
         raise ValueError(f"Expected SDK {SDK_COMMIT}, found {revision}")
 
-    overlay = ROOT / "overlay/padavan-4.4"
+    overlay = ROOT / ".internal/firmware/overlay/padavan-4.4"
     copies = {
         BOARD / name: overlay / BOARD / name
         for name in ("board.h", "board.mk", "kernel-4.4.x.config")
