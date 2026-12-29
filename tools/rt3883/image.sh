@@ -53,7 +53,7 @@ command=$(grep -E 'gcc .* -c .*variables\.c$' "$output/build.log" | sed 's/ -c /
 grep -Fq '{"privoxy_enable"' "$output/settings.c" || fail 'the settings of httpd could not be read'
 for setting in {rt,wl}_{KickStaRssiLow,AssocReqRssiThres} hw_nat_mode {rt,wl}_HT_80211{KV,R} ddns_ssl ddns2_ssl \
   https_lport https_wopen lprd_enable u2ec_enable usbip_enable iperf3_enable vlmcsd_enable zerotier_enable ss_enable \
-  wr_classic_ipset_enable sqm_enable stubby_enable doh_enable; do
+  sqm_enable stubby_enable doh_enable; do
   ! grep -Eq "\{ *\"$setting\"" "$output/settings.c" || fail "httpd still accepts $setting"
 done
 for page in Advanced_WAdvanced2g_Content.asp Advanced_WAdvanced_Content.asp; do
@@ -66,19 +66,28 @@ test -x "$romfs/usr/sbin/nfqws2" || fail 'the Zapret2 binary is missing'
 test -s "$www/Advanced_Services_Zapret2.asp" || fail 'the Zapret2 page is missing'
 grep -Eq '\{ *"zapret2_enable"' "$output/settings.c" || fail 'httpd lacks the Zapret2 setting'
 
+if grep -qx CONFIG_FIRMWARE_INCLUDE_CURL=y "$sdk/trunk/.config"; then
+  grep -Eq '\{ *"wr_classic_ipset_enable"' "$output/settings.c" || fail 'httpd lacks the managed IPSet setting'
+  for path in usr/bin/curl usr/sbin/wr-classic-ipset-watch usr/sbin/wr-classic-ipset-apply usr/sbin/wr-classic-ipset-refresh; do
+    test -x "$romfs/$path" || fail "managed IPSet lacks $path"
+  done
+  test -s "$www/Advanced_Services_IPSet.asp" || fail 'the managed IPSet page is missing'
+else
+  ! grep -Eq '\{ *"wr_classic_ipset_enable"' "$output/settings.c" || fail 'httpd offers managed IPSet without curl'
+  test ! -e "$www/Advanced_Services_IPSet.asp" || fail 'the managed IPSet page is present without curl'
+fi
+
 rm "$output/settings.c"
 
 # Services left out of the compact A1 profile: no program, no page and no menu entry.
-for path in usr/bin/openssl etc_ro/openssl.cnf lib/libssl.so.3 lib/libcrypto.so.3 usr/sbin/stubby usr/sbin/https_dns_proxy usr/bin/curl \
+for path in usr/bin/openssl usr/sbin/stubby usr/sbin/https_dns_proxy \
   usr/bin/ss-local usr/bin/ss-redir usr/bin/zerotier-one usr/bin/zerotier-cli \
   sbin/ntfs-3g sbin/mke2fs sbin/dosfsck usr/sbin/tcpdump usr/bin/socat usr/bin/iperf3 usr/bin/vlmcsd usr/sbin/vlmcsd \
-  sbin/usbip sbin/usbipd usr/sbin/lpd usr/sbin/u2ec usr/sbin/wr-classic-ipset-watch \
+  sbin/usbip sbin/usbipd usr/sbin/lpd usr/sbin/u2ec \
   www/Shadowsocks.asp www/Advanced_zerotier.asp www/Advanced_SQM.asp www/Advanced_Services_DoT.asp \
-  www/Advanced_Services_DoH.asp www/Advanced_Services_IPSet.asp; do
+  www/Advanced_Services_DoH.asp; do
   test ! -e "$romfs/$path" || fail "the excluded file $path is in the image"
 done
-users=$(grep -rlaE 'lib(ssl|crypto)\.so' "$romfs/bin" "$romfs/sbin" "$romfs/lib" "$romfs/usr" || true)
-test -z "$users" || fail "OpenSSL is not in the image, but these files need it: $users"
 python3 - "$www" <<'PY'
 import re
 import sys

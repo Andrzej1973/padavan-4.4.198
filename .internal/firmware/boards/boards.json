@@ -1216,8 +1216,6 @@
           "HTTPS",
           "OPENSSL_EC",
           "OPENSSL_EXE",
-          "OPENSSL_35",
-          "CURL",
           "QUIC",
           "EAP_PEAP",
           "DDNS_SSL",
