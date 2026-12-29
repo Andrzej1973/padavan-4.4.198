@@ -32,7 +32,7 @@ Standard і SQM у CI. Фізичне тестування цих портів �
 - **Сім плат MT7621 за рецептом WR1200JS.** Xiaomi Mi Router 4, ASUS RT-AC1200GU, Xiaomi Mi Router 3G v2, Xiaomi Mi Router 3G, Newifi D1, Newifi D2 і TOTOLINK A3004NS: run [№51631716220](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631716220) на `75f7797bdd5788fdb9ebd6462bd744e554b1233c` зібрав Standard, SQM та IoT, усі 21 збірка успішна. На обладнанні жодну з цих плат не тестовано. [Розміри, SHA-256 і межі перевірок](evidence/MT7621-RECIPIENTS-2026-12-24.md).
 - **SNR-CPE-ME1.** Переведено на рецепт WR1200JS. Run [№51646961856](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51646961856) на `974dcd91025948f2b765ee788a06351ded31595d` зібрав Standard, SQM та IoT. Виправлено MAC і ліміт клієнтів 5 ГГц та живлення USB. На обладнанні порт не тестувався. [Стан порту](SNR-ME1-PORT.md).
 
-**Збірки та пакування.** [Padavan Classic Builder](../.github/workflows/padavan-classic-builder.yml) запускається вручну для вибраної моделі й профілю. [Router firmware bundle](../.github/workflows/router-firmware-bundle.yml) запускається вручну з `main` для спільного пакета. За замовчуванням `rebuild_all` охоплює всі допущені до збірки плати з [каталогу](../boards.json). ZIP із прошивками, звітами й контрольними сумами доступний через GitHub Actions Artifacts протягом трьох днів. Чинна [політика пакування](FIRMWARE-DEVELOPMENT-AND-PORTING.md) виключає нові firmware Releases, релізні теги прошивок та GitHub Packages для всіх плат.
+**Збірки та пакування.** [Padavan Classic Builder](../.github/workflows/padavan-classic-builder.yml) запускається вручну для вибраної моделі й профілю. [Router firmware bundle](../.github/workflows/router-firmware-bundle.yml) запускається вручну з `main` для спільного пакета. За замовчуванням `rebuild_all` охоплює всі допущені до збірки плати з [каталогу](../.internal/firmware/boards/boards.json). ZIP із прошивками, звітами й контрольними сумами доступний через GitHub Actions Artifacts протягом трьох днів. Чинна [політика пакування](FIRMWARE-DEVELOPMENT-AND-PORTING.md) виключає нові firmware Releases, релізні теги прошивок та GitHub Packages для всіх плат.
 
 **Ручна конфігурація Builder.** До приймання реорганізації входить збірка з
 ручними змінами конфігу вибраної плати. Перевірки мають спиратися на
@@ -61,7 +61,7 @@ Standard і SQM у CI. Фізичне тестування цих портів �
 ## Збірка й робочі копії
 
 - [Система збірки](BUILD-SYSTEM.md) описує каталог плат, рецепти, нумерацію та артефакти. [Спільна збірка після PR №43](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50619520376) завершилася успішно для WR1200JS і Mi Mini.
-- Над репозиторієм працюють власник і Дарія. Дарія користується власним комп’ютером. Спільні зміни передаються через GitHub. Перед редагуванням звірити гілку, HEAD, стан робочої копії та PR. Після завершення зафіксувати результат, перевірки, відкриті питання й наступний крок. [Правила репозиторію](../AGENTS.md) · [Внесення змін](../CONTRIBUTING.md).
+- Над репозиторієм працюють власник і Дарія. Дарія користується власним комп’ютером. Спільні зміни передаються через GitHub. Перед редагуванням звірити гілку, HEAD, стан робочої копії та PR. Після завершення зафіксувати результат, перевірки, відкриті питання й наступний крок. [Правила репозиторію](../AGENTS.md) · [Внесення змін](../.github/CONTRIBUTING.md).
 
 ## Історичні записи
 
