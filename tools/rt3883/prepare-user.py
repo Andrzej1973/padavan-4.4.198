@@ -9,7 +9,7 @@ of WR1200JS. This changes what the hardware and the smaller image do differently
 - options that the switch and the radio drivers do not have leave the pages and
   the backend: hardware NAT, hardware IGMP snooping, 802.11k/v/r and the
   signal thresholds that disconnect or reject weak clients;
-- DDNS continues to use its HTTP-only client;
+- the image has no OpenSSL, so DDNS does not offer HTTPS;
 - a USB printer that is present at boot gets its spooler.
 """
 import importlib.util
@@ -157,6 +157,18 @@ def thresholds(user):
     path.write_text(source, encoding="utf-8", newline="\n")
 
 
+def openssl(trunk):
+    """The SDK always builds OpenSSL. Without it wpa_supplicant uses its own cryptography."""
+    path = trunk / "libs/Makefile"
+    source = path.read_text(encoding="utf-8")
+    source, count = re.subn(r"(?m)^dir_y[ \t]*\+= libssl\n", "", source)
+    if count != 1:
+        raise SystemExit("Unexpected OpenSSL recipe in the SDK")
+    # The 802.1X key handling uses RC4, which its Makefile requests only together with WPA.
+    line = "\techo CONFIG_INTERNAL_RC4=y >> $(SRC_NAME)/.config\n"
+    edit(trunk / "user/wpa_supplicant/Makefile", (line, line + "\techo NEED_RC4=y >> $(SRC_NAME)/.config\n"))
+    path.write_text(source, encoding="utf-8", newline="\n")
+
 
 def ddns(user):
     """inadyn is built without TLS: no HTTPS updates and no HTTPS address lookup."""
@@ -193,6 +205,7 @@ def main():
     hardware(user)
     thresholds(user)
     ddns(user)
+    openssl(user.parent)
     print("PASS: RT3883 user space prepared on the WR1200JS services")
 
 

@@ -24,11 +24,12 @@ of the MT7612E driver, as on the Mi Mini.
 
 ## Services
 
-The proposed Standard configuration adds HTTPS WebUI, OpenSSL 3.5 with
-elliptic-curve support and its command-line tool, curl with QUIC, and Zapret2.
-It disables SFE and enables size optimization. The image must pass the
-7,929,856-byte flash partition check. The previous build below predates these
-changes and does not establish that the updated image fits.
+The compact Standard candidate adds Zapret2 and disables SFE. It keeps
+HTTP WebUI and Dropbear SSH and builds with size optimization. OpenSSL,
+HTTPS WebUI and curl/QUIC are excluded. The earlier full configuration
+produced a TRX exceeding the 7,929,856-byte partition limit in
+[run 52485230819](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52485230819).
+The compact candidate still needs a measured image and successful checks.
 
 Kept: Classic WebUI in English, Ukrainian and Russian, guest networks, Band
 Steering, Privoxy, USB modems, WireGuard and AmneziaWG, the IPSet tool and kernel
@@ -38,7 +39,8 @@ printing (TCP port 9100).
 | Left out | Reason |
 | --- | --- |
 | CAKE/SQM, Shadowsocks, ZeroTier | owner's decision |
-| Stubby, DoH, DDNS over HTTPS, WPA-Enterprise client | flash budget |
+| OpenSSL, HTTPS WebUI, curl/QUIC, Stubby, DoH, DDNS over HTTPS, WPA-Enterprise client | flash budget |
+| IPSet list updates | the page downloads its lists with curl |
 | NTFS-3G, disk check and format tools, tcpdump, socat, iperf3, vlmcsd, USB/IP, LPR, u2ec | flash size, variant B |
 | IoT profile | needs the MT7603E radio |
 | 802.11k/v/r, signal thresholds for weak clients | neither radio driver has them |
