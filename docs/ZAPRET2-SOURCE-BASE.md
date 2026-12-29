@@ -52,5 +52,5 @@ This source-base task is complete as an inventory and pinned local copy. Stage 2
 
 - `python tools/zapret2/verify-source-base.py` passed: all 253 files and 2,516,830 bytes match the manifest. Git tracks all 253 vendored files.
 - GitHub's `bol-van/zapret2` `master` and the pinned commit both resolve to `4a33055448ce5f4e7acc704e1fbe0d8a8a6aa08d` at this check. Future upstream changes require a new reviewed snapshot and manifest, not an unpinned download during a firmware build.
-- `configs.build/wr1200js.config` and `configs.build/mi-4.config` still have `CONFIG_FIRMWARE_INCLUDE_ZAPRET2` commented out. The imported base supplies source and documentation only; no target binary, firewall rule, service or WebUI control was enabled.
+- `.internal/firmware/boards/profiles/wr1200js.config` and `.internal/firmware/boards/profiles/mi-4.config` still have `CONFIG_FIRMWARE_INCLUDE_ZAPRET2` commented out. The imported base supplies source and documentation only; no target binary, firewall rule, service or WebUI control was enabled.
 - The first Stage 2 action remains a target dependency and kernel NFQUEUE audit. Do not infer a working Padavan port from this completed source-base check.
