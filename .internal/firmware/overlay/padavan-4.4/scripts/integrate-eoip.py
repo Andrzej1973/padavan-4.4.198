@@ -34,7 +34,7 @@ text += "\n" + ("CONFIG_NET_EOIP=m" if "CONFIG_FIRMWARE_INCLUDE_EOIP=y" in reque
 path.write_text(text)
 package = root / "user/eoip-ctl"
 package.mkdir(exist_ok=True)
-helpers = Path(__file__).resolve().parents[3] / "tools/eoip"
+helpers = Path(__file__).resolve().parents[5] / "tools/eoip"
 shutil.copyfile(helpers / "boot.sh", package / "wr-eoip-boot")
 (package / "wr-eoip-boot").chmod(0o755)
 for name in ("observation.h", "netlink-query.h", "config.h", "configure.h",
