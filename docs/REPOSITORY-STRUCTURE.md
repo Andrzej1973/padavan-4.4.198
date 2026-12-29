@@ -39,7 +39,7 @@ tools/
   repository/                     shared profile/path validation and audit
   iot/, band-steering/, ...        feature-scoped generators and checks
 reference/boards/                 donor snapshots for review only
-third_party/                      vendored components with original notices
+.internal/firmware/third_party/                      vendored components with original notices
 .github/workflows/                build, comparison, ABI and diagnostics lanes
 docs/
   README.md                       navigation
