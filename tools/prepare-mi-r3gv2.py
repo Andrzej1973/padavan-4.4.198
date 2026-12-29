@@ -29,7 +29,7 @@ def stage(sdk):
         for name in ("board.h", "board.mk", "kernel-4.4.x.config")
     }
     copies[DTS] = overlay / DTS
-    copies[Path("trunk/.config")] = ROOT / "configs.build/mi-r3gv2.config"
+    copies[Path("trunk/.config")] = ROOT / ".internal/firmware/boards/profiles/mi-r3gv2.config"
     copies[BOARD / "l1profile.dat"] = sdk / RADIO_PROFILE
     if (sdk / BOARD).exists() or any((sdk / path).exists() for path in copies):
         raise ValueError("Expected an SDK without an already staged board")
