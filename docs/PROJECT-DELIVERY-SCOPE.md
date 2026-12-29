@@ -238,7 +238,7 @@ Complete these steps in order, carrying all existing acceptance requirements for
 HTOP and MTR are not required for router operation or Padavan Modern status
 graphs. The standard WR1200JS image excludes them. Keep independent commented
 `CONFIG_FIRMWARE_INCLUDE_HTOP=y` and `CONFIG_FIRMWARE_INCLUDE_MTR=y` selectors
-in `configs.build/wr1200js.config` so an operator can request either package
+in `.internal/firmware/boards/profiles/wr1200js.config` so an operator can request either package
 without copying recipes into each board profile. Do not enable them by default
 on WR1200JS or assume that another router has the same image headroom.
 
