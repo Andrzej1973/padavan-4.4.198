@@ -245,7 +245,7 @@ Follow the [port build regression rules](PORT-BUILD-REGRESSION-RULES.md) when ad
 
 [Owned dependency manifest](../.internal/firmware/dependencies/manifests/owned-build-dependencies.json) pins
 mbedTLS, libqrencode, PCRE2 and AmneziaWG. Their small source archives are in
-[sources/archives](../sources/archives/); the preparer verifies SHA256 and seeds
+[.internal/firmware/dependencies/sources/archives](../.internal/firmware/dependencies/.internal/firmware/dependencies/sources/archives/); the preparer verifies SHA256 and seeds
 package caches without a network fallback. This does not imply that all other
 base/donor inputs are offline or mirrored.
 
@@ -260,7 +260,7 @@ python3 -B tools/prepare-owned-build-dependencies.py /path/to/assembled-sdk /pat
 ```
 
 With a fresh cache, the preparer verifies and installs five direct and twelve
-nested archives from sources/archives. The ZeroTier package recipe verifies its
+nested archives from .internal/firmware/dependencies/sources/archives. The ZeroTier package recipe verifies its
 archive SHA-256 and embedded Git commit ID, then extracts and prepares its
 pinned source without git fetch. The seeder and ZeroTier source test passed in
 a clean SDK staging tree at revision 0967d970. A complete firmware build still
