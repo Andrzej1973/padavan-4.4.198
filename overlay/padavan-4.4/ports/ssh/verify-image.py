@@ -82,11 +82,14 @@ try:
     process_status_handlers = (
         b'wr_ssh_process_state', b'wr_cron_process_state',
         b'wr_dns_process_state', b'wr_privoxy_process_state',
-        b'wr_iperf3_process_state', b'wr_ss_client_process_state',
+        b'wr_ss_client_process_state',
         b'wr_usbip_state',
     )
     checks['shared_process_observer_handlers'] = all(
         marker in httpd for marker in process_status_handlers)
+    checks['iperf3_observer_matches_config'] = (
+        (b'wr_iperf3_process_state' in httpd) == ('CONFIG_FIRMWARE_INCLUDE_IPERF3=y' in config)
+    )
     checks['cron_process_backend'] = b'wr_cron_process_state' in httpd
     checks['discovery_process_backend'] = all(
         marker in httpd for marker in (b'wr_lltd_process_state', b'wr_adsc_process_state',
