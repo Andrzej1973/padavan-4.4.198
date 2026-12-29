@@ -17,7 +17,8 @@ LUA ERROR: /usr/share/zapret2/zapret-lib.lua:2650: '=' expected near 'endrec'
 with Lua 5.1.5 of the Padavan SDK, which cannot read the file, so the program
 stops at its start with every strategy.
 
-**Affected.** Seen in an image of TP-Link Archer C20 v4. All boards of the
+**Affected.** Seen in an image of TP-Link Archer C20 v4 and in every image of the
+releases WR1200JS build 56 and Xiaomi Mi Mini build 101. All boards of the
 catalogue take this file and the same Lua, so expect the same fault in their
 images built from this snapshot; they need a new build. The images were checked for
 the presence of the files, but the program was not started.
