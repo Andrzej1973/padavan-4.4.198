@@ -120,7 +120,7 @@ usbip-host.ko. The Ethernet topology fixture on this revision also
 exited 0 locally.
 
 Image and device acceptance: NOT RUN. The Mi Mini profile leaves USB/IP
-disabled and boards.json has no image recipe for this board. An isolated
+disabled and .internal/firmware/boards/boards.json has no image recipe for this board. An isolated
 image check must bind both modules and usbipd to the same kernel and
 ROMFS, verify the OS1 size limit, then test Windows discovery, printer
 driver operation, bidirectional reports and scanner operation separately.
@@ -339,7 +339,7 @@ acceptance. LPRD's profile change remains a separate recorded change.
 
 That was the proposed next action under the superseded WR1200JS deferral. With
 Mi Mini active, continue from the existing board/radio candidate, close the
-board and image gaps, and keep `boards.json` disabled until image gates pass.
+board and image gaps, and keep `.internal/firmware/boards/boards.json` disabled until image gates pass.
 Use the same checkout and branch, preserving unrelated workspace changes.
 
 ## Printing and execution priority — 2026-11-07
@@ -348,12 +348,12 @@ Owner-approved candidate profile change: include LPRD in addition to the
 existing USB RAW/p910nd route; leave U2EC excluded. See
 [the current dependency decision](MI-MINI-DEPENDENCY-REVIEW.md).
 No image/target/device or printing acceptance is established by this selector.
-Keep `boards.json` disabled until the complete Mi Mini board/image gates pass.
+Keep `.internal/firmware/boards/boards.json` disabled until the complete Mi Mini board/image gates pass.
 The earlier WR1200JS deferral is superseded by the owner's 2026-12-13 resumption.
 Reuse existing printer controls, enforce LAN access, preserve Router mode, and
 implement manual WISP before automatic stability-based uplink selection.
 
-Status 2026-12-19: `boards.json` admits Mi Mini (see "Board admission on main").
+Status 2026-12-19: `.internal/firmware/boards/boards.json` admits Mi Mini (see "Board admission on main").
 Printer ports are LAN-only. Manual and automatic Wi-Fi uplink are implemented.
 
 ## Windows USB printer and MFP support
@@ -707,7 +707,7 @@ Management frames, client behavior and FT key distribution remain unverified.
 
 ## Board admission on main (2026-12-19)
 
-`boards.json` admits `mi-mini` with recipe `mi-mini`. `tools/repository/board_catalog.py` checks:
+`.internal/firmware/boards/boards.json` admits `mi-mini` with recipe `mi-mini`. `tools/repository/board_catalog.py` checks:
 - MT7620 and `linux-4.4.x`;
 - the required board, radio and image-gate files;
 - the Padavan Firmware limit 0xF70000 in `check-os1-image.py`;
