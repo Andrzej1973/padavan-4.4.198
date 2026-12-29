@@ -37,7 +37,7 @@ def main():
         name = 'https_dns_proxy-f654e55'
         digest = 'cd9a0e4378a9829e65fac2c48ac6a688b15c2e8d86375b539aa818f6204cae88'
         member = 'https_dns_proxy-f654e5577bbb0c8d9d60aced60db193d109b7888/LICENSE'
-    archive = assets.parents[3] / '.internal/firmware/dependencies/sources/archives' / (name + '.tar.gz')
+    archive = assets.parents[5] / '.internal/firmware/dependencies/sources/archives' / (name + '.tar.gz')
     if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
         raise RuntimeError('Preserved DoH source archive mismatch')
     license_copy = archive.parent.parent / 'licenses/https-dns-proxy-LICENSE'
