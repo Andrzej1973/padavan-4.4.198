@@ -1,6 +1,6 @@
 # Padavan NG donor references
 
-Checked on 2026-10-09. Both snapshots use Linux 3.4.113. These are reference files, not validated Linux 4.4 board ports. They are not selected by `boards.json` and do not trigger automatic firmware builds.
+Checked on 2026-10-09. Both snapshots use Linux 3.4.113. These are reference files, not validated Linux 4.4 board ports. They are not selected by `.internal/firmware/boards/boards.json` and do not trigger automatic firmware builds.
 
 - [nilabsent/padavan-ng](https://github.com/nilabsent/padavan-ng), revision `14e4fac1ca24ab15278378d3e994db82fc9bcdda`: 39 board directories, original MIPS toolchain sample/build instructions and selected package recipes.
 - [hadzhioglu/padavan-ng](https://gitlab.com/hadzhioglu/padavan-ng), revision `503a6f0064bc5999bf92e47a902a732693a1a4f5`: 39 board directories and original MIPS toolchain sample/build instructions.
