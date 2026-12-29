@@ -226,6 +226,10 @@ def verified_files(folder, profile, revision, model):
         if not report_path.is_file():
             raise ValueError(f"{profile}: required image report is missing: {report}")
         files[report] = report_path.read_bytes()
+    # A kernel without symbol names: this file names the addresses of its crash log.
+    symbols = folder / "System.map.txt"
+    if symbols.is_file():
+        files[symbols.name] = symbols.read_bytes()
     versions = json.loads(files["shared-service-versions.json"])
     if versions.get("board") != model or versions.get("success") is not True:
         raise ValueError(f"{profile}: shared service version report failed for {model}")
