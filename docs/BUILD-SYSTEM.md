@@ -160,7 +160,13 @@ the SQM config includes CAKE/SQM. ZIP SHA-256:
 `4567058b838f237f8507d34b8c98bb2abd106b067c57a223544b89d0fcedbfa6`.
 This run covers the iPerf3 change on these two recipient profiles.
 The [WR1200JS follow-up](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52495961565)
-covers Standard, SQM and IoT and includes the updated package checks.
+at `1b68056c7a55e7120ef3be66a286d759129088cb` passed Standard, SQM and IoT.
+All three image reports confirm that iPerf3 and its HTTP observer are absent.
+The downloaded ZIP passed all 27 checksums, including the TRX and effective
+configuration hashes for each profile. Only SQM enables CAKE/SQM. ZIP SHA-256:
+`742bce913698f789396760ae8dd6212bb7054d72a5396f9761b80d92242ce7b8`.
+This verifies the iPerf3 toggle. Other custom service combinations remain
+subject to their own dependency and image checks.
 
 ### Build and verification contract
 
