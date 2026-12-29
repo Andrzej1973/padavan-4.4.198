@@ -40,13 +40,13 @@
 
 | Межа | Канонічне джерело | Призначення та поточний стан |
 |---|---|---|
-| Build admission | `boards.json` | Дозволяє image job лише для явно прийнятої плати; зараз увімкнено WR1200JS. |
+| Build admission | `.internal/firmware/boards/boards.json` | Дозволяє image job лише для явно прийнятої плати; зараз увімкнено WR1200JS. |
 | Запитана конфігурація | `configs.build/` | Визначає пакети та налаштування; сама по собі не доводить підтримку плати. |
 | Board hardware | `overlay/padavan-4.4/trunk/configs/boards/` | Board ID, GPIO, kernel config та специфічні апаратні параметри. |
 | Kernel/SoC integration | `overlay/padavan-4.4/trunk/linux-4.4.x/` | Локальні DTS/layout та вибрані source replacements навколо pinned base. |
 | Firmware та служби | `overlay/padavan-4.4/trunk/`, `overlay/padavan-4.4/ports/` | Явно підключені shared services і самостійні package ports. |
 | Ізольовані експерименти | `overlay/padavan-4.4/candidates/`, `tools/iot/` | Кандидати не стають частиною звичайного образу автоматично. |
-| Source/toolchain provenance | `sources.lock.json`, `sources/`, `toolchains/` | Фіксує версії, архіви, хеші та рецепти. Повна самодостатність збірки не підтверджена. |
+| Source/toolchain provenance | `.internal/firmware/dependencies/sources.lock.json`, `sources/`, `toolchains/` | Фіксує версії, архіви, хеші та рецепти. Повна самодостатність збірки не підтверджена. |
 | Перевірки й генератори | `tools/` | Компонентні source transforms, validators, host/target fixtures і stable CI entry points. |
 | Докази та правила | `docs/`, `docs/evidence/`, `AGENTS.md` | Відокремлюють рішення, стан, evidence та історію. |
 
@@ -79,7 +79,7 @@ untracked evidence). Він також позначив 30 статичних ш
 генеровані inputs і subprocess треба трасувати в повному execution graph.
 Ці старі лічильники не можна змішувати з поточним статичним зрізом вище.
 
-`sources.lock.json` зараз прямо фіксує `self_contained_build_verified=false`
+`.internal/firmware/dependencies/sources.lock.json` зараз прямо фіксує `self_contained_build_verified=false`
 та `nested-recipes-pending`. Отже, provenance частини залежностей і
 самодостатня/offline збірка лишаються окремими задачами; одне лише додавання
 нових каталогів цього не вирішить.
@@ -146,7 +146,7 @@ Ubuntu 24.04, клонує `nilabsent/padavan-ng` у контейнер та з�
 | Область | Підхід upstream | Що застосувати в Padavan 4.4.198 NG |
 |---|---|---|
 | Корінь і source tree | Повні `trunk/`, `toolchain/` та bootloader source. | Зберегти assembly-layer і власну історію; не копіювати повний trunk або uboot. |
-| Плати | Великий набір `trunk/configs/boards/` і templates. | Розвивати чинний `boards.json` + `configs.build/` та per-board hardware/capability evidence; не заводити другий каталог admission. |
+| Плати | Великий набір `trunk/configs/boards/` і templates. | Розвивати чинний `.internal/firmware/boards/boards.json` + `configs.build/` та per-board hardware/capability evidence; не заводити другий каталог admission. |
 | Kernel і Wi-Fi | Linux 3.4 та vendor drivers. | Не переносити kernel configs, driver assumptions або flash constants між 3.4/4.4 і різними платами. |
 | Toolchain | crosstool-NG source у upstream repository. | Утримувати існуючі pinned 4.4-compatible toolchain profiles; закрити їхню provenance й відтворюваність окремими доказами. |
 | Packages/services | Компонентні джерела, recipes і web controls. | Переносити лише конкретну потрібну реалізацію з pinned provenance, залежностями, capability gates, service lifecycle та image checks. |
@@ -157,7 +157,7 @@ Ubuntu 24.04, клонує `nilabsent/padavan-ng` у контейнер та з�
 перевірювана збірка. Відмінність базового kernel tree принципова: upstream
 є джерелом архітектурних ідей, а не донором для механічного merge.
 
-`sources.lock.json` розрізняє pinned nilabsent package/MT7620-radio donor
+`.internal/firmware/dependencies/sources.lock.json` розрізняє pinned nilabsent package/MT7620-radio donor
 `d2c5846299949c57a4e867284069900b561dd2a4` (повна копія донора не підтверджена)
 і пізніший read-only upstream comparison
 `c29b12da69b1593a6e8cf65cd43767fc99bb6386`. Активний Linux 4.4 base окремо
@@ -267,7 +267,7 @@ pinned на `vipshmily/padavan-4.4@c25283e...`; жоден із цих порі�
 - [Стан проєкту](PROJECT-STATUS.md) — поточна робота, докази й наступний крок.
 - `docs/BUILD-SYSTEM.md`, `docs/REPOSITORY-ARCHITECTURE.md`,
   `docs/REPOSITORY-STRUCTURE.md` — активний build/architecture map.
-- `docs/BOARD-PROFILE-ARCHITECTURE.md`, `boards.json`,
+- `docs/BOARD-PROFILE-ARCHITECTURE.md`, `.internal/firmware/boards/boards.json`,
   `tools/wifi-capabilities/boards/` — board admission і capability.
 - `docs/REPOSITORY-MIGRATION-REPORT.md` — завершений попередній migration audit;
   `docs/donor-audits/README.md` — збережені findings за окремими донорами.
@@ -275,7 +275,7 @@ pinned на `vipshmily/padavan-4.4@c25283e...`; жоден із цих порі�
   історичними рішеннями; не видаляти без розбору.
 - `docs/iot/WR1200JS-ACCEPTANCE.md` та `docs/IOT-WIFI-IMPLEMENTATION-CONTRACT.md`
   — IoT acceptance та resource contracts.
-- `sources.lock.json` — source provenance і поточний статус самодостатності.
+- `.internal/firmware/dependencies/sources.lock.json` — source provenance і поточний статус самодостатності.
 - nilabsent donor (перевірена ревізія `c29b12da69b1593a6e8cf65cd43767fc99bb6386`):
   [repository tree](https://github.com/nilabsent/padavan-ng/tree/c29b12da69b1593a6e8cf65cd43767fc99bb6386),
   [Dockerfile](https://github.com/nilabsent/padavan-ng/blob/c29b12da69b1593a6e8cf65cd43767fc99bb6386/Dockerfile),
@@ -292,7 +292,7 @@ pinned на `vipshmily/padavan-4.4@c25283e...`; жоден із цих порі�
 |---|---:|---|
 | `docs/REPOSITORY-MIGRATION-PLAN.md` | 8126 B / `5363389749bbe2d664e079acfb6a15df882e3853044ebd4396b6b93778929b92` | Завершені зміни, CI та image evidence — у `docs/REPOSITORY-MIGRATION-REPORT.md`; поточна архітектура й послідовність — у цьому плані. |
 | `docs/REPOSITORY-PHASE1A-START-2026-11-08.md` | 2270 B / `c30302ba90a2301aee66c928e9037acc87114a23a24e577dc8910bf3ffd3ecf2` | Статичні лічильники й обмеження execution graph — у розділі 2; детальний локальний inventory JSON та генератор збережені. |
-| `docs/NILABSENT-ARCHITECTURE-ANALYSIS.md` | 3149 B / `4e8a5bbbe856e5e7454a896c049067f45a54d9bca5c6e8fbbb441cc17ebd83c7` | Порівняння за перевіреною ревізією, межа 3.4/4.4 та рішення про Docker, toolchain і board ownership — у розділі 3; pinned donor залишається в `sources.lock.json`. |
+| `docs/NILABSENT-ARCHITECTURE-ANALYSIS.md` | 3149 B / `4e8a5bbbe856e5e7454a896c049067f45a54d9bca5c6e8fbbb441cc17ebd83c7` | Порівняння за перевіреною ревізією, межа 3.4/4.4 та рішення про Docker, toolchain і board ownership — у розділі 3; pinned donor залишається в `.internal/firmware/dependencies/sources.lock.json`. |
 | `docs/ZAPRET2-WR1200JS-INTEGRATION-PLAN.md` | 4816 B / `daabadbb5e9aa37aa7a24612ef39c5fed0c5be26c15aa477d6314cd8cc59ac03` | Старий план замінено фактичним source-to-image evidence у `docs/evidence/WR1200JS-BUILD586-ZAPRET2-2026-10-25.md` та source/license inventory у `docs/ZAPRET2-SOURCE-BASE.md`; device runtime не підтверджено. |
 | `docs/optional-adb-plan.md` | 1413 B / `04d2cdcd8259a5258ba80dfba323ee49997ebc98c5ac7fec20d989b16555a5db` | Це був невиконаний необов'язковий порт; код, конфігурацію та selector не змінювали, поточний ADB delivery не заявляється. |
 | `docs/MULTI-BOARD-BUILD-PLAN.md` | 2269 B / `d5e19be3b6fbcf61578849f97c612e1e74f44659bd72add8ade1d1dab4e9e62c` | Admission, явні matrix inputs і per-board image gates збережені в `docs/BOARD-PROFILE-ARCHITECTURE.md` та розділах 4/6 цього плану. |
