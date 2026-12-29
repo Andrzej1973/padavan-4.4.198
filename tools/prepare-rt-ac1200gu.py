@@ -97,7 +97,7 @@ def stage(sdk):
         shutil.copyfile(overlay / BOARD_FILES / MODEL / name, board / name)
     shutil.copyfile(first_radio, board / "l1profile.dat")
     shutil.copyfile(overlay / DTS, sdk / DTS)
-    shutil.copyfile(ROOT / "configs.build/rt-ac1200gu.config", config)
+    shutil.copyfile(ROOT / ".internal/firmware/boards/profiles/rt-ac1200gu.config", config)
     ralink.write_text(wired_mac)
     print(f"Staged {MODEL} for SDK {revision}")
 
