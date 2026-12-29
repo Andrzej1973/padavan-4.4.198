@@ -20,7 +20,7 @@ in place. Reproduce the complete tracked inventory with
 | `.github/CONTRIBUTING.md` | 1 | GitHub contributor guidance in the supported `.github` location |
 | `README.md` | 1 | Keep product entry point |
 | `.internal/firmware/boards/boards.json` | 1 | Canonical admission registry under the firmware board area |
-| `bootloaders` | 2 | PBR-M1 reference files moved to .internal/firmware/bootloaders/ |
+| `.internal/firmware/bootloaders` | 2 | PBR-M1 reference binary and recovery notes; root redirect removed after link migration |
 | `.internal/firmware/dependencies/manifests` | 4 | Owned dependency manifests, moved after path audit |
 | `.internal/firmware/boards/profiles` | 15 profiles + README + donor reference | Requested board configs; profile paths updated in catalog, recipes and CI |
 | `docs` | 835 | .internal/engineering-docs/ by topic, with link compatibility |
@@ -121,8 +121,8 @@ was compared before and after the move and matched byte for byte.
 ## PBR-M1 Breed reference files
 
 The reference binary and its recovery notes now live under
-`.internal/firmware/bootloaders/breed/`. The previous documentation path
-redirects to the new location. Firmware recovery links continue to use
+`.internal/firmware/bootloaders/breed/`. The former root-level redirect was removed after active documentation links
+were updated to this canonical location. Firmware recovery links continue to use
 the existing `breed-mt7621-pbr-m1-r1337` tag, and the moved binary retains
 its recorded SHA-256.
 
