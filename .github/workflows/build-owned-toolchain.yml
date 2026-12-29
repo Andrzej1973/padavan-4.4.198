@@ -33,7 +33,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .cache/ctng-source-downloads
-          key: ctng-sources-${{ runner.os }}-${{ hashFiles('toolchains/wr1200js/*') }}
+          key: ctng-sources-${{ runner.os }}-${{ hashFiles('.internal/firmware/toolchains/wr1200js/*') }}
       - name: Generate compiler from verified sources and test relocated ABI
         env:
           TOOLCHAIN_STACK_PROTECTION: 'true'

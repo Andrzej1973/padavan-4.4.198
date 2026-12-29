@@ -6,7 +6,7 @@ Every update follows the [WR1200JS functional regression checks](WR1200JS-RELEAS
 
 Start with Zapret2 v1.0.9 and Dropbear 2026.95. Validate the Zapret2 binary and Lua files from the same revision. Then review OpenSSL 3.5 LTS and the curl/QUIC dependencies as a set, followed by DoH, miniupnpd, tcpdump, PCRE2 and inadyn. Review ABI-changing upgrades independently. Nilabsent's Linux 3.4 build results provide comparison evidence for our Linux 4.4.198 recipes.
 
-The Nilabsent upstream updates workflow checks the master revision and latest builder release hourly and on manual dispatch. It opens one repository issue per new revision and release pair. GitHub schedules can be delayed. The workflow does not import sources, change build pins, or trigger firmware builds. Update [the reviewed baseline](../configs/nilabsent-watch.json) after triage.
+The Nilabsent upstream updates workflow checks the master revision and latest builder release hourly and on manual dispatch. It opens one repository issue per new revision and release pair. GitHub schedules can be delayed. The workflow does not import sources, change build pins, or trigger firmware builds. Update [the reviewed baseline](../.internal/firmware/dependencies/manifests/nilabsent-watch.json) after triage.
 
 ## Dropbear 2026.95 candidate
 
@@ -40,7 +40,7 @@ artifacts, inherited by the IoT image.
 
 The [upstream release archive](https://github.com/miniupnp/miniupnp/releases/tag/miniupnpd_2_3_14)
 has SHA-256 `8f17c6a4ac9044dd50c7e37b402d8bcebeba00e6097bfa7912de0148b2f2d7de`.
-[One patch](../overlay/padavan-4.4/ports/miniupnpd/padavan.patch) replaces the five
+[One patch](../.internal/firmware/overlay/padavan-4.4/ports/miniupnpd/padavan.patch) replaces the five
 SDK patches of 2.3.6:
 
 - Port mappings still work behind a provider NAT. Upstream turned this into the

@@ -32,5 +32,5 @@ def fetch(destination,cache,manifest,download=owned.download):
  print('PASS owned SSP candidate/report SHA256, sizes and generator/ABI provenance')
 
 if __name__=='__main__':
- manifest=json.loads((ROOT/'configs/owned-ssp-toolchain.json').read_text())
+ manifest=json.loads((ROOT/'.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json').read_text())
  fetch(Path(sys.argv[1]),Path(sys.argv[2]),manifest)

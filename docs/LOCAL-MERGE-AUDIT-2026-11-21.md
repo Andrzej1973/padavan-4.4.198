@@ -92,7 +92,7 @@ Keep both local pending a deliberate helper package. `tools/replace_text.nim`
 is a generic file-editing utility, unrelated to firmware behavior; retain locally
 with its generated binary until a separate review justifies inclusion.
 `tools/iot/ft_pending_identity_check` is generated output; its source is already
-tracked, so do not stage the binary. `selected-boards.json` is generated selector
+tracked, so do not stage the binary. `selected-.internal/firmware/boards/boards.json` is generated selector
 output, not an authoritative board catalog. The Phase 1A preparation note and
 `tools/repository/inventory-build-calls.py` are a deferred static-inventory
 proposal, not extraction implementation or a complete dependency graph.

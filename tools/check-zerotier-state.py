@@ -11,7 +11,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--cc', help='Also compile and execute the generated C hook')
 args = parser.parse_args()
 
-source = Path('overlay/padavan-4.4/ports/zerotier/localize-ui-page.py')
+source = Path('.internal/firmware/overlay/padavan-4.4/ports/zerotier/localize-ui-page.py')
 tree = ast.parse(source.read_text(encoding='utf-8'))
 values = {node.targets[0].id: ast.literal_eval(node.value)
           for node in tree.body if isinstance(node, ast.Assign)

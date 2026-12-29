@@ -2,7 +2,7 @@
 """Offline real Makefile download target fault injection; no compilation/network."""
 import hashlib,os,subprocess,tempfile
 from pathlib import Path
-makefile=Path(__file__).resolve().parent.parent/'overlay/padavan-4.4/ports/stubby/libyaml/Makefile'
+makefile=Path(__file__).resolve().parent.parent/'.internal/firmware/overlay/padavan-4.4/ports/stubby/libyaml/Makefile'
 with tempfile.TemporaryDirectory(prefix='wr-libyaml-download-') as d:
  root=Path(d);binpath=root/'bin';binpath.mkdir();wget=binpath/'wget'
  wget.write_text('''#!/usr/bin/env python3

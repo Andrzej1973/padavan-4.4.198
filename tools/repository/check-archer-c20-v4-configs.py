@@ -6,9 +6,9 @@ import sys
 import tempfile
 
 root = Path(__file__).resolve().parents[2]
-reference = root / "configs.build/reference"
-policy = root / "overlay/padavan-4.4/scripts/set-userspace-performance.py"
-donor = root / "overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config"
+reference = root / ".internal/firmware/boards/profiles/reference"
+policy = root / ".internal/firmware/overlay/padavan-4.4/scripts/set-userspace-performance.py"
+donor = root / ".internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config"
 selector = "CONFIG_CC_OPTIMIZE_FOR_SIZE="
 configs = (
     (reference / "archer-c20-v4.config", "y", "-Os"),

@@ -16,7 +16,7 @@ Inspected 2026-10-08 at main `6f59c3d6f827fe9349aa8eb4e3401021d281bfd5` (2024-04
 
 ## Preserved board references
 
-22 original files for WR1200JS, MI-MINI, D12G, MSG1500-7615 and RT-AC85P were retained byte-for-byte under reference/boards/rikudoupatrickstar-padavan-fusion, with Git blob verification and SHA256 provenance. The complete, non-truncated boards subtree catalogue contains 340 files. References retain their Linux 3.4 names, are not adapted profiles, and do not enable automatic builds.
+22 original files for WR1200JS, MI-MINI, D12G, MSG1500-7615 and RT-AC85P were retained byte-for-byte under .internal/firmware/reference/boards/rikudoupatrickstar-padavan-fusion, with Git blob verification and SHA256 provenance. The complete, non-truncated boards subtree catalogue contains 340 files. References retain their Linux 3.4 names, are not adapted profiles, and do not enable automatic builds.
 
 ## Follow-up priority
 

@@ -43,7 +43,7 @@
       "sha256": "945749c38d3ed8c4f322b20e749edcbaa4941cc88a62c539598fb0ea93fe8189"
     },
     {
-      "path": "configs.build/wr1200js.config",
+      "path": ".internal/firmware/boards/profiles/wr1200js.config",
       "bytes": 11587,
       "sha256": "67146fca6069e2275397dc81e4a9ff7fdbafda241a4e804515b469d2ed387e9a"
     },
@@ -513,12 +513,12 @@
       "sha256": "16f6b1031c85d3ab9adf264f93c0ee47215c882e6f66a2be144b2b48af218158"
     },
     {
-      "path": "overlay/patches/0002-stubby-options-webui.patch",
+      "path": ".internal/firmware/overlay/patches/0002-stubby-options-webui.patch",
       "bytes": 2006,
       "sha256": "c2da76ef25c3681844831c3a85dd099af78b5d35556dcedf32cc3d418f36ee9c"
     },
     {
-      "path": "sources.lock.json",
+      "path": ".internal/firmware/dependencies/sources.lock.json",
       "bytes": 9345,
       "sha256": "dbd62f7b975f7b7ccc2e0a52701fe57eca0c8f9f1ea67b3fad86b123a3c56666"
     },

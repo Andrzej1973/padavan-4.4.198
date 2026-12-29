@@ -10,8 +10,8 @@ import secrets
 
 
 ROOT = Path(__file__).resolve().parents[1]
-STUBBY = ROOT / "overlay/padavan-4.4/ports/stubby"
-DOH = ROOT / "overlay/padavan-4.4/ports/doh"
+STUBBY = ROOT / ".internal/firmware/overlay/padavan-4.4/ports/stubby"
+DOH = ROOT / ".internal/firmware/overlay/padavan-4.4/ports/doh"
 
 HARNESS = r'''#include <stdio.h>
 #include <stdlib.h>

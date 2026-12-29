@@ -20,4 +20,4 @@ documentation point to the current SSP release.
 
 Component source archives and their license files are included in the current
 toolchain release. The project's component-by-component distribution review
-remains documented in sources.lock.json.
+remains documented in .internal/firmware/dependencies/sources.lock.json.

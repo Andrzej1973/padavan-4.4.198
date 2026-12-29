@@ -29,7 +29,7 @@
 
 1. **Зафіксувати контрольний стан і карту конфігурації.** Зберегти перелік увімкнених функцій, відповідні символи конфігурації, пакети, драйвери та перевірки. Відокремити зміни, які вже належать локальному робочому дереву.
 2. **Перевірити й зафіксувати основу 4.4.198.** Визначити точний commit, toolchain, збірочні сценарії, ліцензійні/вендорські компоненти та спосіб відтворюваної збірки. Не перемикати основну успішну збірку на непідтверджену базу.
-3. **Підготувати board port WR1200JS.** Є початкові board files, DTS, kernel config і layout в `overlay/padavan-4.4`; звірити їх з образом, Ethernet/switch, MAC/калібруванням Wi-Fi, USB та GPIO/LED до цільової збірки.
+3. **Підготувати board port WR1200JS.** Є початкові board files, DTS, kernel config і layout в `.internal/firmware/overlay/padavan-4.4`; звірити їх з образом, Ethernet/switch, MAC/калібруванням Wi-Fi, USB та GPIO/LED до цільової збірки.
 4. **Зібрати контрольний образ 4.4.198 для WR1200JS.** Спершу досягти відтворюваного CI-білду. Перевірити тип і розмір образу, не прошиваючи його на роутер до завершення аудиту сумісності та плану відновлення.
 5. **Перенести конфіг по групах.** Для кожного активного параметра визначити відповідний символ/пакет у 4.4-базі. Зафіксувати статус: перенесено, замінено, відсутнє або потребує адаптації. Зберегти стан вебінтерфейсу й користувацькі налаштування, наскільки дозволяє нова база.
 7. **Перевірити на реальному WR1200JS.** Після окремого підтвердження готовності образу перевірити завантаження, LAN/WAN, Wi-Fi 2.4/5 ГГц, USB, сервіси, збереження налаштувань, швидкість і відновлення. CI-збірка сама по собі не доводить працездатність на пристрої.
@@ -79,7 +79,7 @@
 
 ## Виконана робота 2026-09-30
 
-- Створено `overlay/padavan-4.4/trunk/configs/boards/WR1200JS` на базі WR1200JS профілю fork `vipshmily/padavan-4.4` commit `c25283e915a2a00a763774dd255b14aff997285e`.
+- Створено `.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS` на базі WR1200JS профілю fork `vipshmily/padavan-4.4` commit `c25283e915a2a00a763774dd255b14aff997285e`.
 - Kernel profile кандидата зберігає MT7603E + MT7612E та offsets 0x0/0x8000; workflow переносить USB/PHY опції з K2P-USB kernel profile у тимчасову копію WR1200JS kernel config, лишаючи radio та інші upstream board options незмінними. У kernel 4.4 чинний символ SPI flash driver — `CONFIG_MTD_M25P80=y`.
 - Vendor/product identity лишено за upstream target WR1200JS: шаблон `VENDOR=Ralink`, `PRODUCT=MT7621`, `FIRMWARE_PRODUCT_ID=WR1200JS`. Workflow накладає лише GPIO доповнення board.h та WR partition config, зберігаючи upstream radio/kernel profile.
 - DTS відокремлює WR1200JS від K2P layout та додає відомі розділи флеш-пам'яті. Upstream kernel Makefile формує DTB ім'я з CONFIG_RALINK_BUILTIN_DTB_NAME, тож окремий Makefile рядок не потрібен.

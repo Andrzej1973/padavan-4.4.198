@@ -34,13 +34,13 @@ for soc, checker in {"MT7620": "tools/mt7620/kernel.py", "RT3883": "tools/rt3883
     for config in configs:
         stubs = (
             f"soc={soc} board=x profile=x output=x trunk=x kernel=x sdk=x dtb=x\n"
-            f'get() {{ if [ "$1" = config ]; then echo "configs.build/{config}.config"; else echo False; fi; }}\n'
+            f'get() {{ if [ "$1" = config ]; then echo ".internal/firmware/boards/profiles/{config}.config"; else echo False; fi; }}\n'
             'fdtget() { echo okay; }\n'
             'python3() { echo "$1"; for arg in "$@"; do if [ "$arg" = --optimize-for-size ]; then echo "$arg"; fi; done; }\n'
         )
         expected = [checker]
         if soc == "RT3883" and "CONFIG_CC_OPTIMIZE_FOR_SIZE=y" in (
-            ROOT / f"configs.build/{config}.config"
+            ROOT / f".internal/firmware/boards/profiles/{config}.config"
         ).read_text(encoding="utf-8").splitlines():
             expected.append("--optimize-for-size")
         called = subprocess.run(

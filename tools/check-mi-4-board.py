@@ -66,7 +66,7 @@ def main():
     parser.add_argument("--iot-kernel-config", type=Path,
                         help="Check IoT prerequisites in the effective kernel config")
     args = parser.parse_args()
-    require_lines(Path("configs.build/mi-4.config"), (
+    require_lines(Path(".internal/firmware/boards/profiles/mi-4.config"), (
         "CONFIG_VENDOR=Ralink", "CONFIG_PRODUCT=MT7621",
         'CONFIG_FIRMWARE_PRODUCT_ID="MI-4"',
     ))

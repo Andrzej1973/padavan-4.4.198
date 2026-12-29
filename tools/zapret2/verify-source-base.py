@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parents[2]
-BASE = REPO / "third_party" / "bol-van"
+BASE = REPO / ".internal/firmware/third_party" / "bol-van"
 SOURCE = BASE / "zapret2"
 MANIFEST = BASE / "zapret2-source-manifest.json"
 

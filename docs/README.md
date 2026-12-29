@@ -17,8 +17,9 @@
 - [Звіт про завершений repository audit](REPOSITORY-MIGRATION-REPORT.md)
 - [Стан проєкту, рішення та історичні звіти](PROJECT-STATUS.md)
 - [Звірка оновлень WR1200JS з портами реципієнтів](WR1200JS-RECIPIENT-UPDATE-AUDIT-2026-12-23.md)
+- [Журнал змін Padavan Classic](history/CHANGELOG.md)
 - [Історія CI #588–#595 і виправлення номерів](history/WR1200JS-CI-588-595-SESSION-2026-10-25.md)
-- [Правила внесення змін](../CONTRIBUTING.md)
+- [Правила внесення змін](../.github/CONTRIBUTING.md)
 
 ## Збірка й доставка
 
@@ -32,7 +33,7 @@
 - [Порт ASUS RT-N56U A1](RT-N56U-A1-PORT.md) на RT3883 та [оцінка перед портом](RT-N56U-A1-ASSESSMENT.md)
 - [Погоджений обсяг і порядок робіт](PROJECT-DELIVERY-SCOPE.md)
 - [Контракт завантаження образу](FINAL-DOWNLOAD-CONTRACT.md)
-- [Зафіксовані джерела](../sources.lock.json)
+- [Зафіксовані джерела](../.internal/firmware/dependencies/sources.lock.json)
 
 ## Поточна розробка
 

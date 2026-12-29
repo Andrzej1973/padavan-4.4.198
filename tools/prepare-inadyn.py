@@ -79,7 +79,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path, help="assembled SDK root containing trunk/")
     parser.add_argument("--source-lock", type=Path,
-                        default=Path(__file__).resolve().parents[1] / "sources.lock.json")
+                        default=Path(__file__).resolve().parents[1] / ".internal/firmware/dependencies/sources.lock.json")
     args = parser.parse_args()
     try:
         prepare(args.sdk, args.source_lock)

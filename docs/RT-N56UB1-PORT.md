@@ -9,7 +9,7 @@ radios. The Padavan layout reserves the last 256 KiB for Storage and
 limits firmware at offset 0x50000 to 0xf70000 bytes. The EEPROM offsets
 relative to Factory are 0x0 and 0x8000. Wired WAN uses Factory 0x4 and
 LAN uses 0x8004. WAN uses PHY port 4 and LAN ports are 3, 2, 1, 0.
-The [pinned Padavan donor](../reference/boards/asus-rt-n56u/SOURCE.json)
+The [pinned Padavan donor](../.internal/firmware/reference/boards/asus-rt-n56u/SOURCE.json)
 provides the board parameters and the
 [OpenWrt B1 device tree](https://github.com/openwrt/openwrt/blob/v24.10.5/target/linux/ramips/dts/mt7621_asus_rt-n56u-b1.dts)
 corroborates the hardware mapping.

@@ -3,7 +3,7 @@ struct wr_eoip_observation;
 static int mock_query(const char *,const char *,struct wr_eoip_observation *);
 #define WR_EOIP_QUERY_LINK mock_query
 #define main eoip_cli_main
-#include "../../overlay/padavan-4.4/candidates/eoip/eoipcr.c"
+#include "../../.internal/firmware/overlay/padavan-4.4/candidates/eoip/eoipcr.c"
 #undef main
 static int initial=2,after=1,owned=1,index_value=10,fail_send,queries,sent;
 static int mock_query(const char *name,const char *owner,struct wr_eoip_observation *out)
