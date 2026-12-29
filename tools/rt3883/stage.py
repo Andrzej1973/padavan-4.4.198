@@ -31,7 +31,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tools/recipient"))
 from registry import board
 
-REFERENCE = ROOT / "reference/boards/asus-rt-n56u/boards"
+REFERENCE = ROOT / ".internal/firmware/reference/boards/asus-rt-n56u/boards"
 PORT = ROOT / "overlay/padavan-4.4/candidates/mi-mini"
 BUNDLE = PORT / "mi-mini-port-bundle"
 DONOR = ROOT / "amnezia-source"
