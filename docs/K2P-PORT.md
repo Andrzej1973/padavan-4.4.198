@@ -166,3 +166,14 @@ for mt_7615e.ko. The decoded DTB retained the donor layout and matched
 the preceding local DTB checksum. ccache recorded 50 hits from 1,691
 cacheable calls. This closes the corrected compile probe. No ROMFS,
 installable image, or physical runtime is covered by this run.
+
+## Standard ROMFS candidate
+
+The [candidate configuration](../.internal/firmware/boards/profiles/reference/k2p.config)
+starts from the existing USB-free MT7621 Classic profile of Mi Router
+3G v2, with the K2P product ID selecting its own SDK board files.
+It retains the existing shared service selectors, including Zapret2,
+IPSet and HTTPS feed retrieval via curl. Band Steering remains excluded
+from this initial ROMFS candidate pending the MT7615 service ABI check.
+The candidate is outside the admitted board catalog. It has not yet been
+assembled into ROMFS or checked against the firmware size budget.
