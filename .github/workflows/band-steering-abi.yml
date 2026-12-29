@@ -291,7 +291,7 @@ jobs:
           test -n "$compiler"
           python3 - <<'PY'
           from pathlib import Path
-          p = Path('configs.build/wr1200js.config')
+          p = Path('.internal/firmware/boards/profiles/wr1200js.config')
           lines = [l for l in p.read_text().splitlines()
                    if 'CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=' not in l]
           Path('source-integration/requested.config').write_text(
