@@ -68,7 +68,7 @@ shared-наборі backend.
 `tools/wifi-capabilities/boards/wr1200js.json`: TXBF 5 GHz unsupported —
 контроль вилучено. Успадковані AX-опції вилучені. TX/RX обмежені 1/2 згідно
 з чотирма BOARD_NUM_ANT_* = 2 у
-`overlay/padavan-4.4/trunk/configs/boards/WR1200JS/board.h`.
+`.internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/board.h`.
 Інші поля — інвентар для макета, не заява про підтримку на пристрої.
 
 IoT: `docs/IOT-WIFI-IMPLEMENTATION-CONTRACT.md` підтверджує source capacity,
