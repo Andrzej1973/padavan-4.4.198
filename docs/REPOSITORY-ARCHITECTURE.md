@@ -26,7 +26,7 @@ See [build system and toolchain](BUILD-SYSTEM.md) and the
 | Shared firmware/services | [overlay trunk](../overlay/padavan-4.4/trunk/), [ports](../overlay/padavan-4.4/ports/), [tools](../tools/) | Shared implementation and explicit generators |
 | Experimental board/driver work | [candidates](../overlay/padavan-4.4/candidates/), [IoT tools](../tools/iot/) | Isolated source candidates, not automatic image inclusion |
 | Source preservation | [sources](../.internal/firmware/dependencies/sources/), [toolchain profiles](../.internal/firmware/toolchains/) | Owned exact archives, provenance and compiler recipes |
-| Donor evidence | [reference](../reference/) | Read-only comparison snapshots; no automatic target discovery |
+| Donor evidence | [reference](../.internal/firmware/reference/) | Read-only comparison snapshots; no automatic target discovery |
 | Evidence/coordination | [docs](./), [project status](PROJECT-STATUS.md) | Dated results and single-writer context |
 
 ## Reorganization implemented locally
