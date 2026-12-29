@@ -21,7 +21,7 @@ in place. Reproduce the complete tracked inventory with
 | `README.md` | 1 | Keep product entry point |
 | `.internal/firmware/boards/boards.json` | 1 | Canonical admission registry under the firmware board area |
 | `bootloaders` | 2 | PBR-M1 reference files moved to .internal/firmware/bootloaders/ |
-| `configs` | 4 | .internal/firmware/dependencies/ and toolchains/ after path audit |
+| `.internal/firmware/dependencies/manifests` | 4 | Owned dependency manifests, moved after path audit |
 | `configs.build` | 15 | .internal/firmware/boards/ after config-loader compatibility tests |
 | `docs` | 835 | .internal/engineering-docs/ by topic, with link compatibility |
 | `overlay` | 297 | .internal/firmware/overlay/ after recipe path replay |
