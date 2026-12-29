@@ -8,7 +8,7 @@ on:
       - builder/**
       - .internal/firmware/boards/**
       - .internal/tests/check-builder-board-schema.py
-      - boards.json
+      - .internal/firmware/boards/boards.json
       - configs.build/README.md
       - 'configs.build/*.config'
       - docs/README.md
