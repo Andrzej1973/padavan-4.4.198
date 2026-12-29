@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kernel as kernel_options
 
 ROOT = Path(__file__).resolve().parents[2]
-PORT = ROOT / "overlay/padavan-4.4/candidates/mi-mini"
+PORT = ROOT / ".internal/firmware/overlay/padavan-4.4/candidates/mi-mini"
 REFERENCE = ROOT / ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards"
 DONOR_SOURCE = ROOT / "amnezia-source"
 RADIO = "trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2"
@@ -162,6 +162,6 @@ def stage(tree, target, donor):
     after = kernel_options.bind(before, target)
     path = folder / "kernel-4.4.x.config"
     path.write_text(after, encoding="utf-8", newline="\n")
-    script(ROOT / "overlay/padavan-4.4/scripts/set-nfs-kernel-options.py", ROOT / ".internal/firmware/boards/profiles/wr1200js.config", path)
+    script(ROOT / ".internal/firmware/overlay/padavan-4.4/scripts/set-nfs-kernel-options.py", ROOT / ".internal/firmware/boards/profiles/wr1200js.config", path)
     old, new = kernel_options.options(before), kernel_options.options(path.read_text(encoding="utf-8"))
     return {key: new.get(key, "n") for key in {**old, **new} if old.get(key, "n") != new.get(key, "n")}
