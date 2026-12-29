@@ -130,6 +130,60 @@ WR1200JS also supports Band Steering (off by default), WAN reassignment to a LAN
 [IoT guide in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md) ·
 [IoT guide in English](WR1200JS-RA2-USER-GUIDE-EN.md)
 
+## Manually edited board configurations
+
+The Builder redesign must support a manually dispatched build from a
+committed edit to the selected board's configuration. The build request is
+the selected Git ref resolved to one SHA, the board ID, the requested
+profile and the configuration tracked at that SHA. In a fork, commit and
+push the edit before choosing its branch in **Run workflow**.
+
+### Current behavior
+
+Builder already selects the board and profile before compilation. The
+recipient recipe applies the selected profile to its board configuration,
+and both build families retain effective configurations. A manual change
+to the service list can still fail before compilation because the
+recipient workflow compares every board with WR1200JS Standard. A local
+reproduction with the Mi Mini preset and only iPerf3 switched off fails
+that parity check. Some image gates also require specific default services.
+Arbitrary supported service selections therefore need implementation and
+image-level verification.
+
+### Build and verification contract
+
+1. Read the selected board's configuration at the dispatched SHA. Validate
+   selector names and values, duplicate entries, dependencies and hardware
+   capabilities. Report an incompatible setting by name. Keep the
+   canonical configuration file intact and prepare a per-job copy.
+2. Apply only the selected profile's invariants. Standard excludes
+   CAKE/SQM and the isolated IoT network. SQM includes CAKE/SQM with factory
+   state OFF and excludes the isolated IoT network. IoT includes the
+   isolated ra2 network and excludes CAKE/SQM. All expands to the profiles
+   admitted for the board and builds each independently. Preserve the
+   remaining supported user selections. Detect conflicts between the
+   request and profile or board requirements before compilation.
+3. Record the original input, the requested configuration after profile
+   selection, the effective firmware and kernel configurations, the Git SHA,
+   and any derived settings. Reject a build when a requested supported
+   setting silently disappears or an excluded service is included.
+4. Drive image checks from the validated effective configuration. Confirm
+   required dependencies, modules, binaries, backend, and Classic WebUI
+   for enabled services. Check absence of the corresponding endpoints and
+   components for excluded services where they are feature-specific.
+   Always enforce image identity, flash budget, checksums and profile
+   invariants. A separate repository check can continue to enforce parity
+   for maintained defaults.
+5. Package only verified images. Bind the TRX, effective config, guide and
+   manifest to the same SHA, model and profile. Generate the guide from
+   the effective config and publish the resulting ZIP as an Actions
+   Artifact. Keep the build manually dispatched.
+6. Verify with a supported optional-service toggle on WR1200JS and a
+   recipient, exercising Standard, SQM and IoT on boards that admit them.
+   Check the resulting TRX and WebUI. Negative tests must reject invalid
+   selectors, missing dependencies and incompatible hardware or profile
+   requests. Recheck the maintained defaults before accepting the change.
+
 ## Build in a fork
 
 Fork the repository. Open **Actions** in your fork and enable workflows if
