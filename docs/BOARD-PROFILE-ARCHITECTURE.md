@@ -47,6 +47,7 @@ records and build inputs.
 | ASUS RT-N56U A1 | `rt-n56u` | 4.4.302 | Standard | Not tested on hardware. |
 | ASUS RT-N56U B1 | `rt-n56ub1` | 4.4.302 | Standard, SQM, IoT | Not tested on hardware. |
 | Xiaomi Mi Router 4C (R4CM) | `mi-4c` | 4.4.302 | Standard, SQM | Not tested; stock Xiaomi bootloader images only, no Breed image. |
+
 All 16 rows above have `build_enabled: true` in the canonical registry. This is
 Builder admission, not a blanket claim that every image is release-ready or
 that each device has passed physical acceptance. The registry's `status` and

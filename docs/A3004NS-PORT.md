@@ -21,7 +21,7 @@ MT7621 hardware profile. Standard, SQM and isolated IoT images passed the
 Linux 4.4.302 CI and package checks linked above. This is image-build evidence;
 stock-loader compatibility, the actual flash layout on the target revision and
 physical WAN/LAN, radio, USB and LED behavior remain unverified. Do not treat
- the donor flash table below as permission to install an image.
+the donor flash table below as permission to install an image.
 
 
 ## Flash layouts observed in the sources
