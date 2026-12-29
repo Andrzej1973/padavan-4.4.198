@@ -77,7 +77,7 @@ repository the corresponding entry points are:
 
 The firmware recipes assemble Linux 4.4.302 from pinned sources and the
 Padavan 4.4 overlay. The active source paths are
-`.internal/firmware/overlay/padavan-4.4/trunk/`, `toolchains/wr1200js/` and the board
+`.internal/firmware/overlay/padavan-4.4/trunk/`, `.internal/firmware/toolchains/wr1200js/` and the board
 registries above. The Builder CLI resolves admitted models by board ID
 and delegates to the existing recipes. Bootloader reference files are
 maintained separately from firmware image assembly.
