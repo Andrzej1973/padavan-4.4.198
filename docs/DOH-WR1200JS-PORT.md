@@ -1,4 +1,6 @@
-# DoH port for WR1200JS Linux 4.4.198
+# DoH integration notes for WR1200JS
+
+> This is the original feature-port record, not a current kernel-version declaration or device-acceptance report. The initial Padavan SDK source base was Linux 4.4.198; the active Builder kernel baseline is Linux 4.4.302. Keep the donor and early CI references below as historical provenance. Check [current project status](PROJECT-STATUS.md) and the [4.4.302 source preparation notes](../.internal/firmware/overlay/padavan-4.4/ports/linux-4.4.302/README.md) for current build evidence.
 
 Central DoH=y previously lacked a prepared target mapping: run37139627972 failed specifically on this selector. This port uses the exact preserved donor archive (MIT), not Stubby or generic dnsproxy. See .internal/firmware/dependencies/sources/https-dns-proxy.lock.json for provenance; the donor filename does not independently identify an upstream commit.
 

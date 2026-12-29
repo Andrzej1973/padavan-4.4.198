@@ -1,6 +1,6 @@
 # TOTOLINK A3004NS port audit
 
-**Status (2026-12-24):** [Run #51631716220](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631716220) built Standard, SQM and IoT with the WR1200JS recipe at `75f7797bdd5788fdb9ebd6462bd744e554b1233c`. [Sizes, SHA-256 and limits of the checks](evidence/MT7621-RECIPIENTS-2026-12-24.md). Not tested on hardware.
+**Current software-build evidence (2026-12-24):** [CI build #66](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52184496655) built Standard, SQM and IoT on Linux 4.4.302 at `7dcda92f6384b2676b00f50440d566f46d020e42`. The downloaded board ZIP passed SHA256SUMS verification; TRX sizes and ZIP SHA-256 are recorded in [image evidence below](#linux-44302-image-evidence). **Not tested on hardware.** The older [run #51631716220](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51631716220) is preserved as an earlier-build record.
 
 The pinned [Padavan 3.4 donor](../.internal/firmware/reference/boards/nilabsent-padavan-ng/SOURCE.json)
 selects MT7621, MT7603E for 2.4 GHz, MT7612E for 5 GHz, one USB port,
@@ -16,11 +16,12 @@ Resolve that discrepancy for the intended hardware and loader before assigning
 partition offsets or generating a release TRX. The similarly named ipTIME
 A3004NS-dual has its own board definition and is not the selected donor.
 
-Use the WR1200JS radio pair and Classic services as the starting point.
-Verify both Band Steering handlers and the effective switch topology, then
-build Standard, SQM factory OFF and isolated IoT with ccache. Include USB
-services and image checks for the confirmed port. Build and verify the release
-artifacts from main. Physical hardware remains untested.
+The port now uses the WR1200JS Classic service recipe with the board-specific
+MT7621 hardware profile. Standard, SQM and isolated IoT images passed the
+Linux 4.4.302 CI and package checks linked above. This is image-build evidence;
+stock-loader compatibility, the actual flash layout on the target revision and
+physical WAN/LAN, radio, USB and LED behavior remain unverified. Do not treat
+ the donor flash table below as permission to install an image.
 
 
 ## Flash layouts observed in the sources

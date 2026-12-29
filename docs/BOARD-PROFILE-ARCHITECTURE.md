@@ -27,15 +27,37 @@ outputs, workflow bindings and profile selections. Move a field only after
 all readers and packagers have an adapter and regression tests show equivalent
 records and build inputs.
 
-| Board | SoC and board evidence | Build admission | Physical evidence |
-| --- | --- | --- | --- |
-| WR1200JS | MT7621, SPI16M DTS, MT7603E/MT7612E | Standard, SQM and IoT | IoT acceptance credited to build #1704 under the [release policy](WR1200JS-RELEASE-BASELINE.md) |
-| Mi Mini (R1CM) | MT7620, exact R1CM profile | Model-specific image and pre-release | Not tested on hardware |
-| Mi Router 4 (R4) | MT7621, MI-4 NAND DTS and radio modules | Three profiles and pre-release | Not tested on hardware |
+## Current Builder admission snapshot — 2026-12-29
 
-The [project status](PROJECT-STATUS.md) links to the current releases. The
-[recipient queue](POTENTIAL-FIRMWARE-RECIPIENTS.md) lists planned boards with
-donor evidence separately from the active registry.
+| Board | Builder ID | Kernel | Profiles selectable in Builder | Physical/device evidence |
+| --- | --- | --- | --- | --- |
+| YOUHUA WR1200JS | `wr1200js` | 4.4.302 | Standard, SQM, IoT | Partial: IoT acceptance credited to build #1704; overall runtime scope remains separate. |
+| Xiaomi Mi WiFi Mini (R1CM) | `mi-mini` | 4.4.302 | Standard, SQM | Not tested on hardware. |
+| Xiaomi Mi Router 4 (R4) | `mi-4` | 4.4.302 | Standard, SQM, IoT | Not tested on hardware. |
+| ASUS RT-AC1200GU | `rt-ac1200gu` | 4.4.302 | Standard, SQM, IoT | Not tested on hardware. |
+| SNR-CPE-ME1 | `snr-me1` | 4.4.302 | Standard, SQM, IoT | Not tested on hardware. |
+| Xiaomi Mi Router 3G v2 | `mi-r3gv2` | 4.4.302 | Standard, SQM, IoT | Not tested on hardware. |
+| Xiaomi Mi Router 3G | `mi-r3g` | 4.4.302 | Standard, SQM, IoT | Not tested on hardware. |
+| Lenovo Newifi D1 | `newifi` | 4.4.302 | Standard, SQM, IoT | Not tested on hardware. |
+| D-Team Newifi D2 | `newifi3` | 4.4.302 | Standard, SQM, IoT | Not tested on hardware. |
+| TOTOLINK A3004NS | `a3004ns` | 4.4.302 | Standard, SQM, IoT | Not tested on hardware. |
+| Lenovo Newifi Mini (Y1) | `newifi-mini` | 4.4.302 | Standard, SQM | Not tested on hardware. |
+| Xiaomi Mi Router 3 (SPI) | `mi-3-spi` | 4.4.302 | Standard, SQM | Not tested on hardware. |
+| Xiaomi Mi Router 3 | `mi-3` | 4.4.302 | Standard, SQM | Not tested on hardware. |
+| ASUS RT-N56U A1 | `rt-n56u` | 4.4.302 | Standard | Not tested on hardware. |
+| ASUS RT-N56U B1 | `rt-n56ub1` | 4.4.302 | Standard, SQM, IoT | Not tested on hardware. |
+| Xiaomi Mi Router 4C (R4CM) | `mi-4c` | 4.4.302 | Standard, SQM | Not tested; stock Xiaomi bootloader images only, no Breed image. |
+All 16 rows above have `build_enabled: true` in the canonical registry. This is
+Builder admission, not a blanket claim that every image is release-ready or
+that each device has passed physical acceptance. The registry's `status` and
+the linked port/evidence documents remain authoritative for each board. A CI
+build, artifact checksum, loader compatibility and physical runtime are
+separate evidence levels.
+
+The [project status](PROJECT-STATUS.md) records current decisions and evidence.
+The [recipient queue](POTENTIAL-FIRMWARE-RECIPIENTS.md) is a separate research
+queue for future donor profiles; it is not a list of the current Builder
+targets.
 
 Do not conflate 4A 100M with Gigabit, or equate R3G/R3Gv2 with an unidentified
 retail revision. Establish whether Mi-4 and Xiaomi 4 name the same board before

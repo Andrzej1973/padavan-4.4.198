@@ -1,4 +1,6 @@
-# Xiaomi Mi Router 3G (R3G) — порт на Linux 4.4.198
+# Xiaomi Mi Router 3G (R3G) — порт на Linux 4.4.302
+
+**Kernel baseline:** the canonical Builder registry selects Linux 4.4.302 for this board. Historical CI links below may point to the former `padavan-4.4.198` repository name; preserve them as evidence for those exact historical runs, not as the current build location.
 
 Образи збирає [спільний workflow](../.github/workflows/mt7621-recipient-firmware.yml).
 Він відтворює рецепт WR1200JS і прив'язує результат до плати за

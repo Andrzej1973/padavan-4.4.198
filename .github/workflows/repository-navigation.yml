@@ -16,6 +16,7 @@ on:
       - '*.md'
       - '**/*.md'
       - .internal/tests/check-public-doc-paths.py
+      - tools/repository/check-documentation-state.py
       - tools/repository/check-public-doc-paths.py
       - docs/REPOSITORY-ARCHITECTURE.md
       - docs/REPOSITORY-STRUCTURE.md
