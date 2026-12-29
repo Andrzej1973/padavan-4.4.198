@@ -1,0 +1,383 @@
+name: Xiaomi Mi Router 4C kernel probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      radio_compile_probe:
+        description: Compile MT7628 radio modules against the SDK kernel
+        type: boolean
+        default: false
+      backport_compile_probe:
+        description: Compile the paired cfg80211 and mac80211 backport
+        type: boolean
+        default: false
+      hostapd_compile_probe:
+        description: Cross-build hostapd and libnl for the board
+        type: boolean
+        default: false
+  push:
+    branches: [feat/mi-4c-mt7628-linux-44302]
+    paths:
+      - .github/workflows/mi-4c-kernel-probe.yml
+      - tools/mt7628/**
+
+permissions:
+  contents: read
+
+jobs:
+  hostapd:
+    if: inputs.hostapd_compile_probe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential bison flex ccache pkg-config
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: mi-4c-hostapd-ssp-${{ hashFiles('tools/mt7628/build-hostapd-probe.sh') }}-${{ github.run_id }}
+          restore-keys: |
+            mi-4c-hostapd-ssp-${{ hashFiles('tools/mt7628/build-hostapd-probe.sh') }}-
+      - name: Cross-build AP service
+        run: |
+          bash tools/toolchain/fetch-ssp-candidate.sh "$RUNNER_TEMP/mi-4c-ssp"
+          python3 tools/toolchain/install-candidate.py "$RUNNER_TEMP/mi-4c-ssp" "$RUNNER_TEMP/mi-4c-toolchain" \
+            --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
+          bash tools/mt7628/build-hostapd-probe.sh \
+            "$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc" "$RUNNER_TEMP/mi-4c-ap"
+          ccache --show-stats
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mi-4c-hostapd-probe
+          retention-days: 3
+          if-no-files-found: error
+          path: ${{ runner.temp }}/mi-4c-ap/artifacts/
+  compile:
+    if: ${{ !inputs.hostapd_compile_probe || inputs.radio_compile_probe || inputs.backport_compile_probe }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PADAVAN_COMMIT: c25283e915a2a00a763774dd255b14aff997285e
+      PADAVAN_ARCHIVE_SHA256: 962a2a7e151adae5e3845d8589e638560ceaa471392d41e834a5107225f52279
+      SSP_REVISION: b029270fd2c2e0eb00b770d34b4237ab76037cc4
+      MT76_RADIO_REFERENCE: e326bc2ac4229220203c32e856dcb47d5ee5326d
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache device-tree-compiler kmod libelf-dev libssl-dev
+      - name: Configure ccache directory
+        run: printf 'CCACHE_DIR=%s/mi-4c-ccache\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Restore kernel compiler cache
+        id: kernel-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-radio-${{ inputs.radio_compile_probe || 'false' }}-backport-${{ inputs.backport_compile_probe || 'false' }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-radio-${{ inputs.radio_compile_probe || 'false' }}-backport-${{ inputs.backport_compile_probe || 'false' }}-
+      - name: Restore pinned SDK archive
+        id: sdk-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mi-4c-sdk.tar.gz
+          key: mi-4c-sdk-${{ env.PADAVAN_ARCHIVE_SHA256 }}
+      - name: Prepare pinned sources and toolchain
+        run: |
+          if [ ! -f "$RUNNER_TEMP/mi-4c-sdk.tar.gz" ]; then
+            curl -fsSL --retry 3 "https://codeload.github.com/vipshmily/padavan-4.4/tar.gz/$PADAVAN_COMMIT" \
+              -o "$RUNNER_TEMP/mi-4c-sdk.tar.gz"
+          fi
+          printf '%s  %s\n' "$PADAVAN_ARCHIVE_SHA256" "$RUNNER_TEMP/mi-4c-sdk.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/mi-4c-sdk"
+          tar -xf "$RUNNER_TEMP/mi-4c-sdk.tar.gz" -C "$RUNNER_TEMP/mi-4c-sdk" --strip-components=1
+          python3 tools/prepare-linux-4.4.302.py "$RUNNER_TEMP/mi-4c-sdk"
+          bash tools/toolchain/fetch-ssp-candidate.sh "$RUNNER_TEMP/mi-4c-ssp"
+          python3 tools/toolchain/install-candidate.py "$RUNNER_TEMP/mi-4c-ssp" "$RUNNER_TEMP/mi-4c-toolchain" \
+            --ssp-revision "$SSP_REVISION"
+      - name: Cache the verified SDK archive
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mi-4c-sdk.tar.gz
+          key: ${{ env.PADAVAN_ARCHIVE_SHA256 != '' && format('mi-4c-sdk-{0}', env.PADAVAN_ARCHIVE_SHA256) }}
+      - name: Stage Classic access point lifecycle sources
+        if: inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+        run: python3 tools/mt7628/stage-classic-ap.py "$RUNNER_TEMP/mi-4c-sdk"
+      - name: Cross-compile Classic access point call sites
+        if: inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+        run: |
+          bash tools/mt7628/compile-classic-ap.sh "$RUNNER_TEMP/mi-4c-sdk" \
+            "$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc" "$RUNNER_TEMP/mi-4c-classic-rc"
+      - name: Build Classic BusyBox and stage its applets
+        if: inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+        run: |
+          bash tools/mt7628/build-classic-busybox.sh "$RUNNER_TEMP/mi-4c-sdk" \
+            "$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc" "$RUNNER_TEMP/mi-4c-classic-rc"
+      - name: Upload Classic access point compile diagnostics
+        if: always() && inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-4c-classic-rc-diagnostics
+          retention-days: 3
+          path: ${{ runner.temp }}/mi-4c-classic-rc/
+      - name: Verify the MT7628 radio firmware inputs
+        run: |
+          curl -fsSL --retry 3 "https://codeload.github.com/openwrt/mt76/tar.gz/$MT76_RADIO_REFERENCE" \
+            -o "$RUNNER_TEMP/mi-4c-mt76.tar.gz"
+          bash tools/mt7628/stage-radio-firmware.sh "$RUNNER_TEMP/mi-4c-mt76.tar.gz" \
+            "$RUNNER_TEMP/mi-4c-radio-firmware"
+      - name: Compile and link the board kernel
+        env:
+          MI4C_RADIO_COMPILE_PROBE: ${{ inputs.radio_compile_probe || 'false' }}
+          MI4C_BACKPORT_COMPILE_PROBE: ${{ inputs.backport_compile_probe || 'false' }}
+          MI4C_MT76_ARCHIVE: ${{ runner.temp }}/mi-4c-mt76.tar.gz
+        run: |
+          set -o pipefail
+          bash tools/mt7628/build-mi-4c-probe.sh "$RUNNER_TEMP/mi-4c-sdk" \
+            "$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc" "$RUNNER_TEMP/mi-4c-probe" \
+            2>&1 | tee "$RUNNER_TEMP/mi-4c-build.log"
+          cd "$RUNNER_TEMP/mi-4c-probe"
+          sha256sum -c SHA256SUMS
+          LC_ALL=C readelf -h vmlinux | tee "$RUNNER_TEMP/mi-4c-elf.txt"
+          grep -Eq 'Class:[[:space:]]+ELF32' "$RUNNER_TEMP/mi-4c-elf.txt"
+          grep -Eq 'Data:.*little endian' "$RUNNER_TEMP/mi-4c-elf.txt"
+          grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/mi-4c-elf.txt"
+      - name: Verify the compiled board device tree
+        env:
+          RADIO_PROBE: ${{ inputs.radio_compile_probe }}
+          BACKPORT_PROBE: ${{ inputs.backport_compile_probe }}
+        run: |
+          probe="$RUNNER_TEMP/mi-4c-probe"
+          status=disabled
+          if [[ "$RADIO_PROBE" == true && "$BACKPORT_PROBE" == true ]]; then
+            status=okay
+          fi
+          dtb="$probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb"
+          bash tools/mt7628/verify-mi-4c-dtb.sh "$dtb" "$status"
+          dts="$RUNNER_TEMP/mi-4c-sdk/trunk/linux-4.4.x/arch/mips/boot/dts/ralink"
+          candidate="$probe/mt7628an-mi-4c-breed-candidate.dtb"
+          cp tools/mt7628/dts/mt7628an-mi-4c-breed-candidate.dts "$dts/"
+          dtc -I dts -O dtb -i "$dts" -o "$candidate" "$dts/mt7628an-mi-4c-breed-candidate.dts"
+          bash tools/mt7628/verify-mi-4c-dtb.sh "$candidate" "$status" breed-candidate
+          (cd "$probe" && sha256sum mt7628an-mi-4c-breed-candidate.dtb > BREED-CANDIDATE.SHA256)
+          if [[ "$status" == okay ]]; then
+            python3 - "$probe/vmlinux" "$dtb" <<'PY'
+          import sys
+          from pathlib import Path
+
+          kernel, dtb = (Path(path).read_bytes() for path in sys.argv[1:])
+          if dtb not in kernel:
+              raise SystemExit("Radio-enabled DTB was not linked into vmlinux")
+          PY
+          fi
+      - name: Verify MT7628 module bindings and firmware names
+        if: inputs.radio_compile_probe
+        run: |
+          module="$RUNNER_TEMP/mi-4c-probe/mt76-source/mt7603e.ko"
+          modinfo "$module" | tee "$RUNNER_TEMP/mi-4c-radio-module.txt"
+          modinfo -F alias "$module" | grep -F 'mediatek,mt7628-wmac'
+          if modinfo -F alias "$module" | grep '^pci:'; then
+            echo 'Unexpected PCI binding in the MT7628 radio module' >&2
+            exit 1
+          fi
+          diff -u <(printf '%s\n' mt7628_e1.bin mt7628_e2.bin) \
+            <(modinfo -F firmware "$module" | sort -u)
+      - name: Cross-build and verify wired switch inputs
+        if: inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+        run: |
+          romfs="$RUNNER_TEMP/mi-4c-radio-romfs"
+          compiler="$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc"
+          bash .internal/firmware/overlay/padavan-4.4/candidates/mi-mini/build-mimini-swconfig.sh \
+            "$RUNNER_TEMP/mi-4c-sdk/trunk/linux-4.4.x" "$compiler" "$romfs"
+          install -D -m 0755 tools/mt7628/configure-mi-4c-switch.sh \
+            "$romfs/sbin/configure-mi-4c-switch"
+          for binary in usr/sbin/swconfig lib/libnl-tiny.so; do
+            "${compiler%gcc}readelf" -h "$romfs/$binary" > "$RUNNER_TEMP/swconfig-elf.txt"
+            grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/swconfig-elf.txt"
+          done
+          "${compiler%gcc}readelf" -d "$romfs/usr/sbin/swconfig" > "$RUNNER_TEMP/swconfig-dynamic.txt"
+          grep -F '[libnl-tiny.so]' "$RUNNER_TEMP/swconfig-dynamic.txt"
+          install -D -m 0644 /usr/share/common-licenses/GPL-2 "$romfs/usr/share/licenses/swconfig/LICENSE"
+          install -D -m 0644 /usr/share/common-licenses/LGPL-2.1 "$romfs/usr/share/licenses/libnl-tiny/LICENSE"
+      - name: Stage verified radio files for ROMFS integration
+        if: inputs.radio_compile_probe
+        env:
+          BACKPORT_COMPILE_PROBE: ${{ inputs.backport_compile_probe }}
+        run: |
+          probe="$RUNNER_TEMP/mi-4c-probe"
+          release=$(<"$probe/include/config/kernel.release")
+          [[ "$release" =~ ^4\.4\.302[[:alnum:].+_-]*$ ]]
+          romfs="$RUNNER_TEMP/mi-4c-radio-romfs"
+          install -D -m 0644 "$probe/mt76-source/mt76.ko" "$romfs/lib/modules/$release/extra/mt76.ko"
+          install -D -m 0644 "$probe/mt76-source/mt7603e.ko" "$romfs/lib/modules/$release/extra/mt7603e.ko"
+          if [[ "$BACKPORT_COMPILE_PROBE" == true ]]; then
+            for path in compat/compat.ko net/wireless/cfg80211.ko net/mac80211/mac80211.ko; do
+              install -D -m 0644 "$probe/wireless-backport/$path" "$romfs/lib/modules/$release/extra/${path##*/}"
+            done
+          fi
+          install -D -m 0755 tools/mt7628/load-mi-4c-radio.sh "$romfs/sbin/load-mi-4c-radio"
+          install -m 0755 tools/mt7628/{render,apply}-mi-4c-ap.sh "$romfs/sbin/"
+          mkdir -p "$romfs/etc/mi-4c"
+          bash tools/mt7628/verify-radio-module-order.sh \
+            "$romfs" "$release" "$BACKPORT_COMPILE_PROBE" > "$romfs/etc/mi-4c/modules.load"
+          for firmware in mt7628_e1.bin mt7628_e2.bin; do
+            install -D -m 0644 "$probe/mt76-firmware/$firmware" "$romfs/lib/firmware/$firmware"
+          done
+          install -D -m 0644 "$probe/mt76-firmware/LICENSE" "$romfs/lib/firmware/LICENSE.mt7628"
+          cd "$romfs"
+          find . -type f ! -path ./SHA256SUMS -printf '%P\0' | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - name: Upload radio ROMFS files
+        if: inputs.radio_compile_probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-4c-radio-romfs-files
+          retention-days: 3
+          path: ${{ runner.temp }}/mi-4c-radio-romfs
+      - name: Prepare the radio-enabled development device tree
+        if: inputs.radio_compile_probe && inputs.backport_compile_probe
+        run: |
+          dtb="$RUNNER_TEMP/mi-4c-radio-dtb"
+          mkdir -p "$dtb"
+          name=mt7628an-mi-4c-radio.dtb
+          cp "$RUNNER_TEMP/mi-4c-probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb" "$dtb/$name"
+          bash tools/mt7628/verify-mi-4c-dtb.sh "$dtb/$name" okay
+          cd "$dtb"
+          sha256sum "$name" > SHA256SUMS
+      - name: Upload the radio-enabled development device tree
+        if: inputs.radio_compile_probe && inputs.backport_compile_probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-4c-radio-dtb
+          retention-days: 3
+          path: ${{ runner.temp }}/mi-4c-radio-dtb
+      - name: Record compiler cache statistics
+        id: kernel-cache-stats
+        if: always()
+        run: ccache --show-stats > "$RUNNER_TEMP/mi-4c-ccache.txt"
+      - name: Save kernel compiler cache
+        if: ${{ !cancelled() && steps.kernel-cache.outputs.cache-primary-key != '' && steps.kernel-cache-stats.outcome == 'success' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.kernel-cache.outputs.cache-primary-key }}
+      - name: Upload compilation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-4c-kernel-probe
+          include-hidden-files: true
+          retention-days: 3
+          path: |
+            ${{ runner.temp }}/mi-4c-build.log
+            ${{ runner.temp }}/mi-4c-ccache.txt
+            ${{ runner.temp }}/mi-4c-elf.txt
+            ${{ runner.temp }}/mi-4c-radio-module.txt
+            ${{ runner.temp }}/mi-4c-probe/.config
+            ${{ runner.temp }}/mi-4c-probe/vmlinux
+            ${{ runner.temp }}/mi-4c-probe/mt7628an-mi-4c-breed-candidate.dtb
+            ${{ runner.temp }}/mi-4c-probe/BREED-CANDIDATE.SHA256
+            ${{ runner.temp }}/mi-4c-probe/nvram-symbols.txt
+            ${{ runner.temp }}/mi-4c-probe/mt76-source/mt7603_soc.o
+            ${{ runner.temp }}/mi-4c-probe/mt76-source/mt76.ko
+            ${{ runner.temp }}/mi-4c-probe/mt76-source/mt7603e.ko
+            ${{ runner.temp }}/mi-4c-probe/wireless-backport/compat/compat.ko
+            ${{ runner.temp }}/mi-4c-probe/wireless-backport/.config
+            ${{ runner.temp }}/mi-4c-probe/wireless-backport/Module.symvers
+            ${{ runner.temp }}/mi-4c-probe/wireless-backport/net/wireless/cfg80211.ko
+            ${{ runner.temp }}/mi-4c-probe/wireless-backport/net/mac80211/mac80211.ko
+            ${{ runner.temp }}/mi-4c-probe/SHA256SUMS
+            ${{ runner.temp }}/mi-4c-probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb
+            ${{ runner.temp }}/mi-4c-probe/drivers/net/ethernet/mediatek/built-in.o
+
+  assemble-radio:
+    if: inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+    needs: [compile, hostapd]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mi-4c-radio-romfs-files
+          path: inputs/radio
+      - uses: actions/download-artifact@v4
+        with:
+          name: mi-4c-hostapd-probe
+          path: inputs/hostapd
+      - uses: actions/download-artifact@v4
+        with:
+          name: mi-4c-radio-dtb
+          path: inputs/dtb
+      - uses: actions/download-artifact@v4
+        with:
+          name: mi-4c-kernel-probe
+          path: inputs/kernel
+      - uses: actions/download-artifact@v4
+        with:
+          name: mi-4c-classic-rc-diagnostics
+          path: inputs/classic
+      - name: Assemble verified Classic, radio and AP inputs
+        run: |
+          for input in radio hostapd dtb classic; do
+            (cd "inputs/$input" && sha256sum --check --strict SHA256SUMS)
+          done
+          (
+            cd inputs/kernel/mi-4c-probe
+            grep -E '^[0-9a-f]{64}  vmlinux$' SHA256SUMS | sha256sum --check --strict
+          )
+          mkdir -p bundle/romfs bundle/boot
+          cp -a inputs/radio/{etc,lib,sbin,usr} bundle/romfs/
+          chmod 0755 bundle/romfs/sbin/load-mi-4c-radio bundle/romfs/sbin/render-mi-4c-ap.sh \
+            bundle/romfs/sbin/apply-mi-4c-ap.sh bundle/romfs/sbin/configure-mi-4c-switch \
+            bundle/romfs/usr/sbin/swconfig bundle/romfs/lib/libnl-tiny.so
+          install -m 0755 inputs/hostapd/{hostapd,hostapd_cli} bundle/romfs/sbin/
+          cp -a inputs/classic/runtime/. bundle/romfs/
+          install -m 0755 inputs/classic/rc bundle/romfs/sbin/rc
+          tar --extract --keep-old-files \
+            -f inputs/classic/rc-applets.tar -C bundle/romfs
+          tar --extract --keep-old-files -f inputs/classic/busybox-romfs.tar -C bundle/romfs
+          test bundle/romfs/bin/sh -ef bundle/romfs/bin/busybox
+          test "$(readlink bundle/romfs/init)" = sbin/rc
+          test "$(readlink bundle/romfs/sbin/detect_link)" = rc
+          install -m 0755 inputs/classic/libshared.so bundle/romfs/lib/libshared.so
+          chmod 0755 bundle/romfs/lib/{libc.so.0,ld-uClibc.so.0}
+          ln -s ld-uClibc.so.0 bundle/romfs/lib/ld-uClibc.so.1
+          export LC_ALL=C
+          for elf in bundle/romfs/{bin/busybox,sbin/{rc,hostapd,hostapd_cli},usr/sbin/swconfig,lib/{libshared.so,libnl-tiny.so,libc.so.0,ld-uClibc.so.0}}; do
+            readelf -h "$elf" | grep -Eq 'Machine:.*MIPS'
+            while read -r dependency; do
+              [[ "$dependency" =~ ^[[:alnum:]_.+-]+$ ]]
+              test -f "bundle/romfs/lib/$dependency"
+            done < <(readelf -d "$elf" | sed -n 's/.*(NEEDED).*\[\([^]]*\)\].*/\1/p')
+          done
+          for executable in bin/busybox sbin/rc sbin/hostapd sbin/hostapd_cli usr/sbin/swconfig; do
+            readelf -l "bundle/romfs/$executable" | grep -F 'Requesting program interpreter: /lib/ld-uClibc.so.0'
+          done
+          for notice in hostapd libnl; do
+            install -D -m 0644 "inputs/hostapd/LICENSE.$notice" \
+              "bundle/romfs/usr/share/licenses/$notice/LICENSE"
+          done
+          install -m 0644 inputs/dtb/mt7628an-mi-4c-radio.dtb bundle/boot/
+          install -m 0644 inputs/kernel/mi-4c-probe/vmlinux bundle/boot/
+          cd bundle
+          printf 'git_sha=%s\nrun_id=%s\nrun_attempt=%s\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > BUILD-METADATA
+          find romfs boot BUILD-METADATA \( -type f -o -type l \) -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
+          # Preserve executable bits across artifact upload and download.
+          tar -czf ../mi-4c-radio-ap-inputs.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mi-4c-radio-ap-inputs
+          retention-days: 3
+          if-no-files-found: error
+          path: mi-4c-radio-ap-inputs.tar.gz

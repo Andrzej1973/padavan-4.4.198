@@ -5,18 +5,18 @@ import sys
 import tempfile
 from pathlib import Path
 
-from registry import BOARDS, ROOT, board
+from registry import BUILDABLE, ROOT, board
 
 sys.path.insert(0, str(ROOT / ".internal/build-engine/prepare"))
 from recipient_recipe import VERIFY, WORKFLOW, bind_checks, load_steps, named, preparation, profile_config
 
 recipe = load_steps(WORKFLOW.read_text(encoding="utf-8"))
-for product in BOARDS:
+for product in BUILDABLE:
     target = board(product)
     plan = preparation(recipe, target["linux"])
     assert sum(step["run"].count("tools/prepare-usb-media-kernel.py") for step in plan) == 1, product
     for name in VERIFY:
-        if target["soc"] == "MT7620" and name == "Record effective WAN switch topology":
+        if target["soc"] in ("MT7620", "MT7628") and name == "Record effective WAN switch topology":
             continue
         step = bind_checks(named(recipe, name), target)
         if not target["usb_ports"] and name == "Verify compiled WR1200JS firmware":
@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as work:
     assert 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n' in profile_config(target, "Standard")
 
 
-for product in BOARDS:
+for product in BUILDABLE:
     target = board(product)
     for profile in target["profiles"]:
         assert profile_config(target, profile), (product, profile)
@@ -69,6 +69,7 @@ assert source.index("# Classic USB media policy") < source.index('make -C "$trun
 start = source.index('\nif [ "$soc" = MT7620 ]; then\n  python3 tools/mt7620/kernel.py')
 block = source[start:source.index('\nif [ "${RECIPIENT_PREPARE_ONLY', start)]
 for soc, checker in {"MT7620": "tools/mt7620/kernel.py", "RT3883": "tools/rt3883/kernel.py",
+                     "MT7628": "tools/mt7628/kernel.py",
                      "MT7621": "tools/recipient/check-kernel.py"}.items():
     configs = ("rt-n56u", "wr1200js") if soc == "RT3883" else ("wr1200js",)
     for config in configs:
@@ -89,4 +90,4 @@ for soc, checker in {"MT7620": "tools/mt7620/kernel.py", "RT3883": "tools/rt3883
         ).stdout.split()
         assert called == expected, (soc, config, called)
 
-print(f"PASS: bound image checks for all {len(BOARDS)} recipient boards")
+print(f"PASS: bound image checks for all {len(BUILDABLE)} recipient boards")

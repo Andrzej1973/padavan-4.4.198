@@ -244,8 +244,19 @@ jobs:
       board: RT-N56UB1
       firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['rt-n56ub1'] }}
 
+  mi-4c:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.rebuild), 'mi-4c') }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
+    with:
+      board: MI-4C
+      firmware_build_number: ${{ fromJSON(needs.select.outputs.numbers)['mi-4c'] }}
+
   bundle:
-    needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1]
+    needs: [select, wr1200js, mi-mini, mi-4, rt-ac1200gu, snr-me1, mi-r3gv2, mi-r3g, newifi, newifi3, a3004ns, newifi-mini, mi-3-spi, mi-3, rt-n56u, rt-n56ub1, mi-4c]
     if: ${{ always() && needs.select.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-24.04
     steps:

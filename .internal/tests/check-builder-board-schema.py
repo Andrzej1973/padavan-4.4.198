@@ -35,7 +35,7 @@ def check_wr1200js(record):
         raise SystemExit("WR1200JS USB count differs from board.mk")
 
 
-def check_readme_catalog_update_preserves_wrapper(entries):
+def check_readme_catalog_update_preserves_wrapper(entries, development_boards):
     with tempfile.TemporaryDirectory() as directory:
         temporary_root = Path(directory)
         for name in ("README.md", "builder/README.md"):
@@ -75,7 +75,7 @@ def check_readme_catalog_update_preserves_wrapper(entries):
         original_root = sync_readmes.__globals__["ROOT"]
         try:
             sync_readmes.__globals__["ROOT"] = temporary_root
-            sync_readmes(entries, update=True)
+            sync_readmes(entries, development_boards, update=True)
         finally:
             sync_readmes.__globals__["ROOT"] = original_root
 
@@ -133,6 +133,14 @@ def check_registry_schema():
     candidate["boards"][0]["hardware"]["usb_ports"] = -1
     invalid_registries.append(candidate)
 
+    # A port in development must not carry build admission data.
+    candidate = copy.deepcopy(registry)
+    candidate["development_boards"] = [{
+        "id": "fixture", "name": "Fixture", "soc": "MT7628AN", "kernel": "4.4.302",
+        "documentation": "docs/FIXTURE.md", "build_enabled": True,
+    }]
+    invalid_registries.append(candidate)
+
     for candidate in invalid_registries:
         if validator.is_valid(candidate):
             raise SystemExit("Board admission schema accepted an invalid registry fixture")
@@ -151,7 +159,8 @@ def main():
     check_registry_schema()
     validator = Draft202012Validator(schema)
     entries = list(catalog())
-    check_readme_catalog_update_preserves_wrapper(entries)
+    registry = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
+    check_readme_catalog_update_preserves_wrapper(entries, registry.get("development_boards", []))
     recipient_models = runpy.run_path(
         str(ROOT / "tools/package-rt-ac1200gu-three-images.py")
     )["MODELS"]
@@ -171,6 +180,13 @@ def main():
             raise SystemExit(f"{entry['id']} tag prefix differs from its firmware packager")
         for error in validator.iter_errors(record):
             raise SystemExit(f"{entry['id']} {error.json_path}: {error.message}")
+        flash = record["flash"]
+        if not flash["type"] or not flash["capacity_bytes"] or not flash["firmware_limit_bytes"]:
+            raise SystemExit(f"{entry['id']} has incomplete flash metadata")
+        if flash["firmware_limit_bytes"] > flash["capacity_bytes"]:
+            raise SystemExit(f"{entry['id']} firmware partition exceeds flash capacity")
+        if not record["radio_2g"]:
+            raise SystemExit(f"{entry['id']} has no 2.4 GHz radio description")
         if entry["id"] == "wr1200js":
             check_wr1200js(record)
         if entry["id"] == "rt-n56u" and record["flash"]["type"] != "parallel-nor":

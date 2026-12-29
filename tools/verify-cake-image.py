@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import re
 import runpy
-import sys;sys.path.insert(0,str(Path(__file__).resolve().parent/'recipient'));from registry import BOARD_MACROS, BOARDS
+import sys;sys.path.insert(0,str(Path(__file__).resolve().parent/'recipient'));from registry import BOARD_MACROS, BUILDABLE
 
 HERE=Path(__file__).resolve().parent
 read_config=runpy.run_path(str(HERE/'verify-wr1200js-config.py'))['read_config']
@@ -20,7 +20,7 @@ def check(tree, model='WR1200JS'):
       'not_default_qdisc':kernel.get('CONFIG_DEFAULT_NET_SCH')!='"cake"' and kernel.get('CONFIG_DEFAULT_CAKE')!='y',
       'factory_off':all(re.search(r'\{\s*"'+re.escape(k)+r'"\s*,\s*"'+re.escape(v)+r'"\s*\}',defaults) for k,v in manifest['factory_default'].items())}
     if model != 'WR1200JS':
-        dtb = BOARDS[model]['dts'] if model in BOARDS else model.lower()
+        dtb = BUILDABLE[model]['dts'] if model in BUILDABLE else model.lower()
         checks['product_selected'] = config.get('CONFIG_FIRMWARE_PRODUCT_ID') == f'"{model}"'
         checks['dtb_selected'] = kernel.get('CONFIG_RALINK_BUILTIN_DTB_NAME') == f'"{dtb}"'
     for name in manifest['modules']:

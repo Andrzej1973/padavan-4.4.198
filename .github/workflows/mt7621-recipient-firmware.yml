@@ -1,13 +1,14 @@
 name: Recipient board firmware
 
-# Replays the WR1200JS recipe for the boards in .internal/firmware/boards/boards.json.
+# Replays the WR1200JS recipe for the boards in .internal/firmware/boards/boards.json,
+# the ports in development included.
 on:
   workflow_dispatch:
     inputs:
       board:
         description: Product ID from .internal/firmware/boards/boards.json
         type: choice
-        options: [MI-4, MI-R3Gv2, RT-AC1200GU, RT-N56UB1, MI-R3G, NEWIFI, NEWIFI3, A3004NS, SNR-ME1, MI-MINI, NEWIFI-MINI, MI3-SPI, MI-3, RT-N56U]
+        options: [MI-4, MI-R3Gv2, RT-AC1200GU, RT-N56UB1, MI-R3G, NEWIFI, NEWIFI3, A3004NS, SNR-ME1, MI-MINI, NEWIFI-MINI, MI3-SPI, MI-3, RT-N56U, MI-4C]
         required: true
       firmware_build_number:
         description: Build number of all images
@@ -28,7 +29,7 @@ on:
     # A branch push checks the preparation of every board. A line
     # "Firmware-Boards: MI-4 NEWIFI" in the head commit also builds images;
     # "Firmware-Boards-Only: RT-N56U" builds them and skips the other boards.
-    branches: ['feat/mt7621-**', 'feat/mimini-**', 'feat/rt3883-**']
+    branches: ['feat/mt7621-**', 'feat/mimini-**', 'feat/rt3883-**', 'feat/mi-4c-**']
     paths:
       - '.github/workflows/mt7621-recipient-firmware.yml'
       - '.github/workflows/build-padavan-4.4-wr1200js.yml'
@@ -37,6 +38,7 @@ on:
       - '.internal/build-engine/compile/**'
       - '.internal/build-engine/prepare/**'
       - 'tools/mt7620/**'
+      - 'tools/mt7628/**'
       - 'tools/rt3883/**'
       - '.internal/firmware/boards/profiles/*.config'
       - '.internal/firmware/overlay/padavan-4.4/**'
@@ -73,15 +75,15 @@ jobs:
           import sys
 
           sys.path.insert(0, "tools/recipient")
-          from registry import BOARDS, board
+          from registry import BUILDABLE, board
 
           requested = [os.environ["BOARD"]] if os.environ["BOARD"] else re.findall(
               r"\S+", " ".join(re.findall(r"^Firmware-Boards(?:-Only)?:(.*)$", os.environ["MESSAGE"], re.M)))
-          unknown = set(requested) - set(BOARDS)
+          unknown = set(requested) - set(BUILDABLE)
           if unknown:
               raise SystemExit("Unknown recipient boards: " + ", ".join(sorted(unknown)))
           alone = os.environ["BOARD"] or re.search(r"^Firmware-Boards-Only:", os.environ["MESSAGE"], re.M)
-          prepare = [] if alone else [name for name in BOARDS if name not in requested]
+          prepare = [] if alone else [name for name in BUILDABLE if name not in requested]
           # The last profile of a board is the one with the most source changes.
           print("prepare=" + json.dumps([{"board": name, "profile": board(name)["profiles"][-1]} for name in prepare]))
           profile = os.environ["PROFILE"] or "All"

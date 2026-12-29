@@ -2,6 +2,7 @@
 """List buildable models and validate a Classic profile."""
 import argparse
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -63,6 +64,21 @@ def markdown(entries, prefix=""):
     return "\n".join(lines)
 
 
+def check_development_boards(development_boards, registered_ids):
+    seen = set(registered_ids)
+    for board in development_boards:
+        model_id = board.get("id", "")
+        guide = Path(board.get("documentation", ""))
+        target = (ROOT / guide).resolve()
+        if (not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", model_id) or model_id in seen
+                or not board.get("name") or not board.get("soc")
+                or not re.fullmatch(r"4\.4\.[0-9]+", board.get("kernel", ""))
+                or guide.is_absolute() or ".." in guide.parts
+                or not target.is_relative_to(ROOT) or not target.is_file()):
+            raise ValueError(f"Invalid development board: {model_id}")
+        seen.add(model_id)
+
+
 def profile_guide(entries):
     lines = [
         "# Router profiles",
@@ -92,13 +108,20 @@ def profile_guide(entries):
     return "\n".join(lines) + "\n"
 
 
-def sync_readmes(entries, update):
+def sync_readmes(entries, development_boards, update):
     start = "<!-- BEGIN GENERATED BOARD CATALOG -->"
     end = "<!-- END GENERATED BOARD CATALOG -->"
     changes = {}
     for path in (ROOT / "README.md", ROOT / "builder/README.md"):
         prefix = "../" if path.parent.name == "builder" else ""
-        block = f"{start}\n{markdown(entries, prefix)}\n{end}"
+        development = []
+        for board in development_boards:
+            development.append(
+                f"**{board['name']} ({board['soc']})** — Linux {board['kernel']} port in development. "
+                f"[Port status]({prefix}{board['documentation']})."
+            )
+        content_block = "\n\n".join([markdown(entries, prefix), *development])
+        block = f"{start}\n{content_block}\n{end}"
         content = path.read_text(encoding="utf-8")
         if content.count(start) != 1 or content.count(end) != 1 or content.index(start) >= content.index(end):
             raise ValueError(f"{path.relative_to(ROOT)} has invalid catalog markers")
@@ -131,12 +154,20 @@ def main():
     validate.add_argument("profile")
     args = parser.parse_args()
     entries = list(catalog())
+    registry = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
+    development_boards = registry.get("development_boards", [])
+    try:
+        check_development_boards(development_boards, (board["id"] for board in registry["boards"]))
+    except ValueError as error:
+        parser.error(str(error))
     if args.command in ("check-readme", "update-readme"):
         try:
-            sync_readmes(entries, update=args.command == "update-readme")
+            sync_readmes(entries, development_boards, update=args.command == "update-readme")
         except ValueError as error:
             parser.error(str(error))
     elif args.command == "validate":
+        if any(board["id"] == args.model for board in development_boards):
+            parser.error(f"{args.model} is in development and has no buildable firmware profiles")
         try:
             print(json.dumps(select(entries, args.model, args.profile)))
         except ValueError as error:

@@ -13,6 +13,13 @@
     "schema_version": {
       "const": 1
     },
+    "development_boards": {
+      "description": "Ports in development. They are listed in the README files and cannot be built by Builder. A port with a recipe can be built for testing by its firmware workflow.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/developmentBoard"
+      }
+    },
     "boards": {
       "type": "array",
       "items": {
@@ -21,6 +28,51 @@
     }
   },
   "$defs": {
+    "developmentBoard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "soc",
+        "kernel",
+        "documentation"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "soc": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kernel": {
+          "type": "string",
+          "pattern": "^4\\.4\\.[0-9]+$"
+        },
+        "documentation": {
+          "type": "string",
+          "pattern": "^docs/.+\\.md$"
+        },
+        "config": {
+          "type": "string",
+          "pattern": "^\\.internal/firmware/boards/profiles/.+\\.config$"
+        },
+        "recipient": {
+          "$ref": "#/$defs/recipient"
+        }
+      },
+      "dependentRequired": {
+        "recipient": [
+          "config"
+        ]
+      }
+    },
     "board": {
       "type": "object",
       "additionalProperties": false,

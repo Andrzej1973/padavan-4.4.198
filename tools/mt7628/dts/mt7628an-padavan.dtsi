@@ -1,0 +1,126 @@
+/* What every Padavan MT7628AN board uses. A board file adds the model, the
+ * flash layout, the sockets, the pins, the buttons and the LEDs.
+ *
+ * Register ranges and interrupts: OpenWrt mt7628an.dtsi. The compatible names
+ * are those of the Linux 4.4 SDK drivers. GPIO bank 1 starts at 32. */
+/dts-v1/;
+
+/include/ "mt7620a.dtsi"
+
+/ {
+	chosen {
+		bootargs = "console=ttyS0,115200";
+	};
+
+	resetc: reset-controller {
+		compatible = "ralink,rt2880-reset";
+		#reset-cells = <1>;
+	};
+
+	pinctrl: pinctrl {
+		compatible = "mtk,mtkmips-pinmux";
+		pinctrl-names = "default";
+		pinctrl-0 = <&board_pins>;
+
+		uart_pins: uart0 {
+			uart0-mux {
+				mtk,group = "uart0";
+				mtk,function = "uart0";
+			};
+		};
+
+		spi_pins: spi {
+			spi-mux {
+				mtk,group = "spi";
+				mtk,function = "spi";
+			};
+		};
+	};
+
+	palmbus@10000000 {
+		/* The interrupt controller of the MT7628 has another register map. */
+		intc@200 {
+			ralink,intc-registers = <0x9c 0xa0 0x6c 0xa4 0x80 0x78>;
+		};
+
+		watchdog@100 {
+			compatible = "mtk,mt7621-wdt";
+			reg = <0x100 0x30>;
+			resets = <&resetc 8>;
+			reset-names = "wdt";
+		};
+
+		uartlite@c00 {
+			compatible = "ns16550a";
+			reg-io-width = <4>;
+			no-loopback-test;
+			interrupts = <20>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart_pins>;
+		};
+
+		gpio@600 {
+			compatible = "mtk,mt7621-gpio";
+			reg = <0x600 0x100>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			gpio0: bank@0 {
+				compatible = "mtk,mt7621-gpio-bank";
+				reg = <0>;
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+
+			gpio1: bank@1 {
+				compatible = "mtk,mt7621-gpio-bank";
+				reg = <1>;
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+		};
+
+		spi@b00 {
+			compatible = "mediatek,mt7621-spi";
+			reg = <0xb00 0x100>;
+			resets = <&resetc 18>;
+			reset-names = "spi";
+			pinctrl-names = "default";
+			pinctrl-0 = <&spi_pins>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "okay";
+		};
+	};
+
+	ethernet@10100000 {
+		compatible = "ralink,rt5350-eth";
+		reg = <0x10100000 0x10000>;
+		interrupt-parent = <&cpuintc>;
+		interrupts = <5>;
+		resets = <&resetc 21>, <&resetc 23>;
+		reset-names = "fe", "esw";
+		mediatek,switch = <&esw>;
+		status = "okay";
+	};
+
+	esw: esw@10110000 {
+		compatible = "mediatek,mt7628-esw", "ralink,rt3050-esw";
+		reg = <0x10110000 0x8000>;
+		resets = <&resetc 23>;
+		reset-names = "esw";
+		interrupt-parent = <&intc>;
+		interrupts = <17>;
+		status = "okay";
+	};
+
+	/* The vendor radio module knows its registers and interrupt 6 itself and
+	 * reads its calibration from the Factory partition. */
+	wmac@10300000 {
+		compatible = "mediatek,mt7628-wmac";
+		reg = <0x10300000 0x100000>;
+		interrupt-parent = <&cpuintc>;
+		interrupts = <6>;
+		status = "okay";
+	};
+};

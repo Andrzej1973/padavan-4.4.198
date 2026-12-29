@@ -154,6 +154,13 @@ def bind_checks(step, target):
                           "'CONFIG_MT7603E_BAND_STEERING_7603=y'",
                           "'Enabled module, requested offload [WAN]<->[LAN]'",
                           "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
+        if target["soc"] == "MT7628":
+            # tools/mt7628/image.sh checks the only radio module, mt7628_ap.ko.
+            script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in; do")
+            script = drop(script, "verify-wifi-kvr-image.py", "verify-wifi-5g-wnm-image.py")
+        if target["radio_5g"] == "none":
+            for checker in ("shared-wifi/verify-ui-image.py", "verify-wifi-qr-image.py"):
+                script = replace(script, checker + " trunk/romfs", checker + " trunk/romfs --single-radio")
         if "SSLOCAL" in target["excluded"]:
             script = drop(script, "verify-shadowsocks-status-image.py", "prepare-shadowsocks-localization.py")
         if "ZEROTIER" in target["excluded"]:
@@ -186,6 +193,9 @@ def bind_checks(step, target):
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
                          "check-built-radio-capacity.py padavan-4.4 --first-radio rt3883/rt2860v2 "
                          "--second-radio rt3883/rt3090")
+    elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7628":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --first-radio mt7628 --second-radio none")
     elif name == "Verify every served WebUI file has an httpd route":
         script = replace(script, "BOARD_WR1200JS", target["macro"])
     if "WR1200JS" in script:
@@ -263,7 +273,11 @@ def profile_config(target, profile):
         raise SystemExit(f"{config.name} needs exactly one valid CONFIG_FIRMWARE_INCLUDE_SQM selector")
     lines[settings[0]] = f"CONFIG_FIRMWARE_INCLUDE_SQM={'y' if profile == 'SQM' else 'n'}\n"
     lines[identities[0]] = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n'
-    return "".join(lines)
+    text = "".join(lines)
+    if "WR_BAND_STEERING" in target["excluded"]:
+        # The preparation patches the shared sources for steering; bind.py deselects it for this board.
+        text = replace(text, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n", "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n")
+    return text
 
 
 def request_config(target, profile):
@@ -283,7 +297,7 @@ def main():
     selected_board = board(args.board)
     if args.phase == "verify":
         # The switch topology record reads the MT7621 Ethernet driver.
-        skipped = {"Record effective WAN switch topology"} if selected_board["soc"] in ("MT7620", "RT3883") else set()
+        skipped = {"Record effective WAN switch topology"} if selected_board["soc"] in ("MT7620", "MT7628", "RT3883") else set()
         if "TCPDUMP" in selected_board["excluded"]:
             skipped.add("Verify the tcpdump executable and SSP runtime in ROMFS")
         plan = [bind_checks(named(recipe, name), selected_board) for name in VERIFY if name not in skipped]

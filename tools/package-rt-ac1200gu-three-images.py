@@ -64,6 +64,10 @@ MODELS = {
                 (*USB_RECIPIENT_REPORTS, "band-steering-image.json"), "mi-3-spi-classic-build", None),
     "MI-3": ("Xiaomi Mi Router 3", "MI-3-PORT.md", (*USB_RECIPIENT_REPORTS, "band-steering-image.json"),
              "mi-3-classic-build", None),
+    # One radio: there are no Band Steering and 5 GHz reports.
+    "MI-4C": ("Xiaomi Mi Router 4C", "MI-4C-PORT.md",
+              ("wan-web-image.json", "shared-service-versions.json", "kernel-parity.json", "recipient-binding.json"),
+              "mi-4c-classic-build", None),
     "RT-N56U": ("ASUS RT-N56U A1", "RT-N56U-A1-PORT.md",
                 ("steering-status.json", "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json",
                  "recipient-binding.json", "band-steering-image.json"), "rt-n56u-a1-classic-build", None),
@@ -83,6 +87,11 @@ BOARD_RELEASE_NOTES = {
         "Included: Privoxy, USB modems, WireGuard, AmneziaWG, USB drives with FAT, exFAT and ext4, and RAW printing (port 9100). There are no file sharing services.",
         "Left out because of the 8 MiB flash or the owner's choice: OpenSSL with everything that needs it (HTTPS WebUI, Stubby, DoH, curl, DDNS over HTTPS, IPSet list updates), Shadowsocks, ZeroTier, Zapret2, CAKE/SQM, NTFS, disk check and format tools, tcpdump, socat, iperf3, vlmcsd, USB/IP and LPR.",
         "No IoT profile: it needs an MT7603E radio. The radio drivers have no 802.11k/v/r and no signal thresholds, and there is no hardware NAT; the pages do not offer them.",
+    ),
+    "MI-4C": (
+        "First build, for testing. 16 MiB SPI layout with the stock bootloader: firmware at 0x160000 with a limit of 0xe50000 bytes, one WAN and two LAN sockets and the 2.4 GHz radio of the MT7628AN with the MediaTek driver 4.1.0.0.",
+        "The board has no 5 GHz radio and no USB port, so Band Steering, 5 GHz settings, USB/IP, printers and storage are not in the image. The radio driver has 802.11k and 802.11r, but no 802.11v; the switch has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping.",
+        "No IoT profile: it needs an MT7603E radio.",
     ),
     "MI-R3Gv2": (
         "Xiaomi U-Boot SPI layout with Factory at 0x50000, Firmware at 0x180000 and the board-specific WAN/LAN PHY mapping.",
@@ -295,7 +304,8 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             f"Profiles: {', '.join(profiles)}. Board-specific services were checked in the selected images.",
             "",
             *(PROFILE_NOTES[profile][1] for profile in profiles),
-            "- Band Steering is included in both radio drivers, the service and Classic WebUI.",
+            *([] if "WR_BAND_STEERING" in excluded else
+              ["- Band Steering is included in both radio drivers, the service and Classic WebUI."]),
             *(["- The 5 GHz 802.11v BSS Transition Management implementation and factory-off Classic control are verified by the per-profile image report."]
               if "wifi-5g-wnm-image.json" in MODELS[model][2] else []),
         ]

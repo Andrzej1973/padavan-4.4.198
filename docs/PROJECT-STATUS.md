@@ -54,6 +54,8 @@ Standard і SQM у CI. Фізичне тестування цих портів �
 
 ## Наступні плати
 
+- **Xiaomi Mi Router 4C (MT7628AN).** Порт на Linux 4.4.302 зібрано й перевірено в CI, на обладнанні **не тестовано** (NOT TESTED ON HARDWARE). Run Builder [№52545444969](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) на `5413eecab45525369f69fff84aa14cd730d1433c`: Standard — 11 227 162 байти, SQM — 11 262 104 байти за межі 15 007 744. Для Wi-Fi взято заводський драйвер MediaTek MT7628, адаптований до Linux 4.4. Плату додано до каталогу Builder. Образи розраховані лише на заводський завантажувач. Відкрито: приймання на роутері та окремий образ для Breed. Наданий файл Breed перепаковано для Mi Router 4A, він запускає прошивку з `0x30000–0x60000`, а не з `0x160000`, тож потрібен завантажувач, перевірений на 4C. [Порт і докази](MI-4C-PORT.md) · [Breed](MI-4C-BREED.md) · [Issue #178](https://github.com/Andrzej1973/padavan-classic-builder/issues/178).
+
 [Аудит документації та черга дев’яти моделей](POTENTIAL-FIRMWARE-RECIPIENTS.md).
 
 - **ASUS RT-N56U A1.** Порт на Linux 4.4.302 зібрано й перевірено в CI, на обладнанні не тестовано. Run [№52164896204](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52164896204) на `35a6c8d33052b716442e19edc63734965ad864d2`: один профіль Standard, 7 219 093 байти за межі 7 929 856. Склад скорочено за рішенням Дарії (варіант B): Classic, Band Steering, Privoxy, USB-модеми, WireGuard та AmneziaWG, без OpenSSL і служб, які від неї залежать. Відкрито: приймання на роутері та перегляд сторінок у широкому й вузькому вікні. [Порт](RT-N56U-A1-PORT.md) · [Оцінка](RT-N56U-A1-ASSESSMENT.md) · [Issue #113](https://github.com/Andrzej1973/padavan-classic-builder/issues/113).

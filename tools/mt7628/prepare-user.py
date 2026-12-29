@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Adapt the rc, httpd and Classic sources of a WR1200JS tree to a single-radio MT7628 board.
+
+    prepare-user.py <sdk>
+
+Run it after the WR1200JS recipe and the board binding. The services stay those
+of WR1200JS. This changes what the hardware does differently:
+- the WAN socket moves through swconfig (mimini-switch-stage), as on MT7620;
+- there is one radio, so nothing asks for or shares settings with a 5 GHz one;
+- options that the switch and the radio driver do not have leave the pages and
+  the backend: hardware NAT, hardware IGMP snooping, IPTV port and tagged WAN,
+  energy efficient Ethernet, storm limits in Mbit/s, 802.11v and Band Steering.
+"""
+import importlib.util
+import re
+import sys
+from pathlib import Path
+
+PAGES = "www/n56u_ribbon_fixed"
+
+
+def load(name):
+    path = Path(__file__).resolve().parents[1] / name
+    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+mt7620 = load("mt7620/prepare-user.py")
+prune_page = load("prepare-mt7610-web.py").prune_page
+edit = mt7620.edit
+STEERING_ROW = re.compile(r"[ \t]*<tr id=\"row_band_steering\".*?</tr>[ \t]*\n", re.S)
+STORM = ("controlrate_unknown_unicast", "controlrate_unknown_multicast", "controlrate_multicast", "controlrate_broadcast")
+SOCKET_ROWS = (
+    '<tr>\n                                            <th><a class="help_tooltip" href="javascript:void(0);" onmouseover="openTooltip(this,7,22);"><#Layer3Forwarding_x_STB_itemname#>',
+    '<tr>\n                                            <th width="50%"><#WAN_FilterVLAN#>',
+)
+
+
+def drop_settings(path, *patterns):
+    """Remove settings from the list that httpd accepts."""
+    source = path.read_text(encoding="utf-8")
+    for key in patterns:
+        source, count = re.subn(r'(?m)^[ \t]*\{"(?:' + key + r')", "", NULL, \w+ ?\},[ \t]*\n', "", source)
+        if not count:
+            raise SystemExit(f"httpd has no {key} setting")
+    path.write_text(source, encoding="utf-8", newline="\n")
+
+
+def switch(user):
+    mt7620.switch(user)
+    edit(user / "shared/cflags.mk", ("CFLAGS += -DUSE_HW_NAT\n", ""), ("CFLAGS += -DUSE_IPV6_HW_NAT\n", ""))
+    drop_settings(user / "httpd/variables.c", r"wan_stb_\w+", r"vlan_(?:filter|(?:vid|pri|tag)_\w+)",
+                  "hw_nat_mode", "ether_jumbo", "ether_eee", *STORM)
+    # The pages read these fields, so the unsupported rows stay hidden.
+    edit(user / PAGES / "Advanced_WAN_Content.asp",
+         *((row, row.replace("<tr>", '<tr style="display:none">', 1)) for row in SOCKET_ROWS))
+    path = user / PAGES / "Advanced_Switch_Content.asp"
+    edit(path, ("\tinit_itoggle('ether_eee');\n", ""))
+    path.write_text(prune_page(path.read_text(encoding="utf-8"), ("ether_eee",)), encoding="utf-8", newline="\n")
+    path = user / PAGES / "Advanced_IPTV_Content.asp"
+    source = path.read_text(encoding="utf-8")
+    title = source.index("<#SwitchStorm#>")
+    table = source.rindex("<table ", 0, title)
+    if not all(f'name="{name}"' in source[table:source.index("</table>", title)] for name in STORM):
+        raise SystemExit("Unexpected storm control table")
+    source = source[:table] + '<table style="display:none" ' + source[table + len("<table "):]
+    path.write_text(source, encoding="utf-8", newline="\n")
+    edit(path, ('                                                    <option value="2" <% nvram_match_x("", "ether_m2u", "2", "selected"); %>>HW IGMP/MLD snooping (*)</option>\n', ""))
+
+
+def steering(user):
+    """Band Steering needs two radios; its service is not built, so its control goes too."""
+    path = user / PAGES / "Advanced_WAdvanced2g_Content.asp"
+    source, count = STEERING_ROW.subn("", path.read_text(encoding="utf-8"))
+    if count != 1:
+        raise SystemExit("Unexpected Band Steering control")
+    path.write_text(source, encoding="utf-8", newline="\n")
+    edit(path, ('\tif (support_2g_band_steering())\n\t\tshowhide_div("row_band_steering", 1);\n', ""),
+         ('<script type="text/javascript" src="/wr-band-status.js"></script>\n', ""))
+    (user / PAGES / "wr-band-status.js").unlink()
+
+
+def radio(user):
+    # There is no second card, and an empty number breaks the preprocessor.
+    line = "CFLAGS += -DUSE_WID_5G=$(CONFIG_RT_SECOND_CARD)\n"
+    edit(user / "shared/cflags.mk", (line, "ifneq ($(CONFIG_RT_SECOND_CARD),)\n" + line + "endif\n"))
+    # The settings of the 5 GHz radio keep their defaults, which say that it is on.
+    edit(user / "httpd/ralink.c", ('int five_disabled = nvram_match("wl_radio_x", "0");',
+                                   'int five_disabled = !BOARD_HAS_5G_RADIO || nvram_match("wl_radio_x", "0");'),
+         # The collector asks a fixed pair of radios; the absent one stays unavailable.
+         ("void wr_device_collect_rssi(", '#ifndef IFNAME_5G_MAIN\n#define IFNAME_5G_MAIN ""\n#endif\n'
+                                          "void wr_device_collect_rssi("))
+    # Nothing to share the main network with; the script of the page needs the field.
+    row = "<tr><th><#WR_WIFI_SHARED_Label#></th><td>"
+    edit(user / PAGES / "Advanced_Wireless2g_Content.asp", (row, row.replace("<tr>", '<tr style="display:none">', 1)))
+    # The driver has 802.11k and 802.11r, but no 802.11v.
+    edit(user / PAGES / "Advanced_WAdvanced2g_Content.asp",
+         ("<th><#WLANConfig11n_80211kv#></th>", "<th>802.11k (Radio Resource Management)</th>"))
+
+
+def main():
+    user = Path(sys.argv[1]).resolve() / "trunk/user"
+    switch(user)
+    radio(user)
+    steering(user)
+    print("PASS: MT7628 user space prepared on the WR1200JS services")
+
+
+if __name__ == "__main__":
+    main()

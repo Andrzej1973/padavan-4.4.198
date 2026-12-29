@@ -1,5 +1,18 @@
 # Padavan Classic Builder migration
 
+## First priority: Xiaomi Mi Router 4C
+
+Complete the [Xiaomi Mi Router 4C port](../../../docs/MI-4C-PORT.md) on
+Linux 4.4.302 before resuming the other modernization tasks. Use the
+verified MT7628AN device tree and MT7620-family Ethernet work as the
+starting point. Integrate and verify the 2.4 GHz radio, Classic services
+and the loader-compatible image. Build and verify firmware in GitHub Actions and retain outputs as Actions
+artifacts. Firmware GitHub Releases are outside
+this task.
+
+The technical audit of the 41 additional vipshmily profiles remains the
+final modernization stage.
+
 ## Inventory and public catalog
 
 Inventory baseline: `97c0d42d273d58518dc21ba11282d48470c8dd64`. Git tree: 6,192 tracked entries.
@@ -57,6 +70,17 @@ rejects user service changes before a custom recipient image can be built.
 Config-driven validation and image-level acceptance for that path remain open.
 
 ## Package engine extraction
+
+The control builds on `main` revision
+`5c0d76485c256dabd0cb0f32a8cf069205ad3cd1` passed both recipe families.
+[WR1200JS Standard](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52252213851)
+produced the `padavan-classic-builder-wr1200js-Standard` artifact.
+[Mi Mini All](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52252214398)
+built Standard and SQM and produced `padavan-classic-builder-mi-mini-All`.
+Both downloaded ZIPs passed ZIP integrity checks. Every file listed in
+`SHA256SUMS` matched (17 entries for WR1200JS, 39 for Mi Mini). The ZIPs
+contained the expected TRX profiles, manifests and guides. These runs
+verify Builder delivery for the selected profiles at that revision.
 
 | Previous location | Current location |
 | --- | --- |
@@ -120,6 +144,38 @@ The shared recipient executor now lives in
 `tools/recipient/replay.py` command delegates to it. The WR1200JS workflow
 still defines the ordered recipe. The preparation plan for every recipient
 was compared before and after the move and matched byte for byte.
+## Re-inventory before the remaining migration
+
+- Remote `main` was verified at `8158fdac3a961e6906876a8823fbedf000c42a8a`.
+  The remote had 114 branch refs and 22 tag refs at this checkpoint.
+- The [Mi Router 4C branch](https://github.com/Andrzej1973/padavan-classic-builder/tree/feat/mi-4c-mt7628-linux-44302)
+  matched local HEAD at `5bddc4d323f81d3efe69f6f103e8d2acb796407e`.
+  The checkout had no tracked modifications. Existing untracked work was retained.
+- Open PRs were #148, #109, #107, #104, #103, #102, #87, #84 and #58.
+  PR #148 contains the repository rules update. Issues #113 and #80 were open.
+- The Builder and extracted engine are in `builder/` and `.internal/`.
+  The overlay, tool entry points, board registries, build profiles, source
+  lock, archives, bootloaders and historical references remain at their
+  current paths pending consumer and equivalence checks.
+- [4C backport CI](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52271297592)
+  passed at the recorded 4C revision. The next radio step is linking MT7628
+  against those wireless modules from the same kernel build. Image
+  admission still requires a complete firmware build and verification.
+
+## Builder architecture verification
+
+The workflow validates the Model ID and profile through the same catalog
+adapter that generates both README tables. The adapter joins build
+admission in `boards.json` with recipient recipe metadata by board ID.
+The config path appears in the root catalog and is derived again by
+the recipient registry. WR1200JS profiles and kernel version are also
+declared in the adapter. These are migration boundaries to reconcile
+against the established recipe inputs before changing their consumers.
+
+Every active recipient already pins Linux 4.4.302. The recipient
+registry now rejects a missing kernel version instead of silently
+defaulting to the previous kernel. The supported board and profile
+selections are preserved.
 
 ## PBR-M1 Breed reference files
 

@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Compile-only probe. The OEM-derived layout is read-only in this DTB.
+/dts-v1/;
+
+/include/ "mt7620a.dtsi"
+
+/ {
+	model = "Xiaomi Mi Router 4C";
+	compatible = "xiaomi,mi-router-4c", "ralink,mt7628an-soc";
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x04000000>;
+	};
+
+	aliases {
+		serial0 = &board_uart;
+	};
+
+	chosen {
+		bootargs = "console=ttyS0,115200";
+		stdout-path = "serial0:115200n8";
+	};
+
+	pinctrl {
+		compatible = "mtk,mtkmips-pinmux";
+		pinctrl-names = "default";
+		pinctrl-0 = <&board_gpio_pins>;
+
+		board_gpio_pins: board-gpio {
+			gpio-mux {
+				mtk,group = "gpio", "wdt", "wled_an";
+				mtk,function = "gpio";
+			};
+		};
+
+		board_uart_pins: uart0 {
+			serial-mux {
+				mtk,group = "uart0";
+				mtk,function = "uart0";
+			};
+		};
+	};
+
+	keys {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			gpios = <&gpio1 6 1>; /* GPIO 38, active low */
+			linux,code = <0x198>; /* KEY_RESTART */
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		power-blue {
+			label = "blue:power";
+			gpios = <&gpio0 11 1>;
+		};
+
+		power-yellow {
+			label = "yellow:power";
+			gpios = <&gpio1 12 1>; /* GPIO 44, active low */
+		};
+	};
+
+	resetc: reset-controller {
+		compatible = "ralink,rt2880-reset";
+		#reset-cells = <1>;
+	};
+
+	ethernet@10100000 {
+		compatible = "ralink,rt5350-eth";
+		reg = <0x10100000 0x10000>;
+		interrupt-parent = <&cpuintc>;
+		interrupts = <5>;
+		resets = <&resetc 21>, <&resetc 23>;
+		reset-names = "fe", "esw";
+		mediatek,switch = <&esw>;
+	};
+
+	esw: esw@10110000 {
+		compatible = "mediatek,mt7628-esw", "ralink,rt3050-esw";
+		reg = <0x10110000 0x8000>;
+		resets = <&resetc 23>;
+		reset-names = "esw";
+		interrupt-parent = <&intc>;
+		interrupts = <17>;
+		mediatek,portmap = <0x3d>;
+		mediatek,portdisable = <0x29>;
+	};
+
+	wmac@10300000 {
+		compatible = "mediatek,mt7628-wmac";
+		reg = <0x10300000 0x100000>;
+		interrupt-parent = <&cpuintc>;
+		interrupts = <6>;
+		mediatek,mtd-eeprom = <&factory 0>;
+		status = "disabled";
+	};
+
+	palmbus@10000000 {
+		board_uart: uartlite@c00 {
+			compatible = "ns16550a";
+			reg-io-width = <4>;
+			no-loopback-test;
+			interrupts = <20>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&board_uart_pins>;
+		};
+
+		gpio@600 {
+			compatible = "mtk,mt7621-gpio";
+			reg = <0x600 0x100>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			gpio0: bank@0 {
+				compatible = "mtk,mt7621-gpio-bank";
+				reg = <0>;
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+
+			gpio1: bank@1 {
+				compatible = "mtk,mt7621-gpio-bank";
+				reg = <1>;
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+		};
+
+		spi@b00 {
+			compatible = "mediatek,mt7621-spi";
+			reg = <0xb00 0x100>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			flash@0 {
+				compatible = "jedec,spi-nor";
+				reg = <0>;
+				spi-max-frequency = <10000000>;
+
+				partitions {
+					compatible = "fixed-partitions";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					partition@0 {
+						label = "bootloader";
+						reg = <0x0 0x20000>;
+						read-only;
+					};
+
+					partition@20000 {
+						label = "config";
+						reg = <0x20000 0x10000>;
+						read-only;
+					};
+
+					factory: partition@30000 {
+						label = "Factory";
+						reg = <0x30000 0x10000>;
+						read-only;
+					};
+
+					partition@40000 {
+						label = "crash";
+						reg = <0x40000 0x10000>;
+						read-only;
+					};
+
+					partition@50000 {
+						label = "cfg_bak";
+						reg = <0x50000 0x10000>;
+						read-only;
+					};
+
+					partition@60000 {
+						label = "overlay";
+						reg = <0x60000 0x100000>;
+						read-only;
+					};
+
+					partition@160000 {
+						label = "firmware";
+						reg = <0x160000 0xea0000>;
+						read-only;
+					};
+				};
+			};
+		};
+	};
+};

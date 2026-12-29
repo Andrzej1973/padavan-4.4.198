@@ -18,8 +18,8 @@ test -x "${cross}gcc"
 mkdir -- "$output"
 soc=$(get soc)
 make_options=()
-# The switch code of rc and httpd; the MT7620 kernel serves it without the RAETH driver.
-if [ "$soc" = MT7620 ]; then make_options+=(CONFIG_RAETH_ESW=y); fi
+# The switch code of rc and httpd; the MT7620 and MT7628 kernels serve it without the RAETH driver.
+if [ "$soc" = MT7620 ] || [ "$soc" = MT7628 ]; then make_options+=(CONFIG_RAETH_ESW=y); fi
 
 cp "$trunk/configs/templates/$board.config" "$trunk/.config"
 printf 'CONFIG_CROSS_COMPILER_ROOT=%s\nCONFIG_TOOLCHAIN=mipsel-linux-uclibc\nCONFIG_CCACHE=y\n' \
@@ -83,6 +83,12 @@ if [ "$soc" = MT7620 ]; then
     usb@101c0000 usb@101c1000; do
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done
+elif [ "$soc" = MT7628 ]; then
+  python3 tools/mt7628/kernel.py check "$trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$kernel/.config" \
+    --board "$board" --profile "$profile" --output "$output/kernel-parity.json"
+  for node in palmbus@10000000/spi@b00 ethernet@10100000 esw@10110000 wmac@10300000; do
+    test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
+  done
 elif [ "$soc" = RT3883 ]; then
   optimization=()
   # SDK configure can drop this Builder-only selector from trunk/.config.
@@ -120,6 +126,8 @@ if [ "$profile" = IoT ]; then
 fi
 if [ "$soc" = MT7620 ]; then
   bash tools/mt7620/image.sh install "$board" "$sdk" "$cross"
+elif [ "$soc" = MT7628 ]; then
+  bash tools/mt7628/image.sh install "$board" "$sdk" "$cross"
 fi
 make -C "$trunk" "${make_options[@]}" romfs.post image 2>&1 | tee "$output/image.log"
 
@@ -146,6 +154,8 @@ done
 TOOLCHAIN_VARIANT=ssp python3 .internal/build-engine/prepare/recipient_recipe.py verify --board "$board" --profile "$profile"
 if [ "$soc" = MT7620 ]; then
   bash tools/mt7620/image.sh verify "$board" "$sdk" "$cross" "$output"
+elif [ "$soc" = MT7628 ]; then
+  bash tools/mt7628/image.sh verify "$board" "$sdk" "$cross" "$output"
 elif [ "$soc" = RT3883 ]; then
   bash tools/rt3883/image.sh "$sdk" "$cross" "$output"
 fi
@@ -165,9 +175,10 @@ fi
 if [ "$(get usb_ports)" != 0 ] && [[ "$(get excluded)" != *"'USBIP'"* ]]; then
   python3 tools/usbip/verify-settings-image.py "$sdk" --output "$output/usbip-settings.json"
 fi
-cp firmware-steering-status-image.json "$output/steering-status.json"
+# The only radio of the MT7628 boards rules out Band Steering and 5 GHz.
+if [ "$soc" != MT7628 ]; then cp firmware-steering-status-image.json "$output/steering-status.json"; fi
 # The RT3883 drivers have no 802.11k/v/r, the MT7620 has them on 5 GHz only.
-if [ "$soc" != RT3883 ]; then cp wifi-5g-wnm-image.json "$output/"; fi
+if [ "$soc" != RT3883 ] && [ "$soc" != MT7628 ]; then cp wifi-5g-wnm-image.json "$output/"; fi
 if [ "$soc" = MT7621 ]; then cp wifi-kvr-image.json "$output/"; fi
 cp "$sdk/shared-service-versions.json" "$output/"
 if [ "$profile" = SQM ]; then

@@ -7,14 +7,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent / "recipient"))
-from registry import BOARDS
+from registry import BUILDABLE, board as recipient_board
 
-CONFIGS = {name: f".internal/firmware/boards/profiles/{board['id']}.config" for name, board in BOARDS.items()}
-USBLESS = {name for name, board in BOARDS.items() if not board["usb_ports"]}
+USBLESS = {name for name, board in BUILDABLE.items() if not board["usb_ports"]}
 # These profiles name the package selector that the WR1200JS recipe derives.
 SHADOWSOCKS_ADDITIVE = {"RT-AC1200GU", "SNR-ME1", "MI-R3Gv2"}
 # LPR printing of the MT7620 boards, by the owner's request of 2026-11-07.
-LPR = {name for name, board in BOARDS.items() if board.get("soc") == "MT7620"}
+LPR = {name for name, board in BUILDABLE.items() if board.get("soc") == "MT7620"}
 USB_EXCEPTIONS = {
     "CONFIG_FIRMWARE_ENABLE_USB",
     "CONFIG_FIRMWARE_INCLUDE_HID",
@@ -52,7 +51,7 @@ def compare(board, candidate):
         allowed.add("CONFIG_FIRMWARE_INCLUDE_LPRD")
     if board in USBLESS:
         allowed.update(USB_EXCEPTIONS)
-    excluded = {"CONFIG_FIRMWARE_INCLUDE_" + name for name in BOARDS[board].get("excluded", [])}
+    excluded = {"CONFIG_FIRMWARE_INCLUDE_" + name for name in BUILDABLE[board].get("excluded", [])}
     if any(baseline.get(key) != "y" or actual.get(key, "n") != "n" for key in excluded):
         raise ValueError(f"{board}: the excluded services do not match the registry")
     allowed |= excluded
@@ -79,11 +78,11 @@ def compare(board, candidate):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--board", choices=CONFIGS, required=True)
+    parser.add_argument("--board", choices=BUILDABLE, required=True)
     parser.add_argument("--config", type=Path)
     args = parser.parse_args()
     try:
-        compare(args.board, args.config or ROOT / CONFIGS[args.board])
+        compare(args.board, args.config or recipient_board(args.board)["config"])
     except (OSError, ValueError) as error:
         raise SystemExit(str(error)) from error
 

@@ -65,6 +65,7 @@ def validate_recipient(root,b,config,product,entry):
  """Boards that replay the WR1200JS recipe; the registry holds their hardware facts."""
  if config.get('CONFIG_PRODUCT')!=entry.get('soc','MT7621') or config.get('CONFIG_LINUXDIR')!='linux-4.4.x':raise ValueError(product+' SoC/kernel drift')
  if entry.get('soc')=='MT7620':validate_mt7620(root,product,entry)
+ if entry.get('soc')=='MT7628':validate_mt7628(root,product,entry)
  if entry.get('soc')=='RT3883':validate_rt3883(root,product,entry)
  usb='y' if entry['usb_ports'] else 'n'
  for k,v in (('ENABLE_USB',usb),('INCLUDE_USBIP','n' if 'USBIP' in entry.get('excluded',()) else usb)):
@@ -73,6 +74,19 @@ def validate_recipient(root,b,config,product,entry):
  recipe=local_file(root,'.github/workflows/router-firmware-bundle.yml').read_text()
  job=re.search(r'^  '+re.escape(b['id'])+r':\n((?:    .*\n|\n)+)',recipe,re.M)
  if '\n      board: '+product+'\n' not in job.group(1):raise ValueError('Bundle job builds another board: '+b['id'])
+
+def validate_mt7628(root,product,entry):
+ """MT7628 boards take the WR1200JS recipe with the hardware files of tools/mt7628."""
+ for name in ('stage.py','kernel.py','prepare-switch.py','prepare-user.py','image.sh','radio.Kconfig','mt7628_esw.c','mt7628_esw.h','dts/mt7628an-padavan.dtsi'):
+  local_file(root,'tools/mt7628/'+name)
+ source=local_file(root,'tools/mt7628/dts/'+entry['dts']+'.dts').read_text(encoding='utf-8')
+ firmware=re.search(r'label\s*=\s*"firmware";\s*reg\s*=\s*<0x[0-9a-f]+ (0x[0-9a-f]+)>',source,re.I)
+ if '/include/ "mt7628an-padavan.dtsi"' not in source or 'model = "'+entry['model']+'";' not in source or not firmware or int(firmware[1],16)!=int(entry['firmware_limit'],16):raise ValueError(product+' device tree model/partition drift')
+ # The only radio is inside the SoC, so nothing can be steered.
+ if entry['radio_5g']!='none' or 'WR_BAND_STEERING' not in entry.get('excluded',()):raise ValueError(product+' has one radio and must exclude Band Steering')
+ build=local_file(root,'.internal/build-engine/compile/recipient.sh').read_text(encoding='utf-8')
+ for step in ('tools/mt7628/image.sh verify','tools/mt7628/kernel.py check'):
+  if step not in build:raise ValueError(product+' image gate missing: '+step)
 
 def validate_rt3883(root,product,entry):
  """RT3883 boards take the WR1200JS recipe with the hardware files of tools/rt3883."""
