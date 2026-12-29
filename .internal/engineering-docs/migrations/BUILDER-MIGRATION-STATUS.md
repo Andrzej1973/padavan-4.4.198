@@ -31,7 +31,7 @@ in place. Reproduce the complete tracked inventory with
 | `sources` | 40 | .internal/firmware/dependencies/ after archive consumers migrate |
 | `.internal/firmware/dependencies/sources.lock.json` | 1 | Canonical source provenance manifest under the firmware dependency area |
 | `third_party` | 265 | .internal/firmware/third_party/ |
-| `toolchains` | 2 | .internal/firmware/toolchains/ |
+| `.internal/firmware/toolchains` | 2 | Source-build compiler recipe/config, now grouped with firmware dependencies |
 | `tools` | 3013 | .internal/build-engine/ and .internal/tests/ by responsibility |
 
 Other legacy paths stay in place during this stage. The catalog reads
