@@ -59,7 +59,7 @@ if __name__=='__main__':
    parser.error('--without-usbip requires exactly one CONFIG_FIRMWARE_INCLUDE_USBIP=n assignment')
  repository=Path(__file__).resolve().parent.parent
  entries=json.loads((repository/'.internal/firmware/dependencies/manifests/owned-build-dependencies.json').read_text())
- seed(args.sdk,args.cache,entries,download,repository/'sources/archives')
+ seed(args.sdk,args.cache,entries,download,repository/'.internal/firmware/dependencies/sources/archives')
  if args.wr1200js_nested_bundle is not None:
   entries=json.loads((repository/'.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json').read_text())
   if args.without_usbip:
