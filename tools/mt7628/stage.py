@@ -146,7 +146,7 @@ def board_files(tree, target):
     folder.mkdir()
     reference = REFERENCE / target["reference"]
     makefile = (reference / "board.mk").read_text(encoding="utf-8")
-    if len(re.findall(rf"^CFLAGS \+= -D{target['macro']}$", makefile, re.M)) != 1:
+    if len(re.findall(rf"^CFLAGS \+= -D{target['macro']}(?!\S)", makefile, re.M)) != 1:
         fail("board.mk does not define " + target["macro"])
     if re.search(r"USE_MTK_ESW|USE_WID_|CONFIG_RALINK_MT7628|BOARD_HAS_2G_RADIO", makefile):
         fail("board.mk already selects the radio or the switch")

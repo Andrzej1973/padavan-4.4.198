@@ -138,6 +138,7 @@ def main():
     steering(user)
     if target["image_format"] == "tplink-v3":
         tplink.prepare(user, target, edit, SALT)
+        load("prepare-firmware-recovery-note.py").retarget(sdk)
     print("PASS: MT7628 user space prepared on the WR1200JS services")
 
 

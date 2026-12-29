@@ -166,6 +166,9 @@ def bind_checks(step, target):
                 script = replace(script, checker + " trunk/romfs", checker + " trunk/romfs --single-radio")
         if "SSLOCAL" in target["excluded"]:
             script = drop(script, "verify-shadowsocks-status-image.py", "prepare-shadowsocks-localization.py")
+        if target["image_format"] == "tplink-v3":
+            script = replace(script, "prepare-firmware-recovery-note.py . --verify-image",
+                             "prepare-firmware-recovery-note.py . --verify-image --tplink")
         if "WIREGUARD" in target["excluded"]:
             # No VPN client or server pages.
             script = drop(script, "vpn-status/verify-image.py")

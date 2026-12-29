@@ -10,6 +10,9 @@ WR1200JS owners may instead have the Breed bootloader. The note becomes:
    image kept in this repository (bootloaders/breed).
 
 Source only; `--verify-image` checks the shipped dictionaries and page.
+
+Neither note fits a router with the TP-Link bootloader, so `--tplink` replaces
+both in the prepared source, and checks its own text with `--verify-image`.
 """
 import argparse
 from pathlib import Path
@@ -41,6 +44,28 @@ NOTES = {
         'С загрузчиком Breed: удерживая Reset, включите питание, отпустите кнопку через '
         'несколько секунд, откройте http://192.168.1.1 и загрузите прошивку в '
         'веб-интерфейсе Breed. ' + LINK % (BREED, 'Скачать Breed') + ' (MT7621, r1337).'),
+}
+TPLINK_NOTES = {
+    'EN': (
+        'If the upgrade fails, use the TFTP recovery of the stock TP-Link bootloader: give the '
+        'computer the address 192.168.0.66, serve tp_recovery.bin of this firmware by TFTP, '
+        'hold Reset while switching the power on and release it after about 7 seconds.',
+        'The upgrade takes only the .bin file for this router. No Breed bootloader is confirmed '
+        'for it: do not replace the stock bootloader.'),
+    'UK': (
+        'Якщо оновлення не вдалося, скористайтеся TFTP-відновленням заводського завантажувача '
+        'TP-Link: призначте комп’ютеру адресу 192.168.0.66, роздайте через TFTP файл '
+        'tp_recovery.bin цієї прошивки, утримуючи Reset, увімкніть живлення й відпустіть кнопку '
+        'приблизно через 7 секунд.',
+        'Для оновлення підходить лише файл .bin для цього роутера. Перевіреного завантажувача '
+        'Breed для нього немає: не замінюйте заводський завантажувач.'),
+    'RU': (
+        'Если обновление не удалось, используйте TFTP-восстановление заводского загрузчика '
+        'TP-Link: назначьте компьютеру адрес 192.168.0.66, раздайте через TFTP файл '
+        'tp_recovery.bin этой прошивки, удерживая Reset, включите питание и отпустите кнопку '
+        'примерно через 7 секунд.',
+        'Для обновления подходит только файл .bin для этого роутера. Проверенного загрузчика '
+        'Breed для него нет: не заменяйте заводской загрузчик.'),
 }
 SOURCES = {'EN': 'EN.footer', 'UK': 'UK.dict', 'RU': 'RU.dict'}
 PAGE_OLD = '                                            <li><#FW_n2#></li>\n'
@@ -74,11 +99,24 @@ def apply(root):
     print('Firmware recovery note: ASUS rescue mode and Breed links in EN/UK/RU')
 
 
-def verify(root):
+def retarget(root):
+    """Replace the notes of apply() by those for the TP-Link bootloader."""
+    for language, filename in SOURCES.items():
+        path = root / 'trunk/user/www/dict' / filename
+        text = path.read_text(encoding='utf-8')
+        for key, old, new in zip(('FW_n2=', 'FW_n3='), NOTES[language], TPLINK_NOTES[language]):
+            if text.count(key + old + '\n') != 1:
+                raise SystemExit(filename + ': the prepared recovery note changed')
+            text = text.replace(key + old + '\n', key + new + '\n')
+        path.write_text(text, encoding='utf-8')
+    print('Firmware recovery note: TP-Link bootloader in EN/UK/RU')
+
+
+def verify(root, notes=NOTES):
     www = root / 'trunk/romfs/www'
     for language in SOURCES:
         lines = (www / (language + '.dict')).read_text(encoding='utf-8').splitlines()
-        for key, value in zip(('FW_n2', 'FW_n3'), NOTES[language]):
+        for key, value in zip(('FW_n2', 'FW_n3'), notes[language]):
             if [line[len(key) + 1:] for line in lines if line.startswith(key + '=')] != [value]:
                 raise SystemExit('Missing or changed %s in %s.dict' % (key, language))
     page = (www / 'Advanced_FirmwareUpgrade_Content.asp').read_text(encoding='utf-8')
@@ -91,8 +129,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('root', type=Path)
     parser.add_argument('--verify-image', action='store_true')
+    parser.add_argument('--tplink', action='store_true')
     args = parser.parse_args()
-    (verify if args.verify_image else apply)(args.root)
+    if args.verify_image:
+        verify(args.root, TPLINK_NOTES if args.tplink else NOTES)
+    else:
+        (retarget if args.tplink else apply)(args.root)
 
 
 if __name__ == '__main__':
