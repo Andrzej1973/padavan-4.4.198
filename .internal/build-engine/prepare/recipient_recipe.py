@@ -129,6 +129,8 @@ def bind_checks(step, target):
     script, name, product = step["run"], step["name"], target["product"]
     if name == "Verify compiled WR1200JS firmware":
         script = replace(script, "--board WR1200JS", f"--board {product}")
+        script = replace(script, "prepare-firmware-recovery-note.py . --verify-image",
+                         f"prepare-firmware-recovery-note.py . --verify-image --board {product}")
         script = replace(script, "'YouHua WR1200JS'", f"'{target['model']}'")
         script = replace(script, "$((0xf70000))", f"$(({target['firmware_limit']}))")
         script = replace(script, "WR1200JS 0xF70000 partition", f"{product} firmware partition")
