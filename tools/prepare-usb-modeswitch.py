@@ -43,7 +43,7 @@ def main():
     if recipe.splitlines().count(old) != 1:
         raise SystemExit("Unexpected SDK USB ModeSwitch recipe")
     records = {record["id"]: record for record in json.loads(
-        (ROOT / "sources.lock.json").read_text(encoding="utf-8"))["sources"]}
+        (ROOT / ".internal/firmware/dependencies/sources.lock.json").read_text(encoding="utf-8"))["sources"]}
     source = records["usb-modeswitch"]
     data = records["usb-modeswitch-data"]
     prefix = f'usb-modeswitch-{source["revision"]}'
