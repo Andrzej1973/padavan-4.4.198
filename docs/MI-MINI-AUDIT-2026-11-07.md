@@ -27,7 +27,7 @@ Source-факт означає лише наявність відповідно�
 ## 2. Висновок про готовність плати
 
 Повного підтриманого Mi Mini образу 4.4.198 у проєкті немає.
-R boards.json: id=mi-mini, build_enabled=false, recipe=null, status=board-port-pending; radio-object-probe-only. Не вмикати профіль у загальну матрицю лише через наявність package config.
+R .internal/firmware/boards/boards.json: id=mi-mini, build_enabled=false, recipe=null, status=board-port-pending; radio-object-probe-only. Не вмикати профіль у загальну матрицю лише через наявність package config.
 R configs.build/mi-mini.config: XIAOMI/MT7620/MI-MINI, legacy WIFI2_DRIVER=2.7 і WIFI5_DRIVER=3.0 прямо позначені як непідтверджені для 4.4.
 
 Апаратні дані підтверджені конфігураціями/board source, але не оглядом нашого фізичного екземпляра:
@@ -128,7 +128,7 @@ Network probe: лише дозволені LAN/upstream printer destinations; з
 AGENTS.md і docs/IOT-WIFI-IMPLEMENTATION-CONTRACT.md вимагають основну, гостьову та IoT мережі для кожної прийнятої плати. Mi Mini не може стати supported лише з Router/Repeater. Для 2.4 integrated driver потрібні MBSS capacity, ownership/lifecycle, isolation, target/image і device докази; APCLI/AP/guest/IoT співіснування окремо. Не копіювати MT7603 специфічний MMIO/ACK-код WR1200JS в RT2860.
 
 Потенційні файли наступного етапу (це план, не дозвіл змінювати зараз):
-- R configs.build/mi-mini.config, boards.json, tools/board-catalog.py; майбутній board-specific 4.4 overlay/DTS/config/partition recipe після аудиту джерел;
+- R configs.build/mi-mini.config, .internal/firmware/boards/boards.json, tools/board-catalog.py; майбутній board-specific 4.4 overlay/DTS/config/partition recipe після аудиту джерел;
 - R .github/workflows/mi-mini-radio-probe.yml та окремі image gates, з перевіркою покриття failure monitor;
 - R overlay/.../candidates/mi-mini/* наявний platform/Factory/radio bundle; per-board capability manifest у чинному форматі;
 - B trunk/user/rc/net_wifi.c, net_wan.c, net_lan.c, detect_link.c, ralink.c, rc.c, firewall_ex.c;
