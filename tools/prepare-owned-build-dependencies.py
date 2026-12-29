@@ -64,5 +64,5 @@ if __name__=='__main__':
   entries=json.loads((repository/'.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json').read_text())
   if args.without_usbip:
    entries=[entry for entry in entries if entry['directory']!='trunk/libs/libudev']
-  entries=requested(entries,(repository/'configs.build/wr1200js.config').read_text(encoding='utf-8'))
+  entries=requested(entries,(repository/'.internal/firmware/boards/profiles/wr1200js.config').read_text(encoding='utf-8'))
   seed(args.sdk,args.cache,entries,download,args.wr1200js_nested_bundle)
