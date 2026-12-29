@@ -85,3 +85,19 @@ as Config, whereas OpenWrt labels that region U-Boot environment. Keep
 that region protected until its contents and use are confirmed for each
 supported stock revision. This report does not verify the stock WebUI
 container or the persistence layout for Padavan.
+
+## Persistence layout candidate
+
+The SDK NVRAM driver opens the MTD partition named Config, and
+mtd_storage.sh writes and erases the partition named Storage. Do not
+reuse the factory Config/U-Boot environment address for Padavan NVRAM.
+
+One candidate reserves nine 64 KiB erase blocks at the end of the
+documented firmware region. The proposed half-open ranges are firmware
+[0x0A0000, 0xF70000), Padavan Config [0xF70000, 0xF80000), and Padavan
+Storage [0xF80000, 0x1000000). The resulting candidate firmware cap is
+0xED0000 (15,532,032 bytes). This leaves all regions below 0x0A0000
+outside the Padavan writable ranges. The proposal requires verification
+of fixed bootloader erase bounds, the image header and upgrade path,
+and unambiguous MTD lookup for the relocated Config. Do not use the
+candidate as an installable layout until those checks pass.
