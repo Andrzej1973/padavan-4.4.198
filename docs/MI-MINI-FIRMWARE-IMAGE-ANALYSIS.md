@@ -202,7 +202,7 @@ These are explicit source selectors. They do not establish the effective kernel 
 
 ### 2026-11-28: перевірка ресурсів драйвера
 
-Локальний запуск `python3 -B overlay/padavan-4.4/candidates/mi-mini/check-platform-resource.py`
+Локальний запуск `python3 -B .internal/firmware/overlay/padavan-4.4/candidates/mi-mini/check-platform-resource.py`
 завершився з кодом 0. Тест перевірив відхилення відсутнього, неправильного,
 замалого або завеликого діапазону MMIO до його відображення, збереження
 помилок IRQ, відображення та підключення, а також одного власника ресурсу.
@@ -226,7 +226,7 @@ These are explicit source selectors. They do not establish the effective kernel 
 використовується явний параметр `--layout padavan-firmware`:
 
 ```sh
-python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py --layout padavan-firmware IMAGE.trx
+python3 .internal/firmware/overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py --layout padavan-firmware IMAGE.trx
 ```
 
 Режим `--layout stock-os1` діє за замовчуванням і застосовує бюджет
@@ -236,7 +236,7 @@ python3 overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py --layout padav
 пройшов у режимі Padavan і був відхилений у stock-os1. Образ на
 один байт більший був відхилений у режимі Padavan.
 
-[`check-os1-image.py`](../overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py)
+[`check-os1-image.py`](../.internal/firmware/overlay/padavan-4.4/candidates/mi-mini/check-os1-image.py)
 перевіряє розмір, ідентифікатор, поля формату uImage, довжину даних, CRC
 та межі SquashFS. Три архівні Padavan TRX з розділу вище пройшли.
 Тестовий образ довжиною 0xC80000 прийнято, а 0xC80001 відхилено.
