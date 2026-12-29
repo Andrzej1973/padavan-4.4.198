@@ -132,3 +132,13 @@ output filename ends in .trx. The effective K2P kernel enables the
 uImage MTD parser, which bounds rootfs to the firmware partition.
 Check the actual container header and rootfs offset before packaging.
 The SDK format does not establish acceptance by the stock WebUI.
+
+## Probe configuration correction
+
+The first pinned-SDK kernel/modules probe reached target compilation
+but failed at xt_FULLCONENAT.o. The donor config enables
+NETFILTER_XT_TARGET_FULLCONENAT without NF_CONNTRACK_EVENTS, while
+the implementation requires the conntrack event notifier API.
+Use NF_CONNTRACK_EVENTS=y, consistent with the Builder recipient
+binding, so the existing Full Cone NAT selection is preserved. The
+retry reuses the same SDK and compiler after the first make terminates.
