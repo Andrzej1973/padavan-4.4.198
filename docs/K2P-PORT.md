@@ -247,3 +247,31 @@ used with the TW641 TRX. Before distributing our Breed variant, match the
 loader version and layout, verify the firmware-only write window and Factory
 access, then independently verify our Linux 4.4.302 image. Keep the existing
 Builder and stock-layout candidate separate from any Breed-specific recipe.
+
+## Compressed Standard image measurement
+
+[Run 52747482110](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52747482110)
+failed because ROMFS compression and TRX assembly used different image
+directories. Fix b2660fbb85 shares the directory between both SDK targets.
+
+[Run 52766077174](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52766077174)
+passed with board K2P and romfs_only=true at
+9eed48593376e03b27277d67e5a3983a3949f7dd. The downloaded
+K2P-Standard-evidence artifact contains size-probe.json and
+kernel-parity.json. Kernel parity passed with no missing services or
+reported hardware differences. The compressed Standard candidate measured
+12,433,173 bytes, leaving 3,098,859 bytes under the provisional 15,532,032-byte
+limit. The candidate uses the donor DTB for measurement. Only the diagnostic
+evidence was uploaded. No installable TRX, installer ZIP or physical
+acceptance is established by this run.
+
+### Stock and Breed acceptance
+
+The [archived K2P U-Boot SPI implementation](https://github.com/jwangac/u-boot/blob/7f2a9afed0f4492aafa73e87da48e6962f6d11f5/Phicomm-K2P/drivers/spi_flash.c#L1165-L1261)
+limits the SPI image write to the transferred byte count, while its separate
+[erase command](https://github.com/jwangac/u-boot/blob/7f2a9afed0f4492aafa73e87da48e6962f6d11f5/Phicomm-K2P/drivers/spi_flash.c#L1329-L1346)
+erases the whole firmware window, including the proposed settings tail.
+Match those paths to the actual stock loader revision before claiming
+settings survival. Build and verify the protected stock DTB and exact
+installer format before packaging. The Breed route described above needs its
+own verified loader and layout. The TW641 image remains a format reference.
