@@ -13,8 +13,11 @@ legacy_markers = (
     "723466303",
     "723985597",
     "723985599",
+    "723985600",
+    "723985602",
     "de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256",
     "928db92fb2dd2d9f7cc540a40cbadaa2224b582e7b186f46c743d458ad768dc6",
+    "5a9254920f52954b2910ad968086135436e320bfb1360928cf96f4f0bf03870a",
 )
 
 
@@ -153,11 +156,21 @@ current = records["mipsel-linux-uclibc-ssp-toolchain"]
 assert current["owned_asset_api"].endswith("/916707571")
 assert current["download_url"].endswith("/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz")
 assert current["sha256"] == "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
-for old_id in ("mipsel-linux-uclibc-toolchain", "mipsel-linux-uclibc-control-toolchain", "wr1200js-source-candidate-toolchain"):
-    old = records[old_id]
-    assert old["preservation_status"] == "retired-superseded-by-mipsel-linux-uclibc-ssp-toolchain"
-    assert old["superseded_by_release"].endswith("/" + ssp_release)
-    assert "owned_copy" not in old and "owned_asset_api" not in old
+retired_source_ids = (
+    "mipsel-linux-uclibc-toolchain",
+    "mipsel-linux-uclibc-control-toolchain",
+    "wr1200js-source-candidate-toolchain",
+)
+assert not (set(records) & set(retired_source_ids)), "Retired toolchains must not re-enter the active source lock"
+# These recipe inputs are not retired binaries: the source-build workflow
+# still copies them to produce a future SSP candidate.
+candidate_builder = read("tools/toolchain/build.sh")
+for recipe_path in (
+    ".internal/firmware/toolchains/wr1200js/sources.json",
+    ".internal/firmware/toolchains/wr1200js/crosstool.config",
+):
+    assert (root / recipe_path).is_file(), f"Required SSP candidate recipe input missing: {recipe_path}"
+    assert f'"$repo/{recipe_path}"' in candidate_builder, f"Candidate builder no longer consumes {recipe_path}"
 assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" not in fetcher
 
 for path in (
