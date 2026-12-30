@@ -36,6 +36,7 @@ DONOR_RADIO = ("CONFIG_MT76X2_", "CONFIG_RT_SECOND_IF_MT7612E", "CONFIG_RT_SECON
 DBDC_DONOR_RADIO = ("CONFIG_FIRST_IF_", "CONFIG_SECOND_IF_", "CONFIG_RT_SECOND_IF_",
                     "CONFIG_MT7603E_", "CONFIG_MT76X3_", "CONFIG_RT_BAND_STEERING",
                     "CONFIG_RT_SECOND_CARD")
+DBDC_DONOR_RADIO_FIELDS = {"CONFIG_RT_FIRST_CARD", "CONFIG_RT_MAX_CLIENTS", "CONFIG_RT_READ_MAC_FROM_MTD"}
 # The SDK turns these on and off from the firmware profile.
 PROFILE_OPTIONS = {"CONFIG_NET_SCH_CAKE", "CONFIG_SHORTCUT_FE", "CONFIG_WIREGUARD"}
 # Dictionary key of the shared footer credit; the image check reads it by name.
@@ -57,7 +58,7 @@ def donor_only(key, target):
     """Donor hardware that this board does not have to share."""
     return (bool(DONOR_HARDWARE.match(key)) or (not target["usb_ports"] and bool(USB_ONLY.match(key)))
             or (target["radio_5g"] != "MT7612E" and key.startswith(DONOR_RADIO))
-            or (target["radio_5g"] == "MT7615D" and key.startswith(DBDC_DONOR_RADIO)))
+            or (target["radio_5g"] == "MT7615D" and (key.startswith(DBDC_DONOR_RADIO) or key in DBDC_DONOR_RADIO_FIELDS)))
 
 
 def git(tree, *arguments):
