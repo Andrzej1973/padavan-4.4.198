@@ -174,6 +174,21 @@ if [ "${RECIPIENT_ROMFS_ONLY:-false}" = true ]; then
     module=$(find "$romfs/lib/modules" -type f -name mt_7615e.ko -print -quit)
     test -s "$module"
   fi
+  if [ "$board" = K2P ]; then
+    # Measure the SDK-compressed candidate in CI. The development DTB
+    # still uses the donor layout, so export evidence only, never the TRX.
+    probe_images=$(mktemp -d)
+    make -C "$trunk" "${make_options[@]}" IMAGEDIR="$probe_images" image \
+      2>&1 | tee "$output/size-probe.log"
+    shopt -s nullglob
+    candidate_images=("$probe_images/K2P_"*.trx)
+    test "${#candidate_images[@]}" -eq 1
+    image_bytes=$(stat -c %s -- "${candidate_images[0]}")
+    limit_bytes=$((0xed0000))
+    printf '{\n  "candidate_bytes": %d,\n  "provisional_limit_bytes": %d,\n  "remaining_bytes": %d\n}\n' \
+      "$image_bytes" "$limit_bytes" "$((limit_bytes - image_bytes))" > "$output/size-probe.json"
+    test "$image_bytes" -le "$limit_bytes"
+  fi
   cp "$trunk/.config" "$output/firmware.effective.config"
   printf '%s %s: ROMFS staging and module checks passed
 ' "$board" "$profile"
