@@ -20,6 +20,7 @@ def catalog():
             "id": board["id"],
             "model": board["name"],
             "product": board["product"],
+            "platform": board["platform"],
             "profiles": list(board["profiles"]),
             "kernel": board["linux"],
             "status": board["status"],
