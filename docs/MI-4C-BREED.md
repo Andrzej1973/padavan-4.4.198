@@ -39,7 +39,7 @@ The irisvn README documents an older stock-to-Breed sequence using
 evidence for the sequence. Its Linux 3.4 tree and image are outside the
 Linux 4.4.302 build inputs. [Historical source](https://github.com/irisvn/Xiaomi-Padavan/blob/a314b98661f34341df54af5f9ac4fa92db1525d3/README.md#how-to-install-padavan-from-stock)
 
-## Migration from the historical irisvn installation
+## Direct installation through Breed using the irisvn route
 
 The [irisvn release](https://github.com/irisvn/Xiaomi-Padavan/releases/tag/v3.4.3.9)
 is a historical baseline for the exact loader and firmware pair. Static inspection
@@ -53,14 +53,21 @@ of its files identified:
 The historical TRX starts with uImage magic `0x27051956`. This identifies
 the header family, not the flash offset or the erase window.
 
-A future migration would first confirm the working irisvn pair on R4CM.
-Record the loader release, selected layout, boot offsets, actual MTD map,
-and Wi-Fi calibration location. Then build a distinct Padavan Classic
-Linux 4.4.302 image for that exact layout, with explicit writable settings
-bounds and a verified firmware-only write through Breed. The existing
-read-only DTB probe provides starting offsets for investigation. It cannot
-be used to install or accept the finished image. Preserve the loader and
-the device's own Factory data during the migration.
+The planned first-install route is stock Xiaomi firmware → verified Breed →
+our R4CM Breed image. Use the irisvn procedure as historical evidence for
+installing its exact loader. Once Breed starts on R4CM, confirm the loader
+version, selected flash layout and recovery access. Then use **Breed's
+firmware upload** to install the matching Padavan Classic Linux 4.4.302
+image directly. Installing the old irisvn TRX in between is optional and
+serves only as a control test.
+
+Before documenting this route as usable, verify the actual MTD map, loader
+boot and write offsets, erase bounds and Wi-Fi calibration location. Build
+a distinct image for that exact layout with explicit settings boundaries,
+verify the image format and size, and test a firmware-only update that
+preserves the loader and the device's own Factory data. The existing
+read-only DTB probe provides starting offsets for investigation. The
+current stock-layout Standard and SQM images cannot be used for this route.
 
 The historical Padavan WebUI is a separate upgrade path. Enable it as a
 documented route only after checking how its validator accepts the new
