@@ -104,6 +104,16 @@ part of the original task and is dropped: its
 the general file for this SoC starts firmware neither at `0x20000` nor with a
 TP-Link header of version 3.
 
+### Reference for a future 16 MiB hardware variant
+
+A [4PDA report and attachment](https://4pda.to/forum/index.php?showtopic=715256&st=4400#entry129643880) describe a separate Archer C20 v4 fitted with a Winbond W25Q128 SPI NOR. The attachment is a full 16,777,216-byte flash dump with Breed and Keenetic KN-1510 3.8.7. The report mentions device-specific MAC, serial and service fields. Use it as provenance for investigating the modification. Independently establish the flash map and preserve the target device's own data before designing an image.
+
+- Forum archive: `archer+c20v4_KN-1510_stable_3.8.7.keenetik+city_breed_new.bin.zip`
+- Archive SHA-256: `81c5cf5c39a636a5cc2b15ba98f668d0680de92571293844097fd364a158b5f6`
+- Loader reference: [official Breed downloads](https://breed.hackpascal.net/). The supplied `breed_manual-en.docx` is a general English Breed manual from 2018. Its SHA-256 is `3f54f842e71c5c62aadc078cef33e3a2dea7ebcda886a74bb0ae5b516fc53768`.
+
+The Padavan Classic images documented here still target stock TP-Link U-Boot on the 8 MiB board. Compatibility with the 16 MiB modification and Breed has not been evaluated.
+
 ## How the image is built
 
 The board takes the WR1200JS recipe with the reduced services of
