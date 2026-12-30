@@ -199,7 +199,7 @@ def bind_checks(step, target):
             # No external storage exists on this board; custom FS_TOOLS is rejected before compilation.
             script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
                              "for utility in e2fsck mke2fs dosfsck; do\n"
-                             "  test ! -e \\"trunk/romfs/sbin/$utility\\"\n"
+                             "  test ! -e \"trunk/romfs/sbin/$utility\"\n"
                              "done\n"
                              "if false; then\n")
     elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7628":
