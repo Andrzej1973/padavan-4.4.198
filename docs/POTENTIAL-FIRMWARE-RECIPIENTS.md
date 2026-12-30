@@ -31,6 +31,26 @@ board registry та доступні в Builder. Поточний перелік
 плату перевірено на фізичному обладнанні або що всі завантажувачі приймають
 зібрані образи.
 
+### Two installation image variants
+
+| Bootloader variant | Image contract | Status |
+| --- | --- | --- |
+| Factory TP-Link U-Boot v4 | TP-Link v3 header and TFTP recovery wrapper for the confirmed stock layout. | First implementation target. |
+| Linaro's Padavan U-Boot for TL-WR840N v4 | Dedicated Padavan TRX for the corrected board-specific U-Boot, with its own image offsets and flash boundaries. | Second implementation target; recover and verify the corrected loader and its matching format first. |
+
+Standard (-Os) and Performance (-O2) are optimization presets with identical
+services. They are independent of the two bootloader variants. Verify size and
+image format for every built combination and label outputs by bootloader and
+profile. The firmware package must never overwrite the bootloader as part of a
+normal update.
+
+The owner-provided February 2018 correspondence confirms the corrected port
+assignments in AP mode and a WDS connection on the historical Linaro
+combination. Before enabling the new TRX build, establish the corrected loader's
+provenance and checksum, confirm protected flash ranges and TRX offsets, and
+validate the WAN/LAN map and recovery path. Kyivstar compatibility is a
+separate check for both variants.
+
 ## TP-Link Archer C20 V4
 
 **Builder-enabled:** `archer-c20-v4`, product `TL_C20-V4`, profiles Standard and
