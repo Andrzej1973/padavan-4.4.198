@@ -138,6 +138,7 @@ jobs:
         env:
           BOARD: ${{ matrix.board }}
           PROFILE: ${{ matrix.profile }}
+          CONFIG_OVERRIDES: ${{ inputs.config_overrides }}
           RECIPIENT_PREPARE_ONLY: 'true'
         run: |
           python3 .internal/build-engine/prepare/recipient_recipe.py prepare --board "$BOARD" --profile "$PROFILE" --config-overrides "$CONFIG_OVERRIDES"
@@ -196,7 +197,7 @@ jobs:
         run: |
           ccache --max-size "$CCACHE_MAXSIZE"
           ccache --zero-stats
-          python3 .internal/build-engine/prepare/recipient_recipe.py prepare --board "$BOARD" --profile "$PROFILE"
+          python3 .internal/build-engine/prepare/recipient_recipe.py prepare --board "$BOARD" --profile "$PROFILE" --config-overrides "$CONFIG_OVERRIDES"
           python3 tools/recipient/bind.py padavan-4.4 --board "$BOARD" --report recipient-binding.json
       - name: Build and verify the firmware image
         run: bash .internal/build-engine/compile/recipient.sh "$BOARD" "$PROFILE" recipient-image
