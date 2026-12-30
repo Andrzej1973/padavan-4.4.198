@@ -19,14 +19,17 @@ def command(*args, cwd=None, capture=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target")
+    parser.add_argument("flash_mib", type=int, choices=(4, 8, 16, 32))
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", args.target):
         parser.error("Expected a bootloader recipe ID")
-    recipe_path = Path(__file__).with_name(f"{args.target}.json")
+    recipe_path = Path(__file__).with_name(f"{args.target}-{args.flash_mib}mib.json")
     if not recipe_path.is_file():
-        parser.error(f"Unknown bootloader recipe: {args.target}")
+        parser.error(f"No bootloader recipe for {args.target} with {args.flash_mib} MiB flash")
     recipe = json.loads(recipe_path.read_text(encoding="utf-8"))
+    if recipe["flash_bytes"] != args.flash_mib * 1024 * 1024:
+        raise ValueError("Recipe flash capacity differs from the selected input")
     cross = "mipsel-linux-gnu-"
     with tempfile.TemporaryDirectory() as work:
         source = Path(work)

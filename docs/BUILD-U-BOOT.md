@@ -1,7 +1,10 @@
 # Build U-Boot
 
 Open [Build U-Boot](../.github/workflows/build-u-boot.yml), choose **Run workflow**
-and enter the recipe ID. A successful run uploads an experimental binary,
+and enter the board recipe ID and SPI flash capacity (4, 8, 16 or 32 MiB).
+A matching recipe file must exist, such as `k2p-a1-a2-16mib.json`. Unsupported
+pairings fail before fetching the source. A RAM modification needs its own
+recipe ID with a reviewed DRAM configuration. A successful run uploads an experimental binary,
 effective configuration, license, manifest and checksums as an Actions artifact.
 The manifest records the compiler and linker used by the Ubuntu runner. The
 runner packages are resolved at build time.
