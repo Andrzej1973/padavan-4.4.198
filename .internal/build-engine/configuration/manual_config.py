@@ -257,10 +257,10 @@ def load_overrides(root: Path, override_path: str | None) -> tuple[dict[str, str
         key, value = match.groups()
         if key not in known:
             raise ValueError(f"{override_path}:{number}: unknown Builder selector {key}")
-        if key not in SUPPORTED_MANUAL_SELECTORS:
-            raise ValueError(f"{override_path}:{number}: {key} has no verified manual Builder image gate yet")
         if key in RESERVED_SELECTORS:
             raise ValueError(f"{override_path}:{number}: {key} is controlled by hardware/profile and cannot be overridden")
+        if key not in SUPPORTED_MANUAL_SELECTORS:
+            raise ValueError(f"{override_path}:{number}: {key} has no verified manual Builder image gate yet")
         if key in overrides:
             raise ValueError(f"{override_path}:{number}: duplicate override for {key}")
         overrides[key] = value
