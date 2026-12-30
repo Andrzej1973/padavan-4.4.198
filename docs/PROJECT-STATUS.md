@@ -16,6 +16,25 @@ Detailed models, profiles and exact status values are shown in the [Builder boar
 
 ## Прошивки та перевірки
 
+### Поточна перевірка Builder і спільного пакета
+
+На ревізії `882f2a28e12d6002833a2e9b5dc2eab0c68d1722` запущено
+[повну збірку всіх 17 допущених плат](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52818816247)
+з `rebuild_all=true`. Попередня спільна збірка №52613102297 мала
+невдалий етап планування Mi Router 4C. Опубліковані з того запуску
+ZIP WR1200JS №59 та Mi Mini №104 є окремими пакетами цих плат.
+Їхні SHA-256 у GitHub Releases збігаються зі значеннями нижче.
+
+Після [PR #217](https://github.com/Andrzej1973/padavan-classic-builder/pull/217)
+запущено окремі [WR1200JS](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52818931773),
+[Mi Mini](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52818938336)
+і [Mi Router 4C](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52818945248)
+з профілем All та файлом `example-disable-iperf3.config`. Для приймання
+перевірити кожен ZIP, контрольні суми, маніфест, відсутність iPerf3 і
+відповідність звітів про ручну конфігурацію фактичним образам.
+Старт запусків ще не підтверджує їх результатів.
+
+
 [WR1200JS №60](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52118250327) успішно
 зібрано в профілях Standard, SQM та IoT. SHA-256 трьох TRX звірено з
 маніфестом ZIP. Підтримку Quectel і автоматичний резерв WAN → USB → WAN
