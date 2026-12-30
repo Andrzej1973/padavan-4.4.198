@@ -1,0 +1,48 @@
+# TP-Link TL-WR840N v4 port
+
+The first target is retail TL-WR840N v4 with 8 MiB SPI NOR and stock TP-Link
+U-Boot. The Kyivstar variant and the historical Linaro U-Boot are separate
+acceptance targets. The existing [size preset](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4.config)
+and [speed preset](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4-performance.config)
+are preparation inputs. No image is available for this port.
+
+## Retail hardware contract
+
+| Item | Evidence |
+| --- | --- |
+| Platform | MT7628 family, single 2.4 GHz radio, no stock USB port. The KB-6160 dump record names MT7628NN. |
+| Reset and LEDs | Active-low reset GPIO 38. Active-low LEDs: power 36, LAN 41, WAN 43, WLAN 44, WPS 37. GPIO 37 is an LED in the OpenWrt DTS, with no separate WPS button described. |
+| Ethernet | OpenWrt sets switch port mask 0x3e. Verify the mapping from logical switch ports to the physical WAN/LAN jacks before image admission. The historical Padavan port needed a WAN/LAN4 correction. |
+| Primary MAC | Absolute flash offset 0x7df100. |
+| Radio EEPROM | 0x7f0000, length 0x400, from the OpenWrt v4 WMAC binding. Confirm the selected OEM driver reads these bytes without modifying factory data. |
+| Stock image header | TP-Link v3 at 0x20000. Retail dump fields: HWID 0x08400004, HWREV 0x283, HWREVADD 0x4. Preserve version fields as evidence and verify loader acceptance independently. |
+
+OpenWrt v24.10.0 references: [board DTS](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/dts/mt7628an_tplink_tl-wr840n-v4.dts),
+[shared flash layout](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/dts/mt7628an_tplink_8m.dtsi),
+[image recipe](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/image/mt76x8.mk).
+The [KB-6160 dump record](https://remont-aud.net/dump/planshety_i_ehl_knigi/tp_link/tp_link_wr840n_v4_shassi_main_board_kb_6160/466-1-0-52607)
+describes the retail build 170407. Its examined archive SHA-256 is
+97272f8475f434b294fca4ff752351cd6543046d2ea7e52577d31c96950892a2.
+
+## Flash boundaries
+
+| Region | Start | End (exclusive) |
+| --- | ---: | ---: |
+| Stock boot | 0x000000 | 0x020000 |
+| Stock firmware | 0x020000 | 0x7c0000 |
+| Stock config | 0x7c0000 | 0x7d0000 |
+| Factory data including MAC and radio EEPROM | 0x7d0000 | 0x800000 |
+
+The proposed Padavan layout reserves the last 0x40000 bytes of the stock
+firmware region for Storage, leaving a provisional package limit of
+0x760000 bytes. Establish loader erase behavior before claiming Storage
+persistence. Boot and factory data must remain protected.
+
+## Next validation
+
+Identify the compatible OEM WMAC driver in the pinned SDK and verify its
+provenance and EEPROM path. Add an isolated Linux 4.4.302 DTB and kernel
+probe using the existing MT7628 build path. Verify switch mapping before
+admission and build the two presets with the same service inventory in CI.
+Keep the stock TP-Link TFTP wrapper and any future Linaro TRX as distinct
+outputs. The corrected Linaro binary and its matching layout are still required.
