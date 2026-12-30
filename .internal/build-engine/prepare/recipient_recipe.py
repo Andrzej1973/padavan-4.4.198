@@ -179,15 +179,10 @@ def bind_checks(step, target):
         if "WIREGUARD" in target["excluded"]:
             # No VPN client or server pages.
             script = drop(script, "vpn-status/verify-image.py")
-        if traffic := {"QOS", "IMQ", "IFB", "XFRM"} & set(target["excluded"]):
-            script = replace(script, "for option in QOS IMQ IFB IPSET XFRM; do", "for option in {}; do".format(
-                " ".join(name for name in ("QOS", "IMQ", "IFB", "IPSET", "XFRM") if name not in traffic)))
         if "IMQ" in target["excluded"]:
             script = drop(script, "'^CONFIG_IMQ=m$'", "'^CONFIG_NETFILTER_XT_TARGET_IMQ=m$'")
         if "IFB" in target["excluded"]:
             script = drop(script, "'^CONFIG_IFB=m$'")
-        if "CONFIG_FIRMWARE_ENABLE_EXT4=y" not in target["config"].read_text(encoding="utf-8").splitlines():
-            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_EXT4=y$'")
         if "ZEROTIER" in target["excluded"]:
             script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$'")
         if "DDNS_SSL" in target["excluded"]:
@@ -201,7 +196,7 @@ def bind_checks(step, target):
         if not target["usb_ports"]:
             script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
                           "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
-            # The SDK installs filesystem tools only on boards with storage.
+            # No external storage exists on this board; board-excluded FS_TOOLS remains rejected.
             script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
                              "for utility in e2fsck mke2fs dosfsck; do\n"
                              "  test ! -e \"trunk/romfs/sbin/$utility\"\n"
