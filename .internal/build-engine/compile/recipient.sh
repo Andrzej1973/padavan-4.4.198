@@ -139,6 +139,10 @@ elif [ "$soc" = MT7628 ]; then
   bash tools/mt7628/image.sh install "$board" "$sdk" "$cross"
 fi
 if [ "${RECIPIENT_ROMFS_ONLY:-false}" = true ]; then
+  if [ "$board" = K2P ]; then
+    probe_images=$(mktemp -d)
+    make_options+=(IMAGEDIR="$probe_images")
+  fi
   make -C "$trunk" "${make_options[@]}" romfs.post 2>&1 | tee "$output/romfs.log"
 else
   make -C "$trunk" "${make_options[@]}" romfs.post image 2>&1 | tee "$output/image.log"
@@ -177,8 +181,7 @@ if [ "${RECIPIENT_ROMFS_ONLY:-false}" = true ]; then
   if [ "$board" = K2P ]; then
     # Measure the SDK-compressed candidate in CI. The development DTB
     # still uses the donor layout, so export evidence only, never the TRX.
-    probe_images=$(mktemp -d)
-    make -C "$trunk" "${make_options[@]}" IMAGEDIR="$probe_images" image \
+    make -C "$trunk" "${make_options[@]}" image \
       2>&1 | tee "$output/size-probe.log"
     shopt -s nullglob
     candidate_images=("$probe_images/K2P_"*.trx)
