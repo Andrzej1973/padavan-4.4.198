@@ -305,21 +305,20 @@ def _validate_hardware_and_dependencies(target: dict, profile: str,
         raise ValueError(f"{product}: CONFIG_FIRMWARE_ENABLE_USB must be {usb} for this board")
 
     if usb == "n":
-        unsupported = sorted(key for key, value in overrides.items()
-                              if value == "y" and key in USB_REQUIRED_SELECTORS)
+        unsupported = sorted(key for key in USB_REQUIRED_SELECTORS if values.get(key, "n") == "y")
         if unsupported:
             raise ValueError(f"{product}: no USB port; cannot enable {', '.join(unsupported)}")
 
     excluded = set(target.get("excluded", []))
     enabled_excluded = sorted(
-        key for key, value in overrides.items()
+        key for key, value in values.items()
         if value == "y" and key.startswith("CONFIG_FIRMWARE_INCLUDE_")
         and key.removeprefix("CONFIG_FIRMWARE_INCLUDE_") in excluded
     )
     if enabled_excluded:
         raise ValueError(f"{product}: cannot enable board-excluded selector(s): {', '.join(enabled_excluded)}")
 
-    if target.get("radio_5g") == "none" and overrides.get("CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING") == "y":
+    if target.get("radio_5g") == "none" and values.get("CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING") == "y":
         raise ValueError(f"{product}: Band Steering requires a supported second radio")
 
     # Profile selection owns the SQM selector. Do not allow arbitrary profiles to
