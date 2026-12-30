@@ -3,9 +3,10 @@
 Port of Padavan Classic on Linux 4.4.302 to TP-Link Archer C20 v4: MT7628AN,
 MT7610EN, 64 MiB DDR2, 8 MiB SPI NOR, five 100 Mbit/s sockets, no USB.
 
-**NOT TESTED ON HARDWARE.** The board is in development: it is not in the
-Builder catalogue, and its images are kept as Actions artifacts only. They are
-made for the stock TP-Link bootloader.
+**NOT TESTED ON HARDWARE.** Archer C20 v4 is admitted to Builder with the
+Standard and Performance profiles and the shared recipient recipe. Builder
+selection and packaging do not establish device/runtime acceptance. Images target
+the stock TP-Link bootloader only; there is no Breed image.
 
 ## Which image for which bootloader
 
@@ -128,8 +129,8 @@ and the same MediaTek 2.4 GHz driver 4.1.0.0. New for this board:
 
 | Profile | Configuration | Compiled |
 | --- | --- | --- |
-| Standard | [archer-c20-v4.config](../.internal/firmware/boards/profiles/reference/archer-c20-v4.config) | for size, `-Os` |
-| Performance | [archer-c20-v4-performance.config](../.internal/firmware/boards/profiles/reference/archer-c20-v4-performance.config) | for speed, `-O2` |
+| Standard | [archer-c20-v4.config](../.internal/firmware/boards/profiles/archer-c20-v4.config) | for size, `-Os` |
+| Performance | [archer-c20-v4-performance.config](../.internal/firmware/boards/profiles/archer-c20-v4-performance.config) | for speed, `-O2` |
 
 Both have the same services, chosen for Zapret2: Zapret2, IPSet, curl with
 OpenSSL 3.5 for downloads over HTTPS, SSH access, Lua, DNS filters with regular

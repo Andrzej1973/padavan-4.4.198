@@ -49,28 +49,63 @@ def package(staging, output, selection, revision):
 
     images = {}
     delivery = {name for name in files if name == "Instructions.md" or name.startswith("Notices/")}
+    image_format = selection.get("image_format", "trx")
+    if image_format not in ("trx", "tplink-v3"):
+        raise ValueError(f"Unsupported Builder image format: {image_format}")
+    image_suffix = ".bin" if image_format == "tplink-v3" else ".trx"
+    recovery_name = selection.get("recovery", "tp_recovery.bin") if image_format == "tplink-v3" else None
     for selected in profiles:
-        image, = (name for name in files if name.startswith(selected + "/") and name.endswith(".trx"))
+        matches = [name for name in files
+                   if name.startswith(selected + "/") and name.endswith(image_suffix)
+                   and name.rsplit("/", 1)[-1] != "tp_recovery.bin"]
+        image, = matches
         digest = sha256(files[image])
+        # The existing recipe receipt keeps the trx_sha256 field name for both
+        # raw TRX recipients and TP-Link-wrapped update images.
         if image not in checked or receipt["trx_sha256"][selected] != digest:
-            raise ValueError(f"TRX checksum failed for {selected}")
+            raise ValueError(f"Firmware image checksum failed for {selected}")
         config = next((name for name in (
             str(PurePosixPath(image).with_suffix(".config")),
             f"{selected}/firmware.effective.config",
             f"{selected}/firmware.config",
         ) if files.get(name, b"").strip()), None)
-        if config is None:
-            raise ValueError(f"Recipe build configuration is missing for {selected}")
+        if config is None or config not in checked:
+            raise ValueError(f"Recipe build configuration is missing or unchecked for {selected}")
         guide = next((name for name in (f"{selected}/Інструкція.md", "Instructions.md")
                       if files.get(name, b"").strip()), None)
-        if guide is None:
-            raise ValueError(f"Recipe installation guide is missing for {selected}")
-        images[selected] = {"path": image, "sha256": digest, "config": config,
-                            "config_sha256": sha256(files[config]),
-                            "instructions": guide, "verification": "passed in recipe"}
+        if guide is None or guide not in checked:
+            raise ValueError(f"Recipe installation guide is missing or unchecked for {selected}")
+        image_record = {"path": image, "sha256": digest, "config": config,
+                        "config_sha256": sha256(files[config]), "instructions": guide,
+                        "verification": "passed in recipe", "format": image_format}
         delivery.update((image, config, guide))
         delivery.update(name for name in files
                         if name.startswith(selected + "/") and name.endswith(".md"))
+        if image_format == "tplink-v3":
+            recovery = f"{selected}/{recovery_name}"
+            image_audit = f"{selected}/image.json"
+            tplink_audit = f"{selected}/tplink-image.json"
+            required = (recovery, image_audit, tplink_audit)
+            if any(name not in files or name not in checked for name in required):
+                raise ValueError(f"TP-Link update, recovery or audit file is missing/unchecked for {selected}")
+            recovery_digest = sha256(files[recovery])
+            audit = json.loads(files[image_audit].decode("utf-8"))
+            tplink = json.loads(files[tplink_audit].decode("utf-8"))
+            if (audit.get("model"), audit.get("image_sha256"), audit.get("image_bytes"),
+                    audit.get("recovery_sha256")) != (
+                    selection["product"], digest, len(files[image]), recovery_digest):
+                raise ValueError(f"TP-Link image audit does not match update/recovery files for {selected}")
+            if not all(audit.get(key) is True for key in (
+                    "uboot_header_crc_verified", "payload_crc_verified", "isolated_trx_contents_verified")):
+                raise ValueError(f"TP-Link update header/payload checks did not pass for {selected}")
+            if (tplink.get("board"), tplink.get("success"), tplink.get("image_sha256"),
+                    tplink.get("recovery_sha256"), tplink.get("hw_id")) != (
+                    selection["product"], True, digest, recovery_digest, "0xc200004"):
+                raise ValueError(f"TP-Link v3 header audit does not match selected board for {selected}")
+            image_record.update({"recovery_path": recovery, "recovery_sha256": recovery_digest,
+                                 "image_audit": image_audit, "tplink_audit": tplink_audit})
+            delivery.update(required)
+        images[selected] = image_record
     unchecked = delivery - checked
     if unchecked:
         raise ValueError(f"Recipe lacks checksums for delivered files: {', '.join(sorted(unchecked))}")
