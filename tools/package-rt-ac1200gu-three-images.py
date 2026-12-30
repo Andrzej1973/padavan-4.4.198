@@ -238,6 +238,23 @@ def verified_files(folder, profile, revision, model):
     versions = json.loads(files["shared-service-versions.json"])
     if versions.get("board") != model or versions.get("success") is not True:
         raise ValueError(f"{profile}: shared service version report failed for {model}")
+    config_validation = json.loads(files["firmware-config-validation.json"])
+    config_check = json.loads(files["firmware-config-checks.json"])
+    target_busybox = json.loads(files["target-busybox-audit.json"])
+    if (config_validation.get("status"), config_validation.get("source_sha"),
+            config_validation.get("product"), config_validation.get("profile")) != (
+            "validated", revision, model, profile):
+        raise ValueError(f"{profile}: manual config validation does not match the board/profile/revision")
+    if config_check.get("product") != model or config_check.get("passed") is not True:
+        raise ValueError(f"{profile}: manual selectors did not survive Kconfig normalization")
+    if (target_busybox.get("image_identity", {}).get("model") != model
+            or target_busybox.get("success") is not True
+            or target_busybox.get("checks", {}).get("manual_config_propagation") is not True):
+        raise ValueError(f"{profile}: exact-image BusyBox/manual-config audit failed")
+    if config_validation.get("override_file") is not None:
+        config_hash = config_validation["override_file"].get("sha256")
+        if not config_hash or len(config_hash) != 64:
+            raise ValueError(f"{profile}: custom config source hash is missing")
     if "wifi-5g-wnm-image.json" in files:
         wnm_report = json.loads(files["wifi-5g-wnm-image.json"])
         if wnm_report.get("model") != model or wnm_report.get("success") is not True:
