@@ -1343,6 +1343,7 @@
       ],
       "platform": "MT7628",
       "hardware": {
+        "image_format": "trx",
         "reference": "XIAOMI-U-Boot/MI-4C",
         "dts": "mt7628an-mi-4c",
         "flash_type": "spi-nor",
