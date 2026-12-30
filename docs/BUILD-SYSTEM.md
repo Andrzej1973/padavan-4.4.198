@@ -5,7 +5,7 @@
 [WR1200JS three-image bundle](../.github/workflows/build-wr1200js-three-images.yml)
 runs Standard, SQM factory OFF and IoT on one source SHA. Each
 profile uses the shared compiler recipe with ccache enabled by default.
-Packaging checks each TRX against its CI report before writing the shared ZIP.
+Packaging checks each firmware image against its CI report before writing the shared ZIP; TP-Link v3 packages also verify the matching recovery image.
 
 The [Router firmware package bundle](../.github/workflows/router-firmware-bundle.yml)
 runs only after a manual dispatch from `main`. It does not run on push and has
@@ -15,14 +15,13 @@ packagers. Each new firmware takes the next build number. To replace the ZIP of 
 published release instead, list its board in `keep_number`, for example
 `wr1200js,mi-mini`: the board is rebuilt under its highest tagged number.
 
-Each board ZIP is created by its packager after the TRX, source revision,
+Each board ZIP is created by its packager after the firmware image(s), any required recovery image, source revision,
 service report, toolchain receipt and SHA-256 checks pass. The aggregate job
 collects the packager-created ZIPs and writes `manifest.json` and `SHA256SUMS`;
 it does not create a firmware Release or release tag. The
 `router-firmware-bundle` Actions artifact contains all board ZIPs and is kept
 for three days. Download it from the manual run and save it locally before
-expiry. The bundle covers every enabled board: Standard, SQM and IoT on
-MT7621, Standard and SQM on MT7620A and MT7628AN, Standard on RT3883 (ASUS RT-N56U A1). SNR-ME1 passes its MT7610E 802.11v image gate.
+expiry. The bundle covers all enabled profiles: Standard, SQM and IoT where supported on MT7621/MT7620A/MT7628AN; Standard and Performance on TP-Link Archer C20 v4; and Standard on RT3883 (ASUS RT-N56U A1). SNR-ME1 passes its MT7610E 802.11v image gate. Archer C20 v4 packages include a TP-Link v3 update `.bin` and its checksummed `tp_recovery.bin`; both target the stock v4 bootloader and do not imply physical-device acceptance.
 
 Current full firmware/kernel compilation runs on the GitHub Actions runner,
 consistent with the repository build policy. The user downloads and stores the
@@ -192,13 +191,13 @@ subject to their own dependency and image checks.
    Always enforce image identity, flash budget, checksums and profile
    invariants. A separate repository check can continue to enforce parity
    for maintained defaults.
-5. Package only verified images. Bind the TRX, effective config, guide and
+5. Package only verified images. Bind each image, any required recovery file, effective config, guide and
    manifest to the same SHA, model and profile. Generate the guide from
    the effective config and publish the resulting ZIP as an Actions
    Artifact. Keep the build manually dispatched.
 6. Verify with a supported optional-service toggle on WR1200JS and a
    recipient, exercising Standard, SQM and IoT on boards that admit them.
-   Check the resulting TRX and WebUI. Negative tests must reject invalid
+   Check the resulting firmware image and WebUI. Negative tests must reject invalid
    selectors, missing dependencies and incompatible hardware or profile
    requests. Recheck the maintained defaults before accepting the change.
 

@@ -95,4 +95,98 @@ with tempfile.TemporaryDirectory() as directory:
         else:
             raise AssertionError("Accepted invalid recipe ZIP")
 
-print("PASS: Builder profile selection, manifest, checksums and invalid receipts")
+
+    # TP-Link v3 packaging keeps both the web-update image and the
+    # stock-bootloader recovery image, with both hardware audits.
+    c20_staging = staging / "archer"
+    c20_staging.mkdir()
+    c20_source = c20_staging / "archer.zip"
+    c20_profiles = {}
+    for profile in ("Standard", "Performance"):
+        update = (profile + " TP-Link update").encode()
+        recovery = (profile + " TP-Link recovery").encode()
+        update_sha = digest(update)
+        recovery_sha = digest(recovery)
+        audit = {
+            "model": "TL_C20-V4", "image_sha256": update_sha,
+            "image_bytes": len(update), "recovery_sha256": recovery_sha,
+            "uboot_header_crc_verified": True, "payload_crc_verified": True,
+            "isolated_trx_contents_verified": True,
+        }
+        tplink_audit = {
+            "board": "TL_C20-V4", "success": True, "image_sha256": update_sha,
+            "recovery_sha256": recovery_sha, "hw_id": "0xc200004",
+        }
+        c20_profiles[profile] = {
+            f"{profile}/TL_C20-V4-update.bin": update,
+            f"{profile}/tp_recovery.bin": recovery,
+            f"{profile}/image.json": json.dumps(audit).encode(),
+            f"{profile}/tplink-image.json": json.dumps(tplink_audit).encode(),
+            f"{profile}/firmware.effective.config": b"CONFIG_PRODUCT=MT7628",
+            f"{profile}/Інструкція.md": b"Install on stock TP-Link v4.",
+        }
+    c20_payload = {
+        **c20_profiles["Standard"], **c20_profiles["Performance"],
+        "Instructions.md": b"TP-Link Archer C20 v4 install guide",
+        "Notices/example-LICENSE.txt": b"Notice",
+    }
+
+    def write_c20(files):
+        with zipfile.ZipFile(c20_source, "w") as archive:
+            for name, data in files.items():
+                archive.writestr(name, data)
+            archive.writestr("SHA256SUMS", "".join(
+                f"{digest(files[name])}  {name}\n" for name in sorted(files)
+            ))
+
+    write_c20(c20_payload)
+    c20_receipt = {
+        "archive": c20_source.name, "archive_sha256": digest(c20_source.read_bytes()),
+        "revision": REVISION, "build": "4", "tag": "archer-c20-v4-classic-build4",
+        "toolchain_release": "fixture", "toolchain_archive_sha256": "b" * 64,
+        "trx_sha256": {
+            profile: digest(c20_payload[f"{profile}/TL_C20-V4-update.bin"])
+            for profile in ("Standard", "Performance")
+        },
+    }
+    (c20_staging / "release.json").write_text(json.dumps(c20_receipt), encoding="utf-8")
+    c20_selection = {
+        "profile": "All", "profiles": ["Standard", "Performance"],
+        "product": "TL_C20-V4", "model": "TP-Link Archer C20 v4",
+        "release_tag_prefix": "archer-c20-v4-classic-build",
+        "image_format": "tplink-v3", "recovery": "tp_recovery.bin",
+    }
+    c20_output = c20_staging / "output"
+    PACK(c20_staging, c20_output, c20_selection, REVISION)
+    c20_zip = next(c20_output.glob("*.zip"))
+    with zipfile.ZipFile(c20_zip) as archive:
+        names = set(archive.namelist())
+        manifest = json.loads(archive.read("manifest.json"))
+        assert set(manifest["images"]) == {"Standard", "Performance"}
+        for profile in ("Standard", "Performance"):
+            image_record = manifest["images"][profile]
+            assert image_record["format"] == "tplink-v3"
+            assert image_record["recovery_path"] == f"{profile}/tp_recovery.bin"
+            assert image_record["tplink_audit"] == f"{profile}/tplink-image.json"
+            assert image_record["recovery_sha256"] == digest(c20_payload[f"{profile}/tp_recovery.bin"])
+            assert f"{profile}/TL_C20-V4-update.bin" in names
+            assert f"{profile}/tp_recovery.bin" in names
+            assert f"{profile}/image.json" in names
+            assert f"{profile}/tplink-image.json" in names
+        for line in archive.read("SHA256SUMS").decode().splitlines():
+            checksum, name = line.split(None, 1)
+            assert digest(archive.read(name)) == checksum
+
+    missing_recovery = dict(c20_payload)
+    missing_recovery.pop("Standard/tp_recovery.bin")
+    write_c20(missing_recovery)
+    c20_receipt["archive_sha256"] = digest(c20_source.read_bytes())
+    (c20_staging / "release.json").write_text(json.dumps(c20_receipt), encoding="utf-8")
+    try:
+        PACK(c20_staging, c20_staging / "rejected", c20_selection, REVISION)
+    except ValueError:
+        assert not (c20_staging / "rejected").exists()
+    else:
+        raise AssertionError("Accepted TP-Link Builder package without tp_recovery.bin")
+
+print("PASS: Builder TRX and TP-Link v3 profiles, update/recovery images, audits and checksums")
