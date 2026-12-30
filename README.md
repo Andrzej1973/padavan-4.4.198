@@ -8,6 +8,8 @@ Padavan Classic firmware builds for admitted router targets, based on [Padavan L
 2. Select **Run workflow**, choose a router and build profile.
 3. Download the firmware from the completed run's **Artifacts**.
 
+[Build U-Boot](docs/BUILD-U-BOOT.md) for a board with a bootloader recipe.
+
 <details>
 <summary>CI-buildable router targets</summary>
 

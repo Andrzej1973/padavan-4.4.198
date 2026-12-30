@@ -1,0 +1,27 @@
+# Build U-Boot
+
+Open [Build U-Boot](../.github/workflows/build-u-boot.yml), choose **Run workflow**
+and enter the recipe ID. A successful run uploads an experimental binary,
+effective configuration, license, manifest and checksums as an Actions artifact.
+The manifest records the compiler and linker used by the Ubuntu runner. The
+runner packages are resolved at build time.
+
+| Recipe ID | Board | Status |
+| --- | --- | --- |
+| `k2p-a1-a2` | Phicomm K2P A1/A2, 16 MiB SPI NOR | Experimental build of the pinned jwangac source. Toolchain compatibility and hardware behavior still need verification. |
+
+Bootloader recipes live in the [U-Boot recipe directory](../.internal/firmware/bootloaders/uboot/).
+Add a recipe only after verifying the exact board revision, source and license,
+flash and DRAM, expected output format, protected ranges and recovery route.
+Use the board's own source config and add a separate build adapter when it needs
+a different toolchain or Makefile interface.
+
+TL-WR840N v4 needs a verified source/config pair before it can have an enabled
+recipe. The [4PDA reference](https://4pda.to/forum/index.php?showtopic=786959&st=5160)
+is a lead for investigating that pair. The archived K2P tree supplies a concrete
+first recipe but does not establish identity with every stock binary.
+
+This workflow checks machine format and size against the declared loader
+partition. It does not install a bootloader, change firmware packaging, or
+certify any candidate for hardware. Validate initialization, flash commands
+and recovery on the exact hardware before using an output for installation.
