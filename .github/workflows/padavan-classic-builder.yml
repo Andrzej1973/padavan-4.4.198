@@ -11,7 +11,7 @@ on:
         description: Profile to include in the ZIP
         required: true
         type: choice
-        options: [All, Standard, SQM, IoT]
+        options: [All, Standard, SQM, IoT, Performance]
         default: All
 
 permissions:

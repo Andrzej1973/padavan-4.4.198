@@ -6,13 +6,13 @@ import sys
 import tempfile
 
 root = Path(__file__).resolve().parents[2]
-reference = root / ".internal/firmware/boards/profiles/reference"
+profiles = root / ".internal/firmware/boards/profiles"
 policy = root / ".internal/firmware/overlay/padavan-4.4/scripts/set-userspace-performance.py"
 donor = root / ".internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS/kernel-4.4.x.config"
 selector = "CONFIG_CC_OPTIMIZE_FOR_SIZE="
 configs = (
-    (reference / "archer-c20-v4.config", "y", "-Os"),
-    (reference / "archer-c20-v4-performance.config", "n", "-O2"),
+    (profiles / "archer-c20-v4.config", "y", "-Os"),
+    (profiles / "archer-c20-v4-performance.config", "n", "-O2"),
 )
 common = []
 for config, value, flag in configs:

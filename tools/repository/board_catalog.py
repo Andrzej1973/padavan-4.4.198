@@ -79,8 +79,30 @@ def validate_mt7628(root,product,entry):
  source=local_file(root,'tools/mt7628/dts/'+entry['dts']+'.dts').read_text(encoding='utf-8')
  firmware=re.search(r'label\s*=\s*"firmware";\s*reg\s*=\s*<0x[0-9a-f]+ (0x[0-9a-f]+)>',source,re.I)
  if '/include/ "mt7628an-padavan.dtsi"' not in source or 'model = "'+entry['model']+'";' not in source or not firmware or int(firmware[1],16)!=int(entry['firmware_limit'],16):raise ValueError(product+' device tree model/partition drift')
- # The only radio is inside the SoC, so nothing can be steered.
- if entry['radio_5g']!='none' or 'WR_BAND_STEERING' not in entry.get('excluded',()):raise ValueError(product+' has one radio and must exclude Band Steering')
+ # MT7628 boards are not all single-radio. Archer C20 v4 uses the vendor
+ # MT7610E 5 GHz driver and the dual-radio Band Steering implementation.
+ if entry.get('image_format') == 'tplink-v3':
+  if (product != 'TL_C20-V4' or entry.get('radio_5g') != 'MT7610E'
+      or 'WR_BAND_STEERING' in entry.get('excluded',())):
+   raise ValueError(product+' TP-Link v3 image/radio contract drift')
+  expected = {
+   'hw_id': '0xc200004', 'hw_rev': '0x1', 'hw_ver_add': '0x4',
+   'flash_offset': '0x20000', 'fw_length': '0x7a0000',
+   'protected_from': '0x7c0000',
+  }
+  if entry.get('tplink') != expected or entry.get('firmware_limit') != '0x760000':
+   raise ValueError(product+' TP-Link bootloader layout drift')
+  for name in ('tplink.py', 'tplink_image.py'):
+   local_file(root, 'tools/mt7628/'+name)
+  compile_script=local_file(root,'.internal/build-engine/compile/recipient.sh').read_text(encoding='utf-8')
+  if 'tools/mt7628/tplink_image.py build' not in compile_script or 'tp_recovery.bin' not in compile_script:
+   raise ValueError(product+' TP-Link update/recovery image recipe is missing')
+  image_script=local_file(root,'tools/mt7628/image.sh').read_text(encoding='utf-8')
+  if 'if [ "$image_format" = tplink-v3 ]; then' not in image_script:
+   raise ValueError(product+' TP-Link image verification is missing')
+ else:
+  if entry.get('radio_5g') != 'none' or 'WR_BAND_STEERING' not in entry.get('excluded',()):
+   raise ValueError(product+' single-radio MT7628 board must exclude Band Steering')
  build=local_file(root,'.internal/build-engine/compile/recipient.sh').read_text(encoding='utf-8')
  for step in ('tools/mt7628/image.sh verify','tools/mt7628/kernel.py check'):
   if step not in build:raise ValueError(product+' image gate missing: '+step)

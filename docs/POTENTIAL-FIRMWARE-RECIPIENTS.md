@@ -17,9 +17,14 @@ board registry та доступні в Builder. Поточний перелік
 
 ## TP-Link Archer C20 V4
 
-Порт у розробці: апаратний контракт, розмітка flash, формат образу, обидва
-профілі та стан перевірок описані в [документі порту](ARCHER-C20-V4-PORT.md).
-
+**Builder-enabled:** `archer-c20-v4`, product `TL_C20-V4`, profiles Standard and
+Performance, shared recipient recipe, and TP-Link v3 `.bin` plus `tp_recovery.bin`
+packaging. The previous image/ZIP verification is recorded in
+[run #52599537655](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599537655).
+This board is no longer in the pending-recipient queue. Physical boot/runtime
+acceptance remains pending; images are only for the stock TP-Link v4 bootloader.
+The separate 16 MiB modified-flash reference is not an admitted hardware variant.
+See the [port notes](ARCHER-C20-V4-PORT.md).
 ## vipshmily/padavan-4.4 porting queue
 
 The owner deferred the technical audit of the 41 additional profiles to the
@@ -31,7 +36,7 @@ contains 46 source profile directories in the preserved donor inventory. Five of
 those upstream profiles are already represented by donor references in Builder;
 the other 41 remain research candidates. These are counts of upstream profile
 directories, not counts of Builder models: the canonical Builder registry now has
-16 enabled IDs, including ports sourced from SDK and other reviewed overlays.
+17 enabled IDs, including ports sourced from SDK and other reviewed overlays.
 Several donor profiles may describe hardware variants that need separate identity
 and flash-layout validation.
 
