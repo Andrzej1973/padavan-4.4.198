@@ -36,7 +36,7 @@ displayed as `D-Team Newifi D2` and maps to product `NEWIFI3`.
 a related but not identical chip implementation.
 
 
-## Current Builder admission snapshot — 2026-12-29
+## Current Builder admission snapshot — 2026-12-30
 
 | Board | Builder ID | Kernel | Profiles selectable in Builder | Physical/device evidence |
 | --- | --- | --- | --- | --- |
@@ -58,12 +58,14 @@ a related but not identical chip implementation.
 | Xiaomi Mi Router 4C (R4CM) | `mi-4c` | 4.4.302 | Standard, SQM | Not tested; stock Xiaomi bootloader images only, no Breed image. |
 | TP-Link Archer C20 v4 | `archer-c20-v4` | 4.4.302 | Standard, Performance | Previous image/ZIP CI verified; stock TP-Link v4 bootloader only; device not tested. |
 
-All 17 rows above have `build_enabled: true` in the canonical registry. This is
+Every row above maps to a board record with `build_enabled: true` in the canonical registry. This is
 Builder admission, not a blanket claim that every image is release-ready or
-that each device has passed physical acceptance. The registry's `status` and
-the linked port/evidence documents remain authoritative for each board. A CI
-build, artifact checksum, loader compatibility and physical runtime are
-separate evidence levels.
+that each device has passed physical acceptance. The exact board count and
+machine-readable support status belong exclusively to `boards.json`; this
+document's final column records physical/device evidence separately. The
+registry's `status` and the linked port/evidence documents remain authoritative
+for each board. A CI build, artifact checksum, loader compatibility and
+physical runtime are separate evidence levels.
 
 The [project status](PROJECT-STATUS.md) records current decisions and evidence.
 The [recipient queue](POTENTIAL-FIRMWARE-RECIPIENTS.md) is a separate research
