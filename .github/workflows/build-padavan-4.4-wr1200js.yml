@@ -71,6 +71,10 @@ on:
         description: Build with Linux 4.4.302 instead of the SDK kernel 4.4.198
         type: boolean
         default: false
+      config_overrides:
+        description: Optional committed service-selector override under .internal/firmware/boards/custom/
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -240,6 +244,26 @@ jobs:
               ;;
             *) exit 1 ;;
           esac
+
+      - name: Resolve and validate manual Builder configuration
+        env:
+          CONFIG_OVERRIDES: ${{ inputs.config_overrides }}
+          SQM_PROFILE: ${{ inputs.sqm_profile }}
+          IOT_PROFILE: ${{ inputs.iot_profile }}
+        run: |
+          set -euo pipefail
+          profile=Standard
+          if [[ "$IOT_PROFILE" == true ]]; then
+            profile=IoT
+          elif [[ "$SQM_PROFILE" == profile ]]; then
+            profile=SQM
+          fi
+          python3 tools/resolve-manual-config.py \
+            --board wr1200js --profile "$profile" \
+            --config-overrides "$CONFIG_OVERRIDES" \
+            --output-config .internal/firmware/boards/profiles/wr1200js.config \
+            --requested-config firmware-requested.config \
+            --report firmware-config-validation.json
 
       - name: Check model setup guide coverage before firmware compilation
         run: |
@@ -984,6 +1008,14 @@ jobs:
           else
             SOURCE_DATE_EPOCH="$WR_FIRMWARE_EPOCH" make WR1200JS TOOLCHAIN=mipsel-linux-uclibc CONFIG_CCACHE=y
           fi
+      - name: Verify manual Builder selectors after Kconfig
+        run: |
+          python3 tools/verify-manual-config.py --board WR1200JS \
+            --requested firmware-requested.config \
+            --effective padavan-4.4/trunk/.config \
+            --report firmware-config-validation.json \
+            --output firmware-config-checks.json
+
       - name: Verify the tcpdump executable and SSP runtime in ROMFS
         id: romfs_runtime
         env:
@@ -1858,7 +1890,10 @@ jobs:
       - name: Audit all shipped shell scripts with exact target BusyBox
         run: |
           python3 tools/check-lua-closure.py
-          python3 tools/check-target-busybox.py padavan-4.4 --output target-busybox-audit.json
+          python3 tools/check-target-busybox.py padavan-4.4 --model WR1200JS \
+            --config-report firmware-config-validation.json \
+            --requested-config firmware-requested.config \
+            --output target-busybox-audit.json
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -2309,7 +2344,8 @@ jobs:
               raise SystemExit('Firmware build did not use the current pinned SSP toolchain')
           paths = ('.internal/firmware/dependencies/sources.lock.json', '.internal/firmware/dependencies/manifests/owned-build-dependencies.json',
                    'firmware-requested.config', 'firmware-effective.config',
-                   'kernel-effective.config')
+                   'kernel-effective.config', 'firmware-config-validation.json',
+                   'firmware-config-checks.json', 'target-busybox-audit.json')
           contents = json.loads(Path('final-content-check.json').read_text())
           report = {
               'source_sha': os.environ['SOURCE_SHA'],
@@ -2377,7 +2413,10 @@ jobs:
             toolchain-loader-revision.txt
             firmware-image-checks.json
             final-content-check.json
+            firmware-requested.config
+            firmware-config-validation.json
             firmware-config-checks.json
+            target-busybox-audit.json
             cake-image-checks.json
             firmware-effective.config
             SETUP_WR1200JS.md
@@ -2532,6 +2571,9 @@ jobs:
             wr1200js-build-inputs.json
             target-busybox-audit.json
             firmware-requested.config
+            firmware-config-validation.json
+            firmware-config-checks.json
+            target-busybox-audit.json
             firmware-image-checks.json
             final-content-check.json
             firmware-config-checks.json
