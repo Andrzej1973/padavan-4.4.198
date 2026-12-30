@@ -180,16 +180,13 @@ def bind_checks(step, target):
             # No VPN client or server pages.
             script = drop(script, "vpn-status/verify-image.py")
         if "CURL" in target["excluded"]:
-            # Preserve both IPSET image checks while the board lacks the optional CURL updater.
-            ipset_gate = "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPSET=y$' trunk/.config; then\n"
-            if script.count(ipset_gate) != 2:
-                raise SystemExit(f"Expected two IPSET image gates for a board without CURL, found {script.count(ipset_gate)}")
-            script = replace(script, ipset_gate,
-                             "test -x trunk/romfs/sbin/ipset\nif false; then\n", count=2)
+            # The list update page downloads its lists with curl.
+            script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPSET=y$' trunk/.config; then\n",
+                             "test -x trunk/romfs/sbin/ipset\nif false; then\n")
         if not target["usb_ports"]:
-            # Remove only USB-host/storage checks; internal filesystem tools have their own selector gate.
             script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
                           "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
+            # Internal NAND filesystem checks remain conditional on the selected FS_TOOLS/filesystem selectors.
     elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7628":
         second = {"MT7610E": "mt7610", "none": "none"}[target["radio_5g"]]
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
