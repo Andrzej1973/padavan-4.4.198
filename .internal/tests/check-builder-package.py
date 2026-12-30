@@ -19,11 +19,37 @@ def digest(data):
 with tempfile.TemporaryDirectory() as directory:
     staging = Path(directory)
     source = staging / "recipe.zip"
+    effective_config = b"CONFIG_FIRMWARE_INCLUDE_SQM=y"
+    requested_config = (
+        b"CONFIG_FIRMWARE_INCLUDE_IPERF3=n\\n"
+        b"CONFIG_FIRMWARE_INCLUDE_SQM=y\\n"
+    )
+    requested_sha = digest(requested_config)
+    effective_sha = digest(effective_config)
+    config_validation = {
+        "schema": 1, "status": "validated", "product": "FIXTURE",
+        "source_sha": REVISION, "profile": "SQM",
+        "requested_config_sha256": requested_sha, "override_file": None,
+        "overrides": [{"selector": "CONFIG_FIRMWARE_INCLUDE_IPERF3", "value": "n"}],
+    }
+    config_checks = {
+        "product": "FIXTURE", "passed": True,
+        "requested_config_sha256": requested_sha,
+        "effective_config_sha256": effective_sha,
+    }
+    target_busybox_audit = {
+        "success": True, "image_identity": {"model": "FIXTURE"},
+        "checks": {"manual_config_propagation": True},
+    }
     payload = {
         "Standard/a.trx": b"standard", "SQM/b.trx": b"sqm",
-        "SQM/b.config": b"CONFIG_FIRMWARE_INCLUDE_SQM=y",
+        "SQM/b.config": effective_config,
         "SQM/kernel.effective.config": b"CONFIG_NET=y",
         "SQM/image.json": b"{}",
+        "SQM/firmware-requested.config": requested_config,
+        "SQM/firmware-config-validation.json": json.dumps(config_validation).encode(),
+        "SQM/firmware-config-checks.json": json.dumps(config_checks).encode(),
+        "SQM/target-busybox-audit.json": json.dumps(target_busybox_audit).encode(),
         "Instructions.md": b"Install guide",
         "Notices/example-LICENSE.txt": b"Notice",
     }
