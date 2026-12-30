@@ -100,7 +100,7 @@ def check_readme_catalog_update_preserves_wrapper(entries, development_boards):
 
 
 def check_registry_schema():
-    schema = json.loads((ROOT / "builder/schemas/board-registry-v1.schema.json").read_text())
+    schema = json.loads((ROOT / "builder/schemas/board-registry-v2.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
     registry = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
@@ -110,7 +110,7 @@ def check_registry_schema():
 
     invalid_registries = []
     candidate = copy.deepcopy(registry)
-    candidate["schema_version"] = 2
+    candidate["schema_version"] = 3
     invalid_registries.append(candidate)
 
     candidate = copy.deepcopy(registry)
@@ -136,9 +136,18 @@ def check_registry_schema():
     # A port in development must not carry build admission data.
     candidate = copy.deepcopy(registry)
     candidate["development_boards"] = [{
-        "id": "fixture", "name": "Fixture", "soc": "MT7628AN", "kernel": "4.4.302",
-        "documentation": "docs/FIXTURE.md", "build_enabled": True,
+        "id": "fixture", "name": "Fixture", "product": "FIXTURE", "platform": "MT7628",
+        "linux": "4.4.302", "documentation": "docs/FIXTURE.md", "config": ".internal/firmware/boards/profiles/reference/archer-c20-v4.config",
+        "hardware": {"soc": "MT7628AN"}, "build_enabled": True,
     }]
+    invalid_registries.append(candidate)
+
+    candidate = copy.deepcopy(registry)
+    candidate["boards"][1]["recipient"] = {"product": candidate["boards"][1]["product"]}
+    invalid_registries.append(candidate)
+
+    candidate = copy.deepcopy(registry)
+    candidate["boards"][1].pop("product")
     invalid_registries.append(candidate)
 
     for candidate in invalid_registries:
@@ -149,6 +158,7 @@ def check_registry_schema():
     pending["boards"][0]["build_enabled"] = False
     pending["boards"][0]["recipe"] = None
     pending["boards"][0].pop("bundle")
+    pending["boards"][0].pop("product")
     if not validator.is_valid(pending):
         raise SystemExit("Board admission schema rejected a pending board without a recipe")
 
@@ -163,7 +173,7 @@ def check_mi4c_status(registry, entries):
     )
     if board.get("status") != expected_status:
         raise SystemExit("Mi Router 4C admission status must keep CI, loader and device states separate")
-    if board["recipient"].get("profiles") != ["Standard", "SQM"]:
+    if board.get("profiles") != ["Standard", "SQM"]:
         raise SystemExit("Mi Router 4C must expose only Standard and SQM")
     expected_run = "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969"
     if board.get("profile_evidence", {}).get("url") != expected_run:

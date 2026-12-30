@@ -44,14 +44,14 @@ Run the catalog from the repository root.
 
 `python3 builder/cli/catalog.py validate wr1200js Standard`
 
-The model and profile list comes from the current build registries.
+The model and profile list comes from the canonical board description.
 Use a listed model ID and the exact profile label.
 
 After adding a board or changing its configuration, run `python3 builder/cli/catalog.py update-readme`
 to regenerate both catalog tables.
 
 The input admission registry in `.internal/firmware/boards/boards.json` is checked against
-`builder/schemas/board-registry-v1.schema.json`. Output from `catalog describe`
+`builder/schemas/board-registry-v2.schema.json`. Output from `catalog describe`
 uses `builder/schemas/board-v1.schema.json`. A registry may hold a
 pending board with `build_enabled: false`, a null recipe and no bundle entry.
 The Builder list and selection validator expose only admitted boards.
