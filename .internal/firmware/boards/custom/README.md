@@ -30,6 +30,11 @@ requested selectors and the exact image/service verification gates.
 A successful image build does not prove physical-device acceptance.
 
 Only selectors with a maintained final-image verification gate are accepted.
+For Shadowsocks, override `CONFIG_FIRMWARE_INCLUDE_SSLOCAL` and/or
+`CONFIG_FIRMWARE_INCLUDE_SSREDIR`. The workflow derives the shared
+`CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS` package selector from those two modes;
+a direct override of that derived selector is rejected.
+
 Some known Padavan Kconfig options are intentionally unavailable for manual
 override until their selected and excluded image states have dedicated checks.
 An unsupported selector is rejected before compilation rather than silently

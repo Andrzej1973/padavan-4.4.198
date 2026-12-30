@@ -139,14 +139,18 @@ before = wr_base.read_bytes()
 with tempfile.TemporaryDirectory(prefix="builder-manual-config-") as folder:
     custom = ROOT / ".internal/firmware/boards/custom/.manual-config-fixture.config"
     custom.write_text(
-        "# Temporary regression fixture\nCONFIG_FIRMWARE_INCLUDE_IPERF3=n\n",
+        "# Temporary regression fixture\nCONFIG_FIRMWARE_INCLUDE_IPERF3=n\nCONFIG_FIRMWARE_INCLUDE_SSLOCAL=n\n",
         encoding="utf-8",
     )
     try:
         resolved, report = resolve_config(ROOT, wr, "Standard", wr_base,
                                           ".internal/firmware/boards/custom/.manual-config-fixture.config")
         assert "CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n" in resolved
-        assert report["overrides"] == [{"selector": "CONFIG_FIRMWARE_INCLUDE_IPERF3", "value": "n"}]
+        assert "CONFIG_FIRMWARE_INCLUDE_SSLOCAL=n\n" in resolved
+        assert report["overrides"] == [
+            {"selector": "CONFIG_FIRMWARE_INCLUDE_IPERF3", "value": "n"},
+            {"selector": "CONFIG_FIRMWARE_INCLUDE_SSLOCAL", "value": "n"},
+        ]
         assert report["override_file"]["sha256"]
         requested = Path(folder) / "firmware-requested.config"
         effective = Path(folder) / "firmware-effective.config"
@@ -182,6 +186,8 @@ reject("unknown Builder selector", "CONFIG_FIRMWARE_INCLUDE_NOT_A_REAL_SERVICE=y
 reject("use one CONFIG_FIRMWARE", "CONFIG_FIRMWARE_INCLUDE_IPERF3=maybe\n")
 reject("controlled by hardware/profile", "CONFIG_FIRMWARE_ENABLE_USB=n\n")
 reject("controlled by hardware/profile", "CONFIG_FIRMWARE_INCLUDE_SQM=y\n")
+reject("derived from CONFIG_FIRMWARE_INCLUDE_SSREDIR and CONFIG_FIRMWARE_INCLUDE_SSLOCAL",
+       "CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS=n\n", board="rt-ac1200gu")
 reject("requires CONFIG_FIRMWARE_INCLUDE_WIREGUARD",
        "CONFIG_FIRMWARE_INCLUDE_WIREGUARD=n\nCONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y\n")
 reject("no USB port", "CONFIG_FIRMWARE_INCLUDE_USBIP=y\n", board="mi-4c")

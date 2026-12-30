@@ -141,7 +141,11 @@ exact-image gates, without editing the maintained board/profile config.
    `.internal/firmware/boards/custom/my-router.config`.
 2. Put one allowlisted `CONFIG_FIRMWARE_INCLUDE_*` service/runtime/web selector
    per line with `=y` or `=n`. `CONFIG_FIRMWARE_ENABLE_*`, component, kernel,
-   hardware and profile selectors are not user-overridable. Blank lines and
+   hardware and profile selectors are not user-overridable. For Shadowsocks,
+   change `CONFIG_FIRMWARE_INCLUDE_SSLOCAL` and/or
+   `CONFIG_FIRMWARE_INCLUDE_SSREDIR`; the workflow derives the shared
+   `CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS` package selector from those modes,
+   so that package selector cannot be overridden directly. Blank lines and
    comments are allowed. Example:
    ```config
    # Disable iPerf3 for this build only.

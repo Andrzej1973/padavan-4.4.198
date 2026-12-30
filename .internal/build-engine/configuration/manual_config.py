@@ -23,6 +23,15 @@ RESERVED_SELECTORS = {
     "CONFIG_FIRMWARE_INCLUDE_SQM",
 }
 
+# The workflow derives this package selector from the two legacy client-mode selectors.
+# Users must override SSLOCAL/SSREDIR, not the derived package switch itself.
+DERIVED_SELECTORS = {
+    "CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS": (
+        "CONFIG_FIRMWARE_INCLUDE_SSREDIR",
+        "CONFIG_FIRMWARE_INCLUDE_SSLOCAL",
+    ),
+}
+
 SUPPORTED_MANUAL_SELECTORS = frozenset({
     # Each entry has a target-image service/runtime/web gate.
     "CONFIG_FIRMWARE_INCLUDE_AMNEZIAWG",
@@ -33,7 +42,6 @@ SUPPORTED_MANUAL_SELECTORS = frozenset({
     "CONFIG_FIRMWARE_INCLUDE_PRIVOXY",
     "CONFIG_FIRMWARE_INCLUDE_QOS",
     "CONFIG_FIRMWARE_INCLUDE_SFE",
-    "CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS",
     "CONFIG_FIRMWARE_INCLUDE_SSLOCAL",
     "CONFIG_FIRMWARE_INCLUDE_SSREDIR",
     "CONFIG_FIRMWARE_INCLUDE_SSSERVER",
@@ -224,6 +232,9 @@ def load_overrides(root: Path, override_path: str | None) -> tuple[dict[str, str
             raise ValueError(f"{override_path}:{number}: unknown Builder selector {key}")
         if key in RESERVED_SELECTORS:
             raise ValueError(f"{override_path}:{number}: {key} is controlled by hardware/profile and cannot be overridden")
+        if key in DERIVED_SELECTORS:
+            sources = ", ".join(DERIVED_SELECTORS[key])
+            raise ValueError(f"{override_path}:{number}: {key} is derived from {sources}; override its source selectors instead")
         if key not in SUPPORTED_MANUAL_SELECTORS:
             raise ValueError(f"{override_path}:{number}: {key} has no verified manual Builder image gate yet")
         if key in overrides:
@@ -359,6 +370,9 @@ def resolve_config(root: Path, target: dict, profile: str, base_config: Path,
         "hardware_and_profile_invariants": hardware,
         "dependencies": {
             selector: list(dependencies) for selector, dependencies in sorted(DEPENDENCIES.items())
+        },
+        "derived_selectors": {
+            selector: list(sources) for selector, sources in sorted(DERIVED_SELECTORS.items())
         },
         "image_validation": {
             "required": True,
