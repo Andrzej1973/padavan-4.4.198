@@ -51,8 +51,15 @@ BOARD_CHANGES = {
 }
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
-RECIPIENT_REPORTS = ("steering-status.json", "wan-web-image.json", "shared-service-versions.json",
-                     "wifi-5g-wnm-image.json", "kernel-parity.json", "recipient-binding.json")
+CONFIG_EVIDENCE_REPORTS = (
+    "firmware-requested.config",
+    "firmware-config-validation.json",
+    "firmware-config-checks.json",
+    "target-busybox-audit.json",
+)
+RECIPIENT_REPORTS = (*CONFIG_EVIDENCE_REPORTS, "steering-status.json", "wan-web-image.json",
+                     "shared-service-versions.json", "wifi-5g-wnm-image.json",
+                     "kernel-parity.json", "recipient-binding.json")
 USB_RECIPIENT_REPORTS = (*RECIPIENT_REPORTS, "usbip-settings.json")
 MODELS = {
     "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", RECIPIENT_REPORTS, "xiaomi-mi-r3gv2-classic-build", "build #1"),
@@ -74,13 +81,14 @@ MODELS = {
              "mi-3-classic-build", None),
     # One radio: there are no Band Steering and 5 GHz reports.
     "MI-4C": ("Xiaomi Mi Router 4C", "MI-4C-PORT.md",
-              ("wan-web-image.json", "shared-service-versions.json", "kernel-parity.json", "recipient-binding.json"),
+              (*CONFIG_EVIDENCE_REPORTS, "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json", "recipient-binding.json"),
               "mi-4c-classic-build", None),
     "TL_C20-V4": ("TP-Link Archer C20 v4", "ARCHER-C20-V4-PORT.md",
                   (*RECIPIENT_REPORTS, "tplink-image.json"), "archer-c20-v4-classic-build", None),
     "RT-N56U": ("ASUS RT-N56U A1", "RT-N56U-A1-PORT.md",
-                ("steering-status.json", "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json",
-                 "recipient-binding.json", "band-steering-image.json"), "rt-n56u-a1-classic-build", None),
+                (*CONFIG_EVIDENCE_REPORTS, "steering-status.json", "wan-web-image.json", "shared-service-versions.json",
+                 "kernel-parity.json", "recipient-binding.json", "band-steering-image.json"),
+                "rt-n56u-a1-classic-build", None),
 }
 MT7620_NOTES = (
     "Repeater: the router takes its Internet from 2.4 GHz or 5 GHz Wi-Fi, chosen by hand or automatically; every socket then serves the LAN.",
@@ -191,7 +199,7 @@ def public_profile_files(profile, verified):
 def verified_files(folder, profile, revision, model):
     suffix = image_suffix(model)
     image, = folder.glob(f"{model}_*{suffix}")
-    names = [image.name, "firmware.effective.config", "kernel.effective.config"]
+    names = [image.name, "firmware.effective.config", "kernel.effective.config", *CONFIG_EVIDENCE_REPORTS]
     if suffix == ".bin":
         names.append(RECOVERY)
     files = {name: (folder / name).read_bytes() for name in names}
@@ -230,6 +238,25 @@ def verified_files(folder, profile, revision, model):
     versions = json.loads(files["shared-service-versions.json"])
     if versions.get("board") != model or versions.get("success") is not True:
         raise ValueError(f"{profile}: shared service version report failed for {model}")
+    config_validation = json.loads(files["firmware-config-validation.json"])
+    config_check = json.loads(files["firmware-config-checks.json"])
+    target_busybox = json.loads(files["target-busybox-audit.json"])
+    if (config_validation.get("status"), config_validation.get("source_sha"),
+            config_validation.get("product"), config_validation.get("profile")) != (
+            "validated", revision, model, profile):
+        raise ValueError(f"{profile}: manual config validation does not match the board/profile/revision")
+    if (config_check.get("product"), config_check.get("passed"),
+            config_check.get("effective_config_sha256")) != (
+            model, True, hashlib.sha256(files["firmware.effective.config"]).hexdigest()):
+        raise ValueError(f"{profile}: effective config differs from the Kconfig validation report")
+    if (target_busybox.get("image_identity", {}).get("model") != model
+            or target_busybox.get("success") is not True
+            or target_busybox.get("checks", {}).get("manual_config_propagation") is not True):
+        raise ValueError(f"{profile}: exact-image BusyBox/manual-config audit failed")
+    if config_validation.get("override_file") is not None:
+        config_hash = config_validation["override_file"].get("sha256")
+        if not config_hash or len(config_hash) != 64:
+            raise ValueError(f"{profile}: custom config source hash is missing")
     if "wifi-5g-wnm-image.json" in files:
         wnm_report = json.loads(files["wifi-5g-wnm-image.json"])
         if wnm_report.get("model") != model or wnm_report.get("success") is not True:

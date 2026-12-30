@@ -79,6 +79,49 @@ def package(staging, output, selection, revision):
                         "config_sha256": sha256(files[config]), "instructions": guide,
                         "verification": "passed in recipe", "format": image_format}
         delivery.update((image, config, guide))
+        config_evidence_names = {
+            "firmware-requested.config",
+            "firmware-config-validation.json",
+            "firmware-config-checks.json",
+            "target-busybox-audit.json",
+        }
+        config_evidence = {
+            name for name in files
+            if name.startswith(selected + "/") and PurePosixPath(name).name in config_evidence_names
+        }
+        if {PurePosixPath(name).name for name in config_evidence} != config_evidence_names:
+            raise ValueError(f"Missing manual-config evidence in {selected} profile ZIP")
+        if not config_evidence <= checked:
+            raise ValueError(f"Manual-config evidence lacks checksums for {selected}")
+        validation_name = f"{selected}/firmware-config-validation.json"
+        checks_name = f"{selected}/firmware-config-checks.json"
+        audit_name = f"{selected}/target-busybox-audit.json"
+        validation = json.loads(files[validation_name])
+        config_check = json.loads(files[checks_name])
+        target_audit = json.loads(files[audit_name])
+        if (validation.get("status"), validation.get("source_sha"), validation.get("product"),
+                validation.get("profile")) != ("validated", revision, selection["product"], selected):
+            raise ValueError(f"Manual-config validation does not match {selected} profile provenance")
+        if (config_check.get("product"), config_check.get("passed"),
+                config_check.get("effective_config_sha256")) != (
+                selection["product"], True, sha256(files[config])):
+            raise ValueError(f"Effective config differs from the Kconfig validation report for {selected}")
+        if (target_audit.get("image_identity", {}).get("model"), target_audit.get("success"),
+                target_audit.get("checks", {}).get("manual_config_propagation")) != (
+                selection["product"], True, True):
+            raise ValueError(f"Exact-image config audit failed for {selected}")
+        image_record["configuration"] = {
+            "requested_config": f"{selected}/firmware-requested.config",
+            "validation_report": validation_name,
+            "validation_report_sha256": sha256(files[validation_name]),
+            "requested_config_sha256": validation.get("requested_config_sha256"),
+            "override_file": validation.get("override_file"),
+            "overrides": validation.get("overrides", []),
+            "effective_config_sha256": config_check.get("effective_config_sha256"),
+            "target_busybox_audit": audit_name,
+            "target_busybox_audit_sha256": sha256(files[audit_name]),
+        }
+        delivery.update(config_evidence)
         delivery.update(name for name in files
                         if name.startswith(selected + "/") and name.endswith(".md"))
         if image_format == "tplink-v3":

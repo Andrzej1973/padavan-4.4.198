@@ -129,77 +129,71 @@ WR1200JS also supports Band Steering (off by default), WAN reassignment to a LAN
 [IoT guide in Ukrainian](WR1200JS-RA2-USER-GUIDE-UK.md) ·
 [IoT guide in English](WR1200JS-RA2-USER-GUIDE-EN.md)
 
-## Manually edited board configurations
+## Manual Builder configuration overrides
 
-The Builder redesign must support a manually dispatched build from a
-committed edit to the selected board's configuration. The build request is
-the selected Git ref resolved to one SHA, the board ID, the requested
-profile and the configuration tracked at that SHA. In a fork, commit and
-push the edit before choosing its branch in **Run workflow**.
+The **Padavan Classic Builder** workflow accepts an optional **Config overrides**
+input. It selects a small, reviewed set of service/runtime/web selectors with
+exact-image gates, without editing the maintained board/profile config.
 
-### Current behavior
+1. Add a UTF-8 `.config` file below
+   `.internal/firmware/boards/custom/` in the same commit/ref that you plan to
+   build. For example:
+   `.internal/firmware/boards/custom/my-router.config`.
+2. Put one allowlisted `CONFIG_FIRMWARE_INCLUDE_*` service/runtime/web selector
+   per line with `=y` or `=n`. `CONFIG_FIRMWARE_ENABLE_*`, component, kernel,
+   hardware and profile selectors are not user-overridable. For Shadowsocks,
+   change `CONFIG_FIRMWARE_INCLUDE_SSLOCAL` and/or
+   `CONFIG_FIRMWARE_INCLUDE_SSREDIR`; the workflow derives the shared
+   `CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS` package selector from those modes,
+   so that package selector cannot be overridden directly. Blank lines and
+   comments are allowed. Example:
+   ```config
+   # Disable iPerf3 for this build only.
+   CONFIG_FIRMWARE_INCLUDE_IPERF3=n
+   ```
+3. In Actions, run **Padavan Classic Builder** from that same commit/ref,
+   choose the board and profile, and enter the repository-relative file path
+   in **Config overrides**. Leave it empty to use the maintained profile
+   unchanged.
 
-Builder already selects the board and profile before compilation. The
-recipient recipe applies the selected profile to its board configuration,
-and both build families retain effective configurations. A manual change
-to the service list can still fail before compilation because the
-recipient workflow compares every board with WR1200JS Standard. A local
-reproduction with the Mi Mini preset and only iPerf3 switched off fails
-that parity check. Some image gates also require specific default services.
-Arbitrary supported service selections therefore need implementation and
-image-level verification.
+The override file is read from the selected commit SHA. Builder validates the
+path, UTF-8 content, size, selector spelling, duplicates, known dependencies,
+board exclusions and hardware capabilities before compilation. Only selectors
+with a maintained exact-image gate are accepted; a known historical selector
+without a verified image gate is rejected before the build. Do not pass an
+arbitrary full `.config`, kernel `CONFIG_*` settings, shell fragments or a
+URL.
 
-### Test evidence
+The workflow UX follows a proven Padavan pattern: the community
+[OpenPadavan manual build workflow](https://github.com/OpenPadavan/padavan/blob/d9e469d8e63f19c3a420c9625e562d0e4e6ce392/.github/workflows/build.yml)
+uses `workflow_dispatch` for board selection and an optional config input.
+This Builder deliberately takes the config from a committed file in the
+selected ref rather than accepting arbitrary multiline input, and adds
+board/profile constraints plus Kconfig and exact-image verification.
 
-The manual [Mi Mini build 17](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52487418762)
-at `a18f5d4baf8295242588807074e051dca2d024dc` produced Standard and SQM
-from a board config with iPerf3 switched off. The downloaded ZIP passed
-its checksum manifest. Both effective configs exclude iPerf3, and only
-the SQM config includes CAKE/SQM. ZIP SHA-256:
-`4567058b838f237f8507d34b8c98bb2abd106b067c57a223544b89d0fcedbfa6`.
-This run covers the iPerf3 change on these two recipient profiles.
-The [WR1200JS follow-up](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52495961565)
-at `1b68056c7a55e7120ef3be66a286d759129088cb` passed Standard, SQM and IoT.
-All three image reports confirm that iPerf3 and its HTTP observer are absent.
-The downloaded ZIP passed all 27 checksums, including the TRX and effective
-configuration hashes for each profile. Only SQM enables CAKE/SQM. ZIP SHA-256:
-`742bce913698f789396760ae8dd6212bb7054d72a5396f9761b80d92242ce7b8`.
-This verifies the iPerf3 toggle. Other custom service combinations remain
-subject to their own dependency and image checks.
+Board identity, USB hardware presence and the profile-owned SQM selector are
+not user-overridable. The profile continues to own Standard/SQM/IoT invariants.
+The selected override is resolved from the checked-out source config in
+the disposable Actions workspace. The workflow may rewrite that workspace's
+working copy for the build, but it never commits the generated config back to
+the repository. The recipient recipe retains the target board identity in
+the requested config and uses a donor-identity copy only during its internal
+source preparation.
 
-### Build and verification contract
+After Kconfig, the build compares every requested selector with the effective
+firmware config. The exact final ROMFS then passes its selected-service,
+runtime-feature, target-BusyBox and image gates. A missing dependency, selector
+dropped by Kconfig, unexpected image content, or failed report blocks packaging.
 
-1. Read the selected board's configuration at the dispatched SHA. Validate
-   selector names and values, duplicate entries, dependencies and hardware
-   capabilities. Report an incompatible setting by name. Keep the
-   canonical configuration file intact and prepare a per-job copy.
-2. Apply only the selected profile's invariants. Standard excludes
-   CAKE/SQM and the isolated IoT network. SQM includes CAKE/SQM with factory
-   state OFF and excludes the isolated IoT network. IoT includes the
-   isolated ra2 network and excludes CAKE/SQM. All expands to the profiles
-   admitted for the board and builds each independently. Preserve the
-   remaining supported user selections. Detect conflicts between the
-   request and profile or board requirements before compilation.
-3. Record the original input, the requested configuration after profile
-   selection, the effective firmware and kernel configurations, the Git SHA,
-   and any derived settings. Reject a build when a requested supported
-   setting silently disappears or an excluded service is included.
-4. Drive image checks from the validated effective configuration. Confirm
-   required dependencies, modules, binaries, backend, and Classic WebUI
-   for enabled services. Check absence of the corresponding endpoints and
-   components for excluded services where they are feature-specific.
-   Always enforce image identity, flash budget, checksums and profile
-   invariants. A separate repository check can continue to enforce parity
-   for maintained defaults.
-5. Package only verified images. Bind each image, any required recovery file, effective config, guide and
-   manifest to the same SHA, model and profile. Generate the guide from
-   the effective config and publish the resulting ZIP as an Actions
-   Artifact. Keep the build manually dispatched.
-6. Verify with a supported optional-service toggle on WR1200JS and a
-   recipient, exercising Standard, SQM and IoT on boards that admit them.
-   Check the resulting firmware image and WebUI. Negative tests must reject invalid
-   selectors, missing dependencies and incompatible hardware or profile
-   requests. Recheck the maintained defaults before accepting the change.
+Each profile artifact and Builder ZIP includes:
+- `firmware-requested.config` — the resolved board/profile config plus overrides;
+- `firmware-config-validation.json` — input path/hash, commit SHA, selected board/profile, overrides and pre-build checks;
+- `firmware-config-checks.json` — requested versus Kconfig-effective selector checks and config hashes;
+- `target-busybox-audit.json` — exact-image service/runtime-feature audit, including manual-config propagation.
+
+These reports and the effective config are covered by the artifact/ZIP checksum
+manifest. A successful image build or image audit is software verification only;
+it does not establish physical-device acceptance or bootloader compatibility.
 
 ## Build in a fork
 
@@ -211,10 +205,11 @@ artifact. It never creates a firmware Release. The artifact is retained for
 three days, so download and store it locally after the run.
 
 Use a fresh checkout of the fork to inspect the build inputs. In
-`.internal/firmware/boards/boards.json`, the board ID is `wr1200js` and its base configuration is
-`.internal/firmware/boards/profiles/wr1200js.config`. Switch the checkout to the commit you intend
-to build and record its full SHA with `git rev-parse HEAD`. Select a published
-commit on the fork's `main` branch when dispatching the workflow.
+`.internal/firmware/boards/boards.json`, find the selected board ID and its
+base/profile config. Switch the checkout to the commit you intend to build and
+record its full SHA with `git rev-parse HEAD`. A custom override file must be
+committed to that same ref before the workflow is dispatched; enter its
+repository-relative path in **Config overrides**.
 
 - **All supported board packages:** manually run **Router firmware package
   bundle** from `main`. The workflow invokes each board workflow and each board

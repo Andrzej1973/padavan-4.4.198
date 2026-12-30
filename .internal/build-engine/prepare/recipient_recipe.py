@@ -7,6 +7,7 @@ update of WR1200JS reaches the recipient boards without a second copy. A step
 that is new, renamed or conditional stops the build until it is classified.
 """
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -17,6 +18,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools/recipient"))
 import registry
 from registry import ROOT, board
+
+sys.path.insert(0, str(ROOT / ".internal/build-engine/configuration"))
+from manual_config import resolve_config
 
 WORKFLOW = ROOT / ".github/workflows/build-padavan-4.4-wr1200js.yml"
 FIRST = "Fetch pinned Padavan 4.4.198 source"
@@ -175,35 +179,17 @@ def bind_checks(step, target):
         if "WIREGUARD" in target["excluded"]:
             # No VPN client or server pages.
             script = drop(script, "vpn-status/verify-image.py")
-        if traffic := {"QOS", "IMQ", "IFB", "XFRM"} & set(target["excluded"]):
-            script = replace(script, "for option in QOS IMQ IFB IPSET XFRM; do", "for option in {}; do".format(
-                " ".join(name for name in ("QOS", "IMQ", "IFB", "IPSET", "XFRM") if name not in traffic)))
-        if "IMQ" in target["excluded"]:
-            script = drop(script, "'^CONFIG_IMQ=m$'", "'^CONFIG_NETFILTER_XT_TARGET_IMQ=m$'")
-        if "IFB" in target["excluded"]:
-            script = drop(script, "'^CONFIG_IFB=m$'")
-        if "CONFIG_FIRMWARE_ENABLE_EXT4=y" not in target["config"].read_text(encoding="utf-8").splitlines():
-            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_EXT4=y$'")
-        if "ZEROTIER" in target["excluded"]:
-            script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$'")
-        if "DDNS_SSL" in target["excluded"]:
-            script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_DDNS_SSL=y$'")
-            script = replace(script, "python3 ../.internal/firmware/overlay/padavan-4.4/scripts/verify-ddns-elf.py \\\n"
-                             "  trunk/romfs ../ddns-elf-dependencies.json\n", "")
         if "CURL" in target["excluded"]:
-            # The list update page downloads its lists with curl.
-            script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPSET=y$' trunk/.config; then\n",
-                             "test -x trunk/romfs/sbin/ipset\nif false; then\n")
+            # Preserve both IPSET image checks while the board lacks the optional CURL updater.
+            ipset_gate = "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPSET=y$' trunk/.config; then\n"
+            if script.count(ipset_gate) != 2:
+                raise SystemExit(f"Expected two IPSET image gates for a board without CURL, found {script.count(ipset_gate)}")
+            script = replace(script, ipset_gate,
+                             "test -x trunk/romfs/sbin/ipset\nif false; then\n", count=2)
         if not target["usb_ports"]:
             script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
-                          "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko",
-                          "for symbol in EXT4_FS=m VFAT_FS=m", "for module in ext4 vfat exfat;")
-            # The SDK installs filesystem tools only on boards with storage.
-            script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
-                             "for utility in e2fsck mke2fs dosfsck; do\n"
-                             "  test ! -e \"trunk/romfs/sbin/$utility\"\n"
-                             "done\n"
-                             "if false; then\n")
+                          "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
+            # Internal NAND filesystem checks remain conditional on the selected FS_TOOLS/filesystem selectors.
     elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7628":
         second = {"MT7610E": "mt7610", "none": "none"}[target["radio_5g"]]
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
@@ -255,57 +241,49 @@ def execute(steps, environment, keep_going=False):
         raise SystemExit("Failed WR1200JS image checks: " + "; ".join(failed))
 
 
-def profile_config(target, profile):
-    """Resolve the recipient's selected services and the profile-owned SQM value."""
-    if profile not in target["profiles"]:
-        raise SystemExit(f"{target['product']} does not support {profile}")
+def resolve_profile_config(target, profile, config_overrides=None):
+    """Return target-identity and donor-identity config copies plus validation evidence."""
     config = registry.profile_config(target, profile)
-    lines = config.read_text(encoding="utf-8").splitlines(keepends=True)
-    toggles = set()
-    for line in lines:
-        active = re.fullmatch(r"(CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+)=(.*)", line.rstrip())
-        disabled = re.fullmatch(r"# (CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+) is not set", line.rstrip())
-        if active and active[2] not in ("y", "n"):
-            raise SystemExit(f"{config.name}: {active[1]} requires y or n")
-        setting = active or disabled
-        if setting:
-            key = setting[1]
-            if key in toggles:
-                raise SystemExit(f"{config.name}: duplicate {key}")
-            toggles.add(key)
+    try:
+        requested, report = resolve_config(ROOT, target, profile, config, config_overrides)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
 
     identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
-    identities = [index for index, line in enumerate(lines) if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")]
-    if len(identities) != 1 or lines[identities[0]].rstrip("\n") != identity:
-        raise SystemExit(f"{config.name} needs exactly one product ID matching {target['product']}")
-
-    usb = "y" if target["usb_ports"] else "n"
-    usb_settings = [line.rstrip("\n") for line in lines if line.startswith("CONFIG_FIRMWARE_ENABLE_USB=")]
-    if usb_settings != [f"CONFIG_FIRMWARE_ENABLE_USB={usb}"]:
-        raise SystemExit(f"{config.name}: {target['product']} requires CONFIG_FIRMWARE_ENABLE_USB={usb}")
-
-    settings = [index for index, line in enumerate(lines) if
-                line.startswith("CONFIG_FIRMWARE_INCLUDE_SQM=") or
-                line.rstrip("\n") == "# CONFIG_FIRMWARE_INCLUDE_SQM is not set"]
-    if len(settings) != 1 or lines[settings[0]].rstrip("\n") not in (
-        "CONFIG_FIRMWARE_INCLUDE_SQM=y",
-        "CONFIG_FIRMWARE_INCLUDE_SQM=n",
-        "# CONFIG_FIRMWARE_INCLUDE_SQM is not set",
-    ):
-        raise SystemExit(f"{config.name} needs exactly one valid CONFIG_FIRMWARE_INCLUDE_SQM selector")
-    lines[settings[0]] = f"CONFIG_FIRMWARE_INCLUDE_SQM={'y' if profile == 'SQM' else 'n'}\n"
-    lines[identities[0]] = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n'
-    text = "".join(lines)
+    donor_identity = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"'
+    if requested.count(identity + "\n") != 1:
+        raise SystemExit(f"{config}: exactly one product ID matching {target['product']} is required")
+    donor = requested.replace(identity + "\n", donor_identity + "\n", 1)
     if "WR_BAND_STEERING" in target["excluded"]:
-        # The preparation patches the shared sources for steering; bind.py deselects it for this board.
-        text = replace(text, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n", "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n")
-    return text
+        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n"
+        if donor.count(source) != 1:
+            raise SystemExit(f"{config}: expected one disabled donor Band Steering selector")
+        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n", 1)
+    return requested, donor, report
 
 
-def request_config(target, profile):
-    """Put the resolved config where the WR1200JS preparation steps read it."""
+def profile_config(target, profile, config_overrides=None):
+    """Compatibility wrapper used by recipe regression tests."""
+    return resolve_profile_config(target, profile, config_overrides)[1]
+
+
+def request_config(target, profile, config_overrides=None):
+    """Resolve the selected request without changing its canonical board profile."""
+    requested, donor, report = resolve_profile_config(target, profile, config_overrides)
+    source_sha = os.environ.get("GITHUB_SHA")
+    if not source_sha:
+        source_sha = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
+        ).strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+        raise SystemExit("Recipient config source revision must be the full 40-character Git SHA")
+    report["source_sha"] = source_sha
+    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\n")
+    (ROOT / "firmware-config-validation.json").write_text(
+        json.dumps(report, indent=2) + "\n", encoding="utf-8"
+    )
     (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
-        profile_config(target, profile), encoding="utf-8", newline="\n"
+        donor, encoding="utf-8", newline="\n"
     )
 
 
@@ -314,6 +292,7 @@ def main():
     parser.add_argument("phase", choices=("list", "prepare", "verify"))
     parser.add_argument("--board", required=True)
     parser.add_argument("--profile", choices=("Standard", "SQM", "IoT", "Performance"), default="Standard")
+    parser.add_argument("--config-overrides", default="", help="Optional custom config under .internal/firmware/boards/custom/")
     args = parser.parse_args()
     recipe = load_steps(WORKFLOW.read_text(encoding="utf-8"))
     selected_board = board(args.board)
@@ -331,7 +310,7 @@ def main():
         if os.environ.get("GITHUB_ACTIONS") != "true":
             raise SystemExit("The recipe rewrites its checkout; run it in GitHub Actions")
         if args.phase == "prepare":
-            request_config(selected_board, args.profile)
+            request_config(selected_board, args.profile, args.config_overrides or None)
         execute(plan, dict(os.environ), keep_going=args.phase == "verify")
 
 

@@ -12,6 +12,10 @@ on:
         type: choice
         options: [All, Standard, SQM, IoT]
         default: All
+      config_overrides:
+        description: Optional committed service-selector override under .internal/firmware/boards/custom/
+        type: string
+        default: ''
   # Called by router-firmware-bundle.yml after a push to main that changes a
   # file of the WR1200JS image (its paths are in .internal/firmware/boards/boards.json).
   workflow_call:
@@ -23,6 +27,9 @@ on:
       profile:
         type: string
         default: All
+      config_overrides:
+        type: string
+        default: ''
   push:
     branches: [codex/wr1200js-three-image-bundle]
 
@@ -43,6 +50,7 @@ jobs:
       bundle_intermediates: true
       linux_update: true
       firmware_build_number: ${{ inputs.firmware_build_number }}
+      config_overrides: ${{ inputs.config_overrides }}
       artifact_suffix: ${{ format('-{0}', matrix.profile) }}
       sqm_profile: ${{ matrix.profile == 'sqm' && 'profile' || 'excluded' }}
       evidence_only: ${{ matrix.profile == 'iot' }}

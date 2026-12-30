@@ -20,17 +20,19 @@ for product in BUILDABLE:
             continue
         step = bind_checks(named(recipe, name), target)
         if not target["usb_ports"] and name == "Verify compiled WR1200JS firmware":
-            assert "for utility in e2fsck mke2fs dosfsck;" in step["run"], product
-            assert "test ! -e \"trunk/romfs/sbin/$utility\"" in step["run"], product
+            assert "CONFIG_USB_STORAGE" not in step["run"], product
+            assert "CONFIG_USB_XHCI_MTK" not in step["run"], product
+            assert "CONFIG_FIRMWARE_INCLUDE_FS_TOOLS" in step["run"], product
         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
 
 # Profile selection changes SQM without restoring unrelated service defaults.
-with tempfile.TemporaryDirectory() as work:
+with tempfile.TemporaryDirectory(dir=ROOT / ".internal/firmware/boards/custom") as work:
     config = Path(work) / "firmware.config"
     target = {**board("MI-MINI"), "config": config, "profiles": ["Standard", "SQM", "IoT"]}
     original = ('CONFIG_FIRMWARE_PRODUCT_ID="MI-MINI"\n'
                 'CONFIG_FIRMWARE_ENABLE_USB=y\nCONFIG_FIRMWARE_INCLUDE_SQM=y\n'
-                'CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n')
+                'CONFIG_FIRMWARE_INCLUDE_QOS=y\nCONFIG_FIRMWARE_INCLUDE_IMQ=y\n'
+                'CONFIG_FIRMWARE_INCLUDE_IFB=y\nCONFIG_FIRMWARE_INCLUDE_IPERF3=n\n')
     config.write_text(original, encoding="utf-8")
     for profile, value in (("Standard", "n"), ("SQM", "y"), ("IoT", "n")):
         result = profile_config(target, profile)
@@ -39,11 +41,11 @@ with tempfile.TemporaryDirectory() as work:
         assert config.read_text(encoding="utf-8") == original
     for text, profile, diagnostic in (
         (original + "CONFIG_FIRMWARE_INCLUDE_SQM=n\n", "Standard", "CONFIG_FIRMWARE_INCLUDE_SQM"),
-        (original.replace('="MI-MINI"', '="OTHER"'), "Standard", "product ID"),
+        (original.replace('="MI-MINI"', '="OTHER"'), "Standard", "CONFIG_FIRMWARE_PRODUCT_ID"),
         (original.replace("ENABLE_USB=y", "ENABLE_USB=n"), "Standard", "CONFIG_FIRMWARE_ENABLE_USB"),
-        (original + "CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n", "Standard", "duplicate CONFIG_FIRMWARE_INCLUDE_IPERF3"),
+        (original + "CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n", "Standard", "duplicate selector CONFIG_FIRMWARE_INCLUDE_IPERF3"),
         (original.replace("IPERF3=n", "IPERF3=off"), "Standard", "CONFIG_FIRMWARE_INCLUDE_IPERF3 requires y or n"),
-        (original, "Unsupported", "does not support Unsupported"),
+        (original, "Unsupported", "does not support profile Unsupported"),
     ):
         config.write_text(text, encoding="utf-8")
         try:
