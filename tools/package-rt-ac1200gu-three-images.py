@@ -51,8 +51,15 @@ BOARD_CHANGES = {
 }
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
 TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
-RECIPIENT_REPORTS = ("steering-status.json", "wan-web-image.json", "shared-service-versions.json",
-                     "wifi-5g-wnm-image.json", "kernel-parity.json", "recipient-binding.json")
+CONFIG_EVIDENCE_REPORTS = (
+    "firmware-requested.config",
+    "firmware-config-validation.json",
+    "firmware-config-checks.json",
+    "target-busybox-audit.json",
+)
+RECIPIENT_REPORTS = (*CONFIG_EVIDENCE_REPORTS, "steering-status.json", "wan-web-image.json",
+                     "shared-service-versions.json", "wifi-5g-wnm-image.json",
+                     "kernel-parity.json", "recipient-binding.json")
 USB_RECIPIENT_REPORTS = (*RECIPIENT_REPORTS, "usbip-settings.json")
 MODELS = {
     "MI-R3Gv2": ("Xiaomi Mi Router 3G v2", "MI-R3GV2-PORT.md", RECIPIENT_REPORTS, "xiaomi-mi-r3gv2-classic-build", "build #1"),
@@ -74,13 +81,14 @@ MODELS = {
              "mi-3-classic-build", None),
     # One radio: there are no Band Steering and 5 GHz reports.
     "MI-4C": ("Xiaomi Mi Router 4C", "MI-4C-PORT.md",
-              ("wan-web-image.json", "shared-service-versions.json", "kernel-parity.json", "recipient-binding.json"),
+              (*CONFIG_EVIDENCE_REPORTS, "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json", "recipient-binding.json"),
               "mi-4c-classic-build", None),
     "TL_C20-V4": ("TP-Link Archer C20 v4", "ARCHER-C20-V4-PORT.md",
                   (*RECIPIENT_REPORTS, "tplink-image.json"), "archer-c20-v4-classic-build", None),
     "RT-N56U": ("ASUS RT-N56U A1", "RT-N56U-A1-PORT.md",
-                ("steering-status.json", "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json",
-                 "recipient-binding.json", "band-steering-image.json"), "rt-n56u-a1-classic-build", None),
+                (*CONFIG_EVIDENCE_REPORTS, "steering-status.json", "wan-web-image.json", "shared-service-versions.json",
+                 "kernel-parity.json", "recipient-binding.json", "band-steering-image.json"),
+                "rt-n56u-a1-classic-build", None),
 }
 MT7620_NOTES = (
     "Repeater: the router takes its Internet from 2.4 GHz or 5 GHz Wi-Fi, chosen by hand or automatically; every socket then serves the LAN.",
@@ -191,7 +199,7 @@ def public_profile_files(profile, verified):
 def verified_files(folder, profile, revision, model):
     suffix = image_suffix(model)
     image, = folder.glob(f"{model}_*{suffix}")
-    names = [image.name, "firmware.effective.config", "kernel.effective.config"]
+    names = [image.name, "firmware.effective.config", "kernel.effective.config", *CONFIG_EVIDENCE_REPORTS]
     if suffix == ".bin":
         names.append(RECOVERY)
     files = {name: (folder / name).read_bytes() for name in names}
