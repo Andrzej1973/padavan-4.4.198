@@ -186,7 +186,7 @@ reject("unknown Builder selector", "CONFIG_FIRMWARE_INCLUDE_NOT_A_REAL_SERVICE=y
 reject("use one CONFIG_FIRMWARE", "CONFIG_FIRMWARE_INCLUDE_IPERF3=maybe\n")
 reject("controlled by hardware/profile", "CONFIG_FIRMWARE_ENABLE_USB=n\n")
 reject("controlled by hardware/profile", "CONFIG_FIRMWARE_INCLUDE_SQM=y\n")
-reject("derived from CONFIG_FIRMWARE_INCLUDE_SSREDIR and CONFIG_FIRMWARE_INCLUDE_SSLOCAL",
+reject("is derived from CONFIG_FIRMWARE_INCLUDE_SSREDIR",
        "CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS=n\n", board="rt-ac1200gu")
 reject("requires CONFIG_FIRMWARE_INCLUDE_WIREGUARD",
        "CONFIG_FIRMWARE_INCLUDE_WIREGUARD=n\nCONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y\n")
