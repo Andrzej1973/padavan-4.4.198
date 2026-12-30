@@ -196,12 +196,7 @@ def bind_checks(step, target):
         if not target["usb_ports"]:
             script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
                           "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
-            # No external storage exists on this board; custom FS_TOOLS is rejected before compilation.
-            script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
-                             "for utility in e2fsck mke2fs dosfsck; do\n"
-                             "  test ! -e \"trunk/romfs/sbin/$utility\"\n"
-                             "done\n"
-                             "if false; then\n")
+            # USB host checks are removed; internal NAND filesystem utilities remain selected by CONFIG_FIRMWARE_INCLUDE_FS_TOOLS.
     elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7628":
         second = {"MT7610E": "mt7610", "none": "none"}[target["radio_5g"]]
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
