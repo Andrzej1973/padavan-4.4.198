@@ -380,3 +380,50 @@ with tempfile.TemporaryDirectory(prefix='dependency-license-audit-') as d:
         copy.deepcopy(valid_source), copy.deepcopy(valid_source)
     ]))
 print('PASS dependency license inventory schema, evidence, pending/excluded handling and missing-status regression checks')
+
+
+# The active SSP toolchain is an asset set, not just its installed compiler.
+# Keep build-source and package-source release assets represented in the lock,
+# and do not collapse kernel/userspace or restricted radio donors into one SPDX.
+from collections import Counter
+license_lock = json.loads((root/'.internal/firmware/dependencies/sources.lock.json').read_text())
+license_by_id = {item['id']: item for item in license_lock['sources']}
+assert len(license_lock['sources']) == 40
+assert Counter(item['license_review']['status'] for item in license_lock['sources']) == {
+    'identified': 22, 'partial': 14, 'pending': 1, 'excluded': 3,
+}
+for source_id in (
+    'padavan-kernel-userspace-base',
+    'mipsel-linux-uclibc-ssp-toolchain',
+    'mipsel-linux-uclibc-ssp-build-sources',
+    'mipsel-linux-uclibc-ssp-package-sources',
+):
+    record = license_by_id[source_id]
+    assert record['license_review']['status'] == 'partial'
+    assert record['license_review'].get('spdx_expression') is None
+    assert record['license_review']['evidence']
+retired_toolchain_ids = {
+    'mipsel-linux-uclibc-toolchain',
+    'mipsel-linux-uclibc-control-toolchain',
+    'wr1200js-source-candidate-toolchain',
+}
+assert not (set(license_by_id) & retired_toolchain_ids), "Retired toolchains must not return to the active source lock"
+for source_id in (
+    'nilabsent-package-and-mt7620-radio-donor',
+    'mt7628-vendor-radio-donor',
+    'vlmcsd-svn1113-build-archive',
+):
+    record = license_by_id[source_id]
+    assert record['license_review']['status'] == 'excluded'
+    assert record['license_review'].get('spdx_expression') is None
+for source_id, digest, size in (
+    ('mipsel-linux-uclibc-ssp-build-sources',
+     'aa61d9249855ac10359fde16714ffa5019b26905bc88f1590c9963e8f4f94c7d', 110257280),
+    ('mipsel-linux-uclibc-ssp-package-sources',
+     'e5ae36a80ba83f4ad36bbbf5e6dde1c1067ea257658f7da4c6c58f2f2324b027', 135189936),
+):
+    record = license_by_id[source_id]
+    assert record['sha256'] == digest and record['size_bytes'] == size
+    assert record['owned_copy'] and record['owned_asset_api']
+    assert record['license_review']['status'] == 'partial'
+print('PASS deep dependency license scope: current SSP asset set pinned, kernel/userspace baseline scoped, retired/restricted sources excluded without SPDX claims')
