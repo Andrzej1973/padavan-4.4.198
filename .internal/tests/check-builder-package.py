@@ -143,12 +143,34 @@ with tempfile.TemporaryDirectory() as directory:
             "board": "TL_C20-V4", "success": True, "image_sha256": update_sha,
             "recovery_sha256": recovery_sha, "hw_id": "0xc200004",
         }
+        effective_config = b"CONFIG_PRODUCT=MT7628"
+        requested_config = b"CONFIG_PRODUCT=MT7628\\n"
+        requested_sha = digest(requested_config)
+        config_validation = {
+            "status": "validated", "source_sha": REVISION,
+            "product": "TL_C20-V4", "profile": profile,
+            "requested_config_sha256": requested_sha,
+            "override_file": None, "overrides": [],
+        }
+        config_checks = {
+            "product": "TL_C20-V4", "passed": True,
+            "requested_config_sha256": requested_sha,
+            "effective_config_sha256": digest(effective_config),
+        }
+        target_busybox_audit = {
+            "success": True, "image_identity": {"model": "TL_C20-V4"},
+            "checks": {"manual_config_propagation": True},
+        }
         c20_profiles[profile] = {
             f"{profile}/TL_C20-V4-update.bin": update,
             f"{profile}/tp_recovery.bin": recovery,
             f"{profile}/image.json": json.dumps(audit).encode(),
             f"{profile}/tplink-image.json": json.dumps(tplink_audit).encode(),
-            f"{profile}/firmware.effective.config": b"CONFIG_PRODUCT=MT7628",
+            f"{profile}/firmware.effective.config": effective_config,
+            f"{profile}/firmware-requested.config": requested_config,
+            f"{profile}/firmware-config-validation.json": json.dumps(config_validation).encode(),
+            f"{profile}/firmware-config-checks.json": json.dumps(config_checks).encode(),
+            f"{profile}/target-busybox-audit.json": json.dumps(target_busybox_audit).encode(),
             f"{profile}/Інструкція.md": b"Install on stock TP-Link v4.",
         }
     c20_payload = {
