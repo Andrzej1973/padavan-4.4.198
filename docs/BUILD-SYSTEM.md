@@ -132,15 +132,16 @@ WR1200JS also supports Band Steering (off by default), WAN reassignment to a LAN
 ## Manual Builder configuration overrides
 
 The **Padavan Classic Builder** workflow accepts an optional **Config overrides**
-input. It selects a small, reviewed set of firmware service/component selectors
-to change for one build without editing the maintained board/profile config.
+input. It selects a small, reviewed set of service/runtime/web selectors with
+exact-image gates, without editing the maintained board/profile config.
 
 1. Add a UTF-8 `.config` file below
    `.internal/firmware/boards/custom/` in the same commit/ref that you plan to
    build. For example:
    `.internal/firmware/boards/custom/my-router.config`.
-2. Put one selector assignment per line. Use only `CONFIG_FIRMWARE_INCLUDE_*`
-   or `CONFIG_FIRMWARE_ENABLE_*` entries with `=y` or `=n`. Blank lines and
+2. Put one allowlisted `CONFIG_FIRMWARE_INCLUDE_*` service/runtime/web selector
+   per line with `=y` or `=n`. `CONFIG_FIRMWARE_ENABLE_*`, component, kernel,
+   hardware and profile selectors are not user-overridable. Blank lines and
    comments are allowed. Example:
    ```config
    # Disable iPerf3 for this build only.
@@ -177,14 +178,14 @@ source preparation.
 
 After Kconfig, the build compares every requested selector with the effective
 firmware config. The exact final ROMFS then passes its selected-service,
-component, target-BusyBox and image gates. A missing dependency, selector
+runtime-feature, target-BusyBox and image gates. A missing dependency, selector
 dropped by Kconfig, unexpected image content, or failed report blocks packaging.
 
 Each profile artifact and Builder ZIP includes:
 - `firmware-requested.config` — the resolved board/profile config plus overrides;
 - `firmware-config-validation.json` — input path/hash, commit SHA, selected board/profile, overrides and pre-build checks;
 - `firmware-config-checks.json` — requested versus Kconfig-effective selector checks and config hashes;
-- `target-busybox-audit.json` — exact-image service/component audit, including manual-config propagation.
+- `target-busybox-audit.json` — exact-image service/runtime-feature audit, including manual-config propagation.
 
 These reports and the effective config are covered by the artifact/ZIP checksum
 manifest. A successful image build or image audit is software verification only;
