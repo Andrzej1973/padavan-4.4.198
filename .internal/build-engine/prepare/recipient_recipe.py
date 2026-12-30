@@ -180,9 +180,12 @@ def bind_checks(step, target):
             # No VPN client or server pages.
             script = drop(script, "vpn-status/verify-image.py")
         if "CURL" in target["excluded"]:
-            # The list update page downloads its lists with curl.
-            script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPSET=y$' trunk/.config; then\n",
-                             "test -x trunk/romfs/sbin/ipset\nif false; then\n")
+            # Preserve both IPSET image checks while the board lacks the optional CURL updater.
+            ipset_gate = "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPSET=y$' trunk/.config; then\n"
+            if script.count(ipset_gate) != 2:
+                raise SystemExit(f"Expected two IPSET image gates for a board without CURL, found {script.count(ipset_gate)}")
+            script = replace(script, ipset_gate,
+                             "test -x trunk/romfs/sbin/ipset\nif false; then\n", count=2)
         if not target["usb_ports"]:
             script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
                           "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
