@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import sys
 import tempfile
@@ -11,10 +12,55 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / ".internal/build-engine/configuration"))
 from manual_config import (  # noqa: E402
+    SUPPORTED_MANUAL_SELECTORS,
     board_entry,
     resolve_config,
     verify_override_propagation,
 )
+
+# Bind the user-facing allowlist to selectors that the final-image auditor
+# actually maps to an exact service/runtime/web gate.
+checker_path = ROOT / "tools/check-target-busybox.py"
+checker_text = checker_path.read_text(encoding="utf-8")
+checker_tree = ast.parse(checker_text)
+
+
+def checker_assignment(name):
+    matches = [
+        node.value for node in checker_tree.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == name for target in node.targets)
+    ]
+    if len(matches) != 1:
+        raise AssertionError(f"Expected one {name} assignment in {checker_path}")
+    return ast.literal_eval(matches[0])
+
+
+selector_classes = checker_assignment("selector_classes")
+service_entrypoints = checker_assignment("service_entrypoints")
+mapped_service_selectors = {
+    selector for _group, selectors, _paths in service_entrypoints for selector in selectors
+}
+runtime_gates = {
+    "qos": "qos_exact_romfs_gate",
+    "zram": "zram_exact_romfs_busybox_gate",
+    "sfe": "sfe_exact_romfs_gate",
+}
+web_gates = {"wpad": "wpad_exact_romfs_gate"}
+for selector in SUPPORTED_MANUAL_SELECTORS:
+    assert selector in selector_classes, f"{selector} is not classified by the image auditor"
+    kind, group = selector_classes[selector]
+    if kind == "service":
+        assert selector in mapped_service_selectors, f"{selector} has no selected-service entrypoint map"
+    elif kind == "runtime_feature":
+        gate = runtime_gates.get(group)
+        assert gate and gate in checker_text, f"{selector} has no dedicated runtime image gate"
+    elif kind == "web_feature":
+        gate = web_gates.get(group)
+        assert gate and gate in checker_text, f"{selector} has no dedicated web image gate"
+    else:
+        raise AssertionError(f"{selector} is classified as {kind}, not a supported service/runtime/web selector")
+print(f"PASS {len(SUPPORTED_MANUAL_SELECTORS)} manual selectors are bound to exact-image service/runtime/web gates")
 
 registry = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
 validated_profiles = 0
