@@ -102,8 +102,10 @@ def package(staging, output, selection, revision):
         if (validation.get("status"), validation.get("source_sha"), validation.get("product"),
                 validation.get("profile")) != ("validated", revision, selection["product"], selected):
             raise ValueError(f"Manual-config validation does not match {selected} profile provenance")
-        if (config_check.get("product"), config_check.get("passed")) != (selection["product"], True):
-            raise ValueError(f"Manual selectors did not survive Kconfig normalization for {selected}")
+        if (config_check.get("product"), config_check.get("passed"),
+                config_check.get("effective_config_sha256")) != (
+                selection["product"], True, sha256(files[config])):
+            raise ValueError(f"Effective config differs from the Kconfig validation report for {selected}")
         if (target_audit.get("image_identity", {}).get("model"), target_audit.get("success"),
                 target_audit.get("checks", {}).get("manual_config_propagation")) != (
                 selection["product"], True, True):
