@@ -269,14 +269,14 @@ def resolve_profile_config(target, profile, config_overrides=None):
 
     identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
     donor_identity = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"'
-    if requested.count(identity + "\\n") != 1:
+    if requested.count(identity + "\n") != 1:
         raise SystemExit(f"{config}: exactly one product ID matching {target['product']} is required")
-    donor = requested.replace(identity + "\\n", donor_identity + "\\n", 1)
+    donor = requested.replace(identity + "\n", donor_identity + "\n", 1)
     if "WR_BAND_STEERING" in target["excluded"]:
-        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\\n"
+        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n"
         if donor.count(source) != 1:
             raise SystemExit(f"{config}: expected one disabled donor Band Steering selector")
-        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\\n", 1)
+        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n", 1)
     return requested, donor, report
 
 
@@ -292,12 +292,12 @@ def request_config(target, profile, config_overrides=None):
     if not source_sha:
         source_sha = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
     report["source_sha"] = source_sha
-    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\\n")
+    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\n")
     (ROOT / "firmware-config-validation.json").write_text(
-        __import__("json").dumps(report, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(report, indent=2) + "\n", encoding="utf-8"
     )
     (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
-        donor, encoding="utf-8", newline="\\n"
+        donor, encoding="utf-8", newline="\n"
     )
 
 
