@@ -175,8 +175,8 @@ starts from the existing USB-free MT7621 Classic profile of Mi Router
 It retains the existing shared service selectors, including Zapret2,
 IPSet and HTTPS feed retrieval via curl. Band Steering remains excluded
 from this initial ROMFS candidate pending the MT7615 service ABI check.
-The candidate is outside the admitted board catalog. It has not yet been
-assembled into ROMFS or checked against the firmware size budget.
+The candidate is outside the admitted board catalog. The ROMFS evidence below
+does not establish the compressed firmware size.
 
 ## Standard ROMFS verification
 
@@ -190,3 +190,5 @@ tests the adjusted parity rules at b686819251. Commit 153ebe5c9e adds
 byte-for-byte checks of the vendor radio files for a subsequent run.
 Neither staged file evidence nor kernel parity proves radio operation
 or the size of the compressed firmware image.
+
+The adjusted run passed. The downloaded kernel-parity.json reports success with empty missing-services and hardware-difference lists. The ROMFS inventory contains mt_7615e.ko, l1profile.dat, nfqws2, wr-classic-ipset-refresh and the Classic index page. Packaging was skipped as intended. A separate run at the current revision is needed for the byte-for-byte assertions. Stock loader write bounds, upgrade format and compressed image size remain open.
