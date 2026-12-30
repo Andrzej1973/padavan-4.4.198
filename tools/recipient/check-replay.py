@@ -31,7 +31,8 @@ with tempfile.TemporaryDirectory(dir=ROOT / ".internal/firmware/boards/custom") 
     target = {**board("MI-MINI"), "config": config, "profiles": ["Standard", "SQM", "IoT"]}
     original = ('CONFIG_FIRMWARE_PRODUCT_ID="MI-MINI"\n'
                 'CONFIG_FIRMWARE_ENABLE_USB=y\nCONFIG_FIRMWARE_INCLUDE_SQM=y\n'
-                'CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n')
+                'CONFIG_FIRMWARE_INCLUDE_QOS=y\nCONFIG_FIRMWARE_INCLUDE_IMQ=y\n'
+                'CONFIG_FIRMWARE_INCLUDE_IFB=y\nCONFIG_FIRMWARE_INCLUDE_IPERF3=n\n')
     config.write_text(original, encoding="utf-8")
     for profile, value in (("Standard", "n"), ("SQM", "y"), ("IoT", "n")):
         result = profile_config(target, profile)
