@@ -235,3 +235,15 @@ The TW641 DTS inherits the donor map with firmware at flash offset
 researched `0x0A0000` layout and its own acceptance checks. The release
 provides build evidence and does not document hardware acceptance or a
 matching stock U-Boot upgrade path.
+
+### Breed installation reference
+
+[EricClose's K2P report](https://ericclose.github.io/phicomm-k2p-Padavan.html)
+documents an A2 unit originally on stock 22.7.8.5, the K2P-specific
+`breed-mt7621-phicomm-k2p.bin`, and an older Padavan TRX uploaded through the
+Breed WebUI. Use it as evidence for a separate Breed installation route.
+It does not establish a write address or erase window for the exact loader
+used with the TW641 TRX. Before distributing our Breed variant, match the
+loader version and layout, verify the firmware-only write window and Factory
+access, then independently verify our Linux 4.4.302 image. Keep the existing
+Builder and stock-layout candidate separate from any Breed-specific recipe.
