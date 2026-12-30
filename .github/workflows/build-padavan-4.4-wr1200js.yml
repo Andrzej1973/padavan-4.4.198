@@ -1663,7 +1663,7 @@ jobs:
         run: |
           python3 tools/verify-wr1200js-config.py \
             .internal/firmware/boards/profiles/wr1200js.config firmware-effective.config kernel-effective.config \
-            --report firmware-config-checks.json
+            --report firmware-profile-checks.json
 
       # The switch header adds topology definitions not present in Kconfig.
       # Evaluate that exact header rather than duplicating its branches.
@@ -1733,7 +1733,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wr1200js-config-checks${{ inputs.artifact_suffix }}
-          path: firmware-config-checks.json
+          path: |
+            firmware-config-checks.json
+            firmware-profile-checks.json
           if-no-files-found: ignore
           retention-days: 14
 
@@ -2378,7 +2380,8 @@ jobs:
           paths = ('.internal/firmware/dependencies/sources.lock.json', '.internal/firmware/dependencies/manifests/owned-build-dependencies.json',
                    'firmware-requested.config', 'firmware-effective.config',
                    'kernel-effective.config', 'firmware-config-validation.json',
-                   'firmware-config-checks.json', 'target-busybox-audit.json')
+                   'firmware-config-checks.json', 'firmware-profile-checks.json',
+                   'target-busybox-audit.json')
           contents = json.loads(Path('final-content-check.json').read_text())
           report = {
               'source_sha': os.environ['SOURCE_SHA'],
@@ -2449,6 +2452,7 @@ jobs:
             firmware-requested.config
             firmware-config-validation.json
             firmware-config-checks.json
+            firmware-profile-checks.json
             target-busybox-audit.json
             cake-image-checks.json
             firmware-effective.config
@@ -2610,6 +2614,7 @@ jobs:
             firmware-image-checks.json
             final-content-check.json
             firmware-config-checks.json
+            firmware-profile-checks.json
             cake-image-checks.json
             vpn-profile-image.json
             vpn-manager-mips.json
