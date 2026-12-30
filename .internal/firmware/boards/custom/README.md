@@ -10,7 +10,7 @@ in its optional **Config overrides** input, for example:
 
 The file contains only allowlisted service/runtime/web selector assignments,
 one per line. Component, kernel, hardware, `CONFIG_FIRMWARE_ENABLE_*` and
-profile-owned settings are rejected. Values must be `y` or `n`:
+profile-owned settings (including SQM) are rejected. Values must be `y` or `n`:
 
 ```config
 # Example: omit the optional iPerf3 package from this build.
