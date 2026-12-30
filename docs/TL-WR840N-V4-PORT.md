@@ -46,3 +46,30 @@ probe using the existing MT7628 build path. Verify switch mapping before
 admission and build the two presets with the same service inventory in CI.
 Keep the stock TP-Link TFTP wrapper and any future Linaro TRX as distinct
 outputs. The corrected Linaro binary and its matching layout are still required.
+
+## OEM radio source and loader evidence
+
+The supplied `TL-WR840N_V4_GPL.tar.gz` has SHA-256
+`b2542a0e1ac4c10357e924b5b8029d1c38ea3fafb728b747b45f03998cdcf8ba`.
+Its MediaTek SDK includes an rt2860v2 AP tree under Linux 2.6.36. The
+inspected AP Makefile has MT7620-specific branches. This does not identify
+the exact MT7628 driver built into the retail image. The source file
+`rt2860v2/chips/rtmp_chip.c` also carries a prior-written-consent notice
+for alterations. Resolve the specific driver provenance and applicable
+permissions before adapting or importing files. No driver was selected
+as a replacement.
+
+The independently inspected OpenWrt recovery file from
+`wr840n_openwrt_luci.7z` has SHA-256
+`5c387fbd14725051c6022a6a48c5ccfad4e075f9043a63a1c061542b601102d1`.
+Its TP-Link v3 header starts at file offset 0x20000 and has HWID
+0x08400004, HWREV 0x1 and HWREVADD 0x4. The stock flash dumps identify
+the same HWID and HWREVADD but have HWREV 0x283. This establishes
+the observed image fields. It does not establish loader acceptance
+across revisions or the exact erase window.
+
+[4PDA post 914](https://4pda.to/forum/index.php?showtopic=786959&st=900)
+reports a historical operator-board transition to a WR841N v13 RU build.
+The separately supplied WR841N recovery has HWID 0x08410013 and includes
+U-Boot. Treat it as historical evidence only. It is not a WR840N port image,
+nor does it establish what the operator loader writes, skips, or preserves.
