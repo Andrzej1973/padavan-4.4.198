@@ -26,7 +26,7 @@ for product in BUILDABLE:
         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
 
 # Profile selection changes SQM without restoring unrelated service defaults.
-with tempfile.TemporaryDirectory() as work:
+with tempfile.TemporaryDirectory(dir=ROOT / ".internal/firmware/boards/custom") as work:
     config = Path(work) / "firmware.config"
     target = {**board("MI-MINI"), "config": config, "profiles": ["Standard", "SQM", "IoT"]}
     original = ('CONFIG_FIRMWARE_PRODUCT_ID="MI-MINI"\n'
