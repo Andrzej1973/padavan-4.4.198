@@ -84,17 +84,19 @@ def verify_toolchain(folder, inputs, profile):
     return receipt
 
 
-def verify_manual_config(profile, revision, requested_path, validation, config_checks, audit):
+def verify_manual_config(profile, revision, requested_path, effective_path, validation, config_checks, audit):
     if (validation.get("status"), validation.get("source_sha"), validation.get("product"),
             validation.get("profile")) != ("validated", revision, "WR1200JS", profile):
         raise ValueError(f"{profile}: manual config report differs from the selected WR1200JS revision/profile")
     requested = requested_path.read_bytes()
+    effective = effective_path.read_bytes()
     if hashlib.sha256(requested).hexdigest() != validation.get("requested_config_sha256"):
         raise ValueError(f"{profile}: manual requested config hash differs from its report")
     if (config_checks.get("product"), config_checks.get("passed"),
-            config_checks.get("requested_config_sha256")) != (
-            "WR1200JS", True, validation.get("requested_config_sha256")):
-        raise ValueError(f"{profile}: Kconfig did not preserve the manual service selections")
+            config_checks.get("requested_config_sha256"), config_checks.get("effective_config_sha256")) != (
+            "WR1200JS", True, validation.get("requested_config_sha256"),
+            hashlib.sha256(effective).hexdigest()):
+        raise ValueError(f"{profile}: effective config differs from the Kconfig validation report")
     if (audit.get("image_identity", {}).get("model"), audit.get("success"),
             audit.get("checks", {}).get("manual_config_propagation")) != (
             "WR1200JS", True, True):
@@ -122,7 +124,9 @@ def collect(staging, revision, profiles=PROFILES):
         validation = json.loads(validation_path.read_text(encoding="utf-8"))
         config_checks = json.loads(checks_path.read_text(encoding="utf-8"))
         busybox_audit = json.loads(audit_path.read_text(encoding="utf-8"))
-        verify_manual_config(profile, revision, requested_config, validation, config_checks, busybox_audit)
+        effective_config_path = one(folder, "firmware-effective.config")
+        verify_manual_config(profile, revision, requested_config, effective_config_path,
+                             validation, config_checks, busybox_audit)
         if services.get("board") != "WR1200JS" or services.get("success") is not True:
             raise ValueError(f"{profile}: shared service version gate did not pass for WR1200JS")
         if (sha256(data), len(data)) != (report["sha256"], report["bytes"]):
@@ -160,8 +164,9 @@ def collect(staging, revision, profiles=PROFILES):
         iot_validation = json.loads(iot_validation_path.read_text(encoding="utf-8"))
         iot_config_checks = json.loads(iot_checks_path.read_text(encoding="utf-8"))
         iot_busybox_audit = json.loads(iot_audit_path.read_text(encoding="utf-8"))
-        verify_manual_config("IoT", revision, iot_requested_config, iot_validation,
-                             iot_config_checks, iot_busybox_audit)
+        iot_effective_config_path = one(iot, "firmware-effective.config")
+        verify_manual_config("IoT", revision, iot_requested_config, iot_effective_config_path,
+                             iot_validation, iot_config_checks, iot_busybox_audit)
         if iot_services.get("board") != "WR1200JS" or iot_services.get("success") is not True:
             raise ValueError("IoT: shared service version gate did not pass for WR1200JS")
         # The build inputs describe the base image; the isolated TRX was checked above.
