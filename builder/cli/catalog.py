@@ -8,7 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / ".internal/firmware/boards"))
-from board_catalog import catalog, describe
+from board_catalog import catalog, describe, read_registry
 
 
 def select(entries, model, profile):
