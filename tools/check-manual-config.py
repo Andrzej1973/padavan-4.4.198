@@ -32,8 +32,8 @@ for row in registry["boards"]:
         base = recipient_recipe.registry.profile_config(target, profile)
         before = base.read_bytes()
         requested, donor, report = recipient_recipe.resolve_profile_config(target, profile, None)
-        assert f'CONFIG_FIRMWARE_PRODUCT_ID="{row["product"]}"\\n' in requested
-        assert 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\\n' in donor
+        assert f'CONFIG_FIRMWARE_PRODUCT_ID="{row["product"]}"' in requested.splitlines()
+        assert 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"' in donor.splitlines()
         assert report["product"] == row["product"]
         assert recipient_recipe.registry.profile_config(target, profile).read_bytes() == before
         recipient_profiles += 1
