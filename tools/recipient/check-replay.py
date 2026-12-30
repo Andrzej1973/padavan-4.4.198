@@ -20,8 +20,9 @@ for product in BUILDABLE:
             continue
         step = bind_checks(named(recipe, name), target)
         if not target["usb_ports"] and name == "Verify compiled WR1200JS firmware":
-            assert "for utility in e2fsck mke2fs dosfsck;" in step["run"], product
-            assert "test ! -e \"trunk/romfs/sbin/$utility\"" in step["run"], product
+            assert "CONFIG_USB_STORAGE" not in step["run"], product
+            assert "CONFIG_USB_XHCI_MTK" not in step["run"], product
+            assert "CONFIG_FIRMWARE_INCLUDE_FS_TOOLS" in step["run"], product
         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
 
 # Profile selection changes SQM without restoring unrelated service defaults.
