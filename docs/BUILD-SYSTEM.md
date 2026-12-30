@@ -159,6 +159,13 @@ without a verified image gate is rejected before the build. Do not pass an
 arbitrary full `.config`, kernel `CONFIG_*` settings, shell fragments or a
 URL.
 
+The workflow UX follows a proven Padavan pattern: the community
+[OpenPadavan manual build workflow](https://github.com/OpenPadavan/padavan/blob/d9e469d8e63f19c3a420c9625e562d0e4e6ce392/.github/workflows/build.yml)
+uses `workflow_dispatch` for board selection and an optional config input.
+This Builder deliberately takes the config from a committed file in the
+selected ref rather than accepting arbitrary multiline input, and adds
+board/profile constraints plus Kconfig and exact-image verification.
+
 Board identity, USB hardware presence and the profile-owned SQM selector are
 not user-overridable. The profile continues to own Standard/SQM/IoT invariants.
 The selected override is merged into a temporary per-job copy; the canonical
