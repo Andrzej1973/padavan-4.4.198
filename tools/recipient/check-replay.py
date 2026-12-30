@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory(dir=ROOT / ".internal/firmware/boards/custom") 
         (original.replace("ENABLE_USB=y", "ENABLE_USB=n"), "Standard", "CONFIG_FIRMWARE_ENABLE_USB"),
         (original + "CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n", "Standard", "duplicate selector CONFIG_FIRMWARE_INCLUDE_IPERF3"),
         (original.replace("IPERF3=n", "IPERF3=off"), "Standard", "CONFIG_FIRMWARE_INCLUDE_IPERF3 requires y or n"),
-        (original, "Unsupported", "does not support Unsupported"),
+        (original, "Unsupported", "does not support profile Unsupported"),
     ):
         config.write_text(text, encoding="utf-8")
         try:
