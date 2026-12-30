@@ -186,7 +186,7 @@ def effective_selectors(text: str, source: str) -> dict[str, str]:
         if not match:
             if line.startswith(("CONFIG_FIRMWARE_INCLUDE_", "CONFIG_FIRMWARE_ENABLE_")):
                 key = line.split("=", 1)[0]
-                raise ValueError(f"{source}:{number}: {key} requires exactly y or n")
+                raise ValueError(f"{source}:{number}: {key} requires y or n")
             continue
         key = match.group(1)
         if key in result:
