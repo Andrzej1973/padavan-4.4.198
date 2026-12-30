@@ -19,6 +19,26 @@ from manual_config import (  # noqa: E402
 registry = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
 validated_profiles = 0
 
+# Every active recipient recipe must resolve both target-identity and donor-identity
+# configs without mutating its canonical per-board profile file.
+sys.path.insert(0, str(ROOT / ".internal/build-engine/prepare"))
+import recipient_recipe  # noqa: E402
+recipient_profiles = 0
+for row in registry["boards"]:
+    if row.get("recipe") != "recipient":
+        continue
+    target = recipient_recipe.board(row["product"])
+    for profile in row.get("profiles", []):
+        base = recipient_recipe.registry.profile_config(target, profile)
+        before = base.read_bytes()
+        requested, donor, report = recipient_recipe.resolve_profile_config(target, profile, None)
+        assert f'CONFIG_FIRMWARE_PRODUCT_ID="{row["product"]}"\\n' in requested
+        assert 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\\n' in donor
+        assert report["product"] == row["product"]
+        assert recipient_recipe.registry.profile_config(target, profile).read_bytes() == before
+        recipient_profiles += 1
+assert recipient_profiles > 0
+
 # Every currently admitted board/profile must continue to pass with no override.
 for row in registry["boards"]:
     target = board_entry(ROOT, row["id"])
