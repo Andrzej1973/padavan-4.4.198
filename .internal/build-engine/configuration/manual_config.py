@@ -123,6 +123,9 @@ def effective_selectors(text: str, source: str) -> dict[str, str]:
         disabled = DISABLED_SELECTOR.fullmatch(line)
         match = active or disabled
         if not match:
+            if line.startswith(("CONFIG_FIRMWARE_INCLUDE_", "CONFIG_FIRMWARE_ENABLE_")):
+                key = line.split("=", 1)[0]
+                raise ValueError(f"{source}:{number}: {key} requires exactly y or n")
             continue
         key = match.group(1)
         if key in result:
@@ -239,6 +242,12 @@ def _validate_hardware_and_dependencies(target: dict, profile: str,
     if values.get("CONFIG_FIRMWARE_ENABLE_USB") != usb:
         raise ValueError(f"{product}: CONFIG_FIRMWARE_ENABLE_USB must be {usb} for this board")
 
+    if usb == "n":
+        unsupported = sorted(key for key, value in overrides.items()
+                              if value == "y" and key in USB_REQUIRED_SELECTORS)
+        if unsupported:
+            raise ValueError(f"{product}: no USB port; cannot enable {', '.join(unsupported)}")
+
     excluded = set(target.get("excluded", []))
     enabled_excluded = sorted(
         key for key, value in overrides.items()
@@ -247,12 +256,6 @@ def _validate_hardware_and_dependencies(target: dict, profile: str,
     )
     if enabled_excluded:
         raise ValueError(f"{product}: cannot enable board-excluded selector(s): {', '.join(enabled_excluded)}")
-
-    if usb == "n":
-        unsupported = sorted(key for key, value in overrides.items()
-                              if value == "y" and key in USB_REQUIRED_SELECTORS)
-        if unsupported:
-            raise ValueError(f"{product}: no USB port; cannot enable {', '.join(unsupported)}")
 
     if target.get("radio_5g") == "none" and overrides.get("CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING") == "y":
         raise ValueError(f"{product}: Band Steering requires a supported second radio")
