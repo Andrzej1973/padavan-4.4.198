@@ -220,6 +220,8 @@ printf 'revision=%s\nboard=%s\nprofile=%s\nsdk=%s\ndonor=%s\n' "$GITHUB_SHA" "$b
   "$(git -C "$sdk" rev-parse HEAD)" "$(git -C amnezia-source rev-parse HEAD)" > "$output/build.txt"
 (
   cd "$output"
-  sha256sum -- "${firmware[@]}" firmware.effective.config kernel.effective.config > SHA256SUMS
+  sha256sum -- "${firmware[@]}" firmware.effective.config kernel.effective.config \
+    firmware-requested.config firmware-config-validation.json firmware-config-checks.json \
+    target-busybox-audit.json > SHA256SUMS
   sha256sum -c SHA256SUMS
 )
