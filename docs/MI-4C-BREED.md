@@ -39,6 +39,34 @@ The irisvn README documents an older stock-to-Breed sequence using
 evidence for the sequence. Its Linux 3.4 tree and image are outside the
 Linux 4.4.302 build inputs. [Historical source](https://github.com/irisvn/Xiaomi-Padavan/blob/a314b98661f34341df54af5f9ac4fa92db1525d3/README.md#how-to-install-padavan-from-stock)
 
+## Migration from the historical irisvn installation
+
+The [irisvn release](https://github.com/irisvn/Xiaomi-Padavan/releases/tag/v3.4.3.9)
+is a historical baseline for the exact loader and firmware pair. Static inspection
+of its files identified:
+
+| Release asset | Size | SHA-256 |
+| --- | ---: | --- |
+| `breed-mt7688-reset38.bin` | 91,141 | `50afe4e830be9fdc79c907e835415c6eb4772cd45bf1b198e3ef8fa4363460e8` |
+| `MI-4C_3.4.3.9-099.trx` | 8,526,624 | `04b977b6e9a7f2a1ba54ded24270b26d40dfcbbd974a579764ed12063122d1e6` |
+
+The historical TRX starts with uImage magic `0x27051956`. This identifies
+the header family, not the flash offset or the erase window.
+
+A future migration would first confirm the working irisvn pair on R4CM.
+Record the loader release, selected layout, boot offsets, actual MTD map,
+and Wi-Fi calibration location. Then build a distinct Padavan Classic
+Linux 4.4.302 image for that exact layout, with explicit writable settings
+bounds and a verified firmware-only write through Breed. The existing
+read-only DTB probe provides starting offsets for investigation. It cannot
+be used to install or accept the finished image. Preserve the loader and
+the device's own Factory data during the migration.
+
+The historical Padavan WebUI is a separate upgrade path. Enable it as a
+documented route only after checking how its validator accepts the new
+container and how its updater resolves the target MTD partition and
+write length. The historical instructions use Breed's WebUI.
+
 ## Stock layout and Breed probe layout
 
 | Layout | Start of Factory | Start of firmware | Firmware window on 16 MiB SPI NOR |
