@@ -26,6 +26,8 @@ def catalog():
             "config": board["config"],
             "profile_evidence": board.get("profile_evidence"),
             "release_tag_prefix": board["bundle"]["release_tag_prefix"],
+            "image_format": "tplink-v3" if board["hardware"].get("image_format") == "tplink-v3" else "trx",
+            **({"recovery": "tp_recovery.bin"} if board["hardware"].get("image_format") == "tplink-v3" else {}),
         }
 
 
@@ -40,7 +42,8 @@ def describe(entry):
     if flash_type is None and hardware.get("nand") is True:
         flash_type = "nand"
     return {
-        **{key: value for key, value in entry.items() if key != "profile_evidence"},
+        **{key: value for key, value in entry.items()
+           if key not in {"profile_evidence", "image_format", "recovery"}},
         "schema_version": 1,
         "manufacturer": entry["model"].split(maxsplit=1)[0],
         "hardware_revision": hardware.get("hardware_revision"),
@@ -58,8 +61,9 @@ def describe(entry):
         "recipe": source["recipe"],
         "workflow": source["bundle"]["workflow"],
         "image": {
-            "format": "trx",
+            "format": entry.get("image_format", "trx"),
             "artifact": source["bundle"]["artifact"],
+            **({"recovery": entry["recovery"]} if entry.get("recovery") else {}),
         },
         "excluded_services": source.get("excluded", []),
         "hardware_evidence": hardware.get("evidence"),

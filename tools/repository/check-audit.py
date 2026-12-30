@@ -238,7 +238,8 @@ for change_kind in ("description", "hardware", "legacy layout"):
     context["git"] = catalog_git
     context["artifact_available"] = lambda *_: True
     result = select_bundle(original["boards"], "next", previous, False, "example/repo")
-    expected = {"mi-mini": "106"} if change_kind == "hardware" else {}
+    expected = ({"mi-mini": "106"} if change_kind == "hardware" else
+                {"archer-c20-v4": "106"} if change_kind == "legacy layout" else {})
     assert result["numbers"] == expected, (change_kind, result)
 migration_file, expected_blobs = next(iter(context["CATALOG_MIGRATION_BLOBS"].items()))
 for head_blob, expected in ((expected_blobs[1], False), ("different", True)):

@@ -56,8 +56,9 @@ a related but not identical chip implementation.
 | ASUS RT-N56U A1 | `rt-n56u` | 4.4.302 | Standard | Not tested on hardware. |
 | ASUS RT-N56U B1 | `rt-n56ub1` | 4.4.302 | Standard, SQM, IoT | Not tested on hardware. |
 | Xiaomi Mi Router 4C (R4CM) | `mi-4c` | 4.4.302 | Standard, SQM | Not tested; stock Xiaomi bootloader images only, no Breed image. |
+| TP-Link Archer C20 v4 | `archer-c20-v4` | 4.4.302 | Standard, Performance | Previous image/ZIP CI verified; stock TP-Link v4 bootloader only; device not tested. |
 
-All 16 rows above have `build_enabled: true` in the canonical registry. This is
+All 17 rows above have `build_enabled: true` in the canonical registry. This is
 Builder admission, not a blanket claim that every image is release-ready or
 that each device has passed physical acceptance. The registry's `status` and
 the linked port/evidence documents remain authoritative for each board. A CI
