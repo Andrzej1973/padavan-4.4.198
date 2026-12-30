@@ -15,26 +15,16 @@ board registry та доступні в Builder. Поточний перелік
 плату перевірено на фізичному обладнанні або що всі завантажувачі приймають
 зібрані образи.
 
-## Наступний порт після Xiaomi Mi Router 4C
+## TP-Link Archer C20 V4
 
-**TP-Link Archer C20 V4** — наступний кандидат на порт Padavan Classic
-із ядром Linux 4.4.302. Перший крок — підтвердити апаратний контракт
-саме V4, зокрема SoC, розмітку flash, формат образу для завантажувача,
-калібрування радіо та карту Ethernet-портів. Статус — у черзі на
-дослідження. Допуск до стандартної матриці збірки визначають
-перевірки профілю й готового образу.
-
-[Компактний конфіг-кандидат](../.internal/firmware/boards/profiles/reference/archer-c20-v4.config)
-задає мінімальний склад для Classic і Zapret2. Плата має 8 МіБ flash,
-а рецепт OpenWrt задає орієнтир 7808 КіБ (7 995 392 байти) для образу.
-Для Padavan цей бюджет потрібно звірити з розміткою і заголовком
-завантажувача V4. Для порівняння передбачено конфіг за розміром і
-[конфіг за швидкістю](../.internal/firmware/boards/profiles/reference/archer-c20-v4-performance.config)
-з однаковими службами. Після інтеграції плати потрібно зібрати обидва варіанти,
-перевірити фактичні розміри та запас до межі розділу прошивки. Підтримка обох
-радіо та перевірка образів ще попереду.
-[Рецепт OpenWrt](https://github.com/openwrt/openwrt/blob/main/target/linux/ramips/image/mt76x8.mk)
-
+**Builder-enabled:** `archer-c20-v4`, product `TL_C20-V4`, profiles Standard and
+Performance, shared recipient recipe, and TP-Link v3 `.bin` plus `tp_recovery.bin`
+packaging. The previous image/ZIP verification is recorded in
+[run #52599537655](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599537655).
+This board is no longer in the pending-recipient queue. Physical boot/runtime
+acceptance remains pending; images are only for the stock TP-Link v4 bootloader.
+The separate 16 MiB modified-flash reference is not an admitted hardware variant.
+See the [port notes](ARCHER-C20-V4-PORT.md).
 ## vipshmily/padavan-4.4 porting queue
 
 The owner deferred the technical audit of the 41 additional profiles to the
@@ -46,7 +36,7 @@ contains 46 source profile directories in the preserved donor inventory. Five of
 those upstream profiles are already represented by donor references in Builder;
 the other 41 remain research candidates. These are counts of upstream profile
 directories, not counts of Builder models: the canonical Builder registry now has
-16 enabled IDs, including ports sourced from SDK and other reviewed overlays.
+17 enabled IDs, including ports sourced from SDK and other reviewed overlays.
 Several donor profiles may describe hardware variants that need separate identity
 and flash-layout validation.
 

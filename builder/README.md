@@ -34,6 +34,7 @@ status and port notes before installation. The all-board bundle remains availabl
 | ASUS RT-N56U A1 | `rt-n56u` | [Standard](../docs/ROUTER-PROFILES.md#rt-n56u-standard) | 4.4.302 |
 | ASUS RT-N56U B1 | `rt-n56ub1` | [Standard](../docs/ROUTER-PROFILES.md#rt-n56ub1-standard), [SQM](../docs/ROUTER-PROFILES.md#rt-n56ub1-sqm), [IoT](../docs/ROUTER-PROFILES.md#rt-n56ub1-iot) | 4.4.302 |
 | Xiaomi Mi Router 4C (R4CM) | `mi-4c` | [Standard](../docs/ROUTER-PROFILES.md#mi-4c-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-4c-sqm); [CI verified](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) | 4.4.302 |
+| TP-Link Archer C20 v4 | `archer-c20-v4` | [Standard](../docs/ROUTER-PROFILES.md#archer-c20-v4-standard), [Performance](../docs/ROUTER-PROFILES.md#archer-c20-v4-performance); [Previous CI image and ZIP verification](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599537655) | 4.4.302 |
 <!-- END GENERATED BOARD CATALOG -->
 
 Run the catalog from the repository root.
@@ -42,14 +43,14 @@ Run the catalog from the repository root.
 
 `python3 builder/cli/catalog.py validate wr1200js Standard`
 
-The model and profile list comes from the current build registries.
+The model and profile list comes from the canonical board description.
 Use a listed model ID and the exact profile label.
 
 After adding a board or changing its configuration, run `python3 builder/cli/catalog.py update-readme`
 to regenerate both catalog tables.
 
 The input admission registry in `.internal/firmware/boards/boards.json` is checked against
-`builder/schemas/board-registry-v1.schema.json`. Output from `catalog describe`
+`builder/schemas/board-registry-v2.schema.json`. Output from `catalog describe`
 uses `builder/schemas/board-v1.schema.json`. A registry may hold a
 pending board with `build_enabled: false`, a null recipe and no bundle entry.
 The Builder list and selection validator expose only admitted boards.

@@ -4,6 +4,7 @@
 int main(void)
 {
     const unsigned ports[] = {4, 1, 0};
+    const unsigned five[] = {0, 1, 2, 3, 4};
     const unsigned duplicate[] = {4, 4, 0};
     struct mimini_ethernet_plan plan;
     unsigned selection;
@@ -33,8 +34,16 @@ int main(void)
             assert(r1cm_switch_pvid(vlan, port) == !!(19U & (1U << port)));
         assert(vlan[1].members == 0 && vlan[1].untagged == 0);
     }
-    assert(!mimini_ethernet_plan(ports, 3, 0, &plan));
-    assert(!mimini_ethernet_plan(duplicate, 0, 0, &plan));
+    assert(!mimini_ethernet_plan(ports, 3, 3, 0, &plan));
+    assert(!mimini_ethernet_plan(duplicate, 3, 0, 0, &plan));
+    for (selection = 0; selection < 5; ++selection) {
+        assert(mimini_ethernet_plan(five, 5, selection, 0, &plan));
+        assert(plan.wan == (1U << selection));
+        assert(plan.lan == (30U & ~plan.wan)); /* port 0 is the replaced WAN socket */
+        assert(mimini_ethernet_plan(five, 5, selection, 1, &plan));
+        assert(plan.wan == 0 && plan.lan == 31U);
+    }
+    assert(!mimini_ethernet_plan(five, 5, 5, 0, &plan));
     assert(!r1cm_switch_plan(3, 0, vlan));
     assert(vlan[0].members == 0 && vlan[1].members == 0);
     return 0;

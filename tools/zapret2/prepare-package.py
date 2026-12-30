@@ -40,6 +40,13 @@ clean:
 """
 
 
+# nfqws2 is built with Lua 5.1 of the SDK, which cannot read goto and labels.
+def require_lua_51(folder: Path) -> None:
+    for script in sorted(folder.glob("*.lua")):
+        if re.search(rb"^\s*(goto\s+\w+|::\s*\w+\s*::)", script.read_bytes(), re.MULTILINE):
+            raise SystemExit(f"{script.name} uses goto; see docs/ZAPRET2-SOURCE-BASE.md")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tree", type=Path, help="Padavan tree root")
@@ -123,6 +130,7 @@ def main() -> int:
     for name in ("zapret-lib.lua", "zapret-antidpi.lua", "zapret-auto.lua"):
         shutil.copyfile(repo / ".internal/firmware/third_party/bol-van/zapret2/lua" / name,
                         lua / name)
+    require_lua_51(lua)
     shutil.copyfile(repo / ".internal/firmware/third_party/bol-van/zapret2/docs/LICENSE.txt",
                     share / "LICENSE.txt")
     shutil.copyfile(here / "build-nfqws2.sh", target / "build-nfqws2.sh")

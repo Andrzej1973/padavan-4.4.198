@@ -28,7 +28,7 @@ on:
     # A branch push checks the preparation of every board. A line
     # "Firmware-Boards: MI-4 NEWIFI" in the head commit also builds images;
     # "Firmware-Boards-Only: RT-N56U" builds them and skips the other boards.
-    branches: ['feat/mt7621-**', 'feat/mimini-**', 'feat/rt3883-**', 'feat/mi-4c-**']
+    branches: ['feat/mt7621-**', 'feat/mimini-**', 'feat/rt3883-**', 'feat/mi-4c-**', 'feat/archer-c20-**']
     paths:
       - '.github/workflows/mt7621-recipient-firmware.yml'
       - '.github/workflows/build-padavan-4.4-wr1200js.yml'
@@ -215,6 +215,7 @@ jobs:
           name: ${{ matrix.board }}-${{ matrix.profile }}-verified-image
           path: |
             recipient-image/*.trx
+            recipient-image/*.bin
             recipient-image/*.config
             recipient-image/*.json
             recipient-image/*.txt
@@ -258,8 +259,9 @@ jobs:
           fi
           for profile in "${profiles[@]}"; do
             mv -- "staging/$BOARD-$profile-verified-image" "staging/$profile"
-            images=("staging/$profile/${BOARD}"_*-"$FIRMWARE_BUILD_NUMBER".trx)
-            test -f "${images[0]}"
+            # A TP-Link bootloader takes a .bin file instead of the .trx.
+            compgen -G "staging/$profile/${BOARD}_*-$FIRMWARE_BUILD_NUMBER.trx" ||
+              compgen -G "staging/$profile/${BOARD}_*-$FIRMWARE_BUILD_NUMBER.bin"
           done
           id=$(python3 tools/recipient/registry.py --get "$BOARD" id)
           archive="$BOARD-Classic-build$FIRMWARE_BUILD_NUMBER-untested.zip"

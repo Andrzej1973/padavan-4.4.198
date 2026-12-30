@@ -1,0 +1,487 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "board-registry-v2.schema.json",
+  "title": "Canonical Padavan Classic Builder board registry",
+  "description": "Single board description for admission, product identity, recipe selection, hardware, profiles and bundle inputs. The Builder output record has its own schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "boards"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "development_boards": {
+      "description": "Ports in development. They are listed in the README files and cannot be built by Builder. A port with a recipe can be built for testing by its firmware workflow.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/developmentBoard"
+      }
+    },
+    "boards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/board"
+      }
+    }
+  },
+  "$defs": {
+    "developmentBoard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "product",
+        "platform",
+        "linux",
+        "documentation",
+        "config",
+        "hardware"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "product": {
+          "type": "string",
+          "pattern": "^[A-Z0-9][A-Za-z0-9_-]*$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "MT7621",
+            "MT7620",
+            "MT7628",
+            "RT3883"
+          ]
+        },
+        "linux": {
+          "type": "string",
+          "pattern": "^4\\.4\\.[0-9]+$"
+        },
+        "macro": {
+          "type": "string",
+          "pattern": "^BOARD_[A-Za-z0-9_]+$"
+        },
+        "profiles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "Standard",
+              "SQM",
+              "IoT",
+              "Performance"
+            ]
+          }
+        },
+        "profile_configs": {
+          "description": "Build configurations of the profiles that do not use the board's default config.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^\\.internal/firmware/boards/profiles/.+\\.config$"
+          }
+        },
+        "firmware": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "kernel": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "excluded": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "stage": {
+          "type": "string",
+          "pattern": "^tools/.+\\.py$"
+        },
+        "documentation": {
+          "type": "string",
+          "pattern": "^docs/.+\\.md$"
+        },
+        "config": {
+          "type": "string",
+          "pattern": "^\\.internal/firmware/boards/profiles/.+\\.config$"
+        },
+        "hardware": {
+          "$ref": "#/$defs/hardware"
+        }
+      }
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "config",
+        "build_enabled",
+        "recipe",
+        "status",
+        "hardware"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "config": {
+          "type": "string",
+          "pattern": "^\\.internal/firmware/boards/profiles/.+\\.config$"
+        },
+        "build_enabled": {
+          "type": "boolean"
+        },
+        "recipe": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile_evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label",
+            "url"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https://github[.]com/"
+            }
+          }
+        },
+        "bundle": {
+          "$ref": "#/$defs/bundle"
+        },
+        "hardware": {
+          "$ref": "#/$defs/hardware"
+        },
+        "product": {
+          "type": "string",
+          "pattern": "^[A-Z0-9][A-Za-z0-9_-]*$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linux": {
+          "type": "string",
+          "pattern": "^4\\.4\\.[0-9]+$"
+        },
+        "macro": {
+          "type": "string",
+          "pattern": "^BOARD_[A-Za-z0-9_]+$"
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "MT7621",
+            "MT7620",
+            "MT7628",
+            "RT3883"
+          ]
+        },
+        "profiles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "Standard",
+              "SQM",
+              "IoT",
+              "Performance"
+            ]
+          }
+        },
+        "profile_configs": {
+          "description": "Build configurations of the profiles that do not use the board's default config.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^\\.internal/firmware/boards/profiles/.+\\.config$"
+          }
+        },
+        "firmware": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "kernel": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "excluded": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "stage": {
+          "type": "string",
+          "pattern": "^tools/.+\\.py$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "dependentRequired": {
+              "build_number_floor": [
+                "release_tag_prefix"
+              ]
+            },
+            "properties": {
+              "build_enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "build_enabled"
+            ]
+          },
+          "then": {
+            "required": [
+              "bundle"
+            ],
+            "properties": {
+              "recipe": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "bundle"
+              ]
+            },
+            "properties": {
+              "recipe": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "recipe": {
+                "enum": [
+                  "recipient",
+                  "wr1200js"
+                ]
+              }
+            },
+            "required": [
+              "recipe"
+            ]
+          },
+          "then": {
+            "required": [
+              "product",
+              "linux",
+              "macro",
+              "profiles",
+              "platform",
+              "hardware"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "product"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "bundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workflow",
+        "artifact",
+        "paths"
+      ],
+      "properties": {
+        "workflow": {
+          "type": "string",
+          "pattern": "^\\.github/workflows/.+\\.yml$"
+        },
+        "artifact": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "build_number_floor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "release_tag_prefix": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*build$"
+        }
+      }
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "soc": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hardware_revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dts": {
+          "type": "string",
+          "minLength": 1
+        },
+        "flash_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "flash_capacity_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "firmware_limit": {
+          "type": "string",
+          "pattern": "^0x[0-9a-fA-F]+$"
+        },
+        "radio_2g": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "radio_5g": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "image_format": {
+          "description": "What the bootloader starts. Without it the image is the uImage of the SDK.",
+          "enum": [
+            "uimage",
+            "tplink-v3"
+          ]
+        },
+        "tplink": {
+          "description": "Header and flash values of a TP-Link bootloader, for image_format tplink-v3.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "hw_id",
+            "hw_rev",
+            "hw_ver_add",
+            "flash_offset",
+            "fw_length",
+            "protected_from"
+          ],
+          "patternProperties": {
+            "^(hw_id|hw_rev|hw_ver_add|flash_offset|fw_length|protected_from)$": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]+$"
+            }
+          }
+        },
+        "nand": {
+          "type": "boolean"
+        },
+        "usb_ports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "uniqueItems": true
+        },
+        "partitions": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

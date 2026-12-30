@@ -265,7 +265,7 @@ def main():
     changed = rebind_identity(tree, target)
     bind_ports(tree, target)
     if family:
-        subprocess.run([sys.executable, "-B", str(family / "prepare-user.py"), str(tree)], check=True)
+        subprocess.run([sys.executable, "-B", str(family / "prepare-user.py"), str(tree), target["product"]], check=True)
     subprocess.run([sys.executable, "-B", str(ROOT / "tools/prepare-firmware-recovery-note.py"), str(tree),
                     "--board", target["product"]], check=True)
     steering.update(product=target["product"], prepared_from=DONOR)

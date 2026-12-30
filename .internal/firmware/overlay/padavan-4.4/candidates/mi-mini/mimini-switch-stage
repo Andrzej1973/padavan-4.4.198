@@ -1,6 +1,7 @@
 #!/bin/sh
 # Stage, verify, or change the applied switch topology.
-# --set MODE finds the applied topology itself; MODE is 0 (WAN), 1, 2 or repeater.
+# --set MODE finds the applied topology itself; MODE is 0 (WAN), the
+# number of a LAN socket or repeater; the plan refuses a socket that is not there.
 set -eu
 switch=mt7620
 
@@ -13,7 +14,7 @@ apply_topology()
 
 if [ "${1:-}" = --set ]; then
     [ "$#" -eq 2 ] || exit 2
-    for old in "$2" 0 1 2 repeater; do
+    for old in "$2" 0 1 2 3 4 repeater; do
         "$0" --verify "$old" 2>/dev/null || continue
         [ "$old" != "$2" ] || exit 0
         exec "$0" --change "$old" "$2"

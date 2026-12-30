@@ -3,8 +3,11 @@
 tools/recipient/bind.py calls this for boards with "soc": "MT7628":
 - Ethernet: the LEDE 17.01 frame engine and RT3050 switch driver, with /dev/mtk_esw for rc;
 - 2.4 GHz: the MediaTek MT7628 driver of a pinned Padavan 4.4 tree, as a module;
+- 5 GHz, if the board has it: the MediaTek MT7610E driver of SNR-CPE-ME1 on PCIe;
+- Band Steering in both drivers, if the board does not leave it out;
 - board.h and board.mk of the Padavan 3.4 board profile; the device tree has the flash layout.
 """
+import importlib.util
 import re
 import shutil
 import subprocess
@@ -26,12 +29,13 @@ RADIO_COMMIT = "d2e524049fa4c41f5c445d17eefc1d27ce65c6a1"
 RADIO_TREES = {"mt7628": "f16a2bbf38ce52544b6535b417c50f7c4e820f58",
                "mt7628_ap": "370de59ffbe9519c604efc0647d8e314705c51c9"}
 RADIO_SOURCE = ROOT / "mt7628-source"
+MT7610_SOURCE = ROOT / "amnezia-source"
 BOARD_MK = """
-# The radio of the SoC serves 2.4 GHz; there is no other one.
+# The radio of the SoC serves 2.4 GHz.
 override BOARD_2G_IN_SOC=1
 override BOARD_5G_IN_SOC=0
 override BOARD_HAS_2G_RADIO=1
-override BOARD_HAS_5G_RADIO=0
+override BOARD_HAS_5G_RADIO={radio_5g}
 CONFIG_BOARD_RAM_SIZE:=64
 CFLAGS += -DCONFIG_RALINK_MT7628 -DUSE_MTK_ESW -DUSE_SINGLE_MAC -DAP_MODE_LAN_TAGGED
 # The switch counts frames, not bytes.
@@ -117,6 +121,25 @@ def radio(kernel):
           "wifi_utility-y := mt_wifi_mtd.o\nwifi_utility-$(CONFIG_PCI) += pci_mediatek_rbus.o"))
 
 
+def radio_5g(kernel):
+    """The MT7610E driver and its 802.11v code are the ones that SNR-CPE-ME1 uses."""
+    path = ROOT / "tools/prepare-snr-me1-radio.py"
+    spec = importlib.util.spec_from_file_location("mt7610_radio", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.stage_driver(kernel / WIRELESS, MT7610_SOURCE)
+    script(ROOT / "tools/prepare-mt7610-wnm.py", "driver", kernel / WIRELESS)
+    # devm_ioremap_resource() reports a failure as an error pointer.
+    path = kernel / "arch/mips/pci/pci-mt7620.c"
+    source = path.read_text(encoding="utf-8")
+    for resource in ("bridge_base", "pcie_base"):
+        source, count = re.subn(rf"if \(!{resource}\)\s+return -ENOMEM;",
+                                f"if (IS_ERR({resource}))\n\t\treturn PTR_ERR({resource});", source)
+        if count != 1:
+            fail("unexpected PCIe mapping check for " + resource)
+    path.write_text(source, encoding="utf-8", newline="\n")
+
+
 def board_files(tree, target):
     folder = tree / "trunk/configs/boards" / target["product"]
     if folder.exists():
@@ -124,20 +147,21 @@ def board_files(tree, target):
     folder.mkdir()
     reference = REFERENCE / target["reference"]
     makefile = (reference / "board.mk").read_text(encoding="utf-8")
-    if len(re.findall(rf"^CFLAGS \+= -D{target['macro']}$", makefile, re.M)) != 1:
+    if len(re.findall(rf"^CFLAGS \+= -D{target['macro']}(?!\S)", makefile, re.M)) != 1:
         fail("board.mk does not define " + target["macro"])
     if re.search(r"USE_MTK_ESW|USE_WID_|CONFIG_RALINK_MT7628|BOARD_HAS_2G_RADIO", makefile):
         fail("board.mk already selects the radio or the switch")
     ports = re.findall(r"^BOARD_NUM_USB_PORTS=(\d+)$", makefile, re.M)
     if ports != [str(target["usb_ports"])]:
         fail("board.mk USB ports differ from the registry")
-    (folder / "board.mk").write_text(makefile.rstrip("\n") + "\n" + BOARD_MK, encoding="utf-8", newline="\n")
+    (folder / "board.mk").write_text(makefile.rstrip("\n") + "\n" + BOARD_MK.format(radio_5g=int(target["radio_5g"] != "none")), encoding="utf-8", newline="\n")
     header = (reference / "board.h").read_text(encoding="utf-8")
     if f'"{target["product"]}"' not in header:
         fail("board.h product ID differs from the registry")
     # Padavan 3.4 shows every PHY of the SoC; the pages here show the sockets.
     header, count = re.subn(r"(?m)^(#define BOARD_NUM_ETH_EPHY\s+)\d+$", rf"\g<1>{len(target['ports'])}", header)
-    if count != 1:
+    # Without the definition the SDK takes five sockets.
+    if count != 1 and (count or "BOARD_NUM_ETH_EPHY" in header or len(target["ports"]) != 5):
         fail("board.h does not give the number of Ethernet sockets")
     (folder / "board.h").write_text(header, encoding="utf-8", newline="\n")
 
@@ -161,6 +185,10 @@ def stage(tree, target, donor):
     with tempfile.TemporaryDirectory() as temporary:
         ethernet(kernel, Path(temporary))
     radio(kernel)
+    if target["radio_5g"] == "MT7610E":
+        radio_5g(kernel)
+    if "WR_BAND_STEERING" not in target["excluded"]:
+        script(HERE / "prepare-steering.py", kernel / WIRELESS, tree / "trunk/user/wr-band-steering")
     # The SDK selects a built-in device tree only for MT7621.
     edit(kernel / "arch/mips/ralink/Kconfig",
          ("\tconfig SOC_MT7620\n", "\tconfig SOC_MT7620\n\t\tselect BUILTIN_DTB\n"))

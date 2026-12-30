@@ -63,8 +63,7 @@ def main() -> int:
 
     for board in enabled:
         board_id = board["id"]
-        recipient = board.get("recipient") or {}
-        selected_kernel = recipient.get("linux", EXPECTED_KERNEL)
+        selected_kernel = board.get("linux", EXPECTED_KERNEL)
         if selected_kernel != EXPECTED_KERNEL:
             raise SystemExit(
                 f"{board_id} selects {selected_kernel}, but the shared "

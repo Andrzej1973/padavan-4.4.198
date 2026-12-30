@@ -13,8 +13,11 @@ legacy_markers = (
     "723466303",
     "723985597",
     "723985599",
+    "723985600",
+    "723985602",
     "de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256",
     "928db92fb2dd2d9f7cc540a40cbadaa2224b582e7b186f46c743d458ad768dc6",
+    "5a9254920f52954b2910ad968086135436e320bfb1360928cf96f4f0bf03870a",
 )
 
 
@@ -48,16 +51,15 @@ assert "default: true" in router_bundle.split("rebuild_all:", 1)[1].split("permi
 assert "  release:" not in router_bundle
 assert "publish-bundle-releases.py" not in router_bundle
 assert "retention-days: 3" in router_bundle
-bundle_boards = ("wr1200js", "mi-mini", "mi-4", "rt-ac1200gu", "snr-me1", "mi-r3gv2",
-                 "mi-r3g", "newifi", "newifi3", "a3004ns", "newifi-mini", "mi-3-spi", "mi-3")
-for index, board in enumerate(bundle_boards):
-    job = router_bundle.split(f"  {board}:\n", 1)[1]
-    if index + 1 < len(bundle_boards):
-        job = job.split(f"\n  {bundle_boards[index + 1]}:\n", 1)[0]
-    else:
-        job = job.split("\n  bundle:\n", 1)[0]
-    assert "publish_release:" not in job, f"{board}: child build must not publish independently"
-    assert "contents: read" in job and "contents: write" not in job, f"{board}: build job has excess permission"
+# WR1200JS has its own job; one matrix from the board catalogue builds all the others.
+bundle_jobs = ("wr1200js", "recipients", "bundle")
+for index, job_name in enumerate(bundle_jobs[:-1]):
+    job = router_bundle.split(f"\n  {job_name}:\n", 1)[1].split(f"\n  {bundle_jobs[index + 1]}:\n", 1)[0]
+    assert "publish_release:" not in job, f"{job_name}: child build must not publish independently"
+    assert "contents: read" in job and "actions: read" in job and "contents: write" not in job, (
+        f"{job_name}: build job has excess or missing permission")
+assert "include: ${{ fromJSON(needs.select.outputs.recipients) }}" in job, "recipients: the matrix is not from the catalogue"
+assert "uses: ./.github/workflows/mt7621-recipient-firmware.yml" in job, "recipients: the shared recipe is not used"
 assert "name: router-firmware-bundle" in router_bundle
 assert "name: router-firmware-bundle-manifest" in router_bundle
 assert "board packager" in router_bundle
@@ -65,8 +67,6 @@ assert "actions/runs/$run/artifacts?per_page=100" in router_bundle
 assert "Previous bundle manifest is absent or expired" in router_bundle
 assert not (root / "tools/repository/publish-bundle-releases.py").exists()
 assert not (root / "tools/repository/check-bundle-release-publish.py").exists()
-asus_bundle_job = router_bundle.split("  rt-ac1200gu:", 1)[1].split("\n  snr-me1:", 1)[0]
-assert "contents: read" in asus_bundle_job and "actions: read" in asus_bundle_job
 for path in (
     ".github/workflows/mt7621-recipient-firmware.yml",
     ".github/workflows/build-wr1200js-three-images.yml",
@@ -156,11 +156,21 @@ current = records["mipsel-linux-uclibc-ssp-toolchain"]
 assert current["owned_asset_api"].endswith("/916707571")
 assert current["download_url"].endswith("/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz")
 assert current["sha256"] == "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
-for old_id in ("mipsel-linux-uclibc-toolchain", "mipsel-linux-uclibc-control-toolchain", "wr1200js-source-candidate-toolchain"):
-    old = records[old_id]
-    assert old["preservation_status"] == "retired-superseded-by-mipsel-linux-uclibc-ssp-toolchain"
-    assert old["superseded_by_release"].endswith("/" + ssp_release)
-    assert "owned_copy" not in old and "owned_asset_api" not in old
+retired_source_ids = (
+    "mipsel-linux-uclibc-toolchain",
+    "mipsel-linux-uclibc-control-toolchain",
+    "wr1200js-source-candidate-toolchain",
+)
+assert not (set(records) & set(retired_source_ids)), "Retired toolchains must not re-enter the active source lock"
+# These recipe inputs are not retired binaries: the source-build workflow
+# still copies them to produce a future SSP candidate.
+candidate_builder = read("tools/toolchain/build.sh")
+for recipe_path in (
+    ".internal/firmware/toolchains/wr1200js/sources.json",
+    ".internal/firmware/toolchains/wr1200js/crosstool.config",
+):
+    assert (root / recipe_path).is_file(), f"Required SSP candidate recipe input missing: {recipe_path}"
+    assert f'"$repo/{recipe_path}"' in candidate_builder, f"Candidate builder no longer consumes {recipe_path}"
 assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" not in fetcher
 
 for path in (

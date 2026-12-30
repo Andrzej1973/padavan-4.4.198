@@ -71,6 +71,9 @@ except ValueError as error:
     assert "pcre2" in str(error)
 else:
     raise AssertionError("Accepted DNSMasq regex without PCRE2 version evidence")
+report["features"]["pcre2"] = False
+assert "pcre2-10.50-LICENCE.md" not in tools["dependency_notices"](ROOT, [report])
+del report["features"]["pcre2"]
 report["features"]["dnsmasq_regex"] = False
 assert "pcre2-10.50-LICENCE.md" not in tools["dependency_notices"](ROOT, [report])
 print("PASS: package selected pinned runtime notices and required PCRE2 evidence for regex")

@@ -86,7 +86,10 @@ if [ "$soc" = MT7620 ]; then
 elif [ "$soc" = MT7628 ]; then
   python3 tools/mt7628/kernel.py check "$trunk/configs/boards/WR1200JS/kernel-4.4.x.config" "$kernel/.config" \
     --board "$board" --profile "$profile" --output "$output/kernel-parity.json"
-  for node in palmbus@10000000/spi@b00 ethernet@10100000 esw@10110000 wmac@10300000; do
+  nodes=(palmbus@10000000/spi@b00 ethernet@10100000 esw@10110000 wmac@10300000)
+  # The 5 GHz radio is the only PCIe device that these boards can have.
+  if [ "$(get radio_5g)" != none ]; then nodes+=(pcie@10140000); fi
+  for node in "${nodes[@]}"; do
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done
 elif [ "$soc" = RT3883 ]; then
@@ -168,17 +171,19 @@ python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model "$boar
 python3 .internal/firmware/overlay/padavan-4.4/ports/iperf3/verify-image.py "$trunk" "$output/iperf3-image-checks.json" \
   --requested "$(get config)"
 python3 tools/wan-port/verify-web-image.py "$romfs/www" --output "$output/wan-web-image.json"
-python3 .internal/firmware/overlay/padavan-4.4/scripts/verify-wpad.py "$trunk" "$output/wpad-image.json"
+if [[ "$(get excluded)" != *"'WPAD'"* ]]; then
+  python3 .internal/firmware/overlay/padavan-4.4/scripts/verify-wpad.py "$trunk" "$output/wpad-image.json"
+fi
 if [ "$(get radio_5g)" = MT7610E ]; then
   python3 tools/prepare-mt7610-web.py verify "$sdk"
 fi
 if [ "$(get usb_ports)" != 0 ] && [[ "$(get excluded)" != *"'USBIP'"* ]]; then
   python3 tools/usbip/verify-settings-image.py "$sdk" --output "$output/usbip-settings.json"
 fi
-# The only radio of the MT7628 boards rules out Band Steering and 5 GHz.
-if [ "$soc" != MT7628 ]; then cp firmware-steering-status-image.json "$output/steering-status.json"; fi
+# Boards with one radio have no Band Steering.
+if [[ "$(get excluded)" != *"'WR_BAND_STEERING'"* ]]; then cp firmware-steering-status-image.json "$output/steering-status.json"; fi
 # The RT3883 drivers have no 802.11k/v/r, the MT7620 has them on 5 GHz only.
-if [ "$soc" != RT3883 ] && [ "$soc" != MT7628 ]; then cp wifi-5g-wnm-image.json "$output/"; fi
+if [ "$soc" != RT3883 ] && [ "$(get radio_5g)" != none ]; then cp wifi-5g-wnm-image.json "$output/"; fi
 if [ "$soc" = MT7621 ]; then cp wifi-kvr-image.json "$output/"; fi
 cp "$sdk/shared-service-versions.json" "$output/"
 if [ "$profile" = SQM ]; then
@@ -186,11 +191,24 @@ if [ "$profile" = SQM ]; then
 fi
 cp "$trunk/.config" "$output/firmware.effective.config"
 cp "$kernel/.config" "$output/kernel.effective.config"
-cp "${images[0]}" toolchain-sha256.txt recipient-binding.json "$output/"
+cp toolchain-sha256.txt recipient-binding.json "$output/"
+if [ "$(get image_format)" = tplink-v3 ]; then
+  if ! grep -Fxq 'CONFIG_KALLSYMS=y' "$kernel/.config"; then
+    # Names for the addresses of a crash log.
+    cp "$kernel/System.map" "$output/System.map.txt"
+  fi
+  # This bootloader does not start the TRX, so the output has only its own images.
+  firmware=("$(basename "${images[0]}" .trx).bin" tp_recovery.bin)
+  python3 tools/mt7628/tplink_image.py build --board "$board" "${images[0]}" "${firmware[@]/#/$output/}" \
+    --audit "$output/image.json" --output "$output/tplink-image.json"
+else
+  firmware=("$(basename "${images[0]}")")
+  cp "${images[0]}" "$output/"
+fi
 printf 'revision=%s\nboard=%s\nprofile=%s\nsdk=%s\ndonor=%s\n' "$GITHUB_SHA" "$board" "$profile" \
   "$(git -C "$sdk" rev-parse HEAD)" "$(git -C amnezia-source rev-parse HEAD)" > "$output/build.txt"
 (
   cd "$output"
-  sha256sum -- "${board}"_*.trx firmware.effective.config kernel.effective.config > SHA256SUMS
+  sha256sum -- "${firmware[@]}" firmware.effective.config kernel.effective.config > SHA256SUMS
   sha256sum -c SHA256SUMS
 )
