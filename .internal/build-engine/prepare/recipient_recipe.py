@@ -179,9 +179,15 @@ def bind_checks(step, target):
         if "WIREGUARD" in target["excluded"]:
             # No VPN client or server pages.
             script = drop(script, "vpn-status/verify-image.py")
+        if "IMQ" in target["excluded"]:
+            script = drop(script, "'^CONFIG_IMQ=m$'", "'^CONFIG_NETFILTER_XT_TARGET_IMQ=m$'")
+        if "IFB" in target["excluded"]:
+            script = drop(script, "'^CONFIG_IFB=m$'")
+        if "ZEROTIER" in target["excluded"]:
+            script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$'")
         if "DDNS_SSL" in target["excluded"]:
-            script = replace(script, "python3 ../.internal/firmware/overlay/padavan-4.4/scripts/verify-ddns-elf.py \\
-"
+            script = drop(script, "'^CONFIG_FIRMWARE_INCLUDE_DDNS_SSL=y$'")
+            script = replace(script, "python3 ../.internal/firmware/overlay/padavan-4.4/scripts/verify-ddns-elf.py \\\n"
                              "  trunk/romfs ../ddns-elf-dependencies.json\n", "")
         if "CURL" in target["excluded"]:
             # The list update page downloads its lists with curl.
@@ -255,14 +261,14 @@ def resolve_profile_config(target, profile, config_overrides=None):
 
     identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
     donor_identity = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"'
-    if requested.count(identity + "\n") != 1:
+    if requested.count(identity + "\\n") != 1:
         raise SystemExit(f"{config}: exactly one product ID matching {target['product']} is required")
-    donor = requested.replace(identity + "\n", donor_identity + "\n", 1)
+    donor = requested.replace(identity + "\\n", donor_identity + "\\n", 1)
     if "WR_BAND_STEERING" in target["excluded"]:
-        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n"
+        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\\n"
         if donor.count(source) != 1:
             raise SystemExit(f"{config}: expected one disabled donor Band Steering selector")
-        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n", 1)
+        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\\n", 1)
     return requested, donor, report
 
 
@@ -272,23 +278,22 @@ def profile_config(target, profile, config_overrides=None):
 
 
 def request_config(target, profile, config_overrides=None):
-    """Resolve the selected request without changing its tracked board config."""
+    """Resolve the selected request without changing its canonical board profile."""
     requested, donor, report = resolve_profile_config(target, profile, config_overrides)
     source_sha = os.environ.get("GITHUB_SHA")
     if not source_sha:
         source_sha = subprocess.check_output(
             ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
         ).strip()
-    if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
-        raise SystemExit("Recipient config source revision must be the full 40-character Git SHA")
     report["source_sha"] = source_sha
-    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\n")
+    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\\n")
     (ROOT / "firmware-config-validation.json").write_text(
-        json.dumps(report, indent=2) + "\n", encoding="utf-8"
+        json.dumps(report, indent=2) + "\\n", encoding="utf-8"
     )
     (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
-        donor, encoding="utf-8", newline="\n"
+        donor, encoding="utf-8", newline="\\n"
     )
+
 
 
 def main():
@@ -377,58 +382,49 @@ def execute(steps, environment, keep_going=False):
         raise SystemExit("Failed WR1200JS image checks: " + "; ".join(failed))
 
 
-def profile_config(target, profile):
-    """Resolve the recipient's selected services and the profile-owned SQM value."""
-    if profile not in target["profiles"]:
-        raise SystemExit(f"{target['product']} does not support {profile}")
+def resolve_profile_config(target, profile, config_overrides=None):
+    """Return target-identity and donor-identity config copies plus validation evidence."""
     config = registry.profile_config(target, profile)
-    lines = config.read_text(encoding="utf-8").splitlines(keepends=True)
-    toggles = set()
-    for line in lines:
-        active = re.fullmatch(r"(CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+)=(.*)", line.rstrip())
-        disabled = re.fullmatch(r"# (CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+) is not set", line.rstrip())
-        if active and active[2] not in ("y", "n"):
-            raise SystemExit(f"{config.name}: {active[1]} requires y or n")
-        setting = active or disabled
-        if setting:
-            key = setting[1]
-            if key in toggles:
-                raise SystemExit(f"{config.name}: duplicate {key}")
-            toggles.add(key)
+    try:
+        requested, report = resolve_config(ROOT, target, profile, config, config_overrides)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
 
     identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
-    identities = [index for index, line in enumerate(lines) if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")]
-    if len(identities) != 1 or lines[identities[0]].rstrip("\n") != identity:
-        raise SystemExit(f"{config.name} needs exactly one product ID matching {target['product']}")
-
-    usb = "y" if target["usb_ports"] else "n"
-    usb_settings = [line.rstrip("\n") for line in lines if line.startswith("CONFIG_FIRMWARE_ENABLE_USB=")]
-    if usb_settings != [f"CONFIG_FIRMWARE_ENABLE_USB={usb}"]:
-        raise SystemExit(f"{config.name}: {target['product']} requires CONFIG_FIRMWARE_ENABLE_USB={usb}")
-
-    settings = [index for index, line in enumerate(lines) if
-                line.startswith("CONFIG_FIRMWARE_INCLUDE_SQM=") or
-                line.rstrip("\n") == "# CONFIG_FIRMWARE_INCLUDE_SQM is not set"]
-    if len(settings) != 1 or lines[settings[0]].rstrip("\n") not in (
-        "CONFIG_FIRMWARE_INCLUDE_SQM=y",
-        "CONFIG_FIRMWARE_INCLUDE_SQM=n",
-        "# CONFIG_FIRMWARE_INCLUDE_SQM is not set",
-    ):
-        raise SystemExit(f"{config.name} needs exactly one valid CONFIG_FIRMWARE_INCLUDE_SQM selector")
-    lines[settings[0]] = f"CONFIG_FIRMWARE_INCLUDE_SQM={'y' if profile == 'SQM' else 'n'}\n"
-    lines[identities[0]] = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n'
-    text = "".join(lines)
+    donor_identity = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"'
+    if requested.count(identity + "\\n") != 1:
+        raise SystemExit(f"{config}: exactly one product ID matching {target['product']} is required")
+    donor = requested.replace(identity + "\\n", donor_identity + "\\n", 1)
     if "WR_BAND_STEERING" in target["excluded"]:
-        # The preparation patches the shared sources for steering; bind.py deselects it for this board.
-        text = replace(text, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n", "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n")
-    return text
+        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\\n"
+        if donor.count(source) != 1:
+            raise SystemExit(f"{config}: expected one disabled donor Band Steering selector")
+        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\\n", 1)
+    return requested, donor, report
 
 
-def request_config(target, profile):
-    """Put the resolved config where the WR1200JS preparation steps read it."""
-    (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
-        profile_config(target, profile), encoding="utf-8", newline="\n"
+def profile_config(target, profile, config_overrides=None):
+    """Compatibility wrapper used by recipe regression tests."""
+    return resolve_profile_config(target, profile, config_overrides)[1]
+
+
+def request_config(target, profile, config_overrides=None):
+    """Resolve the selected request without changing its canonical board profile."""
+    requested, donor, report = resolve_profile_config(target, profile, config_overrides)
+    source_sha = os.environ.get("GITHUB_SHA")
+    if not source_sha:
+        source_sha = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
+        ).strip()
+    report["source_sha"] = source_sha
+    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\\n")
+    (ROOT / "firmware-config-validation.json").write_text(
+        json.dumps(report, indent=2) + "\\n", encoding="utf-8"
     )
+    (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
+        donor, encoding="utf-8", newline="\\n"
+    )
+
 
 
 def main():
@@ -517,58 +513,49 @@ def execute(steps, environment, keep_going=False):
         raise SystemExit("Failed WR1200JS image checks: " + "; ".join(failed))
 
 
-def profile_config(target, profile):
-    """Resolve the recipient's selected services and the profile-owned SQM value."""
-    if profile not in target["profiles"]:
-        raise SystemExit(f"{target['product']} does not support {profile}")
+def resolve_profile_config(target, profile, config_overrides=None):
+    """Return target-identity and donor-identity config copies plus validation evidence."""
     config = registry.profile_config(target, profile)
-    lines = config.read_text(encoding="utf-8").splitlines(keepends=True)
-    toggles = set()
-    for line in lines:
-        active = re.fullmatch(r"(CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+)=(.*)", line.rstrip())
-        disabled = re.fullmatch(r"# (CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+) is not set", line.rstrip())
-        if active and active[2] not in ("y", "n"):
-            raise SystemExit(f"{config.name}: {active[1]} requires y or n")
-        setting = active or disabled
-        if setting:
-            key = setting[1]
-            if key in toggles:
-                raise SystemExit(f"{config.name}: duplicate {key}")
-            toggles.add(key)
+    try:
+        requested, report = resolve_config(ROOT, target, profile, config, config_overrides)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
 
     identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
-    identities = [index for index, line in enumerate(lines) if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")]
-    if len(identities) != 1 or lines[identities[0]].rstrip("\n") != identity:
-        raise SystemExit(f"{config.name} needs exactly one product ID matching {target['product']}")
-
-    usb = "y" if target["usb_ports"] else "n"
-    usb_settings = [line.rstrip("\n") for line in lines if line.startswith("CONFIG_FIRMWARE_ENABLE_USB=")]
-    if usb_settings != [f"CONFIG_FIRMWARE_ENABLE_USB={usb}"]:
-        raise SystemExit(f"{config.name}: {target['product']} requires CONFIG_FIRMWARE_ENABLE_USB={usb}")
-
-    settings = [index for index, line in enumerate(lines) if
-                line.startswith("CONFIG_FIRMWARE_INCLUDE_SQM=") or
-                line.rstrip("\n") == "# CONFIG_FIRMWARE_INCLUDE_SQM is not set"]
-    if len(settings) != 1 or lines[settings[0]].rstrip("\n") not in (
-        "CONFIG_FIRMWARE_INCLUDE_SQM=y",
-        "CONFIG_FIRMWARE_INCLUDE_SQM=n",
-        "# CONFIG_FIRMWARE_INCLUDE_SQM is not set",
-    ):
-        raise SystemExit(f"{config.name} needs exactly one valid CONFIG_FIRMWARE_INCLUDE_SQM selector")
-    lines[settings[0]] = f"CONFIG_FIRMWARE_INCLUDE_SQM={'y' if profile == 'SQM' else 'n'}\n"
-    lines[identities[0]] = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n'
-    text = "".join(lines)
+    donor_identity = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"'
+    if requested.count(identity + "\\n") != 1:
+        raise SystemExit(f"{config}: exactly one product ID matching {target['product']} is required")
+    donor = requested.replace(identity + "\\n", donor_identity + "\\n", 1)
     if "WR_BAND_STEERING" in target["excluded"]:
-        # The preparation patches the shared sources for steering; bind.py deselects it for this board.
-        text = replace(text, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n", "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n")
-    return text
+        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\\n"
+        if donor.count(source) != 1:
+            raise SystemExit(f"{config}: expected one disabled donor Band Steering selector")
+        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\\n", 1)
+    return requested, donor, report
 
 
-def request_config(target, profile):
-    """Put the resolved config where the WR1200JS preparation steps read it."""
-    (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
-        profile_config(target, profile), encoding="utf-8", newline="\n"
+def profile_config(target, profile, config_overrides=None):
+    """Compatibility wrapper used by recipe regression tests."""
+    return resolve_profile_config(target, profile, config_overrides)[1]
+
+
+def request_config(target, profile, config_overrides=None):
+    """Resolve the selected request without changing its canonical board profile."""
+    requested, donor, report = resolve_profile_config(target, profile, config_overrides)
+    source_sha = os.environ.get("GITHUB_SHA")
+    if not source_sha:
+        source_sha = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
+        ).strip()
+    report["source_sha"] = source_sha
+    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\\n")
+    (ROOT / "firmware-config-validation.json").write_text(
+        json.dumps(report, indent=2) + "\\n", encoding="utf-8"
     )
+    (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
+        donor, encoding="utf-8", newline="\\n"
+    )
+
 
 
 def main():
@@ -657,58 +644,49 @@ def execute(steps, environment, keep_going=False):
         raise SystemExit("Failed WR1200JS image checks: " + "; ".join(failed))
 
 
-def profile_config(target, profile):
-    """Resolve the recipient's selected services and the profile-owned SQM value."""
-    if profile not in target["profiles"]:
-        raise SystemExit(f"{target['product']} does not support {profile}")
+def resolve_profile_config(target, profile, config_overrides=None):
+    """Return target-identity and donor-identity config copies plus validation evidence."""
     config = registry.profile_config(target, profile)
-    lines = config.read_text(encoding="utf-8").splitlines(keepends=True)
-    toggles = set()
-    for line in lines:
-        active = re.fullmatch(r"(CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+)=(.*)", line.rstrip())
-        disabled = re.fullmatch(r"# (CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+) is not set", line.rstrip())
-        if active and active[2] not in ("y", "n"):
-            raise SystemExit(f"{config.name}: {active[1]} requires y or n")
-        setting = active or disabled
-        if setting:
-            key = setting[1]
-            if key in toggles:
-                raise SystemExit(f"{config.name}: duplicate {key}")
-            toggles.add(key)
+    try:
+        requested, report = resolve_config(ROOT, target, profile, config, config_overrides)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
 
     identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
-    identities = [index for index, line in enumerate(lines) if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")]
-    if len(identities) != 1 or lines[identities[0]].rstrip("\n") != identity:
-        raise SystemExit(f"{config.name} needs exactly one product ID matching {target['product']}")
-
-    usb = "y" if target["usb_ports"] else "n"
-    usb_settings = [line.rstrip("\n") for line in lines if line.startswith("CONFIG_FIRMWARE_ENABLE_USB=")]
-    if usb_settings != [f"CONFIG_FIRMWARE_ENABLE_USB={usb}"]:
-        raise SystemExit(f"{config.name}: {target['product']} requires CONFIG_FIRMWARE_ENABLE_USB={usb}")
-
-    settings = [index for index, line in enumerate(lines) if
-                line.startswith("CONFIG_FIRMWARE_INCLUDE_SQM=") or
-                line.rstrip("\n") == "# CONFIG_FIRMWARE_INCLUDE_SQM is not set"]
-    if len(settings) != 1 or lines[settings[0]].rstrip("\n") not in (
-        "CONFIG_FIRMWARE_INCLUDE_SQM=y",
-        "CONFIG_FIRMWARE_INCLUDE_SQM=n",
-        "# CONFIG_FIRMWARE_INCLUDE_SQM is not set",
-    ):
-        raise SystemExit(f"{config.name} needs exactly one valid CONFIG_FIRMWARE_INCLUDE_SQM selector")
-    lines[settings[0]] = f"CONFIG_FIRMWARE_INCLUDE_SQM={'y' if profile == 'SQM' else 'n'}\n"
-    lines[identities[0]] = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n'
-    text = "".join(lines)
+    donor_identity = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"'
+    if requested.count(identity + "\\n") != 1:
+        raise SystemExit(f"{config}: exactly one product ID matching {target['product']} is required")
+    donor = requested.replace(identity + "\\n", donor_identity + "\\n", 1)
     if "WR_BAND_STEERING" in target["excluded"]:
-        # The preparation patches the shared sources for steering; bind.py deselects it for this board.
-        text = replace(text, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n", "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n")
-    return text
+        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\\n"
+        if donor.count(source) != 1:
+            raise SystemExit(f"{config}: expected one disabled donor Band Steering selector")
+        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\\n", 1)
+    return requested, donor, report
 
 
-def request_config(target, profile):
-    """Put the resolved config where the WR1200JS preparation steps read it."""
-    (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
-        profile_config(target, profile), encoding="utf-8", newline="\n"
+def profile_config(target, profile, config_overrides=None):
+    """Compatibility wrapper used by recipe regression tests."""
+    return resolve_profile_config(target, profile, config_overrides)[1]
+
+
+def request_config(target, profile, config_overrides=None):
+    """Resolve the selected request without changing its canonical board profile."""
+    requested, donor, report = resolve_profile_config(target, profile, config_overrides)
+    source_sha = os.environ.get("GITHUB_SHA")
+    if not source_sha:
+        source_sha = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
+        ).strip()
+    report["source_sha"] = source_sha
+    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\\n")
+    (ROOT / "firmware-config-validation.json").write_text(
+        json.dumps(report, indent=2) + "\\n", encoding="utf-8"
     )
+    (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
+        donor, encoding="utf-8", newline="\\n"
+    )
+
 
 
 def main():
