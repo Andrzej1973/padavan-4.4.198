@@ -52,7 +52,7 @@ SERVICE_LABELS = {
 }
 
 def markdown(entries, prefix=""):
-    lines = ["| Model | Builder ID | Profiles | Linux |", "| --- | --- | --- | --- |"]
+    lines = ["| Model | Builder ID | Platform | Profiles | Linux | Registry status |", "| --- | --- | --- | --- | --- | --- |"]
     for entry in entries:
         profiles = ", ".join(
             f"[{profile}]({prefix}{PROFILE_GUIDE}#{entry['id']}-{profile.lower()})"
@@ -61,7 +61,7 @@ def markdown(entries, prefix=""):
         evidence = entry["profile_evidence"]
         if evidence:
             profiles += f"; [{evidence['label']}]({evidence['url']})"
-        lines.append(f"| {entry['model']} | `{entry['id']}` | {profiles} | {entry['kernel']} |")
+        lines.append(f"| {entry['model']} | `{entry['id']}` | {entry['platform']} | {profiles} | {entry['kernel']} | `{entry['status']}` |")
     return "\n".join(lines)
 
 
@@ -121,7 +121,17 @@ def sync_readmes(entries, development_boards, update):
                 f"**{board['name']} ({board['hardware']['soc']})** — Linux {board['linux']} port in development. "
                 f"[Port status]({prefix}{board['documentation']})."
             )
-        content_block = "\n\n".join([markdown(entries, prefix), *development])
+        registry = read_registry()
+        registry_boards = registry.get("boards", [])
+        enabled_count = sum(board.get("build_enabled") is True for board in registry_boards)
+        disabled_count = len(registry_boards) - enabled_count
+        summary = (
+            f"**Board registry:** {len(registry_boards)} records; "
+            f"{enabled_count} build-enabled; {disabled_count} not build-enabled; "
+            f"{len(development_boards)} in development. "
+            f"Source: [boards.json]({prefix}.internal/firmware/boards/boards.json)."
+        )
+        content_block = "\n\n".join([summary, markdown(entries, prefix), *development])
         block = f"{start}\n{content_block}\n{end}"
         content = path.read_text(encoding="utf-8")
         if content.count(start) != 1 or content.count(end) != 1 or content.index(start) >= content.index(end):
