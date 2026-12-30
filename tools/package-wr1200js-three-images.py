@@ -43,9 +43,16 @@ MANUAL_CONFIG_FILES = (
 )
 
 
+def exactly_one(folder, name):
+    matches = list(folder.rglob(name))
+    if len(matches) != 1:
+        raise ValueError(f"Expected exactly one {name} in {folder}; found {len(matches)}")
+    return matches[0]
+
+
 def verify_manual_config(folder, profile, revision):
     requested, validation_path, checks_path, audit_path = (
-        one(folder, name) for name in MANUAL_CONFIG_FILES
+        exactly_one(folder, name) for name in MANUAL_CONFIG_FILES
     )
     validation = json.loads(validation_path.read_text(encoding="utf-8"))
     checks = json.loads(checks_path.read_text(encoding="utf-8"))
@@ -55,10 +62,12 @@ def verify_manual_config(folder, profile, revision):
             validation.get("profile"), validation.get("requested_config_sha256")) != (
             "validated", revision, "WR1200JS", profile, hashlib.sha256(requested_bytes).hexdigest()):
         raise ValueError(f"{profile}: manual config report differs from the selected WR1200JS revision/profile")
+    effective_config = exactly_one(folder, "firmware-effective.config").read_bytes()
     if (checks.get("product"), checks.get("passed"),
-            checks.get("requested_config_sha256")) != (
-            "WR1200JS", True, validation.get("requested_config_sha256")):
-        raise ValueError(f"{profile}: Kconfig did not preserve the manual service selections")
+            checks.get("requested_config_sha256"), checks.get("effective_config_sha256")) != (
+            "WR1200JS", True, validation.get("requested_config_sha256"),
+            hashlib.sha256(effective_config).hexdigest()):
+        raise ValueError(f"{profile}: effective config differs from the Kconfig validation report")
     if (audit.get("image_identity", {}).get("model"), audit.get("success"),
             audit.get("checks", {}).get("manual_config_propagation")) != (
             "WR1200JS", True, True):
