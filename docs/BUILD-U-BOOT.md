@@ -28,3 +28,24 @@ This workflow checks machine format and size against the declared loader
 partition. It does not install a bootloader, change firmware packaging, or
 certify any candidate for hardware. Validate initialization, flash commands
 and recovery on the exact hardware before using an output for installation.
+
+## Optional MT7628 emulator test
+
+[newluhux/qemu-hui at e4647b7](https://github.com/newluhux/qemu-hui/tree/e4647b7f857dab832ba0682dbffadf318aea11ac)
+provides [QEMU patches and their license](https://github.com/newluhux/qemu-hui/blob/e4647b7f857dab832ba0682dbffadf318aea11ac/LICENSE)
+for the `mt7628_evb` reference machine. Its documented MIPS little-endian
+target supports an emulated UART and SPI flash boot. Use it as a candidate for
+a separate, optional boot smoke test.
+
+1. Find a compatible upstream QEMU revision, pin it alongside the patch-set
+   commit, and verify that the patches apply and QEMU builds.
+2. Start with the TL-WR840N v6.2 candidate for 16 MiB flash and 32 MiB RAM.
+   Verify the machine's RAM, SPI model and bootloader placement before running.
+   Use a disposable raw flash image. The patch set includes a W25Q128 flash
+   model. For 4 and 8 MiB candidates, verify matching flash geometry separately.
+3. Set a boot timeout and retain the UART log with the source revisions and
+   candidate checksum. Use the expected U-Boot banner and prompt as smoke-test
+   criteria. Validate real GPIO, DRAM initialization, flash operations and
+   recovery separately on the exact router.
+
+This reference has not been run with the Builder's bootloader candidates.
