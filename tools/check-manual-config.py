@@ -107,7 +107,8 @@ reject("requires CONFIG_FIRMWARE_INCLUDE_WIREGUARD",
 reject("no USB port", "CONFIG_FIRMWARE_INCLUDE_USBIP=y\n", board="mi-4c")
 reject("board-excluded", "CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y\n", board="archer-c20-v4")
 reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_UDPXY=y\n")
-reject("requires CONFIG_FIRMWARE_ENABLE_FUSE", "CONFIG_FIRMWARE_ENABLE_FUSE=n\nCONFIG_FIRMWARE_INCLUDE_NTFS_3G=y\n")
+reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_NTFS_3G=y\n")
+reject("requires CONFIG_FIRMWARE_ENABLE_IPV6", "CONFIG_FIRMWARE_ENABLE_IPV6=n\nCONFIG_FIRMWARE_INCLUDE_NDISC6_RDISC6=y\n")
 
 # The path must be under the custom-config directory, relative and non-symlinked.
 for invalid in ("../profiles/wr1200js.config", "/tmp/override.config",
