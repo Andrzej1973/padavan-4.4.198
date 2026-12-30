@@ -110,6 +110,7 @@ reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_UDP
 reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_ENABLE_SWAP=y\n")
 reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_TCPDUMP=n\n")
 reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_NTFS_3G=y\n")
+reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_AUDIO=y\n")
 reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_ENABLE_IPV6=n\n")
 
 # The path must be under the custom-config directory, relative and non-symlinked.
