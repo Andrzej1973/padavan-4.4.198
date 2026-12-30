@@ -85,7 +85,7 @@ def reject(name, content, board="wr1200js", profile="Standard"):
     path.write_text(content, encoding="utf-8")
     try:
         target = board_entry(ROOT, board)
-        base = ROOT / target["profile_configs"].get(profile, target["config"])
+        base = ROOT / target.get("profile_configs", {}).get(profile, target["config"])
         try:
             resolve_config(ROOT, target, profile, base,
                            ".internal/firmware/boards/custom/.manual-config-fixture.config")
