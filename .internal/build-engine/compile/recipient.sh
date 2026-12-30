@@ -33,6 +33,9 @@ if ! grep -Fxq '# Classic USB media policy' "$trunk/configure"; then
 fi
 # The IoT source guards read the effective kernel configuration.
 make -C "$trunk" config
+python3 tools/verify-manual-config.py --board "$board" --requested firmware-requested.config \
+  --effective "$trunk/.config" --report firmware-config-validation.json \
+  --output "$output/firmware-config-checks.json"
 make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
 
 if [ "$profile" = IoT ]; then
@@ -171,7 +174,7 @@ python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model "$boar
 python3 .internal/firmware/overlay/padavan-4.4/ports/iperf3/verify-image.py "$trunk" "$output/iperf3-image-checks.json" \
   --requested "$(get config)"
 python3 tools/wan-port/verify-web-image.py "$romfs/www" --output "$output/wan-web-image.json"
-if [[ "$(get excluded)" != *"'WPAD'"* ]]; then
+if grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_WPAD=y' "$trunk/.config"; then
   python3 .internal/firmware/overlay/padavan-4.4/scripts/verify-wpad.py "$trunk" "$output/wpad-image.json"
 fi
 if [ "$(get radio_5g)" = MT7610E ]; then
@@ -186,6 +189,14 @@ if [[ "$(get excluded)" != *"'WR_BAND_STEERING'"* ]]; then cp firmware-steering-
 if [ "$soc" != RT3883 ] && [ "$(get radio_5g)" != none ]; then cp wifi-5g-wnm-image.json "$output/"; fi
 if [ "$soc" = MT7621 ]; then cp wifi-kvr-image.json "$output/"; fi
 cp "$sdk/shared-service-versions.json" "$output/"
+python3 tools/verify-zram-image.py "$sdk" | tee "$output/zram-image-checks.txt"
+python3 tools/check-target-busybox.py "$sdk" --model "$board" \
+  --config-report firmware-config-validation.json \
+  --requested-config firmware-requested.config \
+  --wpad-report "$output/wpad-image.json" \
+  --zram-report "$output/zram-image-checks.txt" \
+  --output "$output/target-busybox-audit.json"
+cp firmware-requested.config firmware-config-validation.json "$output/"
 if [ "$profile" = SQM ]; then
   cp cake-image-checks.json "$output/cake-image.json"
 fi
