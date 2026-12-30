@@ -27,3 +27,9 @@ the profile-owned SQM selector. The final image is checked against the
 requested selectors and the exact image/service verification gates.
 
 A successful image build does not prove physical-device acceptance.
+
+Only selectors with a maintained final-image verification gate are accepted.
+Some known Padavan Kconfig options are intentionally unavailable for manual
+override until their selected and excluded image states have dedicated checks.
+An unsupported selector is rejected before compilation rather than silently
+accepted as a config-only change.
