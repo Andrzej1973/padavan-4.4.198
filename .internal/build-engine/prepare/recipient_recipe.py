@@ -199,7 +199,9 @@ def bind_checks(step, target):
             script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPSET=y$' trunk/.config; then\n",
                              "test -x trunk/romfs/sbin/ipset\nif false; then\n")
         if not target["usb_ports"]:
-            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y            # The SDK installs filesystem tools only on boards with storage.
+            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
+                          "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
+            # The SDK installs filesystem tools only on boards with storage.
             script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
                              "for utility in e2fsck mke2fs dosfsck; do\n"
                              "  test ! -e \"trunk/romfs/sbin/$utility\"\n"
