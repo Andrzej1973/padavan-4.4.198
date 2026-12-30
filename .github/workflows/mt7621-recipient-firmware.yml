@@ -13,6 +13,10 @@ on:
         description: Build number of all images
         type: string
         default: ''
+      config_overrides:
+        description: Optional committed service-selector override under .internal/firmware/boards/custom/
+        type: string
+        default: ''
   workflow_call:
     inputs:
       board:
@@ -22,6 +26,9 @@ on:
         type: string
         default: All
       firmware_build_number:
+        type: string
+        default: ''
+      config_overrides:
         type: string
         default: ''
   push:
@@ -92,6 +99,8 @@ jobs:
                                           for name in requested for selected in board(name)["profiles"]
                                           if profile == "All" or selected == profile]))
           PY
+      - name: Test manual Builder configuration validation
+        run: python3 tools/check-manual-config.py
       - name: Test the MT7610E 802.11v BTM frame helpers
         run: |
           gcc -std=gnu99 -O1 -g -Wall -Wextra -Werror -Wstrict-prototypes -fsanitize=address,undefined \
@@ -131,7 +140,7 @@ jobs:
           PROFILE: ${{ matrix.profile }}
           RECIPIENT_PREPARE_ONLY: 'true'
         run: |
-          python3 .internal/build-engine/prepare/recipient_recipe.py prepare --board "$BOARD" --profile "$PROFILE"
+          python3 .internal/build-engine/prepare/recipient_recipe.py prepare --board "$BOARD" --profile "$PROFILE" --config-overrides "$CONFIG_OVERRIDES"
           python3 tools/recipient/bind.py padavan-4.4 --board "$BOARD" --report recipient-binding.json
       - name: Check the bound sources, kernel options and device tree
         env:
@@ -160,6 +169,7 @@ jobs:
     env:
       BOARD: ${{ matrix.board }}
       PROFILE: ${{ matrix.profile }}
+      CONFIG_OVERRIDES: ${{ inputs.config_overrides }}
       CCACHE_DIR: ${{ github.workspace }}/.cache/recipient-ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content

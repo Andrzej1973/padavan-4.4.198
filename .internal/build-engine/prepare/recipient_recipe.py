@@ -7,6 +7,7 @@ update of WR1200JS reaches the recipient boards without a second copy. A step
 that is new, renamed or conditional stops the build until it is classified.
 """
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -17,6 +18,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools/recipient"))
 import registry
 from registry import ROOT, board
+
+sys.path.insert(0, str(ROOT / ".internal/build-engine/configuration"))
+from manual_config import resolve_config
 
 WORKFLOW = ROOT / ".github/workflows/build-padavan-4.4-wr1200js.yml"
 FIRST = "Fetch pinned Padavan 4.4.198 source"
@@ -255,57 +259,45 @@ def execute(steps, environment, keep_going=False):
         raise SystemExit("Failed WR1200JS image checks: " + "; ".join(failed))
 
 
-def profile_config(target, profile):
-    """Resolve the recipient's selected services and the profile-owned SQM value."""
-    if profile not in target["profiles"]:
-        raise SystemExit(f"{target['product']} does not support {profile}")
+def resolve_profile_config(target, profile, config_overrides=None):
+    """Return target-identity and donor-identity config copies plus validation evidence."""
     config = registry.profile_config(target, profile)
-    lines = config.read_text(encoding="utf-8").splitlines(keepends=True)
-    toggles = set()
-    for line in lines:
-        active = re.fullmatch(r"(CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+)=(.*)", line.rstrip())
-        disabled = re.fullmatch(r"# (CONFIG_FIRMWARE_(?:INCLUDE|ENABLE)_\w+) is not set", line.rstrip())
-        if active and active[2] not in ("y", "n"):
-            raise SystemExit(f"{config.name}: {active[1]} requires y or n")
-        setting = active or disabled
-        if setting:
-            key = setting[1]
-            if key in toggles:
-                raise SystemExit(f"{config.name}: duplicate {key}")
-            toggles.add(key)
+    try:
+        requested, report = resolve_config(ROOT, target, profile, config, config_overrides)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
 
     identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
-    identities = [index for index, line in enumerate(lines) if line.startswith("CONFIG_FIRMWARE_PRODUCT_ID=")]
-    if len(identities) != 1 or lines[identities[0]].rstrip("\n") != identity:
-        raise SystemExit(f"{config.name} needs exactly one product ID matching {target['product']}")
-
-    usb = "y" if target["usb_ports"] else "n"
-    usb_settings = [line.rstrip("\n") for line in lines if line.startswith("CONFIG_FIRMWARE_ENABLE_USB=")]
-    if usb_settings != [f"CONFIG_FIRMWARE_ENABLE_USB={usb}"]:
-        raise SystemExit(f"{config.name}: {target['product']} requires CONFIG_FIRMWARE_ENABLE_USB={usb}")
-
-    settings = [index for index, line in enumerate(lines) if
-                line.startswith("CONFIG_FIRMWARE_INCLUDE_SQM=") or
-                line.rstrip("\n") == "# CONFIG_FIRMWARE_INCLUDE_SQM is not set"]
-    if len(settings) != 1 or lines[settings[0]].rstrip("\n") not in (
-        "CONFIG_FIRMWARE_INCLUDE_SQM=y",
-        "CONFIG_FIRMWARE_INCLUDE_SQM=n",
-        "# CONFIG_FIRMWARE_INCLUDE_SQM is not set",
-    ):
-        raise SystemExit(f"{config.name} needs exactly one valid CONFIG_FIRMWARE_INCLUDE_SQM selector")
-    lines[settings[0]] = f"CONFIG_FIRMWARE_INCLUDE_SQM={'y' if profile == 'SQM' else 'n'}\n"
-    lines[identities[0]] = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n'
-    text = "".join(lines)
+    donor_identity = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"'
+    if requested.count(identity + "\n") != 1:
+        raise SystemExit(f"{config}: exactly one product ID matching {target['product']} is required")
+    donor = requested.replace(identity + "\n", donor_identity + "\n", 1)
     if "WR_BAND_STEERING" in target["excluded"]:
-        # The preparation patches the shared sources for steering; bind.py deselects it for this board.
-        text = replace(text, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n", "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n")
-    return text
+        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n"
+        if donor.count(source) != 1:
+            raise SystemExit(f"{config}: expected one disabled donor Band Steering selector")
+        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n", 1)
+    return requested, donor, report
 
 
-def request_config(target, profile):
-    """Put the resolved config where the WR1200JS preparation steps read it."""
+def profile_config(target, profile, config_overrides=None):
+    """Compatibility wrapper used by recipe regression tests."""
+    return resolve_profile_config(target, profile, config_overrides)[1]
+
+
+def request_config(target, profile, config_overrides=None):
+    """Resolve the selected request without changing its canonical board profile."""
+    requested, donor, report = resolve_profile_config(target, profile, config_overrides)
+    source_sha = os.environ.get("GITHUB_SHA")
+    if not source_sha:
+        source_sha = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
+    report["source_sha"] = source_sha
+    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\n")
+    (ROOT / "firmware-config-validation.json").write_text(
+        json.dumps(report, indent=2) + "\n", encoding="utf-8"
+    )
     (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
-        profile_config(target, profile), encoding="utf-8", newline="\n"
+        donor, encoding="utf-8", newline="\n"
     )
 
 
@@ -314,6 +306,7 @@ def main():
     parser.add_argument("phase", choices=("list", "prepare", "verify"))
     parser.add_argument("--board", required=True)
     parser.add_argument("--profile", choices=("Standard", "SQM", "IoT", "Performance"), default="Standard")
+    parser.add_argument("--config-overrides", default="", help="Optional custom config under .internal/firmware/boards/custom/")
     args = parser.parse_args()
     recipe = load_steps(WORKFLOW.read_text(encoding="utf-8"))
     selected_board = board(args.board)
@@ -331,7 +324,7 @@ def main():
         if os.environ.get("GITHUB_ACTIONS") != "true":
             raise SystemExit("The recipe rewrites its checkout; run it in GitHub Actions")
         if args.phase == "prepare":
-            request_config(selected_board, args.profile)
+            request_config(selected_board, args.profile, args.config_overrides or None)
         execute(plan, dict(os.environ), keep_going=args.phase == "verify")
 
 

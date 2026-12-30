@@ -1,0 +1,29 @@
+# Custom Builder configuration overrides
+
+Store optional service-selector overrides in this directory and commit the
+file to the same branch/ref that you select for a Builder run.
+
+The **Padavan Classic Builder** workflow accepts the repository-relative path
+in its optional **Config overrides** input, for example:
+
+`.internal/firmware/boards/custom/my-router.config`
+
+The file contains only one assignment per line. Blank lines and comments are
+allowed. Values must be `y` or `n`:
+
+```config
+# Example: omit the optional iPerf3 package from this build.
+CONFIG_FIRMWARE_INCLUDE_IPERF3=n
+```
+
+The override is applied to a temporary copy of the selected board/profile
+configuration. It never edits the maintained board profile. The file must
+exist at the selected commit SHA.
+
+Builder rejects unknown selectors, duplicates, malformed values, board-
+excluded services, USB-only services on boards without USB, incompatible
+known dependencies, and attempts to change board identity, USB hardware or
+the profile-owned SQM selector. The final image is checked against the
+requested selectors and the exact image/service verification gates.
+
+A successful image build does not prove physical-device acceptance.
