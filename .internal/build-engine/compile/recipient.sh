@@ -167,6 +167,13 @@ if [ "${RECIPIENT_ROMFS_ONLY:-false}" = true ]; then
   test -x "$romfs/sbin/rc"
   test -x "$romfs/usr/sbin/httpd"
   test -s "$romfs/www/index.asp"
+  if [ "$(get radio_5g)" = MT7615D ]; then
+    for path in l1profile.dat SingleSKU_mt7615e-sku.dat SingleSKU_mt7615e-sku-bf.dat; do
+      cmp -- "$trunk/configs/boards/$board/$path" "$romfs/etc_ro/Wireless/$path"
+    done
+    module=$(find "$romfs/lib/modules" -type f -name mt_7615e.ko -print -quit)
+    test -s "$module"
+  fi
   cp "$trunk/.config" "$output/firmware.effective.config"
   printf '%s %s: ROMFS staging and module checks passed
 ' "$board" "$profile"
