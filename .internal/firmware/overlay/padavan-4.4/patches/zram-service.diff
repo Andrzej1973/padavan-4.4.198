@@ -307,8 +307,7 @@
  fi
  # SFE
  if [ "$CONFIG_FIRMWARE_INCLUDE_SFE" = "y" ] ; then
-@@ -180,6 +188,13 @@
- 	func_disable_busybox_param "CONFIG_SWAPONOFF"
+@@ -181,5 +189,12 @@
  fi
  fi
 +# zram requires swap tools even on boards without USB.
