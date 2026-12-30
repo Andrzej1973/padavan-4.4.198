@@ -177,3 +177,16 @@ IPSet and HTTPS feed retrieval via curl. Band Steering remains excluded
 from this initial ROMFS candidate pending the MT7615 service ABI check.
 The candidate is outside the admitted board catalog. It has not yet been
 assembled into ROMFS or checked against the firmware size budget.
+
+## Standard ROMFS verification
+
+[Run 52611362590](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52611362590)
+at c0de4d91f7 staged the MT7615 module, board radio data, Classic
+WebUI, nfqws2 and the IPSet refresh script. The run failed kernel
+parity because it compared the MT7615-specific radio selection, client
+limit and MAC handling against the WR1200JS radio configuration.
+[Run 52711721644](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52711721644)
+tests the adjusted parity rules at b686819251. Commit 153ebe5c9e adds
+byte-for-byte checks of the vendor radio files for a subsequent run.
+Neither staged file evidence nor kernel parity proves radio operation
+or the size of the compressed firmware image.
