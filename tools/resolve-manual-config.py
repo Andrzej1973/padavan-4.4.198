@@ -29,7 +29,7 @@ def main() -> int:
 
     try:
         target = board_entry(ROOT, args.board)
-        base = args.base_config or ROOT / target["profile_configs"].get(args.profile, target["config"])
+        base = args.base_config or ROOT / target.get("profile_configs", {}).get(args.profile, target["config"])
         source_sha = args.source_sha or os.environ.get("CONFIG_SOURCE_SHA") or os.environ.get("GITHUB_SHA")
         if not source_sha:
             source_sha = subprocess.check_output(
