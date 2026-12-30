@@ -245,8 +245,10 @@ def verified_files(folder, profile, revision, model):
             config_validation.get("product"), config_validation.get("profile")) != (
             "validated", revision, model, profile):
         raise ValueError(f"{profile}: manual config validation does not match the board/profile/revision")
-    if config_check.get("product") != model or config_check.get("passed") is not True:
-        raise ValueError(f"{profile}: manual selectors did not survive Kconfig normalization")
+    if (config_check.get("product"), config_check.get("passed"),
+            config_check.get("effective_config_sha256")) != (
+            model, True, hashlib.sha256(files["firmware.effective.config"]).hexdigest()):
+        raise ValueError(f"{profile}: effective config differs from the Kconfig validation report")
     if (target_busybox.get("image_identity", {}).get("model") != model
             or target_busybox.get("success") is not True
             or target_busybox.get("checks", {}).get("manual_config_propagation") is not True):
