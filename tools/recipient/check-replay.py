@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory(dir=ROOT / ".internal/firmware/boards/custom") 
         assert config.read_text(encoding="utf-8") == original
     for text, profile, diagnostic in (
         (original + "CONFIG_FIRMWARE_INCLUDE_SQM=n\n", "Standard", "CONFIG_FIRMWARE_INCLUDE_SQM"),
-        (original.replace('="MI-MINI"', '="OTHER"'), "Standard", "product ID"),
+        (original.replace('="MI-MINI"', '="OTHER"'), "Standard", "CONFIG_FIRMWARE_PRODUCT_ID"),
         (original.replace("ENABLE_USB=y", "ENABLE_USB=n"), "Standard", "CONFIG_FIRMWARE_ENABLE_USB"),
         (original + "CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n", "Standard", "duplicate CONFIG_FIRMWARE_INCLUDE_IPERF3"),
         (original.replace("IPERF3=n", "IPERF3=off"), "Standard", "CONFIG_FIRMWARE_INCLUDE_IPERF3 requires y or n"),
