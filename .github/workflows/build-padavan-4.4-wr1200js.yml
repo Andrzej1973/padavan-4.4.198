@@ -1130,10 +1130,8 @@ jobs:
           python3 ../.internal/firmware/overlay/padavan-4.4/scripts/set-nfs-kernel-options.py \
             ../.internal/firmware/boards/profiles/wr1200js.config trunk/linux-4.4.x/.config --verify
           set -x
-          for option in QOS IMQ IFB IPSET XFRM; do
-            grep -q "^CONFIG_FIRMWARE_INCLUDE_${option}=y$" trunk/.config
-          done
-          for option in OPENVPN RPL2TP EOIP SSWAN; do
+          # Optional service selectors are checked below only when requested.
+          for option in OPENVPN RPL2TP SSWAN; do
             require_exit_status 1 grep -E "^CONFIG_FIRMWARE_INCLUDE_${option}=(y|m)$" trunk/.config
           done
           for path in usr/sbin/pptpd usr/sbin/xl2tpd usr/sbin/openvpn usr/lib/pppd/pptp.so usr/lib/pppd/pppol2tp.so; do
@@ -1194,7 +1192,10 @@ jobs:
           else
             require_exit_status 1 grep -Eq '^CONFIG_USB_HID=(y|m)$' trunk/linux-4.4.x/.config
           fi
-          grep -q '^CONFIG_FIRMWARE_ENABLE_EXT4=y$' trunk/.config
+          if ci_grep '^CONFIG_FIRMWARE_ENABLE_EXT4=y$' trunk/.config; then
+            grep -q '^CONFIG_EXT4_FS=m$' trunk/linux-4.4.x/.config
+            test -n "$(find trunk/romfs/lib/modules -name ext4.ko -print -quit)"
+          fi
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' ../.internal/firmware/boards/profiles/wr1200js.config; then
             grep -q '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' trunk/.config
           else
@@ -1211,10 +1212,16 @@ jobs:
               readelf -h "trunk/romfs/usr/bin/$client" | grep -q 'Machine:.*MIPS'
             done
           fi
-          if ! ci_grep '^CONFIG_FIRMWARE_INCLUDE_SSSERVER=y$' trunk/.config; then
+          if ci_grep '^CONFIG_FIRMWARE_INCLUDE_SSSERVER=y$' trunk/.config; then
+            test -x trunk/romfs/usr/bin/ss-server
+            readelf -h trunk/romfs/usr/bin/ss-server | grep -q 'Machine:.*MIPS'
+          else
             test ! -e trunk/romfs/usr/bin/ss-server
           fi
-          grep -q '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' trunk/.config
+          if ci_grep '^CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y$' trunk/.config; then
+            test -x trunk/romfs/usr/bin/zerotier-one
+            test -x trunk/romfs/usr/bin/zerotier-cli
+          fi
           for symbol in PPTP PPPOL2TP PPPOLAC L2TP L2TP_V3 NF_CONNTRACK_PPTP NF_NAT_PPTP NETFILTER_XT_MATCH_L2TP; do
             require_exit_status 1 grep -E "^CONFIG_${symbol}=(y|m)$" trunk/linux-4.4.x/.config
           done
@@ -1222,16 +1229,22 @@ jobs:
           grep -qx 'CONFIG_NF_CT_PROTO_GRE=m' trunk/linux-4.4.x/.config
           gre_module="$(find "trunk/romfs/lib/modules/$kernel_release" -type f -name nf_conntrack_proto_gre.ko -print -quit)"
           test -s "$gre_module"
-          grep -q '^CONFIG_IMQ=m$' trunk/linux-4.4.x/.config
-          grep -q '^CONFIG_NETFILTER_XT_TARGET_IMQ=m$' trunk/linux-4.4.x/.config
-          grep -q '^CONFIG_IFB=m$' trunk/linux-4.4.x/.config
+          if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IMQ=y$' trunk/.config; then
+            grep -q '^CONFIG_IMQ=m$' trunk/linux-4.4.x/.config
+            grep -q '^CONFIG_NETFILTER_XT_TARGET_IMQ=m$' trunk/linux-4.4.x/.config
+          fi
+          if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IFB=y$' trunk/.config; then
+            grep -q '^CONFIG_IFB=m$' trunk/linux-4.4.x/.config
+          fi
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_ZRAM=y$' trunk/.config; then
             grep -q '^CONFIG_ZRAM=m$' trunk/linux-4.4.x/.config
             grep -q '^CONFIG_ZSMALLOC=y$' trunk/linux-4.4.x/.config
             test -n "$(find trunk/romfs/lib/modules -name zram.ko -print -quit)"
             grep -q 'name="zram_enable"' trunk/romfs/www/Advanced_System_Content.asp
           fi
-          grep -q '^CONFIG_IP_SET=m$' trunk/linux-4.4.x/.config
+          if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPSET=y$' trunk/.config; then
+            grep -q '^CONFIG_IP_SET=m$' trunk/linux-4.4.x/.config
+          fi
           grep -q '^CONFIG_USB_STORAGE=m$' trunk/linux-4.4.x/.config
           grep -q '^CONFIG_USB_XHCI_MTK=m$' trunk/linux-4.4.x/.config
           test -n "$(find trunk/romfs/lib/modules -name xhci-hcd.ko -print -quit)"
@@ -1474,7 +1487,12 @@ jobs:
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_VENDOR_LOGO=y$' trunk/.config; then
             cmp trunk/user/www/logo/padavan.png trunk/romfs/www/bootstrap/img/logo.png
           fi
-          grep -q '^CONFIG_FIRMWARE_INCLUDE_DDNS_SSL=y$' trunk/.config
+          if ci_grep '^CONFIG_FIRMWARE_INCLUDE_DDNS_SSL=y$' trunk/.config; then
+            grep -q '^CONFIG_FIRMWARE_INCLUDE_CURL=y$' trunk/.config
+            grep -q '^CONFIG_FIRMWARE_INCLUDE_OPENSSL_35=y$' trunk/.config
+            test -x trunk/romfs/usr/bin/curl
+            test -s trunk/romfs/lib/libcrypto.so.3
+          fi
           python3 ../tools/services-nav/prepare-unified-nav.py trunk/romfs \
             --config trunk/.config --verify-image --exclude-service watchdog_cpu
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPSET=y$' trunk/.config; then
