@@ -197,11 +197,11 @@ def bind_checks(step, target):
             script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
                           "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
             # No external storage exists on this board; custom FS_TOOLS is rejected before compilation.
-            script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\\n",
-                             "for utility in e2fsck mke2fs dosfsck; do\\n"
-                             "  test ! -e \\"trunk/romfs/sbin/$utility\\"\\n"
-                             "done\\n"
-                             "if false; then\\n")
+            script = replace(script, "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then\n",
+                             "for utility in e2fsck mke2fs dosfsck; do\n"
+                             "  test ! -e \\"trunk/romfs/sbin/$utility\\"\n"
+                             "done\n"
+                             "if false; then\n")
     elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7628":
         second = {"MT7610E": "mt7610", "none": "none"}[target["radio_5g"]]
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
@@ -263,14 +263,14 @@ def resolve_profile_config(target, profile, config_overrides=None):
 
     identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
     donor_identity = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"'
-    if requested.count(identity + "\\n") != 1:
+    if requested.count(identity + "\n") != 1:
         raise SystemExit(f"{config}: exactly one product ID matching {target['product']} is required")
-    donor = requested.replace(identity + "\\n", donor_identity + "\\n", 1)
+    donor = requested.replace(identity + "\n", donor_identity + "\n", 1)
     if "WR_BAND_STEERING" in target["excluded"]:
-        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\\n"
+        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n"
         if donor.count(source) != 1:
             raise SystemExit(f"{config}: expected one disabled donor Band Steering selector")
-        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\\n", 1)
+        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n", 1)
     return requested, donor, report
 
 
@@ -287,15 +287,16 @@ def request_config(target, profile, config_overrides=None):
         source_sha = subprocess.check_output(
             ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
         ).strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+        raise SystemExit("Recipient config source revision must be the full 40-character Git SHA")
     report["source_sha"] = source_sha
-    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\\n")
+    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\n")
     (ROOT / "firmware-config-validation.json").write_text(
-        json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(report, indent=2) + "\n", encoding="utf-8"
     )
     (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
-        donor, encoding="utf-8", newline="\\n"
+        donor, encoding="utf-8", newline="\n"
     )
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
