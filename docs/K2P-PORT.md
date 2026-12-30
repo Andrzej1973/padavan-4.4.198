@@ -210,3 +210,5 @@ Neither staged file evidence nor kernel parity proves radio operation
 or the size of the compressed firmware image.
 
 The adjusted run passed. The downloaded kernel-parity.json reports success with empty missing-services and hardware-difference lists. The ROMFS inventory contains mt_7615e.ko, l1profile.dat, nfqws2, wr-classic-ipset-refresh and the Classic index page. Packaging was skipped as intended. A separate run at the current revision is needed for the byte-for-byte assertions. Stock loader write bounds, upgrade format and compressed image size remain open.
+
+[Run 52743895443](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52743895443) passed at 0f7da9f3dde2c13fefa5191753ef7a222f820bc4 with the K2P ROMFS file comparisons from 153ebe5c9e enabled. The downloaded kernel-parity.json reports success with empty missing-services and hardware-difference lists. This completes the Standard ROMFS check for that revision. Image packaging was skipped. It does not establish flash compatibility or runtime behavior.
