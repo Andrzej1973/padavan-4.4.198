@@ -248,6 +248,7 @@ jobs:
       - name: Resolve and validate manual Builder configuration
         env:
           CONFIG_OVERRIDES: ${{ inputs.config_overrides }}
+          CONFIG_SOURCE_SHA: ${{ steps.source.outputs.sha }}
           SQM_PROFILE: ${{ inputs.sqm_profile }}
           IOT_PROFILE: ${{ inputs.iot_profile }}
         run: |
@@ -261,6 +262,7 @@ jobs:
           python3 tools/resolve-manual-config.py \
             --board wr1200js --profile "$profile" \
             --config-overrides "$CONFIG_OVERRIDES" \
+            --source-sha "$CONFIG_SOURCE_SHA" \
             --output-config .internal/firmware/boards/profiles/wr1200js.config \
             --requested-config firmware-requested.config \
             --report firmware-config-validation.json
