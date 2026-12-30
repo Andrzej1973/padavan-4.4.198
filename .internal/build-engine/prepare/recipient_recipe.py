@@ -7,6 +7,7 @@ update of WR1200JS reaches the recipient boards without a second copy. A step
 that is new, renamed or conditional stops the build until it is classified.
 """
 import argparse
+import json
 import os
 import re
 import subprocess
