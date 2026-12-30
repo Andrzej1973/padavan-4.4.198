@@ -79,13 +79,14 @@ def reject(name, content, board="wr1200js", profile="Standard"):
 
 reject("duplicate override", "CONFIG_FIRMWARE_INCLUDE_IPERF3=n\nCONFIG_FIRMWARE_INCLUDE_IPERF3=y\n")
 reject("unknown Builder selector", "CONFIG_FIRMWARE_INCLUDE_NOT_A_REAL_SERVICE=y\n")
-reject("requires y|n", "CONFIG_FIRMWARE_INCLUDE_IPERF3=maybe\n")
+reject("use one CONFIG_FIRMWARE", "CONFIG_FIRMWARE_INCLUDE_IPERF3=maybe\n")
 reject("controlled by hardware/profile", "CONFIG_FIRMWARE_ENABLE_USB=n\n")
 reject("controlled by hardware/profile", "CONFIG_FIRMWARE_INCLUDE_SQM=y\n")
 reject("requires CONFIG_FIRMWARE_INCLUDE_WIREGUARD",
        "CONFIG_FIRMWARE_INCLUDE_WIREGUARD=n\nCONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y\n")
 reject("no USB port", "CONFIG_FIRMWARE_INCLUDE_USBIP=y\n", board="mi-4c")
 reject("board-excluded", "CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y\n", board="archer-c20-v4")
+reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_UDPXY=y\n")
 reject("requires CONFIG_FIRMWARE_ENABLE_FUSE", "CONFIG_FIRMWARE_ENABLE_FUSE=n\nCONFIG_FIRMWARE_INCLUDE_NTFS_3G=y\n")
 
 # The path must be under the custom-config directory, relative and non-symlinked.
