@@ -4,7 +4,7 @@ import itertools
 import os
 import subprocess
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,8 +59,9 @@ def check(sockets):
 
 
 def main():
-    # Socket orders of the registered boards; each has its own folder.
-    with ThreadPoolExecutor() as pool:
+    # Socket orders of the registered boards. Threads would share the files that are being written, so a start could fail
+    # with "Text file busy".
+    with ProcessPoolExecutor() as pool:
         list(pool.map(check, ("4,1,0", "0,4,1", "1,4,2", "0,1,2,3,4")))
     print("PASS the switch script moves the WAN socket between all modes")
 
