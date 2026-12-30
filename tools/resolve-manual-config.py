@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 from pathlib import Path
 import sys
@@ -19,6 +20,7 @@ def main() -> int:
     parser.add_argument("--board", required=True, help="Builder board ID from boards.json")
     parser.add_argument("--profile", required=True, choices=("Standard", "SQM", "IoT", "Performance"))
     parser.add_argument("--config-overrides", default="", help="Optional custom config path under .internal/firmware/boards/custom/")
+    parser.add_argument("--source-sha", default="", help="Exact source commit resolved by the build workflow")
     parser.add_argument("--base-config", type=Path, help="Override the registry config path for an internal recipe")
     parser.add_argument("--output-config", type=Path, required=True)
     parser.add_argument("--requested-config", type=Path, default=Path("firmware-requested.config"))
@@ -28,11 +30,13 @@ def main() -> int:
     try:
         target = board_entry(ROOT, args.board)
         base = args.base_config or ROOT / target["profile_configs"].get(args.profile, target["config"])
-        source_sha = os.environ.get("GITHUB_SHA")
+        source_sha = args.source_sha or os.environ.get("CONFIG_SOURCE_SHA") or os.environ.get("GITHUB_SHA")
         if not source_sha:
             source_sha = subprocess.check_output(
                 ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
             ).strip()
+        if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+            raise ValueError("Source revision must be the full 40-character Git SHA resolved by the build workflow")
         report = write_resolution(
             ROOT, target, args.profile, base, args.config_overrides or None,
             args.output_config if args.output_config.is_absolute() else ROOT / args.output_config,
