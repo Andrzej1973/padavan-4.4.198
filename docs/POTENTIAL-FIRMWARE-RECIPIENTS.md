@@ -1,5 +1,21 @@
 # Potential Firmware Recipients
 
+## Next standalone port after Phicomm K2P A1/A2 — TP-Link TL-WR840N v4
+
+Start with retail v4, 8 MiB SPI NOR and stock TP-Link U-Boot. The retail image
+recipe uses HWID `0x08400004` and extra revision `0x4`; the inspected dump has a
+TP-Link v3 header at `0x20000`. Confirm the Kyivstar variant separately, including
+its hardware ID, flash map and bootloader. [OpenWrt image recipe](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/image/mt76x8.mk) · [KB-6160 dump record](https://remont-aud.net/dump/planshety_i_ehl_knigi/tp_link/tp_link_wr840n_v4_shassi_main_board_kb_6160/466-1-0-52607)
+
+The Archer C20 v4 reduced service set is the starting point for the
+[Standard (-Os)](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4.config)
+and [Performance (-O2)](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4-performance.config)
+candidates. Both retain Classic HTTP WebUI, Dropbear SSH, Zapret2, IPSet, Lua and
+curl with TLS for list updates. The board recipe and final images must exclude
+USB, 5 GHz and Band Steering. Use `0x760000` (7,733,248 bytes) as the provisional
+Padavan image budget. Confirm the layout and compare both finished images and
+service inventories in Actions before admission. These are reference presets.
+
 ## Завершений етап: початкові дев’ять портів — 2026-12-29
 
 Початковий перелік дев’яти моделей — ASUS RT-AC1200GU, Xiaomi Mi Router 3G v2,
