@@ -20,7 +20,7 @@ for product in BUILDABLE:
             continue
         step = bind_checks(named(recipe, name), target)
         if not target["usb_ports"] and name == "Verify compiled WR1200JS firmware":
-            assert "'^CONFIG_USB_STORAGE=m        subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
+            assert "'^CONFIG_USB_STORAGE=m
 
 # Profile selection changes SQM without restoring unrelated service defaults.
 with tempfile.TemporaryDirectory() as work:
@@ -90,7 +90,7 @@ for soc, checker in {"MT7620": "tools/mt7620/kernel.py", "RT3883": "tools/rt3883
 
 print(f"PASS: bound image checks for all {len(BUILDABLE)} recipient boards")
 " not in step["run"], product
-            assert "'^CONFIG_USB_XHCI_MTK=m        subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
+            assert "'^CONFIG_USB_XHCI_MTK=m
 
 # Profile selection changes SQM without restoring unrelated service defaults.
 with tempfile.TemporaryDirectory() as work:
@@ -160,7 +160,7 @@ for soc, checker in {"MT7620": "tools/mt7620/kernel.py", "RT3883": "tools/rt3883
 
 print(f"PASS: bound image checks for all {len(BUILDABLE)} recipient boards")
 " not in step["run"], product
-            assert "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y        subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
+            assert "if ci_grep '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y
 
 # Profile selection changes SQM without restoring unrelated service defaults.
 with tempfile.TemporaryDirectory() as work:
