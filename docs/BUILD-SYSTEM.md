@@ -168,10 +168,12 @@ board/profile constraints plus Kconfig and exact-image verification.
 
 Board identity, USB hardware presence and the profile-owned SQM selector are
 not user-overridable. The profile continues to own Standard/SQM/IoT invariants.
-The selected override is merged into a temporary per-job copy; the canonical
-board and profile files are never edited. The recipient recipe retains the
-target board identity in the requested config and uses a donor-identity copy
-only during its internal source preparation.
+The selected override is resolved from the checked-out source config in
+the disposable Actions workspace. The workflow may rewrite that workspace's
+working copy for the build, but it never commits the generated config back to
+the repository. The recipient recipe retains the target board identity in
+the requested config and uses a donor-identity copy only during its internal
+source preparation.
 
 After Kconfig, the build compares every requested selector with the effective
 firmware config. The exact final ROMFS then passes its selected-service,
