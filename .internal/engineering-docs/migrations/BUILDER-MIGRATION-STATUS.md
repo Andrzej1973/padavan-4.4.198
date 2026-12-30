@@ -256,3 +256,11 @@ reported reuse receipts for all 15 boards from run 52472835457 at
 and the workflow uploaded a `router-firmware-bundle` artifact. This covers
 a run that reuses every board package. A run combining rebuilt and reused
 packages still needs separate evidence.
+
+[Bundle run #48](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52553998403)
+completed successfully on main at 1987503fef0f0f12f6f2f4e8d27a628b75b53b3c.
+The downloaded manifest records 16 rebuilt board packages, including the
+first Mi Router 4C bundle package, and 48 files across the board entries.
+GitHub Actions uploaded the shared bundle and its separate manifest.
+Although dispatched with incremental selection, this run rebuilt every
+board. Mixed rebuild-and-reuse coverage and physical acceptance remain open.
