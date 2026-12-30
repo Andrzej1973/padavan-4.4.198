@@ -126,25 +126,6 @@ with tempfile.TemporaryDirectory(prefix="builder-manual-config-") as folder:
         custom.unlink(missing_ok=True)
 assert wr_base.read_bytes() == before
 
-# NAND filesystem tooling is independent of external USB host ports.
-mi4 = board_entry(ROOT, "mi-4")
-mi4_base = ROOT / mi4["config"]
-mi4_before = mi4_base.read_bytes()
-with tempfile.TemporaryDirectory(prefix="builder-manual-nand-") as folder:
-    custom = ROOT / ".internal/firmware/boards/custom/.manual-config-fixture.config"
-    custom.write_text("CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=n\\n", encoding="utf-8")
-    try:
-        resolved, report = resolve_config(
-            ROOT, mi4, "Standard", mi4_base,
-            ".internal/firmware/boards/custom/.manual-config-fixture.config",
-        )
-        assert "CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=n\\n" in resolved
-        assert report["product"] == "MI-4"
-    finally:
-        custom.unlink(missing_ok=True)
-assert mi4_base.read_bytes() == mi4_before
-
-
 def reject(name, content, board="wr1200js", profile="Standard"):
     path = ROOT / ".internal/firmware/boards/custom/.manual-config-fixture.config"
     path.write_text(content, encoding="utf-8")
@@ -175,6 +156,7 @@ reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_UDP
 reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_ENABLE_SWAP=y\n")
 reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_TCPDUMP=n\n")
 reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_NTFS_3G=y\n")
+reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=n\n")
 reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_AUDIO=y\n")
 reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_ENABLE_IPV6=n\n")
 
