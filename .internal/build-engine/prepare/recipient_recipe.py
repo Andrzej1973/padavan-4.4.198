@@ -133,6 +133,8 @@ def bind_checks(step, target):
     """Point the WR1200JS image checks at the recipient's identity and limits."""
     script, name, product = step["run"], step["name"], target["product"]
     if name == "Verify compiled WR1200JS firmware":
+        # Keep the recipient request and its validation report paired.
+        script = drop(script, "cp ../.internal/firmware/boards/profiles/wr1200js.config ../firmware-requested.config")
         script = replace(script, "--board WR1200JS", f"--board {product}")
         script = replace(script, "prepare-firmware-recovery-note.py . --verify-image",
                          f"prepare-firmware-recovery-note.py . --verify-image --board {product}")
