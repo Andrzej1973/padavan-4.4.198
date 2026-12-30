@@ -33,6 +33,14 @@ ZIP WR1200JS №59 та Mi Mini №104 є окремими пакетами ци
 перевірити кожен ZIP, контрольні суми, маніфест, відсутність iPerf3 і
 відповідність звітів про ручну конфігурацію фактичним образам.
 Mi Mini зупинився на етапі збирання й перевірки обох образів. Mi Router 4C зупинився на KeyError image_format у підготовці userspace для обох профілів. Для цих запусків немає готового ZIP Builder.
+[PR #224](https://github.com/Andrzej1973/padavan-classic-builder/pull/224)
+повертає явний формат TRX у запис Mi Router 4C.
+[PR #225](https://github.com/Andrzej1973/padavan-classic-builder/pull/225)
+передає перевірці iPerf3 запитаний конфіг профілю з ручними змінами.
+Повторні запуски [Mi Router 4C](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52828763230)
+і [Mi Mini](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52828767826)
+використовують шлях від кореня репозиторію
+`.internal/firmware/boards/custom/example-disable-iperf3.config`.
 
 У повній збірці №52818816247 усі три завдання WR1200JS зупинилися на
 передкомпіляційній перевірці: тестові файли пакувальника не містили
