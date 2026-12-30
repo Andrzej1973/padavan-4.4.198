@@ -86,6 +86,24 @@ that region protected until its contents and use are confirmed for each
 supported stock revision. This report does not verify the stock WebUI
 container or the persistence layout for Padavan.
 
+### Image capacity and recovery evidence
+
+The [OpenWrt image recipe at the same pinned revision](https://github.com/openwrt/openwrt/blob/3ea6125c501e3adc81227cc69fb9e28eec69f2b8/target/linux/ramips/image/mt7621.mk)
+sets `IMAGE_SIZE := 15744k`, exactly `0xF60000`. This is the entire firmware
+partition in that DTS. The original OpenWrt support commit describes a
+UART-selected TFTP operation that writes to flash. Its board recipe
+does not define a separate OEM WebUI factory container. The description
+therefore supplies evidence for the OpenWrt recovery path, but leaves the
+stock loader erase length and the OEM WebUI format unresolved.
+
+Use the lower candidate cap of `0xED0000` for Padavan size checks: the
+difference is exactly nine 64 KiB erase blocks for the proposed Config
+and Storage regions. Acceptance needs the write length and address for the
+specific loader revision and upgrade method: verify whether they are
+derived from the upload or fixed to the whole firmware partition. The
+proposed tail cannot be assumed to survive an upgrade that erases that
+whole partition.
+
 ## Persistence layout candidate
 
 The SDK NVRAM driver opens the MTD partition named Config, and
