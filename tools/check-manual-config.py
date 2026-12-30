@@ -62,6 +62,40 @@ for selector in SUPPORTED_MANUAL_SELECTORS:
         raise AssertionError(f"{selector} is classified as {kind}, not a supported service/runtime/web selector")
 print(f"PASS {len(SUPPORTED_MANUAL_SELECTORS)} manual selectors are bound to exact-image service/runtime/web gates")
 
+# The WR three-profile bundle must package effective config and manual evidence
+# for Standard, SQM and IoT from the common profile loop, not IoT alone.
+tripack_path = ROOT / "tools/package-wr1200js-three-images.py"
+tripack_source = tripack_path.read_text(encoding="utf-8")
+tripack_tree = ast.parse(tripack_source)
+profile_loop = next(
+    node for node in ast.walk(tripack_tree)
+    if isinstance(node, ast.For)
+    and isinstance(node.target, ast.Tuple)
+    and isinstance(node.target.elts[0], ast.Name)
+    and node.target.elts[0].id == "profile"
+    and isinstance(node.iter, ast.Call)
+    and isinstance(node.iter.func, ast.Attribute)
+    and node.iter.func.attr == "items"
+)
+common_manual_loops = [
+    node for node in profile_loop.body
+    if isinstance(node, ast.For)
+    and isinstance(node.iter, ast.Call)
+    and isinstance(node.iter.func, ast.Name)
+    and node.iter.func.id == "verify_manual_config"
+]
+assert len(common_manual_loops) == 1, "Manual config evidence must be verified for every WR profile"
+common_loop = common_manual_loops[0]
+common_loop_text = ast.get_source_segment(tripack_source, common_loop) or ""
+assert 'archive.write(evidence' in common_loop_text
+assert 'checksums.append(' in common_loop_text
+verify_helper = next(node for node in tripack_tree.body if isinstance(node, ast.FunctionDef)
+                     and node.name == "verify_manual_config")
+verify_helper_text = ast.get_source_segment(tripack_source, verify_helper) or ""
+assert 'exactly_one(folder, "firmware-effective.config")' in verify_helper_text
+assert 'effective_config_path' in verify_helper_text.split("return", 1)[1]
+print("PASS WR Standard, SQM and IoT tripack includes effective config and manual evidence in SHA256SUMS")
+
 registry = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
 validated_profiles = 0
 
