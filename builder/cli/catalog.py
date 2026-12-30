@@ -52,6 +52,7 @@ SERVICE_LABELS = {
 }
 
 def markdown(entries, prefix=""):
+    platform_by_id = {board["id"]: board["platform"] for board in read_registry()["boards"]}
     lines = ["| Model | Builder ID | Platform | Profiles | Linux | Registry status |", "| --- | --- | --- | --- | --- | --- |"]
     for entry in entries:
         profiles = ", ".join(
@@ -61,7 +62,7 @@ def markdown(entries, prefix=""):
         evidence = entry["profile_evidence"]
         if evidence:
             profiles += f"; [{evidence['label']}]({evidence['url']})"
-        lines.append(f"| {entry['model']} | `{entry['id']}` | {entry['platform']} | {profiles} | {entry['kernel']} | `{entry['status']}` |")
+        lines.append(f"| {entry['model']} | `{entry['id']}` | {platform_by_id[entry['id']]} | {profiles} | {entry['kernel']} | `{entry['status']}` |")
     return "\n".join(lines)
 
 
