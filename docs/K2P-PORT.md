@@ -212,3 +212,26 @@ or the size of the compressed firmware image.
 The adjusted run passed. The downloaded kernel-parity.json reports success with empty missing-services and hardware-difference lists. The ROMFS inventory contains mt_7615e.ko, l1profile.dat, nfqws2, wr-classic-ipset-refresh and the Classic index page. Packaging was skipped as intended. A separate run at the current revision is needed for the byte-for-byte assertions. Stock loader write bounds, upgrade format and compressed image size remain open.
 
 [Run 52743895443](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52743895443) passed at 0f7da9f3dde2c13fefa5191753ef7a222f820bc4 with the K2P ROMFS file comparisons from 153ebe5c9e enabled. The downloaded kernel-parity.json reports success with empty missing-services and hardware-difference lists. This completes the Standard ROMFS check for that revision. Image packaging was skipped. It does not establish flash compatibility or runtime behavior.
+
+## Independent Padavan TRX reference
+
+The [TW641 K2P build](https://github.com/TW641/padavan-4.4/releases/tag/build-K2P-20261110-0127)
+at `13b0257cafa68624179096126cf88f37145f4759` is a comparison fixture for the
+build reports and TRX structure. The supplied ZIP matched the release asset
+SHA-256 `5fdad43f4ffadbd9785f38e5bf785287ca56aa3491fa815228fd8d2c15fbe403`.
+Its 8,308,496-byte TRX has uImage magic `0x27051956`, board identifier
+`K2P`, and SquashFS magic at image-relative offset `0x192680`. Use these as
+reference observations for the image parser, not as fixed expected sizes or
+offsets for a different build.
+
+The [TW641 board directory](https://github.com/TW641/padavan-4.4/tree/13b0257cafa68624179096126cf88f37145f4759/trunk/configs/boards/K2P)
+has identical Git blobs for board.h, board.mk, l1profile.dat and both MT7615
+SKU tables compared with our pinned vipshmily SDK. Retain the current files.
+The kernel configuration differs. Compare relevant selections independently
+against Linux 4.4.302, retaining the current toolchain and service profile.
+
+The TW641 DTS inherits the donor map with firmware at flash offset
+`0x050000`, which overlaps stock permanent_config. Keep the separately
+researched `0x0A0000` layout and its own acceptance checks. The release
+provides build evidence and does not document hardware acceptance or a
+matching stock U-Boot upgrade path.
