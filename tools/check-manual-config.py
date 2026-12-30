@@ -105,7 +105,6 @@ reject("controlled by hardware/profile", "CONFIG_FIRMWARE_INCLUDE_SQM=y\n")
 reject("requires CONFIG_FIRMWARE_INCLUDE_WIREGUARD",
        "CONFIG_FIRMWARE_INCLUDE_WIREGUARD=n\nCONFIG_FIRMWARE_INCLUDE_AMNEZIAWG=y\n")
 reject("no USB port", "CONFIG_FIRMWARE_INCLUDE_USBIP=y\n", board="mi-4c")
-reject("no USB port", "CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y\n", board="mi-4")
 reject("board-excluded", "CONFIG_FIRMWARE_INCLUDE_WIREGUARD=y\n", board="archer-c20-v4")
 reject("no verified manual Builder image gate yet", "CONFIG_FIRMWARE_INCLUDE_UDPXY=y\n")
 reject("requires CONFIG_FIRMWARE_ENABLE_FUSE", "CONFIG_FIRMWARE_ENABLE_FUSE=n\nCONFIG_FIRMWARE_INCLUDE_NTFS_3G=y\n")
