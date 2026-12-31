@@ -136,7 +136,7 @@ The [Stubby recipe](../.internal/firmware/overlay/padavan-4.4/ports/stubby/Makef
 | yxml | `getdns-1.7.3/src/yxml/COPYING` | `MIT` | `src/yxml/yxml.c` compiles into getdns objects. Use the final link map to verify retention and preserve the notice in source. |
 | LibYAML 0.2.5 | `yaml-0.2.5/License` | `MIT` | Target static library linked into Stubby; retain the copyright and permission notice. |
 | NTFS-3G 2026.11.30 daemon source | `ntfs-3g-2026.11.30/src/ntfs-3g.c`, `COPYING` | `GPL-2.0-or-later` for the cited translation unit | `/sbin/ntfs-3g` in 32 images; verify exact linkage and retain corresponding source and notices. |
-| fuse-lite within NTFS-3G | `ntfs-3g-2026.11.30/libfuse-lite/fuse.c`, `COPYING.LIB` | `LGPL-2.0-only` for the cited translation unit | The cited file refers to LGPL v2. Check the remaining translation units and the effective link before assigning a library-wide expression or closing relinking obligations. |
+| fuse-lite within NTFS-3G | `ntfs-3g-2026.11.30/libfuse-lite/Makefile.am`, translation-unit headers, `COPYING.LIB` and `COPYING` | Ten C files state `LGPL-2.0-only`; `fusermount.c` refers to GPL and `COPYING` | The internal convenience library builds all eleven C inputs. The final linker map is needed to determine which objects or sections ship. |
 
 ### DNS proxy, USB userspace and NTFS linkage
 
@@ -144,6 +144,15 @@ The [Stubby recipe](../.internal/firmware/overlay/padavan-4.4/ports/stubby/Makef
 - **libev 4.33.** The pinned SDK archive `trunk/libs/libev/libev-4.33.tar.gz` matches Git blob `4cb43d84d85258a3610a7c84d3d13afab1450e64` and SHA-256 `507eb7b8d1015fbec5b935f34ebed15bf346bed04a11ab82b8eee848c4205aea`. Its `LICENSE` offers BSD-2-Clause OR GPL-2.0-or-later. The proxy uses its `libev.so.4` interface; record the chosen notice independently of the proxy's MIT notice.
 - **eudev.** The [libudev recipe](../.internal/firmware/overlay/padavan-4.4/trunk/libs/libudev/Makefile) verifies the archive SHA-256, disables programs and copies only the shared library and its SONAME link. The 32 observed ELFs depend on libc and the uClibc loader. The archive's `src/libudev/libudev.c` declares LGPL-2.1-or-later, while the top-level `COPYING` contains GPLv2 and `src/libudev/Makefile.am` links shared utility code. Preserve the file-level notices and verify that utility code before assigning a library-wide expression.
 - **NTFS-3G.** The [recipe](../.internal/firmware/overlay/padavan-4.4/trunk/user/ntfs-3g/Makefile) configures `--with-fuse=internal` and installs the executable when FUSE is enabled and UFSD is disabled. Upstream `src/Makefile.am` links `libfuse-lite.la` and `libntfs-3g.la`, and the 32 target binaries have no dynamic dependency on either library. Retain the distinct fuse-lite notice and review the exact retained objects and relinking conditions.
+
+The fuse-lite review used the pinned NTFS-3G 2026.11.30 archive, SHA-256 `ef7162b8a94dc1a718d6e1e035345ae5ab96e8fa662b08ffccf06dd46baded43`. The eleven C files listed in `libfuse-lite/Makefile.am` divide as follows:
+
+| Source inputs relative to `libfuse-lite/` | File-level evidence |
+| --- | --- |
+| `fuse.c`, `fuse_kern_chan.c`, `fuse_loop.c`, `fuse_lowlevel.c`, `fuse_opt.c`, `fuse_session.c`, `fuse_signals.c`, `helper.c`, `mount.c`, `mount_util.c` | Each header states GNU LGPL v2 and refers to `COPYING.LIB`, which contains version 2. |
+| `fusermount.c` | The header refers to GNU GPL and `COPYING`, which contains version 2. The header does not explicitly offer later versions. |
+
+The makefile lists `fusermount.c` in the internal library's sources even though the Builder disables installation of a separate mount helper. Preserve both notices. The source list and stripped ELF dependencies establish the build and packaging boundaries; they cannot establish whether the GPL-scoped object contributes code to the installed executable.
 
 ### Multi-component source archives
 
