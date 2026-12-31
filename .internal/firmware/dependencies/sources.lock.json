@@ -1077,7 +1077,8 @@
       "license_inventory_status": "top-level and U-Boot COPYING files present; component review partial; OEM radio alteration notice and source-to-binary mapping unresolved",
       "archive_license_files": [
         "TL-WR840N_V4_GPL/COPYING",
-        "TL-WR840N_V4_GPL/mtk_ApSoC_4320/Uboot/COPYING"
+        "TL-WR840N_V4_GPL/mtk_ApSoC_4320/Uboot/COPYING",
+        "TL-WR840N_V4_GPL/mtk_ApSoC_4320/linux-2.6.36.x/drivers/net/wireless/rt2860v2/include/chip/chip_id.h"
       ],
       "license_review": {
         "status": "partial",
@@ -1087,9 +1088,6 @@
           "url:https://www.tp-link.com/nordic/support/download/tl-wr840n/v4/",
           "archive:TL-WR840N_V4_GPL/COPYING",
           "archive:TL-WR840N_V4_GPL/mtk_ApSoC_4320/Uboot/COPYING",
-          "archive:TL-WR840N_V4_GPL/mtk_ApSoC_4320/Uboot/WR840NV4_config",
-          "archive:TL-WR840N_V4_GPL/mtk_ApSoC_4320/Uboot/WR840NV4_autoconf_h",
-          "archive:TL-WR840N_V4_GPL/mtk_ApSoC_4320/Uboot/common/cmd_flash.c",
           "archive:TL-WR840N_V4_GPL/mtk_ApSoC_4320/linux-2.6.36.x/drivers/net/wireless/rt2860v2/include/chip/chip_id.h"
         ]
       }
