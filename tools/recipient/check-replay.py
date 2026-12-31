@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Bind and syntax-check the active image checks for every recipient."""
+import re
 import subprocess
 import sys
 import tempfile
@@ -43,6 +44,43 @@ for product in BUILDABLE:
             ):
                 assert step["run"].count(check) == source_script.count(check) > 0, (product, check)
         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
+
+# Exercise the compiled-image USB gates against the effective R3Gv2 profiles.
+target = board("MI-R3Gv2")
+compiled = named(recipe, "Verify compiled WR1200JS firmware")
+bound = bind_checks(compiled, target)["run"]
+reject_usb = re.search(
+    r"^(?P<indent> *)if grep -Eq '\^CONFIG_FIRMWARE_ENABLE_USB=\(y\|m\)\$'.*?\n(?P=indent)fi$",
+    bound, re.MULTILINE | re.DOTALL,
+)
+storage_gate = re.search(
+    r"^(?P<indent> *)if ci_grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' trunk/\.config; then\n"
+    r" +grep -q '\^CONFIG_USB_STORAGE=m\$'.*?\n(?P=indent)fi$",
+    bound, re.MULTILINE | re.DOTALL,
+)
+assert reject_usb and storage_gate, "Missing R3Gv2 USB gates"
+
+with tempfile.TemporaryDirectory() as work:
+    trunk = Path(work) / "trunk"
+    trunk.mkdir()
+    config = trunk / ".config"
+    gates = f"ci_grep() {{ grep \"$@\"; }}\n{reject_usb[0]}\n{storage_gate[0]}\n"
+    for profile in ("Standard", "SQM", "IoT"):
+        config.write_text(profile_config(target, profile), encoding="utf-8")
+        # There is deliberately no USB kernel configuration or module tree.
+        subprocess.run(["bash", "-e"], input=gates, text=True, cwd=work, check=True)
+    for value in ("y", "m"):
+        config.write_text(f"CONFIG_FIRMWARE_ENABLE_USB={value}\n", encoding="utf-8")
+        result = subprocess.run(
+            ["bash", "-e"], input=gates, text=True, cwd=work, capture_output=True,
+        )
+        assert result.returncode == 1 and "Board has no USB ports" in result.stderr, result
+    config.write_text("CONFIG_FIRMWARE_ENABLE_USB=y\n", encoding="utf-8")
+    result = subprocess.run(
+        ["bash", "-e"], input=f"ci_grep() {{ grep \"$@\"; }}\n{storage_gate[0]}\n",
+        text=True, cwd=work, capture_output=True,
+    )
+    assert result.returncode != 0 and "linux-4.4.x/.config" in result.stderr, result
 
 # Profile selection changes SQM without restoring unrelated service defaults.
 with tempfile.TemporaryDirectory(dir=ROOT / ".internal/firmware/boards/custom") as work:
