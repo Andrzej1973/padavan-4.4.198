@@ -16,6 +16,66 @@ Detailed models, profiles and exact status values are shown in the [Builder boar
 
 ## Прошивки та перевірки
 
+### Поточна перевірка Builder і спільного пакета
+
+[Успішний пакет №52553998403](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52553998403)
+зібрано на ревізії `1987503fef0f0f12f6f2f4e8d27a628b75b53b3c`.
+У завантаженому маніфесті 16 плат. Archer C20 v4 у ньому відсутній,
+тому цей пакет не підтверджує збірку чинного каталогу з 17 плат.
+
+На ревізії `882f2a28e12d6002833a2e9b5dc2eab0c68d1722` запущено
+[повну збірку всіх 17 допущених плат](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52818816247)
+з `rebuild_all=true`. Попередня спільна збірка №52613102297 мала
+невдалий етап планування Mi Router 4C. Опубліковані з того запуску
+ZIP WR1200JS №59 та Mi Mini №104 є окремими пакетами цих плат.
+Їхні SHA-256 у GitHub Releases збігаються зі значеннями нижче.
+
+Після [PR #217](https://github.com/Andrzej1973/padavan-classic-builder/pull/217)
+запущено окремі [WR1200JS](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52818931773),
+[Mi Mini](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52818938336)
+і [Mi Router 4C](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52818945248)
+з профілем All та файлом `example-disable-iperf3.config`. Для приймання
+перевірити кожен ZIP, контрольні суми, маніфест, відсутність iPerf3 і
+відповідність звітів про ручну конфігурацію фактичним образам.
+Mi Mini зупинився на етапі збирання й перевірки обох образів. Mi Router 4C зупинився на KeyError image_format у підготовці userspace для обох профілів. Для цих запусків немає готового ZIP Builder.
+[PR #224](https://github.com/Andrzej1973/padavan-classic-builder/pull/224)
+повертає явний формат TRX у запис Mi Router 4C.
+[PR #225](https://github.com/Andrzej1973/padavan-classic-builder/pull/225)
+передає перевірці iPerf3 запитаний конфіг профілю з ручними змінами.
+Повторні запуски [Mi Router 4C](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52828763230)
+і [Mi Mini](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52828767826)
+використовують шлях від кореня репозиторію
+`.internal/firmware/boards/custom/example-disable-iperf3.config`.
+
+У повній збірці №52818816247 усі три завдання WR1200JS зупинилися на
+передкомпіляційній перевірці: тестові файли пакувальника не містили
+`firmware-requested.config` і супровідних звітів. [PR #221](https://github.com/Andrzej1973/padavan-classic-builder/pull/221)
+додає ці файли до тестових наборів. Локальний тест обох пакувальників
+пройшов. [Повторна збірка з ручним конфігом](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52819556811)
+на SHA `46da02c4d887e553972051c5e529070015232d45` пройшла для Standard, SQM та IoT. У завантаженому ZIP перевірено три TRX, усі записи SHA256SUMS і вимкнений iPerf3 в усіх трьох ефективних конфігураціях. Повний пакет 17 плат потребує нового запуску з main після інтеграції виправлень.
+У запуску №52818816247 зупинилися 43 завдання профілів: три WR1200JS
+на передкомпіляційній перевірці, два Mi Router 4C під час підготовки
+та 38 інших профілів на етапі збирання й перевірки. В артефакті
+A3004NS Standard підтверджено ту саму невідповідність контрольної
+суми запитаного конфігу, яку виправляє PR #225.
+
+Після усунення перезапису запитаного конфігу й узгодження селектора
+дискових утиліт запущено [Mi Mini](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52834291660)
+і [Mi Router 4C](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52834540972).
+
+[Mi Router 4C №52839207409](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52839207409)
+пройшов з ручним конфігом. У ZIP перевірено маніфест, контрольні суми
+і по одному TRX для Standard та SQM. iPerf3 вимкнено в обох ефективних конфігах.
+PR #224 злито. У Mi Mini №52837234548 обидва профілі пройшли перевірки образів,
+але пакувальник зупинився через відсутнє поле image_format у рецепті.
+Спільний адаптер у PR #225 тепер задає стандартний uImage, коли формат
+не вказано. [Повторний запуск Mi Mini](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52888468433).
+[PR #222](https://github.com/Andrzej1973/padavan-classic-builder/pull/222)
+виносить маніфест, контрольні суми й звіти ручних збірок в окремий
+артефакт. У ZIP залишаються прошивки, ефективні конфіги, інструкції та
+обов'язкові ліцензійні повідомлення.
+
+
 [WR1200JS №60](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52118250327) успішно
 зібрано в профілях Standard, SQM та IoT. SHA-256 трьох TRX звірено з
 маніфестом ZIP. Підтримку Quectel і автоматичний резерв WAN → USB → WAN
