@@ -38,6 +38,35 @@ firmware region for Storage, leaving a provisional package limit of
 0x760000 bytes. Establish loader erase behavior before claiming Storage
 persistence. Boot and factory data must remain protected.
 
+## Static recovery evidence
+
+Two 8 MiB archives, the KB-6160 retail dump above and
+`tpl-tl-840v4(dump).zip`, contain identical first 128 KiB
+(SHA-256 `bbe40804086a54b03f906f13a394cef4615de046d34e2d9933e1eeb5a48b5af1`).
+The second archive SHA-256 is
+`30de488716c73a59bf5bffaadd678388125852055f75c84a90b2d6e4d103c627`.
+The loader reports U-Boot 1.1.3, April 7, 2017. Its embedded TFTP
+recovery string names `tp_recovery.bin` and specifies erase and copy
+from flash offset `0x20000` for `0x7a0000` bytes. The arithmetic
+end is `0x7c0000`, exclusive. If executed as encoded, this covers
+the proposed Storage window `0x780000–0x7bffff`. Treat stock TFTP
+recovery as potentially destructive to Padavan settings.
+
+The supplied v4/v5 modified U-Boot archive has SHA-256
+`ca6e65bb4992991ecfbf558dc7ac488796cb58e3cc3edce43e722a0c1bd60c94`.
+Both v4 binaries are 128 KiB and match their companion MD5 entries.
+The 8 MiB variant encodes the same recovery window as the retail
+dumps. The 16 MiB variant encodes a length of `0xfa0000` from the
+same start, ending at `0xfc0000`. Keep them separate from the stock
+recipe and from the Linaro loader. Archive names and checksums identify
+the samples but establish neither hardware compatibility nor provenance
+as Linaro builds.
+
+These are static strings. Confirm the active recovery path, header checks,
+actual erase/write addresses and preserved factory contents on the exact
+retail revision before admitting a flashable image. The operator, 16 MiB
+and Linaro layouts each need independent evidence.
+
 ## Next validation
 
 Identify the compatible OEM WMAC driver in the pinned SDK and verify its
