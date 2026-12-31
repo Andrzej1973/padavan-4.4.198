@@ -189,9 +189,270 @@ def bind_checks(step, target):
             script = replace(script, ipset_gate,
                              "test -x trunk/romfs/sbin/ipset\nif false; then\n", count=2)
         if not target["usb_ports"]:
-            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
-                          "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
-            # Internal NAND filesystem checks remain conditional on the selected FS_TOOLS/filesystem selectors.
+            # Keep USB-specific checks inside their original guards. Removing only
+            # the guard lines leaves their bodies unconditional for zero-USB boards.
+            script = replace(
+                script,
+                "grep -q '^CONFIG_FIRMWARE_ENABLE_USB=y    elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7628":
+        second = {"MT7610E": "mt7610", "none": "none"}[target["radio_5g"]]
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         f"check-built-radio-capacity.py padavan-4.4 --first-radio mt7628 --second-radio {second}")
+    elif name == "Verify station capacities from compiled radio flags" and target["radio_5g"] == "MT7610E":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --second-radio mt7610")
+    elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7620":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --first-radio mi-mini")
+    elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "RT3883":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --first-radio rt3883/rt2860v2 "
+                         "--second-radio rt3883/rt3090")
+    elif name == "Verify every served WebUI file has an httpd route":
+        script = replace(script, "BOARD_WR1200JS", target["macro"])
+    if "WR1200JS" in script:
+        raise SystemExit(f"Unbound WR1200JS value in the image check: {name}")
+    return {**step, "run": script}
+
+
+def execute(steps, environment, keep_going=False):
+    """Run the steps; image checks go on after a failure so that one build shows them all."""
+    failed = []
+    for number, step in enumerate(steps, 1):
+        print(f"::group::[{number}/{len(steps)}] {step['name']}", flush=True)
+        with tempfile.TemporaryDirectory() as folder:
+            script, variables = Path(folder, "step.sh"), Path(folder, "env")
+            script.write_text(expand(step["run"]), encoding="utf-8", newline="\n")
+            variables.touch()
+            env = {**environment, **{key: expand(value) for key, value in step["env"].items()},
+                   "GITHUB_ENV": str(variables), "GITHUB_OUTPUT": str(Path(folder, "output"))}
+            result = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", str(script)],
+                                    cwd=ROOT, env=env)
+            exported = variables.read_text(encoding="utf-8")
+        print("::endgroup::", flush=True)
+        if result.returncode:
+            print(f"::error::WR1200JS recipe step failed: {step['name']}", flush=True)
+            if not keep_going:
+                raise SystemExit(result.returncode)
+            failed.append(step["name"])
+        for line in exported.splitlines():
+            name, value = line.split("=", 1)
+            environment[name] = value
+        if exported and os.environ.get("GITHUB_ENV"):
+            with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
+                stream.write(exported)
+    if failed:
+        raise SystemExit("Failed WR1200JS image checks: " + "; ".join(failed))
+
+
+def resolve_profile_config(target, profile, config_overrides=None):
+    """Return target-identity and donor-identity config copies plus validation evidence."""
+    config = registry.profile_config(target, profile)
+    try:
+        requested, report = resolve_config(ROOT, target, profile, config, config_overrides)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+
+    identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
+    donor_identity = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"'
+    if requested.count(identity + "\n") != 1:
+        raise SystemExit(f"{config}: exactly one product ID matching {target['product']} is required")
+    donor = requested.replace(identity + "\n", donor_identity + "\n", 1)
+    if "WR_BAND_STEERING" in target["excluded"]:
+        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n"
+        if donor.count(source) != 1:
+            raise SystemExit(f"{config}: expected one disabled donor Band Steering selector")
+        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n", 1)
+    return requested, donor, report
+
+
+def profile_config(target, profile, config_overrides=None):
+    """Compatibility wrapper used by recipe regression tests."""
+    return resolve_profile_config(target, profile, config_overrides)[1]
+
+
+def request_config(target, profile, config_overrides=None):
+    """Resolve the selected request without changing its canonical board profile."""
+    requested, donor, report = resolve_profile_config(target, profile, config_overrides)
+    source_sha = os.environ.get("GITHUB_SHA")
+    if not source_sha:
+        source_sha = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
+        ).strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+        raise SystemExit("Recipient config source revision must be the full 40-character Git SHA")
+    report["source_sha"] = source_sha
+    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\n")
+    (ROOT / "firmware-config-validation.json").write_text(
+        json.dumps(report, indent=2) + "\n", encoding="utf-8"
+    )
+    (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
+        donor, encoding="utf-8", newline="\n"
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("phase", choices=("list", "prepare", "verify"))
+    parser.add_argument("--board", required=True)
+    parser.add_argument("--profile", choices=("Standard", "SQM", "IoT", "Performance"), default="Standard")
+    parser.add_argument("--config-overrides", default="", help="Optional custom config under .internal/firmware/boards/custom/")
+    args = parser.parse_args()
+    recipe = load_steps(WORKFLOW.read_text(encoding="utf-8"))
+    selected_board = board(args.board)
+    if args.phase == "verify":
+        # The switch topology record reads the MT7621 Ethernet driver.
+        skipped = {"Record effective WAN switch topology"} if selected_board["soc"] in ("MT7620", "MT7628", "RT3883") else set()
+        if "TCPDUMP" in selected_board["excluded"]:
+            skipped.add("Verify the tcpdump executable and SSP runtime in ROMFS")
+        plan = [bind_checks(named(recipe, name), selected_board) for name in VERIFY if name not in skipped]
+    else:
+        plan = preparation(recipe, selected_board["linux"])
+    if args.phase == "list":
+        print("\n".join(step["name"] for step in plan))
+    else:
+        if os.environ.get("GITHUB_ACTIONS") != "true":
+            raise SystemExit("The recipe rewrites its checkout; run it in GitHub Actions")
+        if args.phase == "prepare":
+            request_config(selected_board, args.profile, args.config_overrides or None)
+        execute(plan, dict(os.environ), keep_going=args.phase == "verify")
+
+
+if __name__ == "__main__":
+    main()
+ trunk/.config\n",
+                "if grep -Eq '^CONFIG_FIRMWARE_ENABLE_USB=(y|m)    elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7628":
+        second = {"MT7610E": "mt7610", "none": "none"}[target["radio_5g"]]
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         f"check-built-radio-capacity.py padavan-4.4 --first-radio mt7628 --second-radio {second}")
+    elif name == "Verify station capacities from compiled radio flags" and target["radio_5g"] == "MT7610E":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --second-radio mt7610")
+    elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7620":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --first-radio mi-mini")
+    elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "RT3883":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --first-radio rt3883/rt2860v2 "
+                         "--second-radio rt3883/rt3090")
+    elif name == "Verify every served WebUI file has an httpd route":
+        script = replace(script, "BOARD_WR1200JS", target["macro"])
+    if "WR1200JS" in script:
+        raise SystemExit(f"Unbound WR1200JS value in the image check: {name}")
+    return {**step, "run": script}
+
+
+def execute(steps, environment, keep_going=False):
+    """Run the steps; image checks go on after a failure so that one build shows them all."""
+    failed = []
+    for number, step in enumerate(steps, 1):
+        print(f"::group::[{number}/{len(steps)}] {step['name']}", flush=True)
+        with tempfile.TemporaryDirectory() as folder:
+            script, variables = Path(folder, "step.sh"), Path(folder, "env")
+            script.write_text(expand(step["run"]), encoding="utf-8", newline="\n")
+            variables.touch()
+            env = {**environment, **{key: expand(value) for key, value in step["env"].items()},
+                   "GITHUB_ENV": str(variables), "GITHUB_OUTPUT": str(Path(folder, "output"))}
+            result = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", str(script)],
+                                    cwd=ROOT, env=env)
+            exported = variables.read_text(encoding="utf-8")
+        print("::endgroup::", flush=True)
+        if result.returncode:
+            print(f"::error::WR1200JS recipe step failed: {step['name']}", flush=True)
+            if not keep_going:
+                raise SystemExit(result.returncode)
+            failed.append(step["name"])
+        for line in exported.splitlines():
+            name, value = line.split("=", 1)
+            environment[name] = value
+        if exported and os.environ.get("GITHUB_ENV"):
+            with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
+                stream.write(exported)
+    if failed:
+        raise SystemExit("Failed WR1200JS image checks: " + "; ".join(failed))
+
+
+def resolve_profile_config(target, profile, config_overrides=None):
+    """Return target-identity and donor-identity config copies plus validation evidence."""
+    config = registry.profile_config(target, profile)
+    try:
+        requested, report = resolve_config(ROOT, target, profile, config, config_overrides)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+
+    identity = f'CONFIG_FIRMWARE_PRODUCT_ID="{target["product"]}"'
+    donor_identity = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"'
+    if requested.count(identity + "\n") != 1:
+        raise SystemExit(f"{config}: exactly one product ID matching {target['product']} is required")
+    donor = requested.replace(identity + "\n", donor_identity + "\n", 1)
+    if "WR_BAND_STEERING" in target["excluded"]:
+        source = "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=n\n"
+        if donor.count(source) != 1:
+            raise SystemExit(f"{config}: expected one disabled donor Band Steering selector")
+        donor = donor.replace(source, "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING=y\n", 1)
+    return requested, donor, report
+
+
+def profile_config(target, profile, config_overrides=None):
+    """Compatibility wrapper used by recipe regression tests."""
+    return resolve_profile_config(target, profile, config_overrides)[1]
+
+
+def request_config(target, profile, config_overrides=None):
+    """Resolve the selected request without changing its canonical board profile."""
+    requested, donor, report = resolve_profile_config(target, profile, config_overrides)
+    source_sha = os.environ.get("GITHUB_SHA")
+    if not source_sha:
+        source_sha = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
+        ).strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+        raise SystemExit("Recipient config source revision must be the full 40-character Git SHA")
+    report["source_sha"] = source_sha
+    (ROOT / "firmware-requested.config").write_text(requested, encoding="utf-8", newline="\n")
+    (ROOT / "firmware-config-validation.json").write_text(
+        json.dumps(report, indent=2) + "\n", encoding="utf-8"
+    )
+    (ROOT / ".internal/firmware/boards/profiles/wr1200js.config").write_text(
+        donor, encoding="utf-8", newline="\n"
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("phase", choices=("list", "prepare", "verify"))
+    parser.add_argument("--board", required=True)
+    parser.add_argument("--profile", choices=("Standard", "SQM", "IoT", "Performance"), default="Standard")
+    parser.add_argument("--config-overrides", default="", help="Optional custom config under .internal/firmware/boards/custom/")
+    args = parser.parse_args()
+    recipe = load_steps(WORKFLOW.read_text(encoding="utf-8"))
+    selected_board = board(args.board)
+    if args.phase == "verify":
+        # The switch topology record reads the MT7621 Ethernet driver.
+        skipped = {"Record effective WAN switch topology"} if selected_board["soc"] in ("MT7620", "MT7628", "RT3883") else set()
+        if "TCPDUMP" in selected_board["excluded"]:
+            skipped.add("Verify the tcpdump executable and SSP runtime in ROMFS")
+        plan = [bind_checks(named(recipe, name), selected_board) for name in VERIFY if name not in skipped]
+    else:
+        plan = preparation(recipe, selected_board["linux"])
+    if args.phase == "list":
+        print("\n".join(step["name"] for step in plan))
+    else:
+        if os.environ.get("GITHUB_ACTIONS") != "true":
+            raise SystemExit("The recipe rewrites its checkout; run it in GitHub Actions")
+        if args.phase == "prepare":
+            request_config(selected_board, args.profile, args.config_overrides or None)
+        execute(plan, dict(os.environ), keep_going=args.phase == "verify")
+
+
+if __name__ == "__main__":
+    main()
+ trunk/.config; then\n"
+                "  echo 'Board has no USB ports but the effective firmware config enables USB' >&2\n"
+                "  exit 1\n"
+                "fi\n",
+            )
+            # USB storage, xHCI and filesystem checks remain guarded by the
+            # effective USB selector; the board's filesystem selectors are preserved.
     elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7628":
         second = {"MT7610E": "mt7610", "none": "none"}[target["radio_5g"]]
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
