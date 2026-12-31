@@ -1025,14 +1025,16 @@
       "repository_archive": ".internal/firmware/dependencies/sources/archives/ndisc6-1.0.8.tar.bz2",
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
-        "ndisc6-1.0.8/COPYING"
+        "ndisc6-1.0.8/COPYING",
+        "ndisc6-1.0.8/src/ndisc.c"
       ],
       "license_review": {
         "status": "identified",
-        "scope_note": "The ndisc6 1.0.8 source identifies GPL version 2; retain COPYING.",
+        "scope_note": "GPL-2.0-only records the package README and COPYING baseline. The shared ndisc6/rdisc6 translation unit src/ndisc.c explicitly offers GPL-2.0-only OR GPL-3.0-only; preserve its file-level notice separately.",
         "reviewed_on": "2026-12-29",
         "evidence": [
           "archive:ndisc6-1.0.8/COPYING",
+          "archive:ndisc6-1.0.8/src/ndisc.c",
           "url:https://www.remlab.net/ndisc6/"
         ],
         "spdx_expression": "GPL-2.0-only"
