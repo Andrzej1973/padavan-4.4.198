@@ -286,6 +286,10 @@ These are the hashes of the member archives inside `toolchain-package-sources.ta
 
 ### Kernel and userspace boundary
 
+The firmware kernel is built from the pinned SDK tree and the [Builder's Linux 4.4.302 update](../.internal/firmware/overlay/padavan-4.4/ports/linux-4.4.302/README.md). Upstream stable tag [v4.4.302](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tag/?h=v4.4.302) resolves to `a09b2d8f61ea0e9ae735c400399b97966a9418d6`. The inputs include the SDK tree at `c25283e915a2a00a763774dd255b14aff997285e` and the Builder patch `ports/linux-4.4.302/update.patch.xz`, SHA-256 `5fecf2ff6d86c4b1f1fb5f0f8b47b645ee0897c3e0af792ea07d26f9933d4163`. The [preparation script](../tools/prepare-linux-4.4.302.py) checks that hash and the kernel release before and after applying the patch. Per-board additions and effective configs are also necessary to reproduce the delivered kernel and modules.
+
+All 43 checksum-verified bundle №54 images place their `.ko` files under `/lib/modules/4.4.302/`. One module was extracted per image to verify embedded vermagic. All report Linux 4.4.302 for 32-bit MIPS32r2, with SMP in 30 images and without SMP in 13. Module-directory and vermagic checks establish the packaged kernel interface version. They leave per-module source notices and built-in object attribution open.
+
 The exact Padavan revision `c25283e915a2a00a763774dd255b14aff997285e` contains `trunk/linux-4.4.x/COPYING`, which states GPL version 2 only as the Linux kernel baseline. The same Padavan source record also spans userspace, libraries, tools, firmware and vendor additions. Individual kernel files and UAPI headers can have specific compatible licenses/exceptions. The correct result is a **partial tree-level inventory**, not a whole-tree `GPL-2.0-only` claim. A release-grade manifest still needs to separate the configured kernel build closure, target userspace packages and non-built source baggage.
 
 ### Excluded source scope
