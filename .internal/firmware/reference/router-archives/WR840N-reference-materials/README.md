@@ -24,15 +24,17 @@ Do not flash any image until board revision, flash size, partition map and inten
 - `Keenetic-City-KN-1510-stable-3.8.7-Breed-r1280-SANITIZED.bin` — 16 MiB legacy Keenetic City image supplied under an Archer C20 V4 filename. Static inspection finds embedded Breed 1.1 r1280 (build 2020-01-14). Its `servicetag`, `sernumb` and `servicepass` fields were replaced with same-length placeholders. This is a modified research copy, not byte-identical to the source; not a current Builder artifact and not hardware-validated.
 
 ### `TP-Link/TL-WR840N-V4/tools/keenetic-mesh-service-code-generator/`
-- `generator.py` — Python tool that replaces `servicetag`, `sernumb` and `servicepass` fields inside a supplied `.bin` to create distinct service identifiers for a multi-device mesh setup.
-- `README.txt` — original short usage note (Russian).
-- `python-runtime/` — portable Python 3.7 runtime extracted from the supplied package; the original package container is not copied because it contains the unredacted image payload.
+- `generator.py` — Python tool that replaces `servicetag`, `sernumb` and `servicepass` fields inside a supplied `.bin` to create distinct service identifiers for a multi-device Keenetic Mesh setup. It writes a new suffixed file alongside the input; it does not overwrite the input file.
+- `generateMesh.bat` — Windows drag-and-drop launcher adapted to this reorganized folder layout; it uses the included portable Python runtime.
+- `README.txt` — original short usage note (Russian), with trailing whitespace removed.
+- `python-runtime/` — portable Python 3.7 runtime extracted from the supplied package; the original package container is not copied because it contains an unredacted sample image.
 
 ### `legacy-images/identity-mismatch/`
 - `Xiaomi4C_4.1.7-SANITIZED.bin` — filename in the source package suggests Xiaomi 4C, but static strings identify `product=TP-LINK WR840N V.4&5` and embedded Breed 1.1 r1280. Service identifiers were replaced with same-length placeholders. **Identity conflict: do not classify or flash this as a Xiaomi 4C image.** This is a modified research copy only.
 
 ### `docs/`
 - `Breed-Manual-English-2018-translation.docx` — English translation of a general Breed bootloader manual. It documents general features and supported targets; it is not an installation recipe for every router.
+- `Breed-Web-Console-Upgrade-Example.png` — generic screenshot of the Breed Web Console upgrade page supplied alongside the Keenetic generator package. The screenshot shows a sample `mr70x_16mb.bin`; it is not evidence of compatibility with WR840N, Archer C20 V4 or Xiaomi R4CM, and is not a flashing guide.
 
 ## Existing duplicate files already in the repository
 
@@ -45,7 +47,7 @@ Do not create a second copy. The non-translated R1338 loader is the preferred R4
 - `MI-MINI прошивка.7z` — intentionally excluded at the user's request; old Xiaomi Mi Mini firmware is not needed by this Builder.
 - `52607_TP-Link-TL-WR84.zip`, `dump.zip`, `tpl-tl-840v4(dump).zip` — raw/full flash dumps. Static inspection found stored SSIDs, Wi-Fi pre-shared keys/WPS DevicePassword fields and MAC/BSSID values; these are device configuration/calibration data, not generic firmware packages. Keep the originals in a private local archive or sanitize and re-validate before any public release. The attached `v4.txt` also documents extraction of Wi-Fi credentials from the dump.
 - Two legacy Keenetic images in the source archive contained populated `servicetag`, `sernumb` and `servicepass` fields. The public research copies in this bundle replace those values with same-length placeholders. The original byte-identical images are intentionally not included.
-- `TL-WR840N_V4_GPL.tar.gz` — 226,711,205 bytes compressed (about 216 MiB), expands to about 676 MiB and contains 56,422 entries. Its README says it is TP-Link TL-WR840N V4 GPL source and describes an older build environment (Ubuntu 12.04+, GCC 4.6.3+, GNU Make 3.81). This exceeds GitHub's ordinary 100 MiB per-file limit; add through Git LFS or a separately managed release/archive if repository policy permits. It also contains an `apps/private` subtree of prebuilt binaries, so review licensing/provenance before redistributing the entire source package.
+- `TL-WR840N_V4_GPL.tar.gz` — 226,711,205 bytes compressed (about 216 MiB); the tar contains 52,330 regular files and expands to 709,380,758 bytes (about 677 MiB). Its `README` identifies a TP-Link TL-WR840N V4 GPL source release and documents the `MODEL=WR840NV4` build sequence (Ubuntu 12.04+, GCC 4.6.3+, GNU Make 3.81). The root `COPYING` is GNU GPL version 2, but the archive also bundles mixed third-party components, prebuilt toolchains and an `apps/private` subtree (40 prebuilt vendor binaries, about 2.48 MB). Do not mirror the whole archive in this repository yet: it exceeds GitHub's ordinary 100 MiB per-file limit and needs a component-level license/provenance review. A source-only selection or separately managed release/LFS object can be considered after that review.
 
 ## Safety
 

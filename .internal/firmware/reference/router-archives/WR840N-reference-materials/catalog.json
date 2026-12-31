@@ -11,7 +11,7 @@
       "tpl-tl-840v4(dump).zip"
     ],
     "reason_raw_flash_dumps": "Static inspection found SSID, Wi-Fi pre-shared keys/WPS DevicePassword fields and MAC/BSSID values in full-flash images; not suitable for public redistribution as-is.",
-    "large_gpl_source": "TL-WR840N_V4_GPL.tar.gz (226711205 bytes) excluded from this bundle; >100 MiB GitHub ordinary-file limit, LFS/external distribution required and apps/private needs provenance review."
+    "large_gpl_source": "TL-WR840N_V4_GPL.tar.gz (226711205 bytes compressed; 52330 regular files; 709380758 bytes uncompressed). Root COPYING is GNU GPL v2, but archive bundles third-party components, prebuilt toolchains and 40 apps/private vendor binaries (~2.48 MB); component-level license/provenance review and separate large-file hosting required before redistribution."
   },
   "artifacts": [
     {
@@ -58,7 +58,7 @@
       "path": "TP-Link/TL-WR840N-V4/tools/keenetic-mesh-service-code-generator/",
       "kind": "tool",
       "target": "Keenetic service-data generation for a multi-device mesh workflow",
-      "description": "Python utility randomizes servicetag, sernumb, servicepass in a selected image. The extracted script, usage note and portable Python 3.7 runtime are included; the original container with unredacted sample image is not."
+      "description": "Python utility randomizes servicetag, sernumb and servicepass in a selected image and writes a new suffixed output file. The reorganized package includes a Windows drag-and-drop launcher, original short usage note and portable Python 3.7 runtime; the original container with the unredacted sample image is not included."
     },
     {
       "path": "legacy-images/identity-mismatch/Xiaomi4C_4.1.7-SANITIZED.bin",
@@ -81,6 +81,18 @@
       "kind": "existing-duplicate-not-copied",
       "target": "Xiaomi Mi Router 4C R4CM",
       "description": "Already archived in repository; SHA-256 matches supplied file."
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/tools/keenetic-mesh-service-code-generator/generateMesh.bat",
+      "kind": "windows-launcher",
+      "target": "Keenetic Mesh service-data generator",
+      "description": "Adapted Windows drag-and-drop launcher for generator.py; uses the bundled portable Python 3.7 runtime and creates a new suffixed output file beside the supplied input."
+    },
+    {
+      "path": "docs/Breed-Web-Console-Upgrade-Example.png",
+      "kind": "reference-screenshot",
+      "target": "Generic Breed Web Console UI",
+      "description": "Screenshot of the Breed Web Console upgrade page included in the original generator package; displays a sample mr70x_16mb.bin and does not establish compatibility with any particular router model."
     }
   ]
 }
