@@ -71,8 +71,8 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 
 | Source ID | Role | Observed ROMFS path and image count | Attribution and remaining component review |
 | --- | --- | --- | --- |
-| `usb-modeswitch` | Target tool | `/bin/usb_modeswitch` (33/43) | Check the modem recipe and any downstream changes against the corresponding source. |
-| `usb-modeswitch-data` | Target data | `/etc_ro/usb_modeswitch.d` (33/43) | Data is installed, not compiled. Preserve provenance for locally added modem entries. |
+| `usb-modeswitch` | Target tool | `/bin/usb_modeswitch` (33/43) | The build stages the pinned 2.6.3 source archive. Its C source defines the 2.6.2 banner found in all shipped copies. |
+| `usb-modeswitch-data` | Target data | `/etc_ro/usb_modeswitch.d` (33/43) | All nine selected rules match the 20261111 archive in each image. The combined directory also contains SDK rules with separate provenance. |
 | `project-history` | Historical import | — | No separate build/ROMFS attribution established for the historical import. |
 | `padavan-kernel-userspace-base` | Target SDK | `/bin/busybox` (43/43) | The Linux kernel is outside SquashFS; BusyBox is only one output. Enumerate and audit enabled base packages independently. |
 | `nilabsent-package-and-mt7620-radio-donor` | Target radio donor | Kernel payload (8/43 for RT2860v2) | The MT7620 recipe imports and adapts the pinned RT2860v2 tree; effective kernel configs select it built-in. Excluded from license clearance. |
@@ -143,6 +143,10 @@ The [Stubby recipe](../.internal/firmware/overlay/padavan-4.4/ports/stubby/Makef
 | fuse-lite within NTFS-3G | `ntfs-3g-2026.11.30/libfuse-lite/Makefile.am`, translation-unit headers, `COPYING.LIB` and `COPYING` | Ten C files state `LGPL-2.0-only`; `fusermount.c` refers to GPL and `COPYING` | The internal convenience library builds all eleven C inputs. All 32 packaged NTFS-3G ELFs retain diagnostic strings specific to `fusermount.c`. |
 
 ### DNS proxy, USB userspace and NTFS linkage
+
+**USB ModeSwitch.** The [preparation recipe](../tools/prepare-usb-modeswitch.py) verifies both source-lock hashes, stages the C source and header from 2.6.3 and copies only selected 20261111 data rules while preserving existing SDK variants. The archive's `usb_modeswitch.c` identifies 2.6.3 in its header and defines the runtime version as `2.6.2`. All 33 packaged ELFs carry that banner string and list `libusb-1.0.so.0` and `libc.so.0` in `DT_NEEDED`. All nine staged rules match the pinned data archive byte for byte in each of those 33 images. Keep both GPL-2.0-or-later notices and track inherited SDK data separately from the nine verified upstream rules.
+
+The [pinned SDK libusb recipe](https://github.com/vipshmily/padavan-4.4/tree/c25283e915a2a00a763774dd255b14aff997285e/trunk/libs/libusb-1.0) selects `libusb-1.0.27.tar.bz2`, Git blob `9c5f6ba4ccc0411a392ba5c1c404640b8867f491` and SHA-256 `ffaa41d741a8a3bee244ac8e54a72ea05bf2879663c098c82fc5757853441575`. Its `libusb/core.c` declares LGPL-2.1-or-later. Preserve the libusb notice and SDK patch provenance independently of USB ModeSwitch. The dependency check establishes the SONAME required by the program; exact per-image attribution of the resolved library bytes remains open.
 
 **Mozilla CA bundle.** The [CA provenance record](../.internal/firmware/overlay/padavan-4.4/ports/stubby/ca-bundle-provenance.json) identifies the [curl-distributed PEM conversion dated 2026-09-25](https://curl.se/ca/cacert-2026-09-25.pem), under MPL-2.0. This is target data copied by the two recipes. In bundle №54, each of the 40 Stubby copies at `/usr/share/stubby/ca-certificates.crt` and each of the 40 DoH copies at `/usr/share/doh-proxy/cacert.pem` contained 121 certificates and matched the pinned SHA-256 `a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505`. The [repository CA notice](../.internal/firmware/overlay/padavan-4.4/ports/stubby/CA-LICENSE-NOTICE.md) identifies the source and license. No separately named CA or Mozilla notice was found under `Notices/` in the board ZIPs; verify whether another supplied notice covers the data.
 
