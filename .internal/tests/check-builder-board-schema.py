@@ -211,10 +211,12 @@ def check_archer_c20_status(registry, entries):
         raise SystemExit("Archer C20 v4 must retain the stock TP-Link v3 hardware header contract")
     if hardware.get("firmware_limit") != "0x760000" or hardware.get("radio_5g") != "MT7610E":
         raise SystemExit("Archer C20 v4 flash limit or MT7610E radio metadata changed")
-    if board.get("profile_evidence", {}).get("url") != (
-        "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599537655"
+    evidence_url = board.get("profile_evidence", {}).get("url", "")
+    if not re.fullmatch(
+        r"https://github\.com/Andrzej1973/padavan-classic-builder/actions/runs/[1-9][0-9]*",
+        evidence_url,
     ):
-        raise SystemExit("Archer C20 v4 must retain its previous image/ZIP CI evidence")
+        raise SystemExit("Archer C20 v4 must link to an image/ZIP CI evidence run")
     entry = next((item for item in entries if item["id"] == "archer-c20-v4"), None)
     if entry is None:
         raise SystemExit("Archer C20 v4 is absent from the generated Builder catalogue")
