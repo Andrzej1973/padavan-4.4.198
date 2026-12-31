@@ -209,6 +209,14 @@ do not identify the TP-Link build. The p4rev-120395 tree also contains
 differs from the identically named OEM file. Do not substitute that
 file for the OEM reference or for unit-specific calibration.
 
+The inspected retail 170407 module contains the firmware timestamp
+string `20161213152835`. No complete MCU blob from either comparison
+tree matched bytes inside that module. The p4rev-120395 E2 blob carries
+`20150211175503`; the fastcoding E2 blob carries `20151201183641`
+and is 63,888 bytes. The latter date and size agree with the older
+published UART log, but that is evidence for an older firmware generation,
+not a source-to-binary match for the inspected retail module.
+
 The independently inspected OpenWrt recovery file from
 `wr840n_openwrt_luci.7z` has SHA-256
 `5c387fbd14725051c6022a6a48c5ccfad4e075f9043a63a1c061542b601102d1`.
