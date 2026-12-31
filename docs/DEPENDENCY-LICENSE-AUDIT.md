@@ -43,7 +43,7 @@ Preserving a `COPYING`, `LICENSE` or `NOTICE` file proves that a notice was reta
 | `mipsel-linux-uclibc-ssp-build-sources` | partial | `not assigned` | SHA-pinned source bundle for crosstool-NG 1.26.0, uClibc-ng 1.0.48, Linux 4.4.198 input and the build recipe; exact sources are retained, but full per-component notice review remains open. |
 | `mipsel-linux-uclibc-ssp-package-sources` | partial | `not assigned` | SHA-pinned package-source cache contains GMP 6.2.1, MPFR 4.2.1, MPC 1.2.1, Expat 2.5.0, ncurses 6.4, binutils 2.40, GCC 10.5.0 and GDB 13.2; multiple notice scopes remain to be mapped per package. |
 | `vlmcsd-svn1113-build-archive` | excluded | `not assigned` | License inventory intentionally omitted at repository-owner direction. This is an administrative exclusion, not a finding that redistribution is permitted. |
-| `eudev-evidence-build-archive` | partial | `not assigned` | The upstream eudev project declares GPL-2.0; the archive's embedded/shared-library and compatibility components still need component-level review before declaring the complete source bundle cleared. |
+| `eudev-evidence-build-archive` | partial | `not assigned` | The root COPYING contains GPLv2. The libudev target and shared utility sources carry LGPL-2.1-or-later and two distinct dedication notices. See the component review below. |
 | `dropbear-build-source` | partial | `not assigned` | Dropbear's root notice is MIT-style, but the archive also contains LibTomCrypt, LibTomMath, OpenSSH, PuTTY and TweetNaCl-derived code with distinct notices. Do not assign one SPDX expression to the complete archive. |
 | `dropbear-wr1200js-candidate` | partial | `not assigned` | Dropbear's root notice is MIT-style, but the archive also contains LibTomCrypt, LibTomMath, OpenSSH, PuTTY and TweetNaCl-derived code with distinct notices. Do not assign one SPDX expression to the complete archive. |
 | `openssl35-wr1200js-candidate` | partial | `not assigned` | OpenSSL 3.5.10 main project is Apache-2.0; the source archive also retains a separate Text-Template Perl component license, so the complete archive is multi-component. |
@@ -155,6 +155,15 @@ The fuse-lite review used the pinned NTFS-3G 2026.11.30 archive, SHA-256 `ef7162
 The makefile lists `fusermount.c` in the internal library's sources even though the Builder disables installation of a separate mount helper. On the non-Solaris build path, `mount.c` directly calls `fusermount()` for mounting and unmounting. All 32 packaged `ntfs-3g` ELFs retain the same 30 diagnostic literals matched uniquely to `fusermount.c` among the pinned archive's C and header files. This provides positive evidence of retained content from that translation unit. Preserve both notices. Full section membership and relinking evidence remain open.
 
 ### Multi-component source archives
+
+The pinned **eudev** archive (`9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3`) contains 34 C inputs across the `libudev_la_SOURCES` and `libudev_shared_la_SOURCES` lists. The eight public libudev translation units and 24 shared utility translation units state `LGPL-2.1-or-later` in their headers. The two remaining compiled inputs have distinct notices:
+
+| eudev source input | File-level notice | Build attribution |
+| --- | --- | --- |
+| `src/shared/MurmurHash2.c` | Public-domain dedication by Austin Appleby; preserve the statement | Listed in the shared convenience library linked into libudev. |
+| `src/shared/siphash24.c` | Public-domain dedication with explicit reference to CC0 1.0; preserve the notice | Listed in the same convenience library. |
+
+Archive inspection found the top-level GPLv2 `COPYING` as its sole standalone license file. Preserve the full LGPL 2.1 text and the two separate source notices in redistribution materials. The 34 sources are build inputs. The exact sections selected by the final linker, and the notice scope of included headers, remain open. No archive-wide or binary-wide SPDX expression is assigned.
 
 The per-image reports from bundle №54 verify Dropbear 2026.95 in all 43 profiles and OpenSSL 3.5.10 in the 42 profiles that enable it. The [Dropbear preparation script](../.internal/firmware/overlay/padavan-4.4/ports/ssh/prepare-dropbear.py) verifies the archive SHA-256 before staging it. The ZeroTier recipe pins the whole source archive and explicitly disables the nonfree controller, SSO and full OpenTelemetry build. The pinned upstream makefile still selects several components from `ext/`.
 
