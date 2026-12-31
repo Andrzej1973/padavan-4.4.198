@@ -108,7 +108,7 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 | `miniupnpd-build-source` | Older preserved input | — | Current preparation explicitly selects 2.3.14 instead of this 2.3.6 record. |
 | `getdns-build-source` | Target daemon and link inputs | `/usr/sbin/stubby` (40/43) | The pinned build links getdns statically. Its object list compiles jsmn and yxml; final object retention remains open. |
 | `libyaml-build-source` | Target static library | `/usr/sbin/stubby` (40/43) | The recipe requires `libyaml.a`, and the Stubby target links LibYAML. All observed binaries carry YAML parser identifiers without a dynamic LibYAML dependency. |
-| `privoxy-build-source` | Target daemon and data | `/usr/sbin/privoxy` (41/43) | Separate the daemon and shipped templates from the docbook2man documentation helper. |
+| `privoxy-build-source` | Target daemon and data | `/usr/sbin/privoxy` (41/43) | All 41 copies identify version 4.2.0 and dynamically require both PCRE2 libraries, zlib and libc. The archive's docbook2man utility belongs to the documentation build. |
 | `ndisc6-build-source` | Target tools | `/usr/bin/ndisc6` (41/43) | Also audit /usr/bin/rdisc6 and any applet aliases. |
 | `zerotier-one-build-source` | Target daemon and tools | `/usr/bin/zerotier-one` (40/43) | Also check CLI links and identify which ext/ and nonfree/ objects actually enter the executable. |
 | `tp-link-wr840n-v4-gpl` | Pinned external reference | — | No Builder workflow consumes this archive. Review the SDK, U-Boot and radio scopes separately. |
@@ -161,6 +161,14 @@ The fuse-lite review used the pinned NTFS-3G 2026.11.30 archive, SHA-256 `ef7162
 The makefile lists `fusermount.c` in the internal library's sources even though the Builder disables installation of a separate mount helper. On the non-Solaris build path, `mount.c` directly calls `fusermount()` for mounting and unmounting. All 32 packaged `ntfs-3g` ELFs retain the same 30 diagnostic literals matched uniquely to `fusermount.c` among the pinned archive's C and header files. This provides positive evidence of retained content from that translation unit. Preserve both notices. Full section membership and relinking evidence remain open.
 
 ### Multi-component source archives
+
+**Privoxy 4.2.0.** The [target recipe](../.internal/firmware/overlay/padavan-4.4/ports/privoxy/Makefile) verifies the archive SHA-256 `6f91267f81f626c416994db89ab62f4d09246eebf4754b81186e13a18ee9028f`. Its target installs the daemon, templates and configuration data. All 41 daemon ELFs list `libz.so.1`, `libpcre2-8.so.0`, `libpcre2-posix.so.3` and `libc.so.0` in `DT_NEEDED`. In each image the sampled `/usr/share/privoxy/templates/blocked` file is byte-identical to the pinned archive copy. The recipe compacts and adjusts the default configuration, so the template comparison does not imply that the configuration is unchanged.
+
+| Privoxy component | Scoped license evidence | Builder role |
+| --- | --- | --- |
+| Main daemon | `jcc.c` declares GPL-2.0-or-later; preserve root `LICENSE` and applicable upstream notices | Compiled into `/usr/sbin/privoxy`. |
+| Templates and configuration | The sampled template refers to the upstream manual's copyright and license; the source archive retains `LICENSE` and `LICENSE.GPLv3` | Shipped data under `/usr/share/privoxy/`. Verify the notice scope per asset before assigning a common expression. |
+| docbook2man | `utils/docbook2man/docbook2man-spec.pl` declares GPL-2.0-or-later and has separate `COPYING` | Upstream uses it in the man-page generation rule. The firmware runs the default program/action target and does not install this Perl utility. |
 
 The pinned **eudev** archive (`9e7c4e744b9e7813af9acee64b5e8549ea1fbaa3`) contains 34 C inputs across the `libudev_la_SOURCES` and `libudev_shared_la_SOURCES` lists. The eight public libudev translation units and 24 shared utility translation units state `LGPL-2.1-or-later` in their headers. The two remaining compiled inputs have distinct notices:
 
