@@ -20,9 +20,28 @@ for product in BUILDABLE:
             continue
         step = bind_checks(named(recipe, name), target)
         if not target["usb_ports"] and name == "Verify compiled WR1200JS firmware":
-            assert "CONFIG_USB_STORAGE" not in step["run"], product
-            assert "CONFIG_USB_XHCI_MTK" not in step["run"], product
-            assert "CONFIG_FIRMWARE_INCLUDE_FS_TOOLS" in step["run"], product
+            source_script = named(recipe, name)["run"]
+            assert "if grep -Eq '^CONFIG_FIRMWARE_ENABLE_USB=(y|m)$' trunk/.config; then" in step["run"], product
+            assert not any(
+                line.strip() == "grep -q '^CONFIG_FIRMWARE_ENABLE_USB=y$' trunk/.config"
+                for line in step["run"].splitlines()
+            ), product
+            usb_guards = [
+                line.strip() for line in source_script.splitlines()
+                if line.strip().startswith("if ci_grep")
+                and "CONFIG_FIRMWARE_ENABLE_USB=y" in line
+            ]
+            assert usb_guards, product
+            for guard in usb_guards:
+                assert step["run"].count(guard) == source_script.count(guard), (product, guard)
+            for check in (
+                "grep -q '^CONFIG_USB_STORAGE=m$' trunk/linux-4.4.x/.config",
+                "grep -q '^CONFIG_USB_XHCI_MTK=m$' trunk/linux-4.4.x/.config",
+                "grep -q '^CONFIG_EXT4_FS=m$' trunk/linux-4.4.x/.config",
+                "grep -q '^CONFIG_VFAT_FS=m$' trunk/linux-4.4.x/.config",
+                "grep -q '^CONFIG_EXFAT_FS=m$' trunk/linux-4.4.x/.config",
+            ):
+                assert step["run"].count(check) == source_script.count(check) > 0, (product, check)
         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
 
 # Profile selection changes SQM without restoring unrelated service defaults.

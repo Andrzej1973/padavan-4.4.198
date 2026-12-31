@@ -189,9 +189,18 @@ def bind_checks(step, target):
             script = replace(script, ipset_gate,
                              "test -x trunk/romfs/sbin/ipset\nif false; then\n", count=2)
         if not target["usb_ports"]:
-            script = drop(script, "'^CONFIG_FIRMWARE_ENABLE_USB=y$'", "'^CONFIG_USB_STORAGE=m$'",
-                          "'^CONFIG_USB_XHCI_MTK=m$'", "-name xhci-hcd.ko", "-name xhci-mtk.ko")
-            # Internal NAND filesystem checks remain conditional on the selected FS_TOOLS/filesystem selectors.
+            # Keep USB-specific checks inside their original guards. Removing only
+            # the guard lines leaves their bodies unconditional for zero-USB boards.
+            script = replace(
+                script,
+                "grep -q '^CONFIG_FIRMWARE_ENABLE_USB=y$' trunk/.config\n",
+                "if grep -Eq '^CONFIG_FIRMWARE_ENABLE_USB=(y|m)$' trunk/.config; then\n"
+                "  echo 'Board has no USB ports but the effective firmware config enables USB' >&2\n"
+                "  exit 1\n"
+                "fi\n",
+            )
+            # USB storage, xHCI and filesystem checks remain guarded by the
+            # effective USB selector; the board's filesystem selectors are preserved.
     elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7628":
         second = {"MT7610E": "mt7610", "none": "none"}[target["radio_5g"]]
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
