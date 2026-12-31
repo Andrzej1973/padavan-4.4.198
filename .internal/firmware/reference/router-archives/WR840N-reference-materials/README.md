@@ -1,0 +1,55 @@
+# Router reference-materials bundle
+
+This bundle was prepared from the user-supplied `цікаві файли.7z` archive on 2026-12-31.
+It is a **reference collection**, not a set of approved images for the Padavan Classic Builder.
+Do not flash any image until board revision, flash size, partition map and intended bootloader have been verified.
+
+## Contents
+
+### `TP-Link/TL-WR840N-V4/firmware/stock/`
+- `TL-WR840Nv4_RU_0.9.1_3.16_up_boot_170407_rel44306.bin` — TP-Link TL-WR840N V4 Russian stock firmware, source name includes `0.9.1_3.16`, build 2017-04-07, release `44306`. Reference/recovery material only; verify exact hardware revision before use.
+
+### `TP-Link/TL-WR840N-V4/firmware/recovery/`
+- `tp_recovery.bin` — TP-Link recovery-style image from the supplied ZIP. Static strings show Ralink U-Boot 5.0.0.0 (2022-08-03). This is not the OpenWrt TFTP image listed below; the two binaries have equal length but different SHA-256 values.
+
+### `TP-Link/TL-WR840N-V4/firmware/openwrt/`
+- `sysupgrade/openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-sysupgrade.bin` — OpenWrt sysupgrade image for TL-WR840N V4 / ramips MT76x8.
+- `tftp-recovery/openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-tftp-recovery.bin` — OpenWrt TFTP recovery image for the same target.
+
+### `TP-Link/TL-WR840N-V4/bootloaders/uboot/`
+- `v6.2-32ram/` — three supplied U-Boot builds named for 4/8/16 MB flash variants and 32 MB RAM. The original MD5 list is preserved. The archive's filename does not fully identify PCB revision; confirm board compatibility independently.
+- `modified-v4-v5/` — modified U-Boot variants for WR840N V4/V5 and named flash sizes, including an original V5 variant. The original MD5 list is preserved. Treat each variant as a separate image; do not infer compatibility from flash size alone.
+
+### `TP-Link/Archer-C20-V4/legacy-images/`
+- `Keenetic-City-KN-1510-stable-3.8.7-Breed-r1280-SANITIZED.bin` — 16 MiB legacy Keenetic City image supplied under an Archer C20 V4 filename. Static inspection finds embedded Breed 1.1 r1280 (build 2020-01-14). Its `servicetag`, `sernumb` and `servicepass` fields were replaced with same-length placeholders. This is a modified research copy, not byte-identical to the source; not a current Builder artifact and not hardware-validated.
+
+### `TP-Link/TL-WR840N-V4/tools/keenetic-mesh-service-code-generator/`
+- `generator.py` — Python tool that replaces `servicetag`, `sernumb` and `servicepass` fields inside a supplied `.bin` to create distinct service identifiers for a multi-device mesh setup.
+- `README.txt` — original short usage note (Russian).
+- `python-runtime/` — portable Python 3.7 runtime extracted from the supplied package; the original package container is not copied because it contains the unredacted image payload.
+
+### `legacy-images/identity-mismatch/`
+- `Xiaomi4C_4.1.7-SANITIZED.bin` — filename in the source package suggests Xiaomi 4C, but static strings identify `product=TP-LINK WR840N V.4&5` and embedded Breed 1.1 r1280. Service identifiers were replaced with same-length placeholders. **Identity conflict: do not classify or flash this as a Xiaomi 4C image.** This is a modified research copy only.
+
+### `docs/`
+- `Breed-Manual-English-2018-translation.docx` — English translation of a general Breed bootloader manual. It documents general features and supported targets; it is not an installation recipe for every router.
+
+## Existing duplicate files already in the repository
+
+The supplied `breed-mt7628-hiwifi-hc5661a.bin` and `breed-mt7628-hiwifi-hc5661a-En.zip` are byte-for-byte identical to the already archived files under:
+`.internal/firmware/reference/bootloaders/mi-4c/`
+Do not create a second copy. The non-translated R1338 loader is the preferred R4CM candidate described in `docs/MI-4C-BREED.md`.
+
+## Excluded from this public reference bundle
+
+- `MI-MINI прошивка.7z` — intentionally excluded at the user's request; old Xiaomi Mi Mini firmware is not needed by this Builder.
+- `52607_TP-Link-TL-WR84.zip`, `dump.zip`, `tpl-tl-840v4(dump).zip` — raw/full flash dumps. Static inspection found stored SSIDs, Wi-Fi pre-shared keys/WPS DevicePassword fields and MAC/BSSID values; these are device configuration/calibration data, not generic firmware packages. Keep the originals in a private local archive or sanitize and re-validate before any public release. The attached `v4.txt` also documents extraction of Wi-Fi credentials from the dump.
+- Two legacy Keenetic images in the source archive contained populated `servicetag`, `sernumb` and `servicepass` fields. The public research copies in this bundle replace those values with same-length placeholders. The original byte-identical images are intentionally not included.
+- `TL-WR840N_V4_GPL.tar.gz` — 226,711,205 bytes compressed (about 216 MiB), expands to about 676 MiB and contains 56,422 entries. Its README says it is TP-Link TL-WR840N V4 GPL source and describes an older build environment (Ubuntu 12.04+, GCC 4.6.3+, GNU Make 3.81). This exceeds GitHub's ordinary 100 MiB per-file limit; add through Git LFS or a separately managed release/archive if repository policy permits. It also contains an `apps/private` subtree of prebuilt binaries, so review licensing/provenance before redistributing the entire source package.
+
+## Safety
+
+- These are historical/vendor/community reference files; no binary has been run on a router as part of this cataloguing.
+- No file in this bundle is automatically approved for flashing.
+- Never write a U-Boot or full flash image based only on filename. First verify board revision, SoC, flash size, RAM, partition map, checksums and recovery path.
+- Do not use any raw dump as a donor image for another router. Preserve each device's own MAC, Factory/EEPROM and radio calibration.

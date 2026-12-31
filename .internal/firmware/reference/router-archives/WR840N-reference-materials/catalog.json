@@ -1,0 +1,86 @@
+{
+  "collection": "TP-Link WR840N V4/V5 and related router references",
+  "prepared_from": "user-supplied 7z archive 'цікаві файли.7z'",
+  "prepared_date": "2026-12-31",
+  "not_builder_artifacts": true,
+  "excluded": {
+    "xiaomi_mi_mini": "MI-MINI прошивка.7z intentionally omitted at user's request (old-kernel Xiaomi Mi Mini firmware).",
+    "raw_flash_dumps": [
+      "52607_TP-Link-TL-WR84.zip",
+      "dump.zip",
+      "tpl-tl-840v4(dump).zip"
+    ],
+    "reason_raw_flash_dumps": "Static inspection found SSID, Wi-Fi pre-shared keys/WPS DevicePassword fields and MAC/BSSID values in full-flash images; not suitable for public redistribution as-is.",
+    "large_gpl_source": "TL-WR840N_V4_GPL.tar.gz (226711205 bytes) excluded from this bundle; >100 MiB GitHub ordinary-file limit, LFS/external distribution required and apps/private needs provenance review."
+  },
+  "artifacts": [
+    {
+      "path": "TP-Link/TL-WR840N-V4/firmware/stock/TL-WR840Nv4_RU_0.9.1_3.16_up_boot_170407_rel44306.bin",
+      "kind": "stock-firmware",
+      "target": "TP-Link TL-WR840N V4",
+      "description": "Russian stock firmware 0.9.1_3.16, build 2017-04-07, rel44306."
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/firmware/recovery/tp_recovery.bin",
+      "kind": "recovery-image",
+      "target": "TP-Link WR840N family; exact hardware variant must be confirmed",
+      "description": "Recovery image; static strings show Ralink U-Boot 5.0.0.0 dated 2022-08-03."
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/firmware/openwrt/sysupgrade/openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-sysupgrade.bin",
+      "kind": "openwrt-sysupgrade",
+      "target": "TP-Link TL-WR840N V4 / ramips MT76x8"
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/firmware/openwrt/tftp-recovery/openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-tftp-recovery.bin",
+      "kind": "openwrt-tftp-recovery",
+      "target": "TP-Link TL-WR840N V4 / ramips MT76x8"
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/bootloaders/uboot/v6.2-32ram/",
+      "kind": "uboot-family",
+      "target": "WR840N-related; exact PCB variants need confirmation",
+      "description": "Three 64,932-byte variants labelled 4/8/16 MB flash and 32 MB RAM; original MD5 list retained."
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/bootloaders/uboot/modified-v4-v5/",
+      "kind": "modified-uboot-family",
+      "target": "TL-WR840N V4/V5",
+      "description": "Variants for flash-size combinations, original V5 variant included; original MD5 list retained."
+    },
+    {
+      "path": "TP-Link/Archer-C20-V4/legacy-images/Keenetic-City-KN-1510-stable-3.8.7-Breed-r1280-SANITIZED.bin",
+      "kind": "legacy-firmware-image",
+      "target": "TP-Link Archer C20 V4 per supplied filename",
+      "description": "16 MiB Keenetic City image supplied under an Archer C20 V4 filename; embedded Breed 1.1 r1280 dated 2020-01-14. servicetag/sernumb/servicepass replaced with same-length placeholders; modified reference copy, not hardware-validated."
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/tools/keenetic-mesh-service-code-generator/",
+      "kind": "tool",
+      "target": "Keenetic service-data generation for a multi-device mesh workflow",
+      "description": "Python utility randomizes servicetag, sernumb, servicepass in a selected image. The extracted script, usage note and portable Python 3.7 runtime are included; the original container with unredacted sample image is not."
+    },
+    {
+      "path": "legacy-images/identity-mismatch/Xiaomi4C_4.1.7-SANITIZED.bin",
+      "kind": "legacy-image-identity-mismatch",
+      "description": "Source filename suggests Xiaomi 4C, but embedded product ID says TP-LINK WR840N V.4&5 and embeds Breed r1280. Service identifiers replaced with same-length placeholders; identity conflict; research only."
+    },
+    {
+      "path": "docs/Breed-Manual-English-2018-translation.docx",
+      "kind": "manual",
+      "description": "English translation of a general Breed bootloader guide; not a device-specific flashing instruction."
+    },
+    {
+      "path": ".internal/firmware/reference/bootloaders/mi-4c/breed-mt7628-hiwifi-hc5661a.bin",
+      "kind": "existing-duplicate-not-copied",
+      "target": "Xiaomi Mi Router 4C R4CM",
+      "description": "Already archived in repository; SHA-256 matches supplied file."
+    },
+    {
+      "path": ".internal/firmware/reference/bootloaders/mi-4c/breed-mt7628-hiwifi-hc5661a-En.zip",
+      "kind": "existing-duplicate-not-copied",
+      "target": "Xiaomi Mi Router 4C R4CM",
+      "description": "Already archived in repository; SHA-256 matches supplied file."
+    }
+  ]
+}
