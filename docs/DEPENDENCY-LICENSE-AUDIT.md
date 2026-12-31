@@ -161,6 +161,8 @@ The 12 entries in the WR1200JS nested-archive manifest already join to the main 
 
 All 43 bundle №54 images contain `/usr/sbin/nfqws2`. Each binary embeds that source commit, and every ELF lists only `libc.so.0` in `DT_NEEDED`. The [target build recipe](../tools/zapret2/build-nfqws2.sh) compiles the three Netfilter libraries and the SDK's zlib and Lua sources into the executable. The three installed Zapret2 Lua scripts and `/usr/share/licenses/zapret2/LICENSE.txt` also match the tracked snapshot byte for byte in all 43 images.
 
+Here №54 is the [shared GitHub Actions run number](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642). The published [WR1200JS firmware build #59](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/wr1200js-classic-build59) is a separate package from source revision `c3764a41e0fd1bdab30f5d6b3cc196445836604c`. Its ZIP SHA-256 is `768cf0b4b7c71fbb8f02e70a938708af5ca7b443b8ed31c23e08c512df599548`. Separate extraction of the Standard, SQM and IoT TRX from that ZIP confirmed the same `nfqws2` source revision `7ed891086e276c9b749825d4d4b4d4e23180a593` and the same SHA-256 for `zapret-lib.lua` in all three profiles.
+
 | Component | Pinned source and notice | Firmware output or role |
 | --- | --- | --- |
 | Zapret2 core | Vendored snapshot and `docs/LICENSE.txt` (MIT for upstream core); preserve the separate notices carried by imported files | `/usr/sbin/nfqws2` and three Lua modules under `/usr/share/zapret2/` |
