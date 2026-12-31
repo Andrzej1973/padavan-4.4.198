@@ -224,6 +224,14 @@ and is 63,888 bytes. The latter date and size agree with the older
 published UART log, but that is evidence for an older firmware generation,
 not a source-to-binary match for the inspected retail module.
 
+[TP-Link GPL Code Center](https://www.tp-link.com/in/support/gpl-code/?model=TL-WR840N)
+lists TL-WR840N at model level and identifies `GPL@tp-link.com` as
+the channel for missing source materials. The checked listing did not
+identify a separate RU 170407 package matching the inspected module.
+Identify the request by retail TL-WR840N v4 KB-6160, RU 170407, Linux
+2.6.36, the module SHA-256 above and its MCU build timestamp. Ask for
+the matching module sources, build configuration and applicable notices.
+
 The independently inspected OpenWrt recovery file from
 `wr840n_openwrt_luci.7z` has SHA-256
 `5c387fbd14725051c6022a6a48c5ccfad4e075f9043a63a1c061542b601102d1`.
