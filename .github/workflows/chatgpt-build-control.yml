@@ -70,7 +70,8 @@ jobs:
             if gh api --method POST "repos/$REPOSITORY/actions/workflows/padavan-classic-builder.yml/dispatches" \
               -f "ref=$DEFAULT_BRANCH" \
               -f "inputs[model]=$model" \
-              -f "inputs[profile]=All"; then
+              -f "inputs[profile]=All" \\
+              -f "inputs[expected_sha]=$EXPECTED_SHA"; then
               dispatched+=("$model")
               echo "Dispatched: $model"
             else
