@@ -262,6 +262,8 @@ All 43 bundle №54 images contain `/usr/sbin/nfqws2`. Each binary embeds that s
 
 Here №54 is the [shared GitHub Actions run number](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642). The published [WR1200JS firmware build #59](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/wr1200js-classic-build59) is a separate package from source revision `c3764a41e0fd1bdab30f5d6b3cc196445836604c`. Its ZIP SHA-256 is `768cf0b4b7c71fbb8f02e70a938708af5ca7b443b8ed31c23e08c512df599548`. Separate extraction of the Standard, SQM and IoT TRX from that ZIP confirmed the same `nfqws2` source revision `7ed891086e276c9b749825d4d4b4d4e23180a593` and the same SHA-256 for `zapret-lib.lua` in all three profiles.
 
+All three build #59 TRX contain an identical `/usr/sbin/nfqws2` (SHA-256 `e8150ff754b918477e74b2864db68c820b7f38a9e3b501a9891bd14bcc52d113`). Each ELF lists only `libc.so.0` in `DT_NEEDED`. All three ROMFS copies of `/usr/share/licenses/zapret2/LICENSE.txt` have SHA-256 `d089978dd77d53cb6aa5dff51cfdbff617e52dd44af1ac44a6df02c6644f17d5`. The release ZIP has 14 files under `Notices/`. None is dedicated to libmnl, libnfnetlink, libnetfilter_queue, Lua or zlib. The combined component notice has no entries naming those inputs, and the ROMFS license paths contain no separately named notices for them. The notice gap therefore applies to the downloaded build #59 package as well as to the separately inspected CI bundle №54.
+
 | Component | Pinned source and notice | Firmware output or role |
 | --- | --- | --- |
 | Zapret2 core | Vendored snapshot and `docs/LICENSE.txt` (MIT for upstream core); preserve the separate notices carried by imported files | `/usr/sbin/nfqws2` and three Lua modules under `/usr/share/zapret2/` |
