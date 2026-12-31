@@ -178,6 +178,16 @@ substitute the absolute flash address from the OpenWrt DTS into this
 API. Verify the OEM MTD partition base and the caller's relative offset
 separately before treating a derived absolute address as confirmed.
 
+The OEM module's EEPROM mode selector binds the flash mode to
+`rtmp_nv_init`. In that function, MIPS instructions load `0x7f0000`
+and `0x400` as the second and third arguments to the relocated
+`spiflash_ioctl_read` call. Both Ralink SPI implementations in the
+vendor SDK take a buffer, absolute flash offset and length in that
+order. This is a separate path from the named MTD helper and confirms
+that the OEM flash-mode initializer reads the same calibration window
+as the OpenWrt DTS. The selected mode on a running unit and the
+conditions for using the bundled EEPROM file still need runtime evidence.
+
 The inspected GPL archive has `rt2860v2_ap`, `rt2860v2_sta` and
 `rt2860v2` trees, but no entries named `mt_wifi` or `mt_wifi_ap`.
 Two comparison leads are the
