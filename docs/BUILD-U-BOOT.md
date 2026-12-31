@@ -1,5 +1,14 @@
 # Build U-Boot
 
+For every option that replaces the factory bootloader, build our own
+`uboot.bin` from pinned, reviewable sources through the U-Boot Builder.
+Keep third-party binaries as reference samples. Record the board revision,
+flash and DRAM configuration, source revision, toolchain and SHA-256.
+Verify the image format, writable flash bounds, protected regions and
+recovery route before offering an installation image. If the option uses
+ASUS Firmware Restoration, verify that protocol against the actual built
+loader and matching firmware image.
+
 Open [Build U-Boot](../.github/workflows/build-u-boot.yml), choose **Run workflow**
 and enter the board recipe ID and SPI flash capacity (4, 8, 16 or 32 MiB).
 A matching recipe file must exist, such as `k2p-a1-a2-16mib.json`. Unsupported
