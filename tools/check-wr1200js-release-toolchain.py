@@ -79,6 +79,26 @@ def write_staging(staging, revision):
             text = value if isinstance(value, str) else json.dumps(value)
             (folder / name).write_text(text, encoding="utf-8")
 
+        requested_config = 'CONFIG_FIRMWARE_PRODUCT_ID="WR1200JS"\n'
+        effective_config = requested_config
+        requested_sha = hashlib.sha256(requested_config.encode()).hexdigest()
+        effective_sha = hashlib.sha256(effective_config.encode()).hexdigest()
+        write("firmware-requested.config", requested_config)
+        write("firmware-effective.config", effective_config)
+        write("firmware-config-validation.json", {
+            "status": "validated", "source_sha": revision, "product": "WR1200JS",
+            "profile": {"standard": "Standard", "sqm": "SQM", "iot": "IoT"}[profile],
+            "requested_config_sha256": requested_sha,
+        })
+        write("firmware-config-checks.json", {
+            "product": "WR1200JS", "passed": True,
+            "requested_config_sha256": requested_sha, "effective_config_sha256": effective_sha,
+        })
+        write("target-busybox-audit.json", {
+            "image_identity": {"model": "WR1200JS"}, "success": True,
+            "checks": {"manual_config_propagation": True},
+        })
+
         write("firmware-image-checks.json", {"sha256": base_sha, "bytes": len(base_image)})
         write("wr1200js-build-inputs.json", {
             "source_sha": revision, "image_sha256": base_sha, "firmware_build_number": "50",
@@ -98,7 +118,7 @@ def write_staging(staging, revision):
             })
         else:
             (folder / "WR1200JS.trx").write_bytes(base_image)
-            for name in ("SETUP_WR1200JS.md", "SETUP_WR1200JS.txt", "firmware-effective.config"):
+            for name in ("SETUP_WR1200JS.md", "SETUP_WR1200JS.txt"):
                 write(name, name)
 
 
