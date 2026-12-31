@@ -81,6 +81,7 @@ def board(product):
     entry.setdefault("profiles", ["Standard", "SQM", "IoT"])
     entry.setdefault("radio_5g", "MT7612E")
     entry.setdefault("excluded", [])
+    entry.setdefault("image_format", "uimage")
     entry["limit"] = int(entry["firmware_limit"], 16)
 
     def config_path(name):
