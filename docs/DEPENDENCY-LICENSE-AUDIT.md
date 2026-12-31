@@ -153,7 +153,35 @@ Component-level evidence currently confirms:
 - Expat 2.5.0 uses the MIT/X Consortium license;
 - binutils 2.40 and ncurses 6.4 contain more than one notice/license scope in their source trees.
 
-GMP, MPC, crosstool-NG's own source tree, GDB and the full binutils/ncurses file-level notice closure still need exact-archive extraction and mapping. The active toolchain therefore remains `partial`; do not place a single SPDX expression on the toolchain bundle.
+#### Verified SSP runtime in the firmware
+
+The three downloaded release archives match the SHA-256 values in the source lock. For bundle №54, each of the four runtime ELF files below was byte-identical across all 43 images after extracting it from SquashFS. Applying the candidate's own `mipsel-linux-uclibc-strip --strip-all` to the corresponding `mipsel-linux-uclibc/sysroot/lib/` input reproduced the packaged bytes. The same result was observed with `--strip-unneeded`, so this comparison identifies the inputs without distinguishing which equivalent flag the build used.
+
+| Runtime file in all 43 images | Source component | ROMFS SHA-256 |
+| --- | --- | --- |
+| `/lib/ld-uClibc-1.0.48.so` | uClibc-ng 1.0.48 loader | `971bfa8b7321c731bb02cdc803ab5cd94823de891a5c7031c2d39311fe41d7f4` |
+| `/lib/libuClibc-1.0.48.so` | uClibc-ng 1.0.48 libc | `6af88068dd196c5c10f3672a860048c6f0d8220367128ae45b52c49418df8409` |
+| `/lib/libthread_db-1.0.48.so` | uClibc-ng 1.0.48 thread debugging library | `f76c69ef723d392bfb42ab11300abeabe533c06d7998775805aba8ad83d18957` |
+| `/lib/libgcc_s.so.1` | GCC 10.5.0 target runtime | `44f3cc65759439bdc80530665dad0c86a6d84a3350376120f019f6b00f58adc2` |
+
+The compiler asset preserves `share/licenses/uClibc-ng/COPYING.LIB` and `COPYING.LIB.boilerplate`, and the build-source asset holds the exact `uClibc-ng-1.0.48.tar.xz` (SHA-256 `3bf5fc6cc5cbc454b6c478424755c6f71e7c15578a2c966f02606aa5c5596e21`). The GCC notices include `share/licenses/gcc/COPYING3` and `COPYING.RUNTIME`. Review LGPL source and relinking conditions for the uClibc-ng files, and preserve the GCC Runtime Library Exception with the applicable target runtime notices. The optional target libraries `libstdc++.so.6.0.28` and `libatomic.so.1.2.0` exist in the toolchain asset and were absent as standalone files from the inspected images. Static library inclusion requires separate link evidence.
+
+The compiler asset also contains the host executables `bin/mipsel-linux-uclibc-gcc`, `bin/mipsel-linux-uclibc-ld.bfd` and `bin/mipsel-linux-uclibc-gdb`. These map to GCC, binutils and GDB in the separately distributed toolchain. crosstool-NG is the generator (`ctng.tar.xz`, SHA-256 `e8ce69c5c8ca8d904e6923ccf86c53576761b9cf219e2e69235b139c8e1b74fc`). The build's Linux 4.4.198 tree is the source of toolchain headers; the firmware images in this audit use Linux 4.4.302. GMP, MPC, MPFR, Expat and ncurses notices are present under their respective directories in `share/licenses/`. Notice presence alone leaves individual host linkage and mixed source scopes in binutils, GCC, GDB and ncurses open. The active toolchain inventory remains `partial`.
+
+#### Nested toolchain package sources
+
+These are the hashes of the member archives inside `toolchain-package-sources.tar.xz`. Notice names are relative to the installed toolchain's `share/licenses/`.
+
+| Nested source archive | SHA-256 | Retained notices |
+| --- | --- | --- |
+| `binutils-2.40.tar.xz` | `0f8a4c272d7f17f369ded10a4aca28b8e304828e95526da482b0ccc4dfc9d8e1` | binutils/COPYING, COPYING.LIB, COPYING3, COPYING3.LIB and subtree notices |
+| `expat-2.5.0.tar.xz` | `ef2420f0232c087801abf705e89ae65f6257df6b7931d37846a193ef2e8cdcbe` | expat/COPYING |
+| `gcc-10.5.0.tar.xz` | `25109543fdf46f397c347b5d8b7a2c7e5694a5a51cce4b9c6e1ea8a71ca307c1` | gcc/COPYING3, COPYING.RUNTIME and subtree notices |
+| `gdb-13.2.tar.xz` | `fd5bebb7be1833abdb6e023c2f498a354498281df9d05523d8915babeb893f0a` | gdb/COPYING, COPYING.LIB, COPYING3, COPYING3.LIB and subtree notices |
+| `gmp-6.2.1.tar.xz` | `fd4829912cddd12f84181c3451cc752be224643e87fac497b69edddadc49b4f2` | gmp/COPYING, COPYING.LESSERv3, COPYINGv2, COPYINGv3 |
+| `mpc-1.2.1.tar.gz` | `17503d2c395dfcf106b622dc142683c1199431d095367c6aacba6eec30340459` | mpc/COPYING.LESSER |
+| `mpfr-4.2.1.tar.xz` | `277807353a6726978996945af13e52829e3abd7a9a5b7fb2793894e18f1fcbb2` | mpfr/COPYING, COPYING.LESSER |
+| `ncurses-6.4.tar.gz` | `6931283d9ac87c5073f30b6290c4c75f21632bb4fc3603ac8100812bed248159` | ncurses/COPYING |
 
 ### Kernel and userspace boundary
 
