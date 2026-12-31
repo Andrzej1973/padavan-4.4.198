@@ -115,6 +115,8 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 
 ### Evidence boundaries
 
+- The [bundle №54 coverage matrix](evidence/BUNDLE-54-DEPENDENCY-COVERAGE.md) lists the exact Builder IDs, profiles and image SHA-256 values behind the observed path counts.
+
 - [Pinned c-ares and NTFS-3G staging](../tools/prepare-security-sources.py), [MiniUPnPd staging](../tools/prepare-miniupnpd.py) and [Inadyn staging](../tools/prepare-inadyn.py) identify the source archives used by the recipient recipe. [Shared service version checks](../tools/check-shared-service-versions.py) provide additional binary evidence for selected dependency versions.
 - The source lock covers pinned inputs, including archives kept only for preservation. It does not enumerate every leaf of the SDK or toolchain source bundles. The separate [nested-archive manifest](../.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json) contains additional archive and notice evidence.
 - Static linkage, the kernel payload, built-in drivers and host-only build tools cannot be established from a SquashFS pathname list. Keep their attribution open until the build or linker evidence identifies the relevant objects and notices.
