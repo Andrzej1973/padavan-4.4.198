@@ -20,7 +20,13 @@ runner packages are resolved at build time.
 
 | Recipe ID | Board | Status |
 | --- | --- | --- |
-| `k2p-a1-a2` | Phicomm K2P A1/A2, 16 MiB SPI NOR | Experimental build of the pinned jwangac source. Toolchain compatibility and hardware behavior still need verification. |
+| `k2p-a1-a2` | Phicomm K2P A1/A2, 16 MiB SPI NOR | Source build and artifact checks passed in [run 3](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52944362345). Hardware validation is pending. |
+
+K2P run 3 used Builder revision `e68fc1802be1c3acb7e6e24d8c45c927568cae31`
+with GCC 12.4.0, GNU ld 2.42 and `-fgnu89-inline` for the vendor headers.
+The `uboot.bin` is 89,108 bytes within the 196,608-byte loader budget.
+Its SHA-256 is `632da8a86da3d9ba8fa39ed37468f0623c8977f37f956576cf0d5e507281cbef`.
+All four entries in the artifact checksum file were verified after download.
 
 Bootloader recipes live in the [U-Boot recipe directory](../.internal/firmware/bootloaders/uboot/).
 Add a recipe only after verifying the exact board revision, source and license,
