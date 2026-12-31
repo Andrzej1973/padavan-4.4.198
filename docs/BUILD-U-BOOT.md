@@ -34,10 +34,18 @@ flash and DRAM, expected output format, protected ranges and recovery route.
 Use the board's own source config and add a separate build adapter when it needs
 a different toolchain or Makefile interface.
 
-TL-WR840N v4 needs a verified source/config pair before it can have an enabled
-recipe. The [4PDA reference](https://4pda.to/forum/index.php?showtopic=786959&st=5160)
-is a lead for investigating that pair. The archived K2P tree supplies a concrete
-first recipe but does not establish identity with every stock binary.
+The official [TP-Link TL-WR840N v4 GPL archive](https://static.tp-link.com/resources/gpl/TL-WR840N_V4_GPL.tar.gz)
+(226,711,205 bytes; SHA-256
+`b2542a0e1ac4c10357e924b5b8029d1c38ea3fafb728b747b45f03998cdcf8ba`)
+contains the vendor U-Boot tree and `WR840NV4_config`. This identifies the
+source/config pair; it does not yet make a usable recipe. The config omits the
+8 MiB flash flag and Config/Factory sizes, and the default `erase linux`
+calculation reaches the end of the chip, crossing the retail protected tail.
+The current Builder also expects a pinned Git source/config blob rather than
+this vendor archive. Do not add a recipe until the archive source adapter is
+pinned and the board-specific patch and every flash-write range are reviewed.
+The output must remain a candidate artifact until recovery and hardware checks
+are complete.
 
 This workflow checks machine format and size against the declared loader
 partition. It does not install a bootloader, change firmware packaging, or

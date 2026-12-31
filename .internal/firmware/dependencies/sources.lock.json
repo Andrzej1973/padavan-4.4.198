@@ -1065,6 +1065,32 @@
           "url:https://github.com/zerotier/ZeroTierOne/blob/1.16.2/LICENSE-MPL.txt"
         ]
       }
+    },
+    {
+      "id": "tp-link-wr840n-v4-gpl",
+      "kind": "archive",
+      "origin": "https://static.tp-link.com/resources/gpl/TL-WR840N_V4_GPL.tar.gz",
+      "revision": "TL-WR840N V4 GPL archive; TP-Link server Last-Modified 2017-01-22",
+      "sha256": "b2542a0e1ac4c10357e924b5b8029d1c38ea3fafb728b747b45f03998cdcf8ba",
+      "size_bytes": 226711205,
+      "preservation_status": "official-download-pinned; not archived in repository or consumed by a build workflow",
+      "license_inventory_status": "top-level and U-Boot COPYING files present; component review partial; OEM radio alteration notice and source-to-binary mapping unresolved",
+      "archive_license_files": [
+        "TL-WR840N_V4_GPL/COPYING",
+        "TL-WR840N_V4_GPL/mtk_ApSoC_4320/Uboot/COPYING",
+        "TL-WR840N_V4_GPL/mtk_ApSoC_4320/linux-2.6.36.x/drivers/net/wireless/rt2860v2/include/chip/chip_id.h"
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "The archive contains several component source trees and license files; no single SPDX expression is assigned to the complete package. Its RT2860v2 source carries a prior-written-consent notice for alterations, and exact correspondence to the retail mt_wifi.ko is unverified. Keep all notices and do not import or alter the radio source until the source match and applicable permission are established.",
+        "reviewed_on": "2026-12-31",
+        "evidence": [
+          "url:https://www.tp-link.com/nordic/support/download/tl-wr840n/v4/",
+          "archive:TL-WR840N_V4_GPL/COPYING",
+          "archive:TL-WR840N_V4_GPL/mtk_ApSoC_4320/Uboot/COPYING",
+          "archive:TL-WR840N_V4_GPL/mtk_ApSoC_4320/linux-2.6.36.x/drivers/net/wireless/rt2860v2/include/chip/chip_id.h"
+        ]
+      }
     }
   ]
 }
