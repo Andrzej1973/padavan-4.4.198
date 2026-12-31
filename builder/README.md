@@ -8,6 +8,15 @@ contains the selected images, firmware build configs, instructions, component
 notices, manifest and SHA256SUMS. The underlying board artifacts retain the
 kernel configs and verification reports.
 
+For a build-specific service selection, commit a `.config` override below
+`.internal/firmware/boards/custom/` in the same ref, then enter its
+repository-relative path in **Config overrides** when running the workflow.
+Use only allowlisted service/runtime/web selector lines with `=y` or `=n`.
+Leave the input empty for the maintained board/profile configuration. Board
+identity, hardware capabilities and profile invariants are not overridable.
+See [manual Builder configuration](../docs/BUILD-SYSTEM.md#manual-builder-configuration-overrides)
+for syntax, dependency rules and the validation reports included in the ZIP.
+
 Builder compiles and packages profiles admitted by the board catalogue. Choose All to build
 every Builder-enabled profile for the model. A successful image build does not imply
 physical-device acceptance or compatibility with every bootloader; check the board's
