@@ -209,8 +209,15 @@ do not identify the TP-Link build. The p4rev-120395 tree also contains
 differs from the identically named OEM file. Do not substitute that
 file for the OEM reference or for unit-specific calibration.
 
-The inspected retail 170407 module contains the firmware timestamp
-string `20161213152835`. No complete MCU blob from either comparison
+The inspected retail 170407 module defines `MT7628_e2_FirmwareImage`
+and `MT7628_FirmwareImage`. Both 64,560-byte ELF objects are identical,
+with SHA-256
+`886131e7d8f3e1d575343ca1db1885ecc8dd6e9738472d2a83614a3930bdb82d`
+and embedded build timestamp `20161213152835`. The same timestamp and
+size appear in published logs for other TP-Link MT7628 boards, including
+the [WR840N v5](https://gist.github.com/robimarko/fee92c5f5b452bc77c909630431a2dbd).
+That is a lead for this MCU firmware generation, not evidence that the v5
+driver or flash layout can substitute for the v4. No complete MCU blob from either comparison
 tree matched bytes inside that module. The p4rev-120395 E2 blob carries
 `20150211175503`; the fastcoding E2 blob carries `20151201183641`
 and is 63,888 bytes. The latter date and size agree with the older
