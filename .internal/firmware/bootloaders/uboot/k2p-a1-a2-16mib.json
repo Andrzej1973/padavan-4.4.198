@@ -1,0 +1,11 @@
+{
+  "board": "Phicomm K2P A1/A2",
+  "status": "experimental-source-build",
+  "source": "https://github.com/jwangac/u-boot.git",
+  "revision": "7f2a9afed0f4492aafa73e87da48e6962f6d11f5",
+  "directory": "Phicomm-K2P",
+  "config_blob": "f12e5942995813846d669080eefdffaeb7faff3f",
+  "license_file": "COPYING",
+  "flash_bytes": 16777216,
+  "max_loader_bytes": 196608
+}
