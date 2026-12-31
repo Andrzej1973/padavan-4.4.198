@@ -120,6 +120,12 @@ outputs. The corrected Linaro binary and its matching layout are still required.
 
 The supplied `TL-WR840N_V4_GPL.tar.gz` has SHA-256
 `b2542a0e1ac4c10357e924b5b8029d1c38ea3fafb728b747b45f03998cdcf8ba`.
+The archive's `build/config/WR840NV4.config` explicitly selects the
+MT7628 CPU and integrated switch (`INCLUDE_CPU_MT7628=y` and
+`INCLUDE_SWITCH_MT7628=y`). It enables the Ralink WLAN family and
+disables 5 GHz and dual-band operation. The WLAN family selector
+does not identify the compiled object or the EEPROM access routine.
+
 Its MediaTek SDK includes an rt2860v2 AP tree under Linux 2.6.36. The
 inspected AP Makefile has MT7620-specific branches. This does not identify
 the exact MT7628 driver built into the retail image. The source file
