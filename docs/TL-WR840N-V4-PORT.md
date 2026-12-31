@@ -1,8 +1,8 @@
 # TP-Link TL-WR840N v4 port
 
 The first target is retail TL-WR840N v4 with 8 MiB SPI NOR and stock TP-Link
-U-Boot. The Kyivstar variant and the historical Linaro U-Boot are separate
-acceptance targets. The existing [size preset](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4.config)
+U-Boot. The historical Linaro replacement loader remains a separate
+installation path. The existing [size preset](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4.config)
 and [speed preset](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4-performance.config)
 are preparation inputs. No image is available for this port.
 
@@ -57,15 +57,21 @@ The supplied v4/v5 modified U-Boot archive has SHA-256
 Both v4 binaries are 128 KiB and match their companion MD5 entries.
 The 8 MiB variant encodes the same recovery window as the retail
 dumps. The 16 MiB variant encodes a length of `0xfa0000` from the
-same start, ending at `0xfc0000`. Keep them separate from the stock
+same start, ending at `0xfc0000`. The same archive's v5 8 MiB
+loader encodes a length of `0x7c0000` from `0x020000`. On the
+retail v4 map shown above, its exclusive end of `0x7e0000` would
+include both stock Config and the first factory block, including the
+MAC at `0x7df100`. The binary SHA-256 is
+`6a4effb1980e30acaba92039b1180d4d6c4d202ed8ee09f0a8f1941a77e028f1`.
+Keep these samples separate from the stock
 recipe and from the Linaro loader. Archive names and checksums identify
 the samples but establish neither hardware compatibility nor provenance
 as Linaro builds.
 
 These are static strings. Confirm the active recovery path, header checks,
 actual erase/write addresses and preserved factory contents on the exact
-retail revision before admitting a flashable image. The operator, 16 MiB
-and Linaro layouts each need independent evidence.
+retail revision before admitting a flashable image. The 16 MiB and
+Linaro layouts each need independent evidence.
 
 ### Device-specific data in the two retail dumps
 
@@ -296,8 +302,25 @@ the same HWID and HWREVADD but have HWREV 0x283. This establishes
 the observed image fields. It does not establish loader acceptance
 across revisions or the exact erase window.
 
+## Historical first-install references
+
 [4PDA post 914](https://4pda.to/forum/index.php?showtopic=786959&st=900)
-reports a historical operator-board transition to a WR841N v13 RU build.
-The separately supplied WR841N recovery has HWID 0x08410013 and includes
-U-Boot. Treat it as historical evidence only. It is not a WR840N port image,
-nor does it establish what the operator loader writes, skips, or preserves.
+reports a historical first-install transition via stock TFTP Recovery.
+The supplied transitional WR841N(RU) v13 image has HWID 0x08410013 and
+includes U-Boot. It is evidence of the reported procedure for that
+specific image. The retail WR840N v4 port uses its own hardware ID,
+flash layout and stock recovery wrapper. The Linaro loader and TRX
+remain a separate path with their own validation requirements.
+
+The [2025 Padavan build](https://4pda.to/forum/index.php?showtopic=786959&view=findpost&p=139469530)
+is a separate format reference. The inspected ZIP contains a build config
+and one 6,160,388-byte TP-Link v3 image with HWID 0x08400004, HWREV 0x1,
+HWREVADD 0x4, a header-declared firmware window of 0x7a0000 bytes and
+SquashFS at file offset 0x0f3b00. The bootloader fields are zero.
+The image SHA-256 is
+`3da177b379e7a7702f186b929387b41ee0ed8079b005af60d7cade57b460e318`.
+Its header starts at file offset zero. Renaming it to a recovery filename
+would leave the header and the beginning of the kernel in the prefix
+skipped by the documented retail stock loader. For a new 4.4.302 image,
+validate the exact board and loader revision, wrapper layout, protected
+flash regions and recovery path before distributing installation files.
