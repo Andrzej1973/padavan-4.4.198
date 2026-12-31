@@ -217,7 +217,22 @@ It does not show whether a strategy works against the blocking of a provider.
 | `nfqws2` of the packaged images with all five built-in strategies, QEMU | passed |
 | Start, Ethernet, Wi-Fi, Band Steering, Zapret2 and settings on a router | not tested |
 
-Both runs used revision `d7d8200e7767f02cb3ca5a9cd2f4ddbcf6a61eac`, Linux 4.4.302 and
+Run 52954617642 includes [PR #238](https://github.com/Andrzej1973/padavan-classic-builder/pull/238).
+Both packaged kernel configurations contain `CONFIG_MTD_SPLIT_TPLINK_FW=y`.
+All 49 entries in the board ZIP's `SHA256SUMS` match. The board ZIP SHA-256,
+`3790d1f77f2e19ecaf2f382e0fac57ec6e9fca4b4aa839b7dbb8ff5dea69bccc`,
+matches the shared bundle manifest.
+
+| Profile | Web update, bytes | Free in the Padavan firmware window, bytes | TFTP recovery, bytes |
+| --- | ---: | ---: | ---: |
+| Standard | 6,715,635 | 1,017,613 | 8,126,464 |
+| Performance | 7,083,823 | 649,425 | 8,126,464 |
+
+Both web updates identify hardware `0x0c200004`. The two recovery files
+start the matching update at `0x20000`, with a recovery-specific digest
+and padding up to the stock Config boundary at `0x7c0000`.
+
+The two earlier runs used revision `d7d8200e7767f02cb3ca5a9cd2f4ddbcf6a61eac`, Linux 4.4.302 and
 the pinned SSP toolchain. The package is the artifact `archer-c20-v4-classic-two-images`, kept
 until 2027-01-01. It holds `TL_C20-V4-Classic-build3-untested.zip`, SHA-256
 `5fed9053082fde4a48b819f800f00aa1123faa8322f8a7ccc5cc1089dd396caa`.

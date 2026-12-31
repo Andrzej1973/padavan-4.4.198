@@ -585,7 +585,11 @@
       "config": ".internal/firmware/boards/profiles/mi-r3gv2.config",
       "build_enabled": true,
       "recipe": "recipient",
-      "status": "three-profile-candidate; not-tested-on-hardware",
+      "status": "ci-image-verified; not-tested-on-hardware",
+      "profile_evidence": {
+        "label": "Standard, SQM and IoT CI image and ZIP verification",
+        "url": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642"
+      },
       "bundle": {
         "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
         "artifact": "mi-r3gv2-classic-three-images",
@@ -1372,8 +1376,8 @@
       "recipe": "recipient",
       "status": "ci-image-verified; stock-bootloader-only; device-runtime-pending",
       "profile_evidence": {
-        "label": "Previous CI image and ZIP verification",
-        "url": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599537655"
+        "label": "Standard and Performance CI image and ZIP verification",
+        "url": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642"
       },
       "bundle": {
         "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
