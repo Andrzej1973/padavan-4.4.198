@@ -287,6 +287,16 @@ The Netfilter include chain also carries separate evidence. Zapret2's `darkmagic
 
 The [Zapret2 candidate workflow](../.github/workflows/zapret2-candidate.yml) collects the SSP target compiler's header trace and checks that it includes the vendored libmnl header. Its standalone MIPS flags provide candidate evidence. The [WR1200JS evidence-only build](../.github/workflows/build-padavan-4.4-wr1200js.yml) records a separate trace under the firmware recipe's own flags, which is the appropriate evidence for firmware-specific header resolution.
 
+[Candidate run 53058415976](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53058415976) succeeded at `83b440f03f1f03a4e81bd5965cec19021f2d3174`. Its `nfqws2-headers.log` SHA-256 is `5999fe4592f8f29615b5e7e84c24d09e9dfdda1092860c24cd6d29ba45d7e672`. The output is a 669,224-byte MIPS ELF with `libc.so.0` as its sole `DT_NEEDED` entry. The trace resolves these headers to the extracted, pinned archives:
+
+| Archive | Header paths under `include/` |
+| --- | --- |
+| libmnl 1.0.5 | `libmnl/libmnl.h`, `linux/netlink.h`, `linux/socket.h` |
+| libnetfilter_queue 1.0.5 | `libnetfilter_queue/libnetfilter_queue.h`, `libnetfilter_queue/linux_nfnetlink_queue.h`, `linux/netfilter/nfnetlink_queue.h` |
+| libnfnetlink 1.0.2 | `libnfnetlink/libnfnetlink.h`, `libnfnetlink/linux_nfnetlink.h`, `libnfnetlink/linux_nfnetlink_compat.h`, `linux_list.h` |
+
+The trace also confirms the generated `compat/sys/capability.h` shim and eleven headers from zlib 1.3.1. In particular, `linux/netlink.h` and `linux/socket.h` resolve to the libmnl archive in this candidate. This is target-compiler evidence for the standalone candidate. Header resolution for a packaged firmware image remains unverified until the firmware-mode trace is collected.
+
 The inspected profile images carry the Zapret2 core notice. No separately named Netfilter, Lua or zlib notices were found under the image license paths or the board ZIPs' `Notices/` directories. This is a package-evidence gap. Verify whether another supplied notice covers each incorporated component and review the combined executable's licensing and corresponding-source obligations before any redistribution decision.
 
 ## Deeper review: active SSP toolchain and kernel/userspace
