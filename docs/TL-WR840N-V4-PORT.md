@@ -156,6 +156,14 @@ establish which input is used under normal conditions, the flash offset
 or whether the 512-byte file is a fallback. Preserve device calibration
 and verify the active path independently before adapting it.
 
+The vendor SDK implementation of `ra_mtd_read_nm` in
+`drivers/mtd/maps/ralink-flash.c` resolves the MTD device by name
+and passes `from` unchanged to that device's read operation. The
+offset for this API is relative to the selected MTD partition. Do not
+substitute the absolute flash address from the OpenWrt DTS into this
+API. Verify the OEM MTD partition base and the caller's relative offset
+separately before treating a derived absolute address as confirmed.
+
 The inspected GPL archive has `rt2860v2_ap`, `rt2860v2_sta` and
 `rt2860v2` trees, but no entries named `mt_wifi` or `mt_wifi_ap`.
 Two comparison leads are the
