@@ -211,6 +211,8 @@ It does not show whether a strategy works against the blocking of a provider.
 
 | Level | Result |
 | --- | --- |
+| Standard and Performance images, image checks, board ZIP and full 17-board bundle | passed, [run 52954617642](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642), source SHA `e36a656d34a761ccee587c2c5d20187de38d68c2` |
+| --- | --- |
 | Standard and Performance images, image checks, ZIP | passed, [run 52599537655](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599537655) |
 | Preparation of all recipient boards with the shared changes | passed, [run 52599538613](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599538613) |
 | `nfqws2` of the packaged images with all five built-in strategies, QEMU | passed |
@@ -220,7 +222,7 @@ Both runs used revision `d7d8200e7767f02cb3ca5a9cd2f4ddbcf6a61eac`, Linux 4.4.30
 the pinned SSP toolchain. The package is the artifact `archer-c20-v4-classic-two-images`, kept
 until 2027-01-01. It holds `TL_C20-V4-Classic-build3-untested.zip`, SHA-256
 `5fed9053082fde4a48b819f800f00aa1123faa8322f8a7ccc5cc1089dd396caa`.
-The artifacts of the single profiles are kept until 2027-03-29.
+The artifacts of the single profiles are kept until 2027-03-29. The full-bundle run #54 also produced `TL_C20-V4-Classic-build4-untested.zip` (27,955,431 bytes, SHA-256 `3790d1f77f2e19ecaf2f382e0fac57ec6e9fca4b4aa839b7dbb8ff5dea69bccc`) inside the board artifact; the Actions artifact is retained until 2027-01-03.
 
 | Profile | File | Bytes | Free of 7,733,248 | SHA-256 |
 | --- | --- | ---: | ---: | --- |
