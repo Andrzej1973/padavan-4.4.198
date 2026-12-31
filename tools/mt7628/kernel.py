@@ -96,6 +96,9 @@ def left_out(target):
 def choices(target, speed=False):
     """Every option that the hardware, the services and the profile of this board set."""
     values = {**HARDWARE, **RADIO}
+    if target["image_format"] == "tplink-v3":
+        # The kernel needs the TP-Link parser built in to locate the root filesystem.
+        values["MTD_SPLIT_TPLINK_FW"] = "y"
     if target["radio_5g"] == "none":
         values.update({**SINGLE_RADIO, **NO_PCI})
     elif target["radio_5g"] == "MT7610E":
