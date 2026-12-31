@@ -57,6 +57,14 @@ A3004NS Standard підтверджено ту саму невідповідні
 Після усунення перезапису запитаного конфігу й узгодження селектора
 дискових утиліт запущено [Mi Mini](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52834291660)
 і [Mi Router 4C](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52834540972).
+
+[Mi Router 4C №52839207409](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52839207409)
+пройшов з ручним конфігом. У ZIP перевірено маніфест, контрольні суми
+і по одному TRX для Standard та SQM. iPerf3 вимкнено в обох ефективних конфігах.
+PR #224 злито. У Mi Mini №52837234548 обидва профілі пройшли перевірки образів,
+але пакувальник зупинився через відсутнє поле image_format у рецепті.
+Спільний адаптер у PR #225 тепер задає стандартний uImage, коли формат
+не вказано. [Повторний запуск Mi Mini](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52888468433).
 [PR #222](https://github.com/Andrzej1973/padavan-classic-builder/pull/222)
 виносить маніфест, контрольні суми й звіти ручних збірок в окремий
 артефакт. У ZIP залишаються прошивки, ефективні конфіги, інструкції та
