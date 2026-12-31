@@ -46,6 +46,7 @@ jobs:
           jq -e --arg base "$DEFAULT_BRANCH" '.state == "open" and .base.ref == $base' <<< "$pr" >/dev/null
           current_sha="$(gh api "repos/$REPOSITORY/branches/$DEFAULT_BRANCH" --jq '.commit.sha')"
           export CURRENT_SHA="$current_sha"
+          export CHECKED_OUT_SHA="$GITHUB_SHA"
           python3 tools/chatgpt_build_control.py prepare
 
       - name: Dispatch one full-profile build for every enabled board

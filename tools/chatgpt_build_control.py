@@ -47,6 +47,11 @@ def enabled_board_ids() -> list[str]:
 def prepare() -> None:
     expected_sha = parse_confirmation(os.environ["COMMENT_BODY"])
     current_sha = os.environ["CURRENT_SHA"].strip()
+    checked_out_sha = os.environ["CHECKED_OUT_SHA"].strip()
+    if current_sha != checked_out_sha:
+        raise ValueError(
+            f"Default branch moved after this controller run checked out {checked_out_sha}; current head is {current_sha}."
+        )
     if expected_sha != current_sha:
         raise ValueError(
             f"Confirmed SHA {expected_sha} is not the current default-branch SHA {current_sha}."
