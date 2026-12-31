@@ -301,3 +301,26 @@ reports a historical operator-board transition to a WR841N v13 RU build.
 The separately supplied WR841N recovery has HWID 0x08410013 and includes
 U-Boot. Treat it as historical evidence only. It is not a WR840N port image,
 nor does it establish what the operator loader writes, skips, or preserves.
+
+## Historical first installation on the Kyivstar variant
+
+[4PDA post 914](https://4pda.to/forum/index.php?showtopic=786959&st=900)
+documents using stock TFTP Recovery to replace the operator firmware with a
+transitional WR841N(RU) v13 image. This is historical evidence for the
+first-install path on the Kyivstar WR840N v4. The later Linaro exchange
+reports a running Padavan installation after the separate loader and TRX
+transition. Neither report supplies verified flash write boundaries or a
+complete rollback test for the operator board.
+
+The [2025 Padavan build](https://4pda.to/forum/index.php?showtopic=786959&view=findpost&p=139469530)
+is a separate format reference. The inspected ZIP contains a build config
+and one 6,160,388-byte TP-Link v3 image with HWID 0x08400004, HWREV 0x1,
+HWREVADD 0x4, a header-declared firmware window of 0x7a0000 bytes and
+SquashFS at file offset 0x0f3b00. The bootloader fields are zero.
+The image SHA-256 is
+`3da177b379e7a7702f186b929387b41ee0ed8079b005af60d7cade57b460e318`.
+Its header starts at file offset zero. Renaming it to a recovery filename
+would leave the header and the beginning of the kernel in the prefix
+skipped by the documented retail stock loader. For a new 4.4.302 image,
+validate the exact board and loader revision, wrapper layout, protected
+flash regions and recovery path before distributing installation files.
