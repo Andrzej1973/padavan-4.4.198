@@ -292,25 +292,34 @@
                                              <td>
 --- a/trunk/configure
 +++ b/trunk/configure
-@@ -118,6 +118,18 @@
+@@ -117,6 +117,14 @@
+ ############################# RTC #####################################
  if [ -n "$CONFIG_RTC_CLASS" ] ; then
  	func_enable_busybox_param "CONFIG_HWCLOCK"
- fi
++fi
 +# Compressed RAM swap support; requested size is controlled by zram_enable.
 +if [ "$CONFIG_FIRMWARE_INCLUDE_ZRAM" = "y" ]; then
 +	func_enable_kernel_param "CONFIG_SWAP"
-+	func_enable_busybox_param "CONFIG_MKSWAP"
-+	func_enable_busybox_param "CONFIG_SWAPONOFF"
-+	func_enable_busybox_param "CONFIG_FEATURE_SWAPON_PRI"
-+	func_enable_busybox_param "CONFIG_FEATURE_SWAPON_DISCARD"
 +	func_enable_kernel_param "CONFIG_ZSMALLOC"
 +	func_enable_kernel_param "CONFIG_ZRAM" "m"
 +else
 +	func_disable_kernel_param "CONFIG_ZRAM"
-+fi
+ fi
  # SFE
  if [ "$CONFIG_FIRMWARE_INCLUDE_SFE" = "y" ] ; then
- 	func_enable_kernel_param "CONFIG_SHORTCUT_FE"
+@@ -181,5 +189,12 @@
+ fi
+ fi
++# zram requires swap tools even on boards without USB.
++if [ "$CONFIG_FIRMWARE_INCLUDE_ZRAM" = "y" ]; then
++	func_enable_busybox_param "CONFIG_MKSWAP"
++	func_enable_busybox_param "CONFIG_SWAPONOFF"
++	func_enable_busybox_param "CONFIG_FEATURE_SWAPON_PRI"
++	func_enable_busybox_param "CONFIG_FEATURE_SWAPON_DISCARD"
++fi
+ ############################# XFRM ####################################
+ #if [ "$CONFIG_FIRMWARE_INCLUDE_SSWAN" = "y" ] ; then
+ #	CONFIG_FIRMWARE_INCLUDE_XFRM=y
 --- a/trunk/configs/templates/WR1200JS.config
 +++ b/trunk/configs/templates/WR1200JS.config
 @@ -285,3 +285,5 @@
