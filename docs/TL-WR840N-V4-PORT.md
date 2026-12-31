@@ -317,6 +317,15 @@ is a separate format reference. The inspected ZIP contains a build config
 and one 6,160,388-byte TP-Link v3 image with HWID 0x08400004, HWREV 0x1,
 HWREVADD 0x4, a header-declared firmware window of 0x7a0000 bytes and
 SquashFS at file offset 0x0f3b00. The bootloader fields are zero.
+The kernel occupies file offsets `[0x200, 0x0f3b00)`, and the declared
+SquashFS extent is `[0x0f3b00, 0x5d1fe8)`. The SquashFS superblock
+reports exactly the declared length of `0x4de4e8` bytes. The last
+`0xdf1c` bytes after SquashFS contain 0xff padding and two
+`de ad c0 de` markers. Those bytes are part of the inspected file,
+so the full file size is `0x5e0004`. Its margin to the header limit
+is `0x1bfffc` bytes. This is a property of the 2025 sample.
+A Linux 4.4.302 image must be measured independently against the
+firmware window and any reserved Padavan Storage region.
 The image SHA-256 is
 `3da177b379e7a7702f186b929387b41ee0ed8079b005af60d7cade57b460e318`.
 Its header starts at file offset zero. Renaming it to a recovery filename
