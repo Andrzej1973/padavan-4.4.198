@@ -14,7 +14,7 @@ are preparation inputs. No image is available for this port.
 | Reset and LEDs | Active-low reset GPIO 38. Active-low LEDs: power 36, LAN 41, WAN 43, WLAN 44, WPS 37. GPIO 37 is an LED in the OpenWrt DTS, with no separate WPS button described. |
 | Ethernet | OpenWrt sets switch port mask 0x3e. Verify the mapping from logical switch ports to the physical WAN/LAN jacks before image admission. The historical Padavan port needed a WAN/LAN4 correction. |
 | Primary MAC | Absolute flash offset 0x7df100. |
-| Radio EEPROM | 0x7f0000, length 0x400, from the OpenWrt v4 WMAC binding. Confirm the selected OEM driver reads these bytes without modifying factory data. |
+| Radio EEPROM | Absolute 0x7f0000, length 0x400. Agrees across the OpenWrt binding, OEM module flash-mode code and a stock UART log. Verify the adapted driver preserves calibration. |
 | Stock image header | TP-Link v3 at 0x20000. Retail dump fields: HWID 0x08400004, HWREV 0x283, HWREVADD 0x4. Preserve version fields as evidence and verify loader acceptance independently. |
 
 OpenWrt v24.10.0 references: [board DTS](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/dts/mt7628an_tplink_tl-wr840n-v4.dts),
@@ -155,19 +155,16 @@ flash offset `0x160000`. The shipped WLAN module is
 Its metadata declares GPL, a dependency on `raeth` and vermagic
 `2.6.36 mod_unload MIPS32_R2 32BIT`. Symbols include
 `rtmp_eeprom_of_platform`, `RtmpFlashRead` and `rtmp_ee_flash_read`.
-This identifies the OEM module and its flash EEPROM support. It does not
-establish the active EEPROM offset, source-to-binary correspondence or
-compatibility with Linux 4.4.302. The binary was inspected without loading
+This identifies the OEM module and its flash EEPROM support. Source-to-binary
+correspondence and compatibility with Linux 4.4.302 remain open. The binary was inspected without loading
 or adding it to the repository.
 
 The same OEM rootfs ships a 512-byte
 `/etc/MT7628_EEPROM_20140317.bin` (SHA-256
 `d6c27892a66253b138fbdd41177b5da17772b9659951dbcf6cb2bea72155838b`).
 The module references that exact path and contains the string `Factory`
-and references to the named MTD access functions. ELF relocations in `RtmpFlashRead` resolve both the `Factory` string and the call to `ra_mtd_read_nm`, confirming the named partition for this helper. Both file and flash
-inputs therefore need to be accounted for. These facts alone do not
-establish which input is used under normal conditions, the flash offset
-or whether the 512-byte file is a fallback. Preserve device calibration
+and references to the named MTD access functions. ELF relocations in `RtmpFlashRead` resolve both the `Factory` string and the call to `ra_mtd_read_nm`, confirming the named partition for this helper. The separate flash-mode path and its runtime evidence are described below.
+When the 512-byte file is used remains unverified. Preserve device calibration
 and verify the active path independently before adapting it.
 
 The vendor SDK implementation of `ra_mtd_read_nm` in
