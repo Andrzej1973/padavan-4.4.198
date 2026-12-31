@@ -97,7 +97,12 @@ half-open file ranges.
 | `[0x200, 0x20200)` | Complete stock loader | `[0x0, 0x20000)` |
 | `[0x20200, 0x7c0200)` | Stock firmware, including its inner header | `[0x20000, 0x7c0000)` |
 
-The on-flash config and factory regions are outside the file payload.
+The inner firmware payload has SHA-256
+`ab4b4ebc0e984aca1617ed3bd7218f43ac39b3aef00c8ce55193a3a2d7794c2a`.
+It matches the entire firmware interval in both retail dumps. Replacing
+just `[0x020000, 0x7c0000)` in a copy of either dump with that payload
+reproduces the original dump byte-for-byte, with each unit's loader,
+Config and factory regions retained. This is an offline comparison.
 This comparison identifies the contents of the OEM update. The actual
 write behavior of the OEM web updater and TFTP recovery still needs
 separate evidence before choosing a first-install format.
@@ -189,7 +194,9 @@ provenance and EEPROM path. Add an isolated Linux 4.4.302 DTB and kernel
 probe using the existing MT7628 build path. Verify switch mapping before
 admission and build the two presets with the same service inventory in CI.
 Keep the stock TP-Link TFTP wrapper and any future Linaro TRX as distinct
-outputs. The corrected Linaro binary and its matching layout are still required.
+outputs. The replacement path requires our own reproducible board-specific
+loader and verified TRX layout and recovery. The corrected historical
+Linaro binary can serve as comparison evidence.
 
 ## OEM radio source and loader evidence
 
