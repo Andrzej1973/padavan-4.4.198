@@ -82,7 +82,7 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 | `ntfs-3g-security-update` | Target tool with internal libraries | `/sbin/ntfs-3g` (32/43) | All 32 ELFs show 2026.11.30 and depend dynamically only on libc. The pinned recipe links internal fuse-lite and libntfs-3g. |
 | `miniupnpd-update` | Target daemon | `/usr/bin/miniupnpd` (43/43) | The preparation recipe stages 2.3.14. |
 | `inadyn-wr1200js-candidate` | Target daemon | `/bin/inadyn` (43/43) | The preparation recipe selects 2.13.0. |
-| `pcre2-wr1200js-candidate` | Target libraries | `/lib/libpcre2-8.so.0.17.0` (41/43) | Also check libpcre2-posix and the effective JIT setting before assigning notice coverage. |
+| `pcre2-wr1200js-candidate` | Target libraries | `/lib/libpcre2-8.so.0.17.0` (41/43) | Target API reports PCRE2 10.50 and JIT disabled in all 41 primary shared libraries. The POSIX wrapper and archive notices have separate scope. |
 | `https-dns-proxy-wr1200js-candidate` | Target daemon | `/usr/sbin/https_dns_proxy` (40/43) | All 40 ELFs embed the `f654e55` marker selected by the active preparation recipe. |
 | `https-dns-proxy-donor-archive` | Preserved donor and alternate recipe input | — | The recipe's default alternate archive is `0ba0525`. No inspected daemon carries its `donor-archive-d3723d0e` marker. |
 | `mbedtls` | Target libraries | `/lib/libmbedtls.so.2.28.8` (40/43) | Also maps to libmbedcrypto and libmbedx509 at the same version; audit the selected dual-license option. |
@@ -123,6 +123,10 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 - A top-level notice only covers its documented scope. An observed binary associated with a partial or excluded source still needs component-level review before any redistribution decision.
 
 ### Compiled components and notice scope
+
+The [PCRE2 target recipe](../.internal/firmware/overlay/padavan-4.4/ports/privoxy/libpcre2/Makefile) passes `--disable-jit`. A MIPS probe under QEMU opened each of the 41 packaged `libpcre2-8.so.0.17.0` files and called `pcre2_config_8`. All returned `10.50 2026-12-14` and `PCRE2_CONFIG_JIT=0`. The core's scoped expression is `BSD-3-Clause WITH PCRE2-exception`. Retain the distinct BSD-2-Clause JIT and SLJIT notices for the preserved archive. The 16 board ZIPs carrying PCRE2 contain `Notices/pcre2-10.50-LICENCE.md`. This probe verifies the packaged primary shared library's build configuration under emulation.
+
+The packaged `curl --version` also ran under QEMU in all 42 profiles carrying curl. All reported curl/libcurl 8.24.0, OpenSSL 3.5.10, zlib 1.3.1 and nghttp2 1.71.0. Forty additionally reported ngtcp2 1.27.0 and nghttp3 1.20.0. Together with the ELF dependency list and the static-library build metadata, these results identify the compiled HTTP libraries used by those packaged curl binaries. They leave per-object link-map coverage open.
 
 The [bundle №54 artifacts](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642) include generated HTTP library build metadata for Standard, SQM and IoT on WR1200JS. They contain cross-archiver commands for the three static HTTP libraries. The 43 per-image shared-service reports record the HTTP/3 marker in 40 profiles. Across all 42 images containing `libcurl.so.4.8.0`, ELF dynamic dependencies list OpenSSL, zlib and libc. This verifies absence of separate dynamic nghttp2, ngtcp2 and nghttp3 dependencies. The archived curl Makefile sample does not contain the final linker invocation, so these checks cannot identify the exact archive members retained in each libcurl.
 
