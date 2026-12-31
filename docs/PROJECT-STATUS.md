@@ -2,15 +2,19 @@
 
 ## Повна збірка 17 плат
 
-[Запуск №53](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52933856493)
-з `main` на ревізії `3642577d4df9ea8ca25ed37dd75613f2175517de`
-перебудував усі 17 плат без повторного використання попередніх пакетів.
-Для 16 плат етапи пакування пройшли. Обидва профілі Archer C20 v4,
-Standard і Performance, зупинилися на перевірці ядра. В обох ефективних
-конфігураціях вимкнено `CONFIG_MTD_SPLIT_TPLINK_FW`, тому перевірка не
-знайшла парсер формату TP-Link у `vmlinux`. [Журнал Standard](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52933856493/job/163883340390).
-Пакування Archer C20 v4 і спільного ZIP пропущено. Перевірка підсумкового
-ZIP, контрольних сум і маніфесту для всіх 17 плат залишається відкритою.
+[Запуск №54](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642)
+виконано з `main` на одному SHA
+`e36a656d34a761ccee587c2c5d20187de38d68c2` з `rebuild_all=true`.
+Усі 17 плат пройшли збірку та пакування; фінальний ZIP і маніфест
+успішні. Із 94 завдань 78 завершилися успішно, 16 штатно пропущено,
+невдалих завдань немає. Маніфест містить записи для всіх 17 плат.
+[Звіт запуску](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642)
+містить артефакти `router-firmware-bundle` та
+`router-firmware-bundle-manifest`.
+
+Це підтверджує збірку й програмні перевірки на вказаній ревізії, але не
+фізичне приймання плат. Окремі профілі та рівень апаратної перевірки
+описані в документах відповідних плат.
 
 
 ## Обсяг підтримки
@@ -65,7 +69,7 @@ Mi Mini зупинився на етапі збирання й перевірк�
 `firmware-requested.config` і супровідних звітів. [PR #221](https://github.com/Andrzej1973/padavan-classic-builder/pull/221)
 додає ці файли до тестових наборів. Локальний тест обох пакувальників
 пройшов. [Повторна збірка з ручним конфігом](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52819556811)
-на SHA `46da02c4d887e553972051c5e529070015232d45` пройшла для Standard, SQM та IoT. У завантаженому ZIP перевірено три TRX, усі записи SHA256SUMS і вимкнений iPerf3 в усіх трьох ефективних конфігураціях. Повний пакет 17 плат потребує нового запуску з main після інтеграції виправлень.
+на SHA `46da02c4d887e553972051c5e529070015232d45` пройшла для Standard, SQM та IoT. У завантаженому ZIP перевірено три TRX, усі записи SHA256SUMS і вимкнений iPerf3 в усіх трьох ефективних конфігураціях. Тоді повний пакет 17 плат ще потребував нового запуску. Це було закрито успішним [запуском №54](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642) з усіма 17 платами; деталі наведено на початку документа.
 У запуску №52818816247 зупинилися 43 завдання профілів: три WR1200JS
 на передкомпіляційній перевірці, два Mi Router 4C під час підготовки
 та 38 інших профілів на етапі збирання й перевірки. В артефакті
@@ -142,7 +146,9 @@ Standard і SQM у CI. Фізичне тестування цих портів �
 
 - **Xiaomi Mi Router 4C (MT7628AN) — CI image-verified для Standard і SQM, stock Xiaomi bootloader only.** Плату включено до Builder після повної збірки та image/ZIP-перевірок у run [#52545444969](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) на `5413eecab45525369f69fff84aa14cd730d1433c`. Розміри TRX: Standard — 11 227 162 байти; SQM — 11 262 104 байти; ліміт — 15 007 744. **На фізичному роутері не тестовано. Breed-сумісного образу немає**: збережений DTB-кандидат не є образом для прошивання, а наданий Breed-файл має зсуви Mi Router 4A. До окремої перевірки R4CM bootloader використовувати лише штатний Xiaomi bootloader; не записувати ці образи через Breed. [Порт і докази](MI-4C-PORT.md) · [Breed](MI-4C-BREED.md) · [Issue #178](https://github.com/Andrzej1973/padavan-classic-builder/issues/178).
 
-- **TP-Link Archer C20 v4 (MT7628AN) — допущено до Builder, фізичне приймання очікується.** Builder ID `archer-c20-v4`, продукт `TL_C20-V4`, recipe `recipient`, профілі Standard (`-Os`) і Performance (`-O2`); плата включена до спільного firmware bundle. Попередні image/ZIP gates пройшли в [run №52599537655](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599537655) на `d7d8200e7767f02cb3ca5a9cd2f4ddbcf6a61eac`: update `.bin` Standard — 6 715 683 байти, Performance — 7 083 615 байтів, обидва в межах 7 733 248; `tp_recovery.bin` перевірено окремо. Служби в обох профілях однакові, Band Steering є й типово вимкнений. **На фізичному роутері не тестовано** (NOT TESTED ON HARDWARE); образи призначені лише для заводського завантажувача TP-Link v4, образу для Breed немає. [Порт і докази](ARCHER-C20-V4-PORT.md) · [Issue #185](https://github.com/Andrzej1973/padavan-classic-builder/issues/185).
+- **TP-Link Archer C20 v4 (MT7628AN) — допущено до Builder, фізичне приймання очікується.** Builder ID `archer-c20-v4`, продукт `TL_C20-V4`, recipe `recipient`, профілі Standard (`-Os`) і Performance (`-O2`). Обидва образи та пакет повторно пройшли перевірки у повній [збірці №54](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642) на `e36a656d34a761ccee587c2c5d20187de38d68c2`. В артефакті плати перевірено `TL_C20-V4-Classic-build4-untested.zip` (27 955 431 байт, SHA-256 `3790d1f77f2e19ecaf2f382e0fac57ec6e9fca4b4aa839b7dbb8ff5dea69bccc`). Попередній детальний аудит розмірів і вмісту `tp_recovery.bin` зафіксовано в [run №52599537655](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599537655). Служби в обох профілях однакові, Band Steering включено й типово вимкнено. **На фізичному роутері не тестовано**; образи призначені лише для заводського завантажувача TP-Link v4, образу для Breed немає. [Порт і докази](ARCHER-C20-V4-PORT.md) · [Issue #185](https://github.com/Andrzej1973/padavan-classic-builder/issues/185).
+
+- **TP-Link TL-WR840N v4 — дослідження, без збірки в Builder.** Офіційний пакет TP-Link містить дерево OEM `rt2860v2` для Linux 2.6.36, однак його відповідність модулю `mt_wifi.ko` з роздрібного образу не встановлена; заголовок вихідного дерева містить вимогу попередньої письмової згоди на зміни. Відповідно, драйвер не імпортовано й не модифіковано. Поведінку стирання/запису штатного завантажувача також не підтверджено для цільової плати. Образ, CI-збірка та фізичне приймання відсутні. [Технічний стан порту](TL-WR840N-V4-PORT.md).
 
 **Zapret2 не запускався (виправлено 29 грудня 2026 року).** `nfqws2` в образах зібрано з Lua 5.1, а `zapret-lib.lua` закріпленої версії використовує `goto`, якого в Lua 5.1 немає, тому програма завершувалась одразу після старту. Помилку підтверджено на образах TP-Link Archer C20 v4, WR1200JS №56 і Xiaomi Mi Mini №101; той самий файл мають усі плати каталогу, тому для робочого Zapret2 їх треба перезібрати. Джерело виправлено, зміну записано в маніфесті. На роутері не тестовано. [Опис і докази](ZAPRET2-SOURCE-BASE.md).
 
