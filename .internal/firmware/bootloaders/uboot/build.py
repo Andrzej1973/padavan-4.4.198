@@ -46,6 +46,17 @@ def main():
             raise ValueError("Unexpected U-Boot source configuration")
         compiler = command(cross + "gcc", "--version", capture=True).splitlines()[0]
         linker = command(cross + "ld", "--version", capture=True).splitlines()[0]
+        # Legacy extern inline headers require GNU89 inline semantics.
+        compiler_flag = "-fgnu89-inline"
+        make_config = tree / "config.mk"
+        make_text = make_config.read_text(encoding="utf-8")
+        anchor = "AFLAGS := "
+        if make_text.count(anchor) != 1:
+            raise ValueError("Unexpected U-Boot compiler flag configuration")
+        make_config.write_text(
+            make_text.replace(anchor, f"CFLAGS += {compiler_flag}\n{anchor}", 1),
+            encoding="utf-8",
+        )
         command("make", "-j1", f"CROSS_COMPILE={cross}", "uboot.bin", cwd=tree)
         binary = (tree / "uboot.bin").read_bytes()
         if not 0 < len(binary) <= recipe["max_loader_bytes"]:
@@ -61,6 +72,7 @@ def main():
             **recipe,
             "builder_revision": command("git", "rev-parse", "HEAD", capture=True).strip(),
             "compiler": compiler,
+            "compiler_flag": compiler_flag,
             "linker": linker,
             "bytes": len(binary),
             "hardware_verified": False,
