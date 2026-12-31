@@ -54,11 +54,14 @@ jobs:
           python3 tools/zapret2/prepare-package.py padavan-4.4
           compiler="$(find "$PWD/padavan-4.4/toolchain/toolchain-mipsel" -path '*/bin/mipsel-linux-uclibc-gcc' -print -quit)"
           test -n "$compiler"
+          touch .audit-headers
           CC="$compiler" \
           CFLAGS="-O2 -mips32r2 -mabi=32 -msoft-float" \
           LDFLAGS="-mips32r2 -mabi=32 -msoft-float" \
             sh tools/zapret2/build-nfqws2.sh padavan-4.4 nfqws2-candidate \
               padavan-4.4/trunk/user/zapret2/deps
+          test -s nfqws2-headers.log
+          grep -Eq '^\.+ .*libmnl/libmnl[.]h$' nfqws2-headers.log
           file nfqws2-candidate
           size nfqws2-candidate | tee nfqws2-size.txt
           readelf -d nfqws2-candidate > nfqws2-dynamic.txt
@@ -74,4 +77,5 @@ jobs:
             nfqws2-candidate.json
             nfqws2-size.txt
             nfqws2-dynamic.txt
+            nfqws2-headers.log
           if-no-files-found: error
