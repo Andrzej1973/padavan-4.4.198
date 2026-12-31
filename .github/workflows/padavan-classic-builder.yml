@@ -84,6 +84,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ format('padavan-classic-builder-{0}-{1}', inputs.model, needs.select.outputs.profile) }}
-          path: output/
+          path: output/*.zip
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: builder-verification
+          path: output/verification/
           if-no-files-found: error
           retention-days: 3
