@@ -273,6 +273,14 @@ All three build #59 TRX contain an identical `/usr/sbin/nfqws2` (SHA-256 `e8150f
 | Lua 5.1.5 | Pinned SDK path `trunk/user/lua51/lua-5.1.5/`; `COPYRIGHT` (MIT), Git blob `a86026803a033ebeeeca701493a1f8ef51c8e905` | Library sources compile into `nfqws2`; the recipe excludes the standalone interpreter and compiler translation units |
 | zlib 1.3.1 | Pinned SDK path `trunk/libs/libz/zlib-1.3.1.tar.gz`, SHA-256 `9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23`; `zlib-1.3.1/LICENSE` (Zlib) | Library sources compile into `nfqws2`; audit any separately installed zlib library independently |
 
+The three bundled archives consumed by the recipe are tracked under [the Netfilter input directory](../.internal/firmware/third_party/netfilter/). Direct comparison against the Git trees for build #59 and bundle №54 confirms identical archives in both revisions. Hashes below are SHA-256 values of the full archives and the exact extracted notices.
+
+| Archive | Archive SHA-256 | Notice member | Notice SHA-256 |
+| --- | --- | --- | --- |
+| `libmnl-1.0.5.tar.bz2` | `274b9b919ef3152bfb3da3a13c950dd60d6e2bcd54230ffeca298d03b40d0525` | `libmnl-1.0.5/COPYING` | `dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551` |
+| `libnetfilter_queue-1.0.5.tar.bz2` | `f9ff3c11305d6e03d81405957bdc11aea18e0d315c3e3f48da53a24ba251b9f5` | `libnetfilter_queue-1.0.5/COPYING` | `91df39d1816bfb17a4dda2d3d2c83b1f6f2d38d53e53e41e8f97ad5ac46a0cad` |
+| `libnfnetlink-1.0.2.tar.bz2` | `b064c7c3d426efb4786e60a8e6859b82ee2f2c5e49ffeea640cfe4fe33cbc376` | `libnfnetlink-1.0.2/COPYING` | `91df39d1816bfb17a4dda2d3d2c83b1f6f2d38d53e53e41e8f97ad5ac46a0cad` |
+
 The inspected profile images carry the Zapret2 core notice. No separately named Netfilter, Lua or zlib notices were found under the image license paths or the board ZIPs' `Notices/` directories. This is a package-evidence gap. Verify whether another supplied notice covers each incorporated component and review the combined executable's licensing and corresponding-source obligations before any redistribution decision.
 
 ## Deeper review: active SSP toolchain and kernel/userspace
