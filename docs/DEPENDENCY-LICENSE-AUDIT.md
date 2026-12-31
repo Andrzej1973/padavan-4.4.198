@@ -77,7 +77,7 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 | `padavan-kernel-userspace-base` | Target SDK | `/bin/busybox` (43/43) | The Linux kernel is outside SquashFS; BusyBox is only one output. Enumerate and audit enabled base packages independently. |
 | `nilabsent-package-and-mt7620-radio-donor` | Target radio donor | Kernel payload (8/43 for RT2860v2) | The MT7620 recipe imports and adapts the pinned RT2860v2 tree; effective kernel configs select it built-in. Excluded from license clearance. |
 | `mt7628-vendor-radio-donor` | Target radio donor | `/lib/modules/4.4.302/kernel/drivers/net/wireless/mediatek/mt7628_ap/mt7628_ap.ko` (4/43) | The MT7628 recipe checks the donor commit and both Git subtree IDs before staging. Excluded from license clearance. |
-| `pcre2` | Older preserved input | — | Do not attribute current PCRE2 SONAMEs to 10.49 without a recipe or build receipt. |
+| `pcre2` | Diagnostic target build input; preserved archive | — | The explicit candidate job compiles 10.49 into a diagnostic artifact. The inspected firmware uses 10.50. |
 | `c-ares-security-update` | Target library | `/lib/libcares.so.2.19.8` (40/43) | The preparation recipe stages 1.34.9 and disables c-ares tools. |
 | `ntfs-3g-security-update` | Target tool with internal libraries | `/sbin/ntfs-3g` (32/43) | All 32 ELFs show 2026.11.30 and depend dynamically only on libc. The pinned recipe links internal fuse-lite and libntfs-3g. |
 | `miniupnpd-update` | Target daemon | `/usr/bin/miniupnpd` (43/43) | The preparation recipe stages 2.3.14. |
@@ -121,6 +121,20 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 - The source lock covers pinned inputs, including archives kept only for preservation. It does not enumerate every leaf of the SDK or toolchain source bundles. The separate [nested-archive manifest](../.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json) contains additional archive and notice evidence.
 - Static linkage, the kernel payload, built-in drivers and host-only build tools cannot be established from a SquashFS pathname list. Keep their attribution open until the build or linker evidence identifies the relevant objects and notices.
 - A top-level notice only covers its documented scope. An observed binary associated with a partial or excluded source still needs component-level review before any redistribution decision.
+
+### Older archives and their consumers
+
+The [source seeder](../tools/prepare-owned-build-dependencies.py) can stage the older nested archives according to its profile selectors. The [firmware workflow](../.github/workflows/build-padavan-4.4-wr1200js.yml) selects newer sources during preparation. Staging an archive in the SDK does not establish that it was compiled into a firmware image.
+
+| Older source-lock input | Remaining consumer or role | Verified active version in bundle №54 |
+| --- | --- | --- |
+| PCRE2 10.49 | The explicit `run_candidate_checks` / `candidate_scope=all` job fetches the pinned archive, cross-compiles it and uploads diagnostic libraries under `pcre2-candidate`. The normal Privoxy-enabled workflow stages 10.50 instead. | 10.50 in 41 profiles; absent in 2 |
+| Dropbear 2024.85 | Seedable SDK input and baseline expected by the preparation script. The workflow stages 2026.95 ahead of compilation. | 2026.95 in all 43 profiles |
+| tcpdump 4.99.4 | Seedable SDK input. The workflow stages 4.99.7; the preserved 4.99.4 notice is reused because the notice bytes match tcpdump 4.99.7 and libpcap 1.10.4. | 4.99.7 in 40 profiles; absent in 3 |
+| Inadyn 2.12.0 | Seedable SDK input. The preparation script stages 2.13.0. | 2.13.0 in all 43 profiles |
+| MiniUPnPd 2.3.6 | Seedable SDK input and baseline expected by the preparation script. The workflow stages 2.3.14. | 2.3.14 in all 43 profiles |
+
+These results join the five selectors and preparation paths to all 43 successful `shared-service-versions.json` reports in the checksum-verified board ZIPs. Retain the distinct archive hashes and notice records for preserved and diagnostic inputs.
 
 ### Compiled components and notice scope
 
