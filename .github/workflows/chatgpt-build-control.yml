@@ -21,6 +21,7 @@ jobs:
       github.event.issue.pull_request &&
       github.event.comment.user.login == github.repository_owner &&
       github.event.comment.user.type == 'User' &&
+      github.run_attempt == 1 &&
       contains(github.event.comment.body, '/padavan-build-all')
     runs-on: ubuntu-24.04
     steps:
@@ -56,11 +57,13 @@ jobs:
           set -euo pipefail
           dispatched=()
           failed=()
+          stopped=0
           while IFS= read -r model; do
             [[ -n "$model" ]] || continue
             live_sha="$(gh api "repos/$REPOSITORY/branches/$DEFAULT_BRANCH" --jq '.commit.sha')"
             if [[ "$live_sha" != "$EXPECTED_SHA" ]]; then
               echo "::error::Default branch moved during batch; remaining dispatches stopped."
+              stopped=1
               break
             fi
             if gh api --method POST "repos/$REPOSITORY/actions/workflows/padavan-classic-builder.yml/dispatches" \
@@ -85,8 +88,9 @@ jobs:
             echo
             echo "- Dispatch failures: ${#failed[@]}"
             printf '%s\n' "${failed[@]}" | sed '/^$/d' | sed 's/^/- /'
+            echo "- Stopped because source SHA changed: $stopped"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          if (( ${#failed[@]} > 0 )); then
+          if (( ${#failed[@]} > 0 || stopped == 1 )); then
             exit 1
           fi
