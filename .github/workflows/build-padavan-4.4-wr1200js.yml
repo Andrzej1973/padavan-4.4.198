@@ -972,6 +972,9 @@ jobs:
           source tools/ci-negative-checks.sh
           trap 'printf "Firmware build verification failed: %s\n" "$BASH_COMMAND" >&2' ERR
           cd padavan-4.4
+          if [[ "${{ inputs.evidence_only }}" == true && -f trunk/user/zapret2/build-nfqws2.sh ]]; then
+            touch trunk/user/zapret2/.audit-headers
+          fi
           test ! -e trunk/user/rc/wr-iot-profile.c
           test ! -d trunk/user/rc/wr-iot
           python3 ../tools/prepare-autostart-log.py trunk/user/scripts/autostart.sh
@@ -2493,6 +2496,7 @@ jobs:
             firmware-config-validation.json
             firmware-config-checks.json
             firmware-profile-checks.json
+            padavan-4.4/trunk/user/zapret2/nfqws2-headers.log
             target-busybox-audit.json
             cake-image-checks.json
             firmware-effective.config
