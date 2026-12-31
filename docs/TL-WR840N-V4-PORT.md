@@ -141,6 +141,40 @@ that extracts a replacement U-Boot and uses ASUS Firmware Restoration
 is a different installation route. Do not mix its TRX with the
 stock-loader recipe.
 
+## Linaro U-Boot and ASUS Firmware Restoration variant
+
+Track this as a separate 8 MiB board variant for a future Linux 4.4.302
+TRX. The historical workflow used the WR840N v4-specific Linaro U-Boot
+and ASUS Firmware Restoration for the first Padavan image. Forum posts
+identify the Prometheus VM profile as
+`uboot/mips/profiles/tplink_wr840n-v4/` and indicate that the binary
+was accompanied by a checksum. The author linked the
+[tplink_prometheus source branch](https://github.com/Linaro1985/padavan-fw/commits/tplink_prometheus),
+which currently returns HTTP 404. See [the author's report](https://4pda.to/forum/index.php?showtopic=786959&st=1100)
+and [the reported profile path and port check](https://4pda.to/forum/index.php?showtopic=786959&st=1160).
+
+Before enabling a recipe or producing an installable artifact:
+
+1. Recover the corrected WR840N v4 loader and checksum from an authorized
+   historical Prometheus copy. Confirm provenance, revision and board
+   target. The separately inspected 8 and 16 MiB modified TP-Link loaders
+   have no established identity with the Linaro build.
+2. Confirm the loader partition, TRX start, erase and write bounds,
+   recovery Ethernet port and protected Factory regions against the
+   matching historical TRX and the exact device. Do not copy offsets from
+   the stock TP-Link layout by assumption.
+3. Build the matching Linux 4.4.302 TRX with the existing Builder and
+   verify its image size, header, checksum and flash bounds. Keep the
+   loader and TRX separately identified with their compatible revisions.
+4. Qualify ASUS Firmware Restoration and rollback on a physical retail
+   v4 unit with its own verified flash backup and hardware recovery
+   available. Record boot, Ethernet and calibration preservation before
+   offering an installation procedure.
+
+Status: historical reference and pending validation. The matching loader
+binary and its flash contract are still missing, so this variant is not
+a selectable build target.
+
 ## Next validation
 
 Identify the compatible OEM WMAC driver in the pinned SDK and verify its
