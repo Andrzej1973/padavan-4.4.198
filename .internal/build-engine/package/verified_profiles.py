@@ -48,6 +48,7 @@ def package(staging, output, selection, revision):
         checked.add(name)
 
     images = {}
+    verification = set()
     delivery = {name for name in files if name == "Instructions.md" or name.startswith("Notices/")}
     image_format = selection.get("image_format", "trx")
     if image_format not in ("trx", "tplink-v3"):
@@ -121,9 +122,11 @@ def package(staging, output, selection, revision):
             "target_busybox_audit": audit_name,
             "target_busybox_audit_sha256": sha256(files[audit_name]),
         }
-        delivery.update(config_evidence)
-        delivery.update(name for name in files
-                        if name.startswith(selected + "/") and name.endswith(".md"))
+        verification.update(config_evidence)
+        delivery.update(f"{selected}/{name}" for name in (
+            "RA2-UK.md", "RA2-EN.md",
+            "WR1200JS-RA2-USER-GUIDE-UK.md", "WR1200JS-RA2-USER-GUIDE-EN.md",
+        ) if f"{selected}/{name}" in files)
         if image_format == "tplink-v3":
             recovery = f"{selected}/{recovery_name}"
             image_audit = f"{selected}/image.json"
@@ -147,31 +150,37 @@ def package(staging, output, selection, revision):
                 raise ValueError(f"TP-Link v3 header audit does not match selected board for {selected}")
             image_record.update({"recovery_path": recovery, "recovery_sha256": recovery_digest,
                                  "image_audit": image_audit, "tplink_audit": tplink_audit})
-            delivery.update(required)
+            delivery.add(recovery)
+            verification.update((image_audit, tplink_audit))
         images[selected] = image_record
     unchecked = delivery - checked
     if unchecked:
         raise ValueError(f"Recipe lacks checksums for delivered files: {', '.join(sorted(unchecked))}")
-    files = {name: files[name] for name in delivery}
-    files["manifest.json"] = (json.dumps({
+    payload = {name: files[name] for name in delivery}
+    manifest = {
         "builder": "Padavan Classic Builder", "builder_version": BUILDER_VERSION,
         "firmware_revision": revision, "build": receipt["build"],
         "model": selection["model"], "product": selection["product"],
         "toolchain": receipt["toolchain_release"],
         "toolchain_sha256": receipt["toolchain_archive_sha256"], "images": images,
-    }, indent=2) + "\n").encode()
-    files["README.md"] = (
-        f"# {selection['model']}\n\n"
-        f"Profiles: {', '.join(profiles)}.\n\n"
-        "Read Instructions.md or the instructions in the profile folder before installation.\n"
-        "Verify all entries in SHA256SUMS. See manifest.json for build provenance.\n"
-        "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE.\n"
-    ).encode()
-    files["SHA256SUMS"] = "".join(f"{sha256(data)}  {name}\n" for name, data in sorted(files.items())).encode()
+    }
     output.mkdir(parents=True, exist_ok=True)
     target = output / f"{selection['product']}-Classic-{profile}-build{receipt['build']}.zip"
     with zipfile.ZipFile(target, "x", compression=zipfile.ZIP_DEFLATED) as archive:
-        for name, data in sorted(files.items()):
+        for name, data in sorted(payload.items()):
             entry = zipfile.ZipInfo(name)
             archive.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
-    print(f"{target.name}: {sha256(target.read_bytes())}")
+    archive_sha = sha256(target.read_bytes())
+    manifest.update({"archive": target.name, "archive_sha256": archive_sha})
+    evidence = output / "verification"
+    evidence.mkdir()
+    for name in sorted(verification):
+        report = evidence / name
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_bytes(files[name])
+    (evidence / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (evidence / "SHA256SUMS").write_text(
+        "".join(f"{sha256(data)}  {name}\n" for name, data in sorted(payload.items())),
+        encoding="utf-8",
+    )
+    print(f"{target.name}: {archive_sha}")

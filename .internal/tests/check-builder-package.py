@@ -77,16 +77,18 @@ with tempfile.TemporaryDirectory() as directory:
     output = staging / "output"
     PACK(staging, output, selection, REVISION)
     with zipfile.ZipFile(next(output.glob("*.zip"))) as archive:
-        assert set(json.loads(archive.read("manifest.json"))["images"]) == {"SQM"}
-        assert "Standard/a.trx" not in archive.namelist()
+        assert set(json.loads((output / "verification/manifest.json").read_text())["images"]) == {"SQM"}
+        assert set(archive.namelist()) == {
+            "SQM/b.trx", "SQM/b.config", "Instructions.md", "Notices/example-LICENSE.txt",
+        }
         assert archive.read("SQM/b.config") == payload["SQM/b.config"]
         assert archive.read("Notices/example-LICENSE.txt")
         assert "SQM/kernel.effective.config" not in archive.namelist()
         assert "SQM/image.json" not in archive.namelist()
-        selected = json.loads(archive.read("manifest.json"))["images"]["SQM"]
+        selected = json.loads((output / "verification/manifest.json").read_text())["images"]["SQM"]
         assert selected["config"] == "SQM/b.config"
         assert selected["config_sha256"] == digest(payload["SQM/b.config"])
-        for line in archive.read("SHA256SUMS").decode().splitlines():
+        for line in (output / "verification/SHA256SUMS").read_text().splitlines():
             checksum, name = line.split(None, 1)
             assert digest(archive.read(name)) == checksum
 
@@ -208,8 +210,9 @@ with tempfile.TemporaryDirectory() as directory:
     PACK(c20_staging, c20_output, c20_selection, REVISION)
     c20_zip = next(c20_output.glob("*.zip"))
     with zipfile.ZipFile(c20_zip) as archive:
+        output = c20_output
         names = set(archive.namelist())
-        manifest = json.loads(archive.read("manifest.json"))
+        manifest = json.loads((output / "verification/manifest.json").read_text())
         assert set(manifest["images"]) == {"Standard", "Performance"}
         for profile in ("Standard", "Performance"):
             image_record = manifest["images"][profile]
@@ -219,9 +222,9 @@ with tempfile.TemporaryDirectory() as directory:
             assert image_record["recovery_sha256"] == digest(c20_payload[f"{profile}/tp_recovery.bin"])
             assert f"{profile}/TL_C20-V4-update.bin" in names
             assert f"{profile}/tp_recovery.bin" in names
-            assert f"{profile}/image.json" in names
-            assert f"{profile}/tplink-image.json" in names
-        for line in archive.read("SHA256SUMS").decode().splitlines():
+            assert f"{profile}/image.json" not in names
+            assert f"{profile}/tplink-image.json" not in names
+        for line in (output / "verification/SHA256SUMS").read_text().splitlines():
             checksum, name = line.split(None, 1)
             assert digest(archive.read(name)) == checksum
 
