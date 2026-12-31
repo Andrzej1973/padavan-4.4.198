@@ -189,13 +189,19 @@ becomes selectable.
 
 ## Next validation
 
-The official GPL package contains an OEM RT2860v2-family source tree, but
-the available evidence does not tie that tree to the retail
-`mt_wifi.ko`. Its source also includes a prior-written-consent notice for
-alterations. Keep the driver source unmodified and do not import or adapt it
-until the exact source provenance, applicable permission and Linux 4.4.302
-porting path are established. Do not select a replacement radio driver while
-this OEM-source gate is unresolved.
+The OEM Wi-Fi source tree is present in the pinned GPL archive, but the
+available evidence does not tie it to the retail `mt_wifi.ko`. Its source
+contains a prior-written-consent notice for alterations. Keep it unmodified
+and do not import or adapt it until the exact source match, applicable
+permission and Linux 4.4.302 porting path are established. Do not select a
+replacement radio driver while this OEM-source gate is unresolved.
+
+The same archive contains vendor U-Boot source and a WR840NV4 board config.
+The config lacks an explicit 8 MiB flash size and protected Config/Factory
+sizes; the generic `erase linux` path can therefore extend to the chip end.
+Do not use the generated config unchanged. Before adding a recipe to the
+manual U-Boot Builder, pin the archive, correct and verify all flash-write
+ranges, and check that Config/Factory and the bootloader remain protected.
 
 In parallel, complete the stock-loader contract from pinned source and
 independent image/recovery evidence: verify header checks, erase/write ranges,
@@ -203,33 +209,49 @@ and preservation of Config and Factory data for the exact retail v4 revision.
 Only after those gates pass, add an isolated Linux 4.4.302 board probe, verify
 switch mapping, and build the two presets with the same service inventory in
 CI. Keep the stock TP-Link recovery wrapper and any future Linaro TRX as
-distinct outputs. A replacement-loader path requires our own reproducible,
-board-specific loader and separate TRX, flash-window and recovery validation.
+distinct outputs.
 
 ## OEM radio source and loader evidence
 
-The [TP-Link TL-WR840N v4 download page](https://www.tp-link.com/uk/support/download/tl-wr840n/v4/)
-and the [TP-Link GPL Code Center](https://www.tp-link.com/uk/support/gpl-code/?model=TL-WR840N)
-are the upstream references for the OEM package. The examined
-`TL-WR840N_V4_GPL.tar.gz` has SHA-256
-`b2542a0e1ac4c10357e924b5b8029d1c38ea3fafb728b747b45f03998cdcf8ba`.
-Its `build/config/WR840NV4.config` selects the MT7628 CPU and integrated
-switch (`INCLUDE_CPU_MT7628=y` and `INCLUDE_SWITCH_MT7628=y`), enables
-the Ralink WLAN family, and disables 5 GHz and dual-band operation. This
-configuration identifies the OEM SDK family, not the compiled radio object
-or its EEPROM access routine.
+TP-Link's [TL-WR840N v4 support page](https://www.tp-link.com/nordic/support/download/tl-wr840n/v4/)
+links the [GPL archive](https://static.tp-link.com/resources/gpl/TL-WR840N_V4_GPL.tar.gz).
+The checked archive is 226,711,205 bytes, SHA-256
+`b2542a0e1ac4c10357e924b5b8029d1c38ea3fafb728b747b45f03998cdcf8ba`,
+and MD5 `8489ca64a83bb4fbd1588f524a10333c`. Its board config selects the
+MT7628 CPU and integrated switch (`INCLUDE_CPU_MT7628=y`,
+`INCLUDE_SWITCH_MT7628=y`), enables the Ralink WLAN family and disables
+5 GHz and dual-band operation. This identifies the OEM SDK configuration,
+not the compiled radio object or its EEPROM access routine.
 
-The package contains an `rt2860v2` AP source tree under Linux 2.6.36,
-including Makefile, Kconfig and chip/common sources. That is useful OEM
-source evidence, but it does not yet prove that these files produced the
-retail `mt_wifi.ko` identified below. The source tree has family-specific
-branches and the available archive has not been matched to the retail
-module's build configuration, symbols and exact revision. A source header
-in this tree carries a prior-written-consent notice for alterations.
-Record the notice as an unresolved permission condition; it is not a
-conclusion about the package's overall license. Do not modify or import
-those files until the applicable written permission and exact OEM source
-match are established. No replacement driver has been selected.
+The archive contains an `rt2860v2` AP source tree under Linux 2.6.36,
+including Makefile, Kconfig and chip/common sources. This does not yet prove
+that these files produced the retail `mt_wifi.ko` identified below. The
+source tree has family-specific branches and has not been matched to the
+retail module's build configuration, symbols and exact revision. A source
+header carries a prior-written-consent notice for alterations. Record this
+as an unresolved permission condition; it is not a conclusion about the
+package's overall license. Do not modify or import those files until the
+applicable written permission and exact OEM source match are established.
+No replacement driver has been selected.
+
+### Vendor U-Boot source and flash-write range
+
+The same archive includes `mtk_ApSoC_4320/Uboot`, with
+`WR840NV4_config` and `WR840NV4_autoconf_h`. They select MT7628 ASIC,
+SPI flash, `TP_MODEL_WR840NV4` and `TEXT_BASE=0xBC000000`, but do not set
+`ON_BOARD_8M_FLASH_COMPONENT` or explicit Config/Factory sizes.
+
+In `include/configs/rt2880.h`, the generic defaults are a 0x20000-byte
+bootloader and zero Config/Factory sizes. The `common/cmd_flash.c`
+`erase linux` command calculates its end from the detected flash size minus
+those configured sizes. With an 8 MiB flash and the generated defaults, the
+range starts at `0xBC020000` and ends at `0xBC7FFFFF`, including the
+retail Config/Factory tail at offsets `0x7C0000–0x7FFFFF`. This is a
+source-derived risk, not proof that the retail TFTP recovery path invokes
+that command. The generated configuration is not safe to use unchanged.
+A candidate recipe needs a reviewed board-specific patch and checks for every
+flash-writing path, environment handling and protected region before an
+artifact can be considered for installation.
 
 A read-only inspection of the KB-6160 retail dump located the SquashFS at
 flash offset `0x160000`. The shipped WLAN module is
