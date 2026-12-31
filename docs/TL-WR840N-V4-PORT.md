@@ -309,6 +309,20 @@ the same HWID and HWREVADD but have HWREV 0x283. This establishes
 the observed image fields. It does not establish loader acceptance
 across revisions or the exact erase window.
 
+### Calibration interface in the pinned Builder driver
+
+The existing MT7628 Builder driver uses Factory-relative addressing.
+Its pinned EEPROM code reads 0x400 bytes at the adapter's flash offset,
+and its Linux flash helper resolves that offset within the named
+`Factory` partition. To match the WR840N v4 OEM absolute read at
+`0x7f0000`, a board mapping using that helper must resolve to offset zero
+inside a `Factory` partition starting at `0x7f0000`. Verify the effective
+adapter offset and keep the partition read-only. This address comparison
+does not establish that the pinned driver is the source of the OEM module.
+
+[EEPROM source](https://api.github.com/repos/Plumbum-13/padavan-4.4-tplink/git/blobs/f97972a779eb9967a66cb2ebd5535399c0d88d7c)
+· [Linux flash helper, pinned blob](https://api.github.com/repos/Plumbum-13/padavan-4.4-tplink/git/blobs/48db28e16ad8c877acd6f3b211fa0bc481e90e38)
+
 ## Historical first-install references
 
 [4PDA post 914](https://4pda.to/forum/index.php?showtopic=786959&st=900)
