@@ -1,0 +1,71 @@
+name: Build U-Boot
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Bootloader recipe ID from the U-Boot build guide
+        required: true
+        type: string
+        default: k2p-a1-a2
+      flash_mib:
+        description: SPI flash capacity in MiB
+        required: true
+        type: choice
+        options: ['4', '8', '16', '32']
+        default: '16'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install host and MIPS build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-mipsel-linux-gnu binutils-mipsel-linux-gnu make ccache
+      - name: Configure the MIPS compiler cache
+        id: compiler-cache
+        run: |
+          set -euo pipefail
+          compiler=$(command -v mipsel-linux-gnu-gcc)
+          linker=$(command -v mipsel-linux-gnu-ld)
+          fingerprint=$(sha256sum "$(readlink -f "$compiler")" "$(readlink -f "$linker")" | sha256sum | cut -d ' ' -f 1)
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/uboot-ccache-bin"
+          ln -s "$(command -v ccache)" "$RUNNER_TEMP/uboot-ccache-bin/mipsel-linux-gnu-gcc"
+          echo "$RUNNER_TEMP/uboot-ccache-bin" >> "$GITHUB_PATH"
+          echo "CCACHE_DIR=$RUNNER_TEMP/uboot-ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_NOHASHDIR=true" >> "$GITHUB_ENV"
+      - uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/uboot-ccache
+          key: uboot-ccache-ubuntu24-${{ runner.arch }}-mipsel-${{ steps.compiler-cache.outputs.fingerprint }}-${{ inputs.target }}-${{ inputs.flash_mib }}-${{ hashFiles('.internal/firmware/bootloaders/uboot/*') }}
+      - name: Compile the selected source candidate
+        env:
+          BOOTLOADER_TARGET: ${{ inputs.target }}
+          FLASH_MIB: ${{ inputs.flash_mib }}
+        run: python3 -B .internal/firmware/bootloaders/uboot/build.py "$BOOTLOADER_TARGET" "$FLASH_MIB" uboot-output
+      - name: Record compiler cache statistics
+        if: always() && steps.compiler-cache.outcome == 'success'
+        run: ccache --show-stats | tee "$RUNNER_TEMP/uboot-ccache-stats.txt" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.compiler-cache.outcome == 'success'
+        with:
+          name: u-boot-compiler-cache-statistics
+          path: ${{ runner.temp }}/uboot-ccache-stats.txt
+          if-no-files-found: error
+      - name: Verify artifact checksums
+        working-directory: uboot-output
+        run: sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ format('u-boot-{0}-{1}mib-candidate', inputs.target, inputs.flash_mib) }}
+          path: uboot-output/
+          if-no-files-found: error
