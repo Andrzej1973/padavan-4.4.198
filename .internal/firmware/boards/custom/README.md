@@ -39,3 +39,5 @@ Some known Padavan Kconfig options are intentionally unavailable for manual
 override until their selected and excluded image states have dedicated checks.
 An unsupported selector is rejected before compilation rather than silently
 accepted as a config-only change.
+
+The Builder firmware ZIP contains selected images, effective configurations and installation guides. The separate Builder verification artifact contains the manifest, checksums and manual configuration reports.
