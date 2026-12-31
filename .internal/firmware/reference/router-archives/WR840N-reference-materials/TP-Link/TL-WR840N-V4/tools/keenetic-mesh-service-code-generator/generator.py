@@ -40,7 +40,7 @@ def replace_values(filename):
                         new_value = (original_value[:-4] + generate_random_string(4, chars).encode())
                     else:
                         new_value = generate_random_string(end - start, chars).encode()
-                    
+
                     replacements[name] = new_value
 
                     if name == 'servicetag':
@@ -79,7 +79,7 @@ if __name__ == "__main__":
         sys.exit(1)
     print(f"+------------------------------------------------+")
     print("|     Service data generator by spatiumstas      |")
-    print(f"+------------------------------------------------+")   
-    print("") 
+    print(f"+------------------------------------------------+")
+    print("")
     input_filename = sys.argv[1]
     replace_values(input_filename)
