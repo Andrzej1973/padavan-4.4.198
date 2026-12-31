@@ -75,8 +75,8 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 | `usb-modeswitch-data` | Target data | `/etc_ro/usb_modeswitch.d` (33/43) | Data is installed, not compiled. Preserve provenance for locally added modem entries. |
 | `project-history` | Historical import | — | No separate build/ROMFS attribution established for the historical import. |
 | `padavan-kernel-userspace-base` | Target SDK | `/bin/busybox` (43/43) | The Linux kernel is outside SquashFS; BusyBox is only one output. Enumerate and audit enabled base packages independently. |
-| `nilabsent-package-and-mt7620-radio-donor` | Conditional donor | — | MT7620 radio attribution requires the per-board preparation and module evidence. Archive exclusion remains in force. |
-| `mt7628-vendor-radio-donor` | Conditional donor | `/lib/modules/4.4.302/kernel/drivers/net/wireless/mediatek/mt7628_ap/mt7628_ap.ko` (4/43) | Match the module to the pinned MT7628 preparation recipe. Vendor terms remain unresolved. |
+| `nilabsent-package-and-mt7620-radio-donor` | Target radio donor | Kernel payload (8/43 for RT2860v2) | The MT7620 recipe imports and adapts the pinned RT2860v2 tree; effective kernel configs select it built-in. Excluded from license clearance. |
+| `mt7628-vendor-radio-donor` | Target radio donor | `/lib/modules/4.4.302/kernel/drivers/net/wireless/mediatek/mt7628_ap/mt7628_ap.ko` (4/43) | The MT7628 recipe checks the donor commit and both Git subtree IDs before staging. Excluded from license clearance. |
 | `pcre2` | Older preserved input | — | Do not attribute current PCRE2 SONAMEs to 10.49 without a recipe or build receipt. |
 | `c-ares-security-update` | Target library | `/lib/libcares.so.2.19.8` (40/43) | The preparation recipe stages 1.34.9 and disables c-ares tools. |
 | `ntfs-3g-security-update` | Target tool | `/sbin/ntfs-3g` (32/43) | Review the linkage and corresponding source of fuse-lite separately from the top-level program. |
@@ -188,6 +188,15 @@ These are the hashes of the member archives inside `toolchain-package-sources.ta
 The exact Padavan revision `c25283e915a2a00a763774dd255b14aff997285e` contains `trunk/linux-4.4.x/COPYING`, which states GPL version 2 only as the Linux kernel baseline. The same Padavan source record also spans userspace, libraries, tools, firmware and vendor additions. Individual kernel files and UAPI headers can have specific compatible licenses/exceptions. The correct result is a **partial tree-level inventory**, not a whole-tree `GPL-2.0-only` claim. A release-grade manifest still needs to separate the configured kernel build closure, target userspace packages and non-built source baggage.
 
 ### Excluded source scope
+
+The donor exclusion is a license-review disposition. Bundle №54 contains outputs associated with both donor records.
+
+| Radio | Source-to-output evidence | Profiles in bundle №54 |
+| --- | --- | --- |
+| RT2860v2 (MT7620 2.4 GHz) | The [preparation workflow](../.github/workflows/build-padavan-4.4-wr1200js.yml) pins the shared donor at `d2c5846299949c57a4e867284069900b561dd2a4`. The [MT7620 staging recipe](../tools/mt7620/stage.py) copies the RT2860v2 subtree and verifies patch and additional file hashes before installing it into the target kernel tree. All eight packaged kernel configurations have `CONFIG_RT2860V2_AP=y`, selecting the driver as built-in. | Standard and SQM on Mi Mini, Newifi Mini, Mi Router 3 SPI and Mi Router 3 NAND |
+| MT7628 AP (2.4 GHz) | The [MT7628 staging recipe](../tools/mt7628/stage.py) verifies the donor commit `d2e524049fa4c41f5c445d17eefc1d27ce65c6a1` and the separate `mt7628` and `mt7628_ap` Git tree IDs. All four effective kernel configurations contain `CONFIG_MT7628_AP=m`; each packaged SquashFS contains `mt7628_ap.ko`. | Mi Router 4C Standard and SQM; Archer C20 v4 Standard and Performance |
+
+The 5 GHz modules are distinct outputs. MT7620 images above contain `mt76x2_ap.ko`; Archer C20 v4 contains `mt7610_ap.ko`, which the MT7628 recipe stages separately through the [SNR radio preparation](../tools/prepare-snr-me1-radio.py). These modules need their own component-level notice review. The rows establish recipe, effective configuration and packaged-output evidence. OEM binary equivalence and physical operation remain unverified.
 
 The two pinned radio donor snapshots are excluded from this active SPDX review because their inspected vendor source headers explicitly describe unpublished/confidential trade-secret material and require prior written consent for alteration. No public redistribution license or written permission was verified here. The records remain **not cleared**; exclusion does not mean the code is redistributable. Three superseded toolchain registrations have been removed from the current source lock because firmware workflows now consume the owned SSP release. Their historical checksum/build evidence remains under `docs/evidence/`; it is not a current build input or redistribution approval. The candidate-builder recipe (`.internal/firmware/toolchains/wr1200js/crosstool.config` and `sources.json`) is intentionally retained because `tools/toolchain/build.sh` copies both files when generating future SSP candidates. This cleanup removes stale inventory rows only: it does not delete historical remote release assets or Actions run evidence.
 
