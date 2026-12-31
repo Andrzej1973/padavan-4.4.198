@@ -155,10 +155,11 @@ and [the reported profile path and port check](https://4pda.to/forum/index.php?s
 
 Before enabling a recipe or producing an installable artifact:
 
-1. Recover the corrected WR840N v4 loader and checksum from an authorized
-   historical Prometheus copy. Confirm provenance, revision and board
-   target. The separately inspected 8 and 16 MiB modified TP-Link loaders
-   have no established identity with the Linaro build.
+1. Build our own WR840N v4 loader from pinned sources with the
+   [U-Boot Builder](BUILD-U-BOOT.md). Use the corrected Linaro loader
+   and its checksum as comparison evidence if recovered. The separately
+   inspected 8 and 16 MiB modified TP-Link loaders have no established
+   identity with that build.
 2. Confirm the loader partition, TRX start, erase and write bounds,
    recovery Ethernet port and protected Factory regions against the
    matching historical TRX and the exact device. Do not copy offsets from
@@ -171,9 +172,9 @@ Before enabling a recipe or producing an installable artifact:
    available. Record boot, Ethernet and calibration preservation before
    offering an installation procedure.
 
-Status: historical reference and pending validation. The matching loader
-binary and its flash contract are still missing, so this variant is not
-a selectable build target.
+Status: historical reference and pending validation. The project-built
+loader and its verified flash contract are required before this variant
+becomes selectable.
 
 ## Next validation
 
