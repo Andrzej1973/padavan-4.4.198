@@ -1,18 +1,99 @@
 # Xiaomi Mi Router 4C (R4CM) — stock images and Breed research
 
-**Use the stock Xiaomi bootloader for the current Padavan Classic Standard
-and SQM images. There is no Breed installation image for R4CM.** The current
-images use the stock layout with firmware at `0x160000`.
+**The current Padavan Classic Standard and SQM images are for the stock
+Xiaomi bootloader only. A community hardware-tested Breed candidate for R4CM
+has now been identified, but a separate Linux 4.4.302 Breed image and its
+flash layout are not yet validated.** The stock images use firmware offset
+`0x160000` and must not be installed through Breed.
 
 | Reference | Identity and intended use |
 | --- | --- |
 | `xiaomi_4c_breed_en.bin` | Despite its filename, the embedded About page identifies an R4AC (Mi Router 4A) Keenetic repack dated 2020-10-07. Archived for identification only. Do not install on R4CM. The internal label does not validate installation on any 4A revision. |
 | `breed-mt7688-reset38.bin` | Generic upstream Breed and a historical 4C reference in irisvn's project. The current R4CM bootloader and firmware combination has not been validated. |
-| `breed-mt7628-hiwifi-hc5661a*.bin` | HiWiFi HC5661A reference files. |
+| `breed-mt7628-hiwifi-hc5661a.bin` | Preferred R4CM candidate: Breed 1.1 R1338, listed for Xiaomi Mi Router 4C and reported tested on a physical 4C. See the dedicated candidate section below. Not yet hardware-accepted as part of our Linux 4.4.302 image. |
+| `breed-mt7628-hiwifi-hc5661a-En.zip` | English-UI translation of the R1338 candidate; keep as a separate optional reference. |
+| `breed-mt7688-reset38.bin` | Generic MT7628 Reset-GPIO38 alternative and historical 4C reference; secondary to the R1338 HC5661A candidate. |
 | English Breed manual | General documentation for the interface. |
 
-The rest of this page records research and prerequisites. Hardware acceptance
-of the stock images and of any Breed combination is still pending.
+The rest of this page records research and prerequisites. Physical acceptance
+of our stock images is still pending. The loader candidate evidence below
+establishes a promising R4CM-compatible Breed binary, not a validated
+Padavan Classic Linux 4.4.302 Breed image or installation layout.
+
+## R4CM-specific Breed candidate — agent search notes
+
+**Preferred file:** `breed-mt7628-hiwifi-hc5661a.bin`
+- Breed version: **1.1 R1338**, build date **2021-12-16**.
+- Size: **90,078 bytes**.
+- SHA-256 from the repository manifest:
+  `955f59dce7933272453be6ca1a13393c68abf0ff7d04a5bf95618cb9208b47ac`.
+- Canonical repository path:
+  `.internal/firmware/reference/bootloaders/mi-4c/breed-mt7628-hiwifi-hc5661a.bin`.
+- Manifest:
+  `.internal/firmware/reference/bootloaders/mi-4c/SHA256SUMS`.
+- Git blob SHA recorded for the archived upstream mirror copy:
+  `f027c841fc033716938b644962983f8183702736`.
+- Breed parameters documented for this build: Reset GPIO#38; serial console 115200 baud.
+
+### Evidence for R4CM compatibility
+
+1. The R1338 mirror catalogue explicitly lists Xiaomi Mi Router **4C** among supported models, alongside Mi Router 3C and 4A:
+   [Breed R1338 English catalogue](https://github.com/vodek3/Breed-Bootloader-English-Translation).
+2. In [4PDA post #5869](https://4pda.to/forum/index.php?showtopic=979276&st=5860), user `vodek` reports testing `breed-mt7628-hiwifi-hc5661a.bin` on his own Xiaomi Mi Router 4C without problems.
+3. In [4PDA post #6200](https://4pda.to/forum/index.php?showtopic=979276&st=6180), the R1338 file is again listed with practical tests including Xiaomi Mi Router 4C.
+4. The upstream author download path cited in the discussion is:
+   [Breed R1338 — breed-mt7628-hiwifi-hc5661a.bin](https://breed.hackpascal.net/r1338%20%5B21-12-16%5D/breed-mt7628-hiwifi-hc5661a.bin).
+
+This is sufficient to prioritize this exact loader as the R4CM candidate. It is
+not proof that our own Linux 4.4.302 firmware image, candidate partition map,
+Factory relocation or update procedure is safe. Keep those acceptance items
+open until verified against a physical R4CM and its own flash dump.
+
+### English translation
+
+The translated variant is archived separately:
+`.internal/firmware/reference/bootloaders/mi-4c/breed-mt7628-hiwifi-hc5661a-En.zip`
+SHA-256:
+`2eb854dcb240510a673867e5024be636044d304c9803d89c1822a2bf95101cfc`.
+The corresponding English translation was reported working on a Chinese
+Mi Router 4C in [4PDA post #5897](https://4pda.to/forum/index.php?showtopic=979276&st=5880).
+Prefer the original non-translated binary as the primary reference; treat
+the English build as a separate optional variant and verify its own bytes
+and behavior before use.
+
+### User-provided local search location
+
+The user says the workstation directory containing downloaded bootloaders is:
+
+`C:\Users\ANDRZEJ\Desktop\WR1200JS\цікаві файли`
+
+This is a **machine-local Windows path**, not a path available to GitHub,
+CI, Codespaces or a remote coding agent by itself. An agent operating on
+that same Windows workstation should search this folder recursively for
+`breed-mt7628-hiwifi-hc5661a.bin`, `breed-mt7628-hiwifi-hc5661a-En.zip`,
+`breed-mt7688-reset38.bin`, and other files containing `breed`, `mt7628`,
+`hc5661a` or `R4CM`. For an agent operating only against the repository,
+start with the canonical repository path and manifest above; do not assume
+the local Windows directory is mounted.
+
+Suggested PowerShell inventory command on the user's workstation:
+
+```powershell
+$root = 'C:\Users\ANDRZEJ\Desktop\WR1200JS\цікаві файли'
+Get-ChildItem -LiteralPath $root -Recurse -File |
+  Where-Object { $_.Name -match 'breed|mt7628|hc5661a|R4CM' } |
+  Select-Object FullName, Length
+```
+
+For any matching candidate, calculate SHA-256 and compare it with the
+repository manifest before treating it as the same binary. Do not overwrite
+the archived file merely because another file has a similar name.
+
+### Important exclusion
+
+Do **not** confuse this candidate with `xiaomi_4c_breed_en.bin`. Its embedded
+About page identifies it as an R4AC (Mi Router 4A) Keenetic repack, not a
+verified R4CM loader. Do not install it on the 4C.
 
 ## Prerequisites for a future Breed port
 
@@ -173,9 +254,10 @@ What follows for Xiaomi Mi Router 4C:
   bytes, less the Padavan settings;
 - the calibration of the stock flash is at `0x30000`. The Reference layout
   needs a copy at `0x40000`, made from the dump of the same router;
-- the supplied file names another model. Memory setup, flash detection and
-  Reset of either file on a 4C are not confirmed. This is what blocks a Breed
-  image: one tested loader for R4CM is needed first.
+- `breed-mt7628-hiwifi-hc5661a.bin` R1338 is now identified as a
+  community-tested R4CM loader candidate (see the evidence above). The
+  remaining blocker is validation of its exact flash layout and of a
+  separate Linux 4.4.302 image on the target hardware.
 
 Our image is built for the stock layout. It must not be written to `0x50000`:
 the built-in device tree reads the calibration at `0x30000` and keeps its
