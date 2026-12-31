@@ -1409,7 +1409,8 @@ jobs:
             test -s trunk/user/iptables/iptables-1.8.7/extensions/libxt_TPROXY.o
             test -s trunk/user/iptables/iptables-1.8.7/extensions/libxt_socket.o
           fi
-          if ci_grep '^CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y$' trunk/.config; then
+          if ci_grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' trunk/.config &&
+             ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_FS_TOOLS=y' trunk/.config; then
             if ci_grep -E '^CONFIG_FIRMWARE_ENABLE_EXT[234]=y$' trunk/.config; then
               for utility in e2fsck badblocks e2undo mke2fs tune2fs; do
                 test -x "trunk/romfs/sbin/$utility"
@@ -1521,8 +1522,10 @@ jobs:
             grep -aFq '/usr/sbin/wr-classic-ipset-watch' trunk/romfs/sbin/rc
           fi
           python3 ../tools/prepare-shadowsocks-localization.py trunk/romfs --verify-image
-          python3 ../.internal/firmware/overlay/padavan-4.4/scripts/verify-ddns-elf.py \
-            trunk/romfs ../ddns-elf-dependencies.json
+          if ci_grep -qx 'CONFIG_FIRMWARE_INCLUDE_DDNS_SSL=y' trunk/.config; then
+            python3 ../.internal/firmware/overlay/padavan-4.4/scripts/verify-ddns-elf.py \
+              trunk/romfs ../ddns-elf-dependencies.json
+          fi
           grep -a -q 'YouHua WR1200JS' trunk/linux-4.4.x/vmlinux
           cp trunk/.config ../firmware-effective.config
           cp trunk/linux-4.4.x/.config ../kernel-effective.config
