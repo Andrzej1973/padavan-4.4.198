@@ -31,7 +31,7 @@ jobs:
               print(path, digest)
               with tarfile.open(path, 'r:bz2') as archive:
                   names = set(archive.getnames())
-                  for name in entry['archive_license_files']:
+                  for name in entry['archive_license_files'] + [f"dropbear-{entry['revision']}/debian/copyright.in"]:
                       assert name in names, name
                       member = archive.getmember(name)
                       assert member.isfile(), name
