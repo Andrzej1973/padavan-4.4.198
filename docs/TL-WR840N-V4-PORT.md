@@ -97,7 +97,12 @@ half-open file ranges.
 | `[0x200, 0x20200)` | Complete stock loader | `[0x0, 0x20000)` |
 | `[0x20200, 0x7c0200)` | Stock firmware, including its inner header | `[0x20000, 0x7c0000)` |
 
-The on-flash config and factory regions are outside the file payload.
+The inner firmware payload has SHA-256
+`ab4b4ebc0e984aca1617ed3bd7218f43ac39b3aef00c8ce55193a3a2d7794c2a`.
+It matches the entire firmware interval in both retail dumps. Replacing
+just `[0x020000, 0x7c0000)` in a copy of either dump with that payload
+reproduces the original dump byte-for-byte, with each unit's loader,
+Config and factory regions retained. This is an offline comparison.
 This comparison identifies the contents of the OEM update. The actual
 write behavior of the OEM web updater and TFTP recovery still needs
 separate evidence before choosing a first-install format.
@@ -189,7 +194,9 @@ provenance and EEPROM path. Add an isolated Linux 4.4.302 DTB and kernel
 probe using the existing MT7628 build path. Verify switch mapping before
 admission and build the two presets with the same service inventory in CI.
 Keep the stock TP-Link TFTP wrapper and any future Linaro TRX as distinct
-outputs. The corrected Linaro binary and its matching layout are still required.
+outputs. The replacement path requires our own reproducible board-specific
+loader and verified TRX layout and recovery. The corrected historical
+Linaro binary can serve as comparison evidence.
 
 ## OEM radio source and loader evidence
 
@@ -301,6 +308,20 @@ Its TP-Link v3 header starts at file offset 0x20000 and has HWID
 the same HWID and HWREVADD but have HWREV 0x283. This establishes
 the observed image fields. It does not establish loader acceptance
 across revisions or the exact erase window.
+
+### Calibration interface in the pinned Builder driver
+
+The existing MT7628 Builder driver uses Factory-relative addressing.
+Its pinned EEPROM code reads 0x400 bytes at the adapter's flash offset,
+and its Linux flash helper resolves that offset within the named
+`Factory` partition. To match the WR840N v4 OEM absolute read at
+`0x7f0000`, a board mapping using that helper must resolve to offset zero
+inside a `Factory` partition starting at `0x7f0000`. Verify the effective
+adapter offset and keep the partition read-only. This address comparison
+does not establish that the pinned driver is the source of the OEM module.
+
+[EEPROM source](https://api.github.com/repos/Plumbum-13/padavan-4.4-tplink/git/blobs/f97972a779eb9967a66cb2ebd5535399c0d88d7c)
+· [Linux flash helper, pinned blob](https://api.github.com/repos/Plumbum-13/padavan-4.4-tplink/git/blobs/48db28e16ad8c877acd6f3b211fa0bc481e90e38)
 
 ## Historical first-install references
 
