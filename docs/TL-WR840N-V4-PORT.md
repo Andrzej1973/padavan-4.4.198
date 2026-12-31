@@ -107,6 +107,20 @@ retail U-Boot recovery string. The OEM web update instead has an outer
 header and carries actual bootloader bytes. Keep those file types distinct
 and validate the execution and accepted hardware revision on the target.
 
+### Historical first-install hardware evidence
+
+The [original LEDE port commit](https://lists.infradead.org/pipermail/lede-commits/2017-June/004252.html)
+reports that the stock web updater rewrites the additional hardware-version
+field at file offset `0x2023c` before flashing. That offset lies in the
+inner header of the OEM update examined above. A single-header third-party
+image can instead be corrupted in its kernel even if accepted by the GUI.
+
+The same report confirms that the tested U-Boot TFTP route skips the first
+128 KiB and writes `0x7a0000` bytes at flash offset `0x20000`. This
+corroborates the retail binary evidence. Use stock U-Boot TFTP as the
+candidate first-install route for the retail 8 MiB board. Approval still
+requires a test of the actual Padavan image on the exact revision.
+
 ## Next validation
 
 Identify the compatible OEM WMAC driver in the pinned SDK and verify its
