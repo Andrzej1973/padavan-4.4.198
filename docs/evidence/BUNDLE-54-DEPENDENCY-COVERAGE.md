@@ -4,6 +4,21 @@
 
 Each board ZIP was matched to the aggregate manifest, and each inner TRX or update BIN was matched to its packaged SHA256SUMS before SquashFS was inspected. The TFTP recovery wrappers are outside the profile count.
 
+## Notices in the board ZIPs
+
+The shared [packager helper](../../tools/package-wr1200js-release.py) selects notices from component versions in the profile reports. These counts describe the 17 board ZIPs in bundle №54. A board ZIP can contain multiple profiles.
+
+| Component notice | Board ZIPs containing it |
+| --- | ---: |
+| Dropbear core, LibTomCrypt and LibTomMath | 17 each |
+| Inadyn and MiniUPnPd | 17 each |
+| curl, OpenSSL, Text-Template and PCRE2 | 16 each |
+| c-ares and tcpdump/libpcap | 15 each |
+| NTFS-3G and fuse-lite | 12 each |
+| WR1200JS component notice index | 1 |
+
+All 203 report-selected notices matched the pinned archive members byte for byte. The remaining entry, the WR1200JS notice index, matched the tracked index after the workflow's version substitutions. This accounts for all 204 entries under `Notices/`. See the [dependency audit](../DEPENDENCY-LICENSE-AUDIT.md) for licenses preserved in ROMFS or source archives and for unresolved notice coverage.
+
 ## Observed paths
 
 | Source ID | ROMFS path | Profile group |
