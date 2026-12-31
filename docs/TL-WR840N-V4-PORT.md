@@ -121,6 +121,26 @@ corroborates the retail binary evidence. Use stock U-Boot TFTP as the
 candidate first-install route for the retail 8 MiB board. Approval still
 requires a test of the actual Padavan image on the exact revision.
 
+## Historical Padavan 3.4 and Prometheus evidence
+
+The [pinned Prometheus mirror](https://github.com/lekswrt/padavan-ng-rt-n56u-xiaomi-prometheus-openwrt/tree/afaa72a1ac83b2dd0bf6a4f51fe1bf1f5d061295)
+includes the `TL_WR840N-V4` target. Its board recipe uses TP-Link v3,
+`8Mmtk`, HWID `0x08400004`, HWREV `0x1` and HWREVADD `0x4`.
+The Linux 3.4 profile selects MT7628, 8 MiB flash, the MediaTek
+MT7628 AP driver and flash EEPROM. These profile and packaging settings
+are historical evidence for the 4.4.302 port, not a kernel replacement
+or proof that the driver source matches the stock 170407 module.
+
+The [2018 Padavan 3.4.3.9L-099 discussion](https://4pda.to/forum/index.php?showtopic=786959&st=1320)
+describes a TP-Link-format update binary and a TFTP variant with 128 KiB
+of zero padding. The [3.4.3.9L-101 package description](https://4pda.to/forum/index.php?showtopic=786959&st=4000)
+lists separate Padavan TFTP first-install, Padavan WebUI update and stock
+TFTP recovery files. This is precedent for keeping these roles separate
+under stock U-Boot. The [older Prometheus VM procedure](https://4pda.to/forum/index.php?showtopic=786959&st=1120)
+that extracts a replacement U-Boot and uses ASUS Firmware Restoration
+is a different installation route. Do not mix its TRX with the
+stock-loader recipe.
+
 ## Next validation
 
 Identify the compatible OEM WMAC driver in the pinned SDK and verify its
