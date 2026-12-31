@@ -187,6 +187,14 @@ Neither has been matched to the OEM binary or approved for integration.
 Use them only to compare driver interfaces and identify the original
 source. Keep the port gated on provenance and the board's EEPROM mapping.
 
+Both pinned trees contain `rtmp_eeprom_of_platform` and pass a
+runtime-selected flash offset to `RtmpFlashRead`. These shared symbols
+do not identify the TP-Link build. The p4rev-120395 tree also contains
+`MT7628_EEPROM_20140317.bin`, but its SHA-256
+`ebe9c4251c3693a77c010e4c18e5c7e56b13b889b1fcc3519b0d579136877be9`
+differs from the identically named OEM file. Do not substitute that
+file for the OEM reference or for unit-specific calibration.
+
 The independently inspected OpenWrt recovery file from
 `wr840n_openwrt_luci.7z` has SHA-256
 `5c387fbd14725051c6022a6a48c5ccfad4e075f9043a63a1c061542b601102d1`.
