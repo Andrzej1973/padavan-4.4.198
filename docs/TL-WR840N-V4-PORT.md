@@ -96,6 +96,17 @@ This comparison identifies the contents of the OEM update. The actual
 write behavior of the OEM web updater and TFTP recovery still needs
 separate evidence before choosing a first-install format.
 
+### OpenWrt TFTP reference
+
+The [OpenWrt v24.10.0 WR840N v4 recipe](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/image/mt76x8.mk#L769-L781)
+prepends 128 KiB to its factory-format image for TFTP. The supplied
+historical recovery sample starts with exactly 128 KiB of zero bytes,
+followed by a TP-Link v3 image of `0x7a0000` bytes. Its total file size
+is `0x7c0000`. These offsets agree with the skip and copy lengths in the
+retail U-Boot recovery string. The OEM web update instead has an outer
+header and carries actual bootloader bytes. Keep those file types distinct
+and validate the execution and accepted hardware revision on the target.
+
 ## Next validation
 
 Identify the compatible OEM WMAC driver in the pinned SDK and verify its
