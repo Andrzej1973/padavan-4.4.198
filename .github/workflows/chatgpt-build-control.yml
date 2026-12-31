@@ -1,0 +1,99 @@
+name: ChatGPT Build Control
+
+# A narrowly-scoped comment command lets the linked GitHub integration request
+# the existing Builder workflow without exposing a PAT or a custom MCP server.
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: write
+
+concurrency:
+  group: chatgpt-build-control-${{ github.event.comment.id }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.comment.user.login == github.repository_owner &&
+      github.event.comment.user.type == 'User' &&
+      github.run_attempt == 1 &&
+      contains(github.event.comment.body, '/padavan-build-all')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the default branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Validate owner request, PR context and exact main SHA
+        id: validate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 tools/test_chatgpt_build_control.py
+          pr="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
+          jq -e --arg base "$DEFAULT_BRANCH" '.state == "open" and .base.ref == $base' <<< "$pr" >/dev/null
+          current_sha="$(gh api "repos/$REPOSITORY/branches/$DEFAULT_BRANCH" --jq '.commit.sha')"
+          export CURRENT_SHA="$current_sha"
+          export CHECKED_OUT_SHA="$GITHUB_SHA"
+          python3 tools/chatgpt_build_control.py prepare
+
+      - name: Dispatch one full-profile build for every enabled board
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ steps.validate.outputs.expected_sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          dispatched=()
+          failed=()
+          stopped=0
+          while IFS= read -r model; do
+            [[ -n "$model" ]] || continue
+            live_sha="$(gh api "repos/$REPOSITORY/branches/$DEFAULT_BRANCH" --jq '.commit.sha')"
+            if [[ "$live_sha" != "$EXPECTED_SHA" ]]; then
+              echo "::error::Default branch moved during batch; remaining dispatches stopped."
+              stopped=1
+              break
+            fi
+            if gh api --method POST "repos/$REPOSITORY/actions/workflows/padavan-classic-builder.yml/dispatches" \
+              -f "ref=$DEFAULT_BRANCH" \
+              -f "inputs[model]=$model" \
+              -f "inputs[profile]=All" \
+              -f "inputs[expected_sha]=$EXPECTED_SHA"; then
+              dispatched+=("$model")
+              echo "Dispatched: $model"
+            else
+              failed+=("$model")
+              echo "::error::Dispatch failed for $model"
+            fi
+          done < models-to-build.txt
+
+          {
+            echo "## ChatGPT-requested Builder batch"
+            echo
+            echo "- Expected source SHA: `$EXPECTED_SHA`"
+            echo "- Profile: `All` (all profiles supported by each board)"
+            echo "- Dispatched: ${#dispatched[@]}"
+            printf '%s\n' "${dispatched[@]}" | sed '/^$/d' | sed 's/^/- /'
+            echo
+            echo "- Dispatch failures: ${#failed[@]}"
+            printf '%s\n' "${failed[@]}" | sed '/^$/d' | sed 's/^/- /'
+            echo "- Stopped because source SHA changed: $stopped"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if (( ${#failed[@]} > 0 || stopped == 1 )); then
+            exit 1
+          fi
