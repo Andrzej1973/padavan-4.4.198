@@ -136,7 +136,7 @@ The [Stubby recipe](../.internal/firmware/overlay/padavan-4.4/ports/stubby/Makef
 | yxml | `getdns-1.7.3/src/yxml/COPYING` | `MIT` | `src/yxml/yxml.c` compiles into getdns objects. Use the final link map to verify retention and preserve the notice in source. |
 | LibYAML 0.2.5 | `yaml-0.2.5/License` | `MIT` | Target static library linked into Stubby; retain the copyright and permission notice. |
 | NTFS-3G 2026.11.30 daemon source | `ntfs-3g-2026.11.30/src/ntfs-3g.c`, `COPYING` | `GPL-2.0-or-later` for the cited translation unit | `/sbin/ntfs-3g` in 32 images; verify exact linkage and retain corresponding source and notices. |
-| fuse-lite within NTFS-3G | `ntfs-3g-2026.11.30/libfuse-lite/Makefile.am`, translation-unit headers, `COPYING.LIB` and `COPYING` | Ten C files state `LGPL-2.0-only`; `fusermount.c` refers to GPL and `COPYING` | The internal convenience library builds all eleven C inputs. The final linker map is needed to determine which objects or sections ship. |
+| fuse-lite within NTFS-3G | `ntfs-3g-2026.11.30/libfuse-lite/Makefile.am`, translation-unit headers, `COPYING.LIB` and `COPYING` | Ten C files state `LGPL-2.0-only`; `fusermount.c` refers to GPL and `COPYING` | The internal convenience library builds all eleven C inputs. All 32 packaged NTFS-3G ELFs retain diagnostic strings specific to `fusermount.c`. |
 
 ### DNS proxy, USB userspace and NTFS linkage
 
@@ -152,7 +152,7 @@ The fuse-lite review used the pinned NTFS-3G 2026.11.30 archive, SHA-256 `ef7162
 | `fuse.c`, `fuse_kern_chan.c`, `fuse_loop.c`, `fuse_lowlevel.c`, `fuse_opt.c`, `fuse_session.c`, `fuse_signals.c`, `helper.c`, `mount.c`, `mount_util.c` | Each header states GNU LGPL v2 and refers to `COPYING.LIB`, which contains version 2. |
 | `fusermount.c` | The header refers to GNU GPL and `COPYING`, which contains version 2. The header does not explicitly offer later versions. |
 
-The makefile lists `fusermount.c` in the internal library's sources even though the Builder disables installation of a separate mount helper. Preserve both notices. The source list and stripped ELF dependencies establish the build and packaging boundaries; they cannot establish whether the GPL-scoped object contributes code to the installed executable.
+The makefile lists `fusermount.c` in the internal library's sources even though the Builder disables installation of a separate mount helper. On the non-Solaris build path, `mount.c` directly calls `fusermount()` for mounting and unmounting. All 32 packaged `ntfs-3g` ELFs retain the same 30 diagnostic literals matched uniquely to `fusermount.c` among the pinned archive's C and header files. This provides positive evidence of retained content from that translation unit. Preserve both notices. Full section membership and relinking evidence remain open.
 
 ### Multi-component source archives
 
