@@ -150,7 +150,7 @@ The same OEM rootfs ships a 512-byte
 `/etc/MT7628_EEPROM_20140317.bin` (SHA-256
 `d6c27892a66253b138fbdd41177b5da17772b9659951dbcf6cb2bea72155838b`).
 The module references that exact path and contains the string `Factory`
-and references to the named MTD access functions. Both file and flash
+and references to the named MTD access functions. ELF relocations in `RtmpFlashRead` resolve both the `Factory` string and the call to `ra_mtd_read_nm`, confirming the named partition for this helper. Both file and flash
 inputs therefore need to be accounted for. These facts alone do not
 establish which input is used under normal conditions, the flash offset
 or whether the 512-byte file is a fallback. Preserve device calibration
