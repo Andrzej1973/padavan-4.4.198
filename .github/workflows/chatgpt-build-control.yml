@@ -41,6 +41,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
+          python3 tools/test_chatgpt_build_control.py
           pr="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
           jq -e --arg base "$DEFAULT_BRANCH" '.state == "open" and .base.ref == $base' <<< "$pr" >/dev/null
           current_sha="$(gh api "repos/$REPOSITORY/branches/$DEFAULT_BRANCH" --jq '.commit.sha')"
