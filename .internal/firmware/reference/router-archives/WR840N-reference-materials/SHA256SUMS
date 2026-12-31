@@ -16,7 +16,7 @@ aa1c1a0d1eeeb12f25f1f7ac465b5f91e78d0ee6e05a42617480519f9bb3506a  TP-Link/TL-WR8
 5c387fbd14725051c6022a6a48c5ccfad4e075f9043a63a1c061542b601102d1  TP-Link/TL-WR840N-V4/firmware/openwrt/tftp-recovery/openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-tftp-recovery.bin
 c00fc3500b1b392bf7758272303d6f6557991c735ab1d302bf5f843d076bd90f  TP-Link/TL-WR840N-V4/firmware/recovery/tp_recovery.bin
 50471b3b1adf048052df3969e9932ab922c6b67daa6a31999977fee941bbf5e4  TP-Link/TL-WR840N-V4/firmware/stock/TL-WR840Nv4_RU_0.9.1_3.16_up_boot_170407_rel44306.bin
-e1adfda13cd21bf54cb078235d950f991bb67425051ec3732033e04f0e599e79  TP-Link/TL-WR840N-V4/tools/keenetic-mesh-service-code-generator/README.txt
+0bb0896c40a3946d8a0a45e67679d3a321f62067bd344c55af3553211458a4b6  TP-Link/TL-WR840N-V4/tools/keenetic-mesh-service-code-generator/README.txt
 e77c6ff20a3a0aafdbba6500b36d670ae7517cffd445fa3f979cd583c7e1b6ec  TP-Link/TL-WR840N-V4/tools/keenetic-mesh-service-code-generator/generator.py
 315f07e4be01f9a092bb1d94b19e68c77c68e0bcd9dd8f086e40c9bf880a891b  TP-Link/TL-WR840N-V4/tools/keenetic-mesh-service-code-generator/python-runtime/python.exe
 a8fa2270a4b58ac78eeeb283f5f5f90656da5acf4607ca1c2869875fefb8ea05  TP-Link/TL-WR840N-V4/tools/keenetic-mesh-service-code-generator/python-runtime/python3.dll
