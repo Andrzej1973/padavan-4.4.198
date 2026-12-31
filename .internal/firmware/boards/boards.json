@@ -1,6 +1,32 @@
 {
   "schema_version": 2,
-  "development_boards": [],
+  "development_boards": [
+    {
+      "id": "rt-n14u",
+      "name": "ASUS RT-N14U (revision to be confirmed)",
+      "product": "RT-N14U",
+      "platform": "MT7620",
+      "linux": "4.4.302",
+      "macro": "BOARD_ASUS_RT_N14U",
+      "documentation": "docs/RT-N14U-PORT.md",
+      "config": ".internal/firmware/boards/profiles/rt-n14u.config",
+      "hardware": {
+        "soc": "MediaTek MT7620N",
+        "hardware_revision": "C1 reference only; physical retail revision unverified",
+        "dts": "rt-n14u",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 16777216,
+        "radio_2g": "Ralink RT2860V2 (2.4 GHz; 2x2)",
+        "radio_5g": null,
+        "usb_ports": 1,
+        "model": "ASUS RT-N14U",
+        "source": "Pinned Padavan-NG donor profile and OpenWrt RT-N14U C1 device tree",
+        "reference": "https://github.com/nilabsent/padavan-ng/tree/14e4fac1ca24ab15278378d3e994db82fc9bcdda/trunk/configs/boards/ASUS/RT-N14U",
+        "partitions": "Unresolved: Padavan 16 MiB template reserves 0x40000 Storage; OpenWrt C1 DTS extends Firmware to flash end.",
+        "evidence": "docs/RT-N14U-PORT.md"
+      }
+    }
+  ],
   "boards": [
     {
       "id": "wr1200js",
