@@ -253,6 +253,18 @@ A candidate recipe needs a reviewed board-specific patch and checks for every
 flash-writing path, environment handling and protected region before an
 artifact can be considered for installation.
 
+The archive also has a separate SPI write path in `drivers/spi_flash.c`.
+Its size check compares the payload length with the capacity minus the
+configured reservations. A board recipe needs to check the destination
+and the entire sector range of each firmware operation against
+`[0x020000, 0x7c0000)`. Keep `[0x000000, 0x020000)` and
+`[0x7c0000, 0x800000)` outside that path. The current Padavan proposal
+reserves Storage at `[0x780000, 0x7c0000)`, so an ordinary Padavan update
+must also stop at `0x780000`. The two limits serve different operations.
+For acceptance, verify rejection of writes across each limit and compare
+the preserved regions byte for byte on a disposable flash image before
+requesting a hardware recovery test.
+
 A read-only inspection of the KB-6160 retail dump located the SquashFS at
 flash offset `0x160000`. The shipped WLAN module is
 `lib/modules/kmdir/kernel/drivers/net/wireless/mt_wifi_ap/mt_wifi.ko`
