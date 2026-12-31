@@ -189,31 +189,47 @@ becomes selectable.
 
 ## Next validation
 
-Identify the compatible OEM WMAC driver in the pinned SDK and verify its
-provenance and EEPROM path. Add an isolated Linux 4.4.302 DTB and kernel
-probe using the existing MT7628 build path. Verify switch mapping before
-admission and build the two presets with the same service inventory in CI.
-Keep the stock TP-Link TFTP wrapper and any future Linaro TRX as distinct
-outputs. The replacement path requires our own reproducible board-specific
-loader and verified TRX layout and recovery. The corrected historical
-Linaro binary can serve as comparison evidence.
+The official GPL package contains an OEM RT2860v2-family source tree, but
+the available evidence does not tie that tree to the retail
+`mt_wifi.ko`. Its source also includes a prior-written-consent notice for
+alterations. Keep the driver source unmodified and do not import or adapt it
+until the exact source provenance, applicable permission and Linux 4.4.302
+porting path are established. Do not select a replacement radio driver while
+this OEM-source gate is unresolved.
+
+In parallel, complete the stock-loader contract from pinned source and
+independent image/recovery evidence: verify header checks, erase/write ranges,
+and preservation of Config and Factory data for the exact retail v4 revision.
+Only after those gates pass, add an isolated Linux 4.4.302 board probe, verify
+switch mapping, and build the two presets with the same service inventory in
+CI. Keep the stock TP-Link recovery wrapper and any future Linaro TRX as
+distinct outputs. A replacement-loader path requires our own reproducible,
+board-specific loader and separate TRX, flash-window and recovery validation.
 
 ## OEM radio source and loader evidence
 
-The supplied `TL-WR840N_V4_GPL.tar.gz` has SHA-256
+The [TP-Link TL-WR840N v4 download page](https://www.tp-link.com/uk/support/download/tl-wr840n/v4/)
+and the [TP-Link GPL Code Center](https://www.tp-link.com/uk/support/gpl-code/?model=TL-WR840N)
+are the upstream references for the OEM package. The examined
+`TL-WR840N_V4_GPL.tar.gz` has SHA-256
 `b2542a0e1ac4c10357e924b5b8029d1c38ea3fafb728b747b45f03998cdcf8ba`.
-The archive's `build/config/WR840NV4.config` explicitly selects the
-MT7628 CPU and integrated switch (`INCLUDE_CPU_MT7628=y` and
-`INCLUDE_SWITCH_MT7628=y`). It enables the Ralink WLAN family and
-disables 5 GHz and dual-band operation. The WLAN family selector
-does not identify the compiled object or the EEPROM access routine.
+Its `build/config/WR840NV4.config` selects the MT7628 CPU and integrated
+switch (`INCLUDE_CPU_MT7628=y` and `INCLUDE_SWITCH_MT7628=y`), enables
+the Ralink WLAN family, and disables 5 GHz and dual-band operation. This
+configuration identifies the OEM SDK family, not the compiled radio object
+or its EEPROM access routine.
 
-Its MediaTek SDK includes an rt2860v2 AP tree under Linux 2.6.36. The
-inspected AP Makefile has MT7620-specific branches. This tree has not been matched to the Wi-Fi module in the retail image. The source file
-`rt2860v2/chips/rtmp_chip.c` also carries a prior-written-consent notice
-for alterations. Resolve the specific driver provenance and applicable
-permissions before adapting or importing files. No driver was selected
-as a replacement.
+The package contains an `rt2860v2` AP source tree under Linux 2.6.36,
+including Makefile, Kconfig and chip/common sources. That is useful OEM
+source evidence, but it does not yet prove that these files produced the
+retail `mt_wifi.ko` identified below. The source tree has family-specific
+branches and the available archive has not been matched to the retail
+module's build configuration, symbols and exact revision. A source header
+in this tree carries a prior-written-consent notice for alterations.
+Record the notice as an unresolved permission condition; it is not a
+conclusion about the package's overall license. Do not modify or import
+those files until the applicable written permission and exact OEM source
+match are established. No replacement driver has been selected.
 
 A read-only inspection of the KB-6160 retail dump located the SquashFS at
 flash offset `0x160000`. The shipped WLAN module is
