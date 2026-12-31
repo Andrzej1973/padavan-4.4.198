@@ -136,6 +136,25 @@ The [Stubby recipe](../.internal/firmware/overlay/padavan-4.4/ports/stubby/Makef
 | NTFS-3G 2026.11.30 daemon source | `ntfs-3g-2026.11.30/src/ntfs-3g.c`, `COPYING` | `GPL-2.0-or-later` for the cited translation unit | `/sbin/ntfs-3g` in 32 images; verify exact linkage and retain corresponding source and notices. |
 | fuse-lite within NTFS-3G | `ntfs-3g-2026.11.30/libfuse-lite/fuse.c`, `COPYING.LIB` | `LGPL-2.0-only` for the cited translation unit | The cited file refers to LGPL v2. Check the remaining translation units and the effective link before assigning a library-wide expression or closing relinking obligations. |
 
+### Multi-component source archives
+
+The per-image reports from bundle №54 verify Dropbear 2026.95 in all 43 profiles and OpenSSL 3.5.10 in the 42 profiles that enable it. The [Dropbear preparation script](../.internal/firmware/overlay/padavan-4.4/ports/ssh/prepare-dropbear.py) verifies the archive SHA-256 before staging it. The ZeroTier recipe pins the whole source archive and explicitly disables the nonfree controller, SSO and full OpenTelemetry build. The pinned upstream makefile still selects several components from `ext/`.
+
+| Component | Scoped notice in the source archive | Build or firmware attribution |
+| --- | --- | --- |
+| OpenSSL 3.5.10 | `LICENSE.txt`, Apache-2.0 | Target `libssl.so.3` and `libcrypto.so.3`; preserve applicable upstream and third-party notices. |
+| Text-Template 1.56 | `external/perl/Text-Template-1.56/LICENSE`, GPL-1.0-or-later OR Artistic-1.0-Perl | Bundled Perl build helper. No standalone module was observed in the inspected ROMFS trees. Preserve its separate notice when distributing the source archive. |
+| Dropbear and imported source | Root `LICENSE` includes the Dropbear MIT terms and separate notices for OpenSSH, PuTTY and TweetNaCl-derived code | `/usr/bin/dropbearmulti`; upstream `Makefile.in` assembles selected applet objects and links the LibTom dependencies. Preserve the entire compound notice, including the key conversion attribution. |
+| LibTomCrypt | `libtomcrypt/LICENSE`, public-domain dedication or WTFPL-2.0 as stated by the archive | The upstream makefile names the bundled static archive `libtomcrypt/libtomcrypt.a`. Confirm individual objects against the final link map. |
+| LibTomMath | `libtommath/LICENSE`, Unlicense | The upstream makefile names the bundled static archive `libtommath/libtommath.a`. Preserve the exact notice and confirm individual objects against the final link map. |
+| ZeroTier 1.16.2 core | `LICENSE-MPL.txt`, MPL-2.0 in the scope described by `LICENSE.txt` | `/usr/bin/zerotier-one` in 40 images. Preserve the applicable file-level source and notices. |
+| ZeroTier bundled MiniUPnPc | `ext/miniupnpc/LICENSE`, BSD-3-Clause | The [Builder recipe](../.internal/firmware/overlay/padavan-4.4/ports/zerotier/Makefile) selects the bundled object list with `MINIUPNPC_IS_NEW_ENOUGH=0`. |
+| ZeroTier bundled libnatpmp | `ext/libnatpmp/LICENSE`, BSD-3-Clause | Upstream selects bundled objects when the host header probe is false, and a system-library link otherwise. Archive presence alone does not determine the selected branch. |
+| ZeroTier bundled http-parser | `ext/http-parser/LICENSE-MIT` and the file-level notices | The upstream makefile includes `ext/http-parser/http_parser.o` in the daemon's objects. Preserve its distinct attribution. |
+| ZeroTier nonfree source | Upstream umbrella notice points to `nonfree/LICENSE.md` | The Builder recipe passes `ZT_NONFREE=0` and `ZT_CONTROLLER=0`. Upstream includes `objects-nonfree.mk` only with `ZT_NONFREE=1`. This distinguishes the target build from the scope of the preserved source archive. |
+
+Final object membership and notice closure remain open. In particular, disabling full OpenTelemetry still leaves the API-only include path in the upstream recipe, and the ZeroTier recipe requests static libstdc++ and links with `-latomic`. Those dependencies must be tracked separately from the MPL-covered core.
+
 ## Deeper review: active SSP toolchain and kernel/userspace
 
 The active release is [toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1), built from generator revision `b029270fd2c2e0eb00b770d34b4237ab76037cc4` (source run [50747389422](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422)). The pinned build log identifies these downloaded source packages:
