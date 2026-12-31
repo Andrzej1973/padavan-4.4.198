@@ -18,6 +18,11 @@ Detailed models, profiles and exact status values are shown in the [Builder boar
 
 ### Поточна перевірка Builder і спільного пакета
 
+[Успішний пакет №52553998403](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52553998403)
+зібрано на ревізії `1987503fef0f0f12f6f2f4e8d27a628b75b53b3c`.
+У завантаженому маніфесті 16 плат. Archer C20 v4 у ньому відсутній,
+тому цей пакет не підтверджує збірку чинного каталогу з 17 плат.
+
 На ревізії `882f2a28e12d6002833a2e9b5dc2eab0c68d1722` запущено
 [повну збірку всіх 17 допущених плат](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52818816247)
 з `rebuild_all=true`. Попередня спільна збірка №52613102297 мала
