@@ -188,7 +188,19 @@ The makefile lists `fusermount.c` in the internal library's sources even though 
 
 The [AmneziaWG integration recipe](../.internal/firmware/overlay/padavan-4.4/scripts/add-amneziawg.py) copies the [pinned Nilabsent module subtree](https://github.com/nilabsent/padavan-ng/tree/d2c5846299949c57a4e867284069900b561dd2a4/trunk/linux-3.4.x/net/amneziawg) into the Builder's Linux 4.4 tree and applies its compatibility overlay. The effective configs for the 38 profiles above select `CONFIG_AMNEZIAWG=m`. Direct SquashFS inventories confirm `/lib/modules/4.4.302/kernel/net/amneziawg/amneziawg.ko` in 41 profiles, including all three WR1200JS profiles, and its absence in both Archer C20 v4 profiles.
 
-Both pinned kernel entry points declare SPDX `GPL-2.0` and carry Jason A. Donenfeld's copyright notice. The AmneziaWG entry point additionally carries AmneziaVPN's notice. These observations cover the entry points. File-level notices and source obligations for each imported subtree and its compatibility code still require separate reconciliation.
+Both pinned kernel entry points declare SPDX `GPL-2.0` and carry Jason A. Donenfeld's copyright notice. The AmneziaWG entry point additionally carries AmneziaVPN's notice. A complete scan of the two pinned source subtrees matched every downloaded file against its Git blob ID. The table records the literal source labels. The counts cover source trees, including architecture-specific code, build inputs and tests.
+
+| Source label | WireGuard tree `87db3bc622c2026b55f6e7b0f72b7a44a094bbe3` | AmneziaWG donor tree `b21a61370c52a0dabb5037e648dd77d75ebe386a` |
+| --- | ---: | ---: |
+| `GPL-2.0` | 39 | 44 |
+| `GPL-2.0-or-later` | 1 | 1 |
+| `GPL-2.0 OR MIT` | 35 | 35 |
+| `GPL-2.0 OR BSD-3-Clause` | 7 | 7 |
+| `(GPL-2.0 WITH Linux-syscall-note) OR MIT` | 1 | 1 |
+| No explicit SPDX tag | 14 | 49 |
+| **Total** | **97** | **137** |
+
+The GPL-or-MIT labels occur in Zinc sources and headers. The GPL-or-BSD labels occur in assembly-generator scripts. The syscall note is on `uapi/wireguard.h` in both trees. The AmneziaWG integration replaces three files from the donor: the Builder's `compat/compat.h` declares `GPL-2.0`, its `compat/crypto/chacha/include/crypto/chacha.h` declares `GPL-2.0 OR MIT`, and its `Kconfig` has no explicit SPDX tag. Files without SPDX tags still require review of their headers, inheritance and upstream provenance. The source inventory does not establish which compatibility objects were linked for each target or whether distributed notices cover them.
 
 The pinned WireGuard and AmneziaWG archives contain the same GPLv2 `COPYING` text. Both also contain MIT-licensed platform headers and `netlink.h` under LGPL-2.1-or-later. The WireGuard main translation unit states GPLv2; the AmneziaWG fork's main translation unit offers GPLv2 or MIT. Keep the per-file grants and notices in the component inventory. The workflow's separate `evidence_only` step exports the two COPYING files for audit. No independently named WireGuard or AmneziaWG notice was found under `Notices/` or the inspected ROMFS license directories in bundle №54.
 
