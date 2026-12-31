@@ -67,6 +67,24 @@ actual erase/write addresses and preserved factory contents on the exact
 retail revision before admitting a flashable image. The operator, 16 MiB
 and Linaro layouts each need independent evidence.
 
+## Retail OEM update layout
+
+The 170407 RU update in `840v4.zip` is `0x7c0200` bytes
+(SHA-256 `50471b3b1adf048052df3969e9932ab922c6b67daa6a31999977fee941bbf5e4`).
+Byte-for-byte comparison with the KB-6160 retail dump gives these
+half-open file ranges.
+
+| Update file range | Content | Corresponding flash range |
+| --- | --- | --- |
+| `[0x0, 0x200)` | Outer TP-Link v3 header | Wrapper metadata |
+| `[0x200, 0x20200)` | Complete stock loader | `[0x0, 0x20000)` |
+| `[0x20200, 0x7c0200)` | Stock firmware, including its inner header | `[0x20000, 0x7c0000)` |
+
+The on-flash config and factory regions are outside the file payload.
+This comparison identifies the contents of the OEM update. The actual
+write behavior of the OEM web updater and TFTP recovery still needs
+separate evidence before choosing a first-install format.
+
 ## Next validation
 
 Identify the compatible OEM WMAC driver in the pinned SDK and verify its
