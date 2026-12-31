@@ -57,7 +57,13 @@ The supplied v4/v5 modified U-Boot archive has SHA-256
 Both v4 binaries are 128 KiB and match their companion MD5 entries.
 The 8 MiB variant encodes the same recovery window as the retail
 dumps. The 16 MiB variant encodes a length of `0xfa0000` from the
-same start, ending at `0xfc0000`. Keep them separate from the stock
+same start, ending at `0xfc0000`. The same archive's v5 8 MiB
+loader encodes a length of `0x7c0000` from `0x020000`. On the
+retail v4 map shown above, its exclusive end of `0x7e0000` would
+include both stock Config and the first factory block, including the
+MAC at `0x7df100`. The binary SHA-256 is
+`6a4effb1980e30acaba92039b1180d4d6c4d202ed8ee09f0a8f1941a77e028f1`.
+Keep these samples separate from the stock
 recipe and from the Linaro loader. Archive names and checksums identify
 the samples but establish neither hardware compatibility nor provenance
 as Linaro builds.
