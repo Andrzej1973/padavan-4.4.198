@@ -1194,10 +1194,6 @@ jobs:
           else
             require_exit_status 1 grep -Eq '^CONFIG_USB_HID=(y|m)$' trunk/linux-4.4.x/.config
           fi
-          if ci_grep '^CONFIG_FIRMWARE_ENABLE_EXT4=y$' trunk/.config; then
-            grep -q '^CONFIG_EXT4_FS=m$' trunk/linux-4.4.x/.config
-            test -n "$(find trunk/romfs/lib/modules -name ext4.ko -print -quit)"
-          fi
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' ../.internal/firmware/boards/profiles/wr1200js.config; then
             grep -q '^CONFIG_FIRMWARE_INCLUDE_SSWAN=y$' trunk/.config
           else
@@ -1247,25 +1243,27 @@ jobs:
           if ci_grep '^CONFIG_FIRMWARE_INCLUDE_IPSET=y$' trunk/.config; then
             grep -q '^CONFIG_IP_SET=m$' trunk/linux-4.4.x/.config
           fi
-          grep -q '^CONFIG_USB_STORAGE=m$' trunk/linux-4.4.x/.config
-          grep -q '^CONFIG_USB_XHCI_MTK=m$' trunk/linux-4.4.x/.config
-          test -n "$(find trunk/romfs/lib/modules -name xhci-hcd.ko -print -quit)"
-          test -n "$(find trunk/romfs/lib/modules -name xhci-mtk.ko -print -quit)"
-          # automount.sh loads these; ntfs-3g needs FUSE.
-          if ci_grep '^CONFIG_FIRMWARE_ENABLE_EXT4=y$' trunk/.config; then
-            grep -q '^CONFIG_EXT4_FS=m$' trunk/linux-4.4.x/.config
-            test -n "$(find trunk/romfs/lib/modules -name ext4.ko -print -quit)"
-          fi
-          if ci_grep '^CONFIG_FIRMWARE_ENABLE_FAT=y$' trunk/.config; then
-            grep -q '^CONFIG_VFAT_FS=m$' trunk/linux-4.4.x/.config
-            test -n "$(find trunk/romfs/lib/modules -name vfat.ko -print -quit)"
-          fi
-          if ci_grep '^CONFIG_FIRMWARE_ENABLE_EXFAT=y$' trunk/.config; then
-            grep -q '^CONFIG_EXFAT_FS=m$' trunk/linux-4.4.x/.config
-            test -n "$(find trunk/romfs/lib/modules -name exfat.ko -print -quit)"
-          fi
-          if ci_grep '^CONFIG_FIRMWARE_INCLUDE_NTFS_3G=y$' trunk/.config; then
-            grep -q '^CONFIG_FUSE_FS=y$' trunk/linux-4.4.x/.config
+          if ci_grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' trunk/.config; then
+            grep -q '^CONFIG_USB_STORAGE=m$' trunk/linux-4.4.x/.config
+            grep -q '^CONFIG_USB_XHCI_MTK=m$' trunk/linux-4.4.x/.config
+            test -n "$(find trunk/romfs/lib/modules -name xhci-hcd.ko -print -quit)"
+            test -n "$(find trunk/romfs/lib/modules -name xhci-mtk.ko -print -quit)"
+            # automount.sh loads these; ntfs-3g needs FUSE.
+            if ci_grep '^CONFIG_FIRMWARE_ENABLE_EXT4=y$' trunk/.config; then
+              grep -q '^CONFIG_EXT4_FS=m$' trunk/linux-4.4.x/.config
+              test -n "$(find trunk/romfs/lib/modules -name ext4.ko -print -quit)"
+            fi
+            if ci_grep '^CONFIG_FIRMWARE_ENABLE_FAT=y$' trunk/.config; then
+              grep -q '^CONFIG_VFAT_FS=m$' trunk/linux-4.4.x/.config
+              test -n "$(find trunk/romfs/lib/modules -name vfat.ko -print -quit)"
+            fi
+            if ci_grep '^CONFIG_FIRMWARE_ENABLE_EXFAT=y$' trunk/.config; then
+              grep -q '^CONFIG_EXFAT_FS=m$' trunk/linux-4.4.x/.config
+              test -n "$(find trunk/romfs/lib/modules -name exfat.ko -print -quit)"
+            fi
+            if ci_grep '^CONFIG_FIRMWARE_INCLUDE_NTFS_3G=y$' trunk/.config; then
+              grep -q '^CONFIG_FUSE_FS=y$' trunk/linux-4.4.x/.config
+            fi
           fi
           grep -q '^CONFIG_OD=y$' trunk/user/busybox/busybox-1.24.x/.config
           grep -q '^# CONFIG_DESKTOP is not set$' trunk/user/busybox/busybox-1.24.x/.config
