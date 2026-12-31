@@ -155,6 +155,23 @@ The per-image reports from bundle №54 verify Dropbear 2026.95 in all 43 profil
 
 Final object membership and notice closure remain open. In particular, disabling full OpenTelemetry still leaves the API-only include path in the upstream recipe, and the ZeroTier recipe requests static libstdc++ and links with `-latomic`. Those dependencies must be tracked separately from the MPL-covered core.
 
+### Zapret2 and dependencies recorded outside the source lock
+
+The 12 entries in the WR1200JS nested-archive manifest already join to the main source lock by archive SHA-256. Zapret2 is separate. Its [source snapshot manifest](../.internal/firmware/third_party/bol-van/zapret2-source-manifest.json) records upstream commit `7ed891086e276c9b749825d4d4b4d4e23180a593`, the original archive SHA-256 and the per-file hashes, including the local Lua compatibility change. Its three Netfilter inputs are pinned by the [Netfilter manifest](../.internal/firmware/third_party/netfilter/SOURCE-MANIFEST.json).
+
+All 43 bundle №54 images contain `/usr/sbin/nfqws2`. Each binary embeds that source commit, and every ELF lists only `libc.so.0` in `DT_NEEDED`. The [target build recipe](../tools/zapret2/build-nfqws2.sh) compiles the three Netfilter libraries and the SDK's zlib and Lua sources into the executable. The three installed Zapret2 Lua scripts and `/usr/share/licenses/zapret2/LICENSE.txt` also match the tracked snapshot byte for byte in all 43 images.
+
+| Component | Pinned source and notice | Firmware output or role |
+| --- | --- | --- |
+| Zapret2 core | Vendored snapshot and `docs/LICENSE.txt` (MIT for upstream core); preserve the separate notices carried by imported files | `/usr/sbin/nfqws2` and three Lua modules under `/usr/share/zapret2/` |
+| libmnl 1.0.5 | `libmnl-1.0.5.tar.bz2`, `COPYING` inside the archive; recorded as LGPL-2.1-or-later | Compiled into `nfqws2`; retain applicable notice, source and relinking evidence |
+| libnfnetlink 1.0.2 | `libnfnetlink-1.0.2.tar.bz2`, `COPYING` inside the archive; recorded as GPL-2.0-or-later | Compiled into `nfqws2`; retain applicable notice and corresponding source |
+| libnetfilter_queue 1.0.5 | `libnetfilter_queue-1.0.5.tar.bz2`, `COPYING` inside the archive; recorded as GPL-2.0-or-later | Compiled into `nfqws2`; retain applicable notice and corresponding source |
+| Lua 5.1.5 | Pinned SDK path `trunk/user/lua51/lua-5.1.5/`; `COPYRIGHT` (MIT), Git blob `a86026803a033ebeeeca701493a1f8ef51c8e905` | Library sources compile into `nfqws2`; the recipe excludes the standalone interpreter and compiler translation units |
+| zlib 1.3.1 | Pinned SDK path `trunk/libs/libz/zlib-1.3.1.tar.gz`, SHA-256 `9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23`; `zlib-1.3.1/LICENSE` (Zlib) | Library sources compile into `nfqws2`; audit any separately installed zlib library independently |
+
+The inspected profile images carry the Zapret2 core notice. No separately named Netfilter, Lua or zlib notices were found under the image license paths or the board ZIPs' `Notices/` directories. This is a package-evidence gap. Verify whether another supplied notice covers each incorporated component and review the combined executable's licensing and corresponding-source obligations before any redistribution decision.
+
 ## Deeper review: active SSP toolchain and kernel/userspace
 
 The active release is [toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1), built from generator revision `b029270fd2c2e0eb00b770d34b4237ab76037cc4` (source run [50747389422](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422)). The pinned build log identifies these downloaded source packages:
