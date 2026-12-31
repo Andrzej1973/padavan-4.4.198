@@ -67,6 +67,17 @@ actual erase/write addresses and preserved factory contents on the exact
 retail revision before admitting a flashable image. The operator, 16 MiB
 and Linaro layouts each need independent evidence.
 
+### Device-specific data in the two retail dumps
+
+The stock firmware ranges also match byte for byte. Stock Config differs
+at 32,984 of 65,536 bytes, and Factory differs at 31 of 196,608 bytes.
+The primary MAC field differs at 3 of 6 bytes, and the 0x400-byte radio
+EEPROM area differs at 24 bytes. Preserve each unit's own Config and
+Factory backup and compare those regions before and after any authorized
+first-install or recovery test. A donor dump cannot substitute for that
+backup. This comparison records byte counts and omits the raw identifiers
+and calibration values.
+
 ## Retail OEM update layout
 
 The 170407 RU update in `840v4.zip` is `0x7c0200` bytes
