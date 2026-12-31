@@ -146,6 +146,15 @@ establish the active EEPROM offset, source-to-binary correspondence or
 compatibility with Linux 4.4.302. The binary was inspected without loading
 or adding it to the repository.
 
+The inspected GPL archive has `rt2860v2_ap`, `rt2860v2_sta` and
+`rt2860v2` trees, but no entries named `mt_wifi` or `mt_wifi_ap`.
+Two comparison leads are the
+[MT7628 p4rev-120395 mirror](https://github.com/dcboy/mt7628-p4rev-120395/tree/f1043a07e49381a633c65c718e09c61cdaf2788c)
+and the [MT7628AP port extracted from rt-n56u](https://github.com/fastcoding/mt7628ap/tree/4de14bb72d99c44770ce0a14c5834654d3f28224).
+Neither has been matched to the OEM binary or approved for integration.
+Use them only to compare driver interfaces and identify the original
+source. Keep the port gated on provenance and the board's EEPROM mapping.
+
 The independently inspected OpenWrt recovery file from
 `wr840n_openwrt_luci.7z` has SHA-256
 `5c387fbd14725051c6022a6a48c5ccfad4e075f9043a63a1c061542b601102d1`.
