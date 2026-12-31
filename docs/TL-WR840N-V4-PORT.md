@@ -1,8 +1,8 @@
 # TP-Link TL-WR840N v4 port
 
 The first target is retail TL-WR840N v4 with 8 MiB SPI NOR and stock TP-Link
-U-Boot. The Kyivstar variant and the historical Linaro U-Boot are separate
-acceptance targets. The existing [size preset](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4.config)
+U-Boot. The historical Linaro replacement loader remains a separate
+installation path. The existing [size preset](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4.config)
 and [speed preset](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4-performance.config)
 are preparation inputs. No image is available for this port.
 
@@ -70,8 +70,8 @@ as Linaro builds.
 
 These are static strings. Confirm the active recovery path, header checks,
 actual erase/write addresses and preserved factory contents on the exact
-retail revision before admitting a flashable image. The operator, 16 MiB
-and Linaro layouts each need independent evidence.
+retail revision before admitting a flashable image. The 16 MiB and
+Linaro layouts each need independent evidence.
 
 ### Device-specific data in the two retail dumps
 
@@ -302,21 +302,15 @@ the same HWID and HWREVADD but have HWREV 0x283. This establishes
 the observed image fields. It does not establish loader acceptance
 across revisions or the exact erase window.
 
-[4PDA post 914](https://4pda.to/forum/index.php?showtopic=786959&st=900)
-reports a historical operator-board transition to a WR841N v13 RU build.
-The separately supplied WR841N recovery has HWID 0x08410013 and includes
-U-Boot. Treat it as historical evidence only. It is not a WR840N port image,
-nor does it establish what the operator loader writes, skips, or preserves.
-
-## Historical first installation on the Kyivstar variant
+## Historical first-install references
 
 [4PDA post 914](https://4pda.to/forum/index.php?showtopic=786959&st=900)
-documents using stock TFTP Recovery to replace the operator firmware with a
-transitional WR841N(RU) v13 image. This is historical evidence for the
-first-install path on the Kyivstar WR840N v4. The later Linaro exchange
-reports a running Padavan installation after the separate loader and TRX
-transition. Neither report supplies verified flash write boundaries or a
-complete rollback test for the operator board.
+reports a historical first-install transition via stock TFTP Recovery.
+The supplied transitional WR841N(RU) v13 image has HWID 0x08410013 and
+includes U-Boot. It is evidence of the reported procedure for that
+specific image. The retail WR840N v4 port uses its own hardware ID,
+flash layout and stock recovery wrapper. The Linaro loader and TRX
+remain a separate path with their own validation requirements.
 
 The [2025 Padavan build](https://4pda.to/forum/index.php?showtopic=786959&view=findpost&p=139469530)
 is a separate format reference. The inspected ZIP contains a build config
