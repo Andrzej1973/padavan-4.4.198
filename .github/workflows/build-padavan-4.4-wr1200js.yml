@@ -848,6 +848,17 @@ jobs:
           python3 .internal/firmware/overlay/padavan-4.4/ports/ssh/prepare-dropbear.py \
             padavan-4.4 .internal/firmware/dependencies/sources/archives/dropbear-2026.95.tar.bz2 \
             --config .internal/firmware/boards/profiles/wr1200js.config
+      - name: Enable Dropbear target link-map evidence
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("padavan-4.4/trunk/user/dropbear/dropbear-2026.95/Makefile.in")
+          source = p.read_text()
+          import re
+          if not re.search(r'^dropbearmulti\s*:', source, re.M):
+              raise SystemExit("Missing upstream dropbearmulti target")
+          p.write_text(source + '\n# CI-only link provenance\ndropbearmulti: LDFLAGS += -Wl,-Map,dropbearmulti.map,--cref\n')
+          PY
       - name: Stage compact tcpdump 4.99.7
         run: |
           python3 .internal/firmware/overlay/padavan-4.4/ports/tcpdump/prepare.py \
@@ -2187,6 +2198,34 @@ jobs:
           python3 .internal/firmware/overlay/padavan-4.4/ports/ssh/verify-image.py \
             padavan-4.4/trunk ssh-image-checks.json \
             --source-page padavan-4.4/trunk/user/www/n56u_ribbon_fixed/Advanced_Services_Content.asp
+
+      - name: Collect Dropbear target link evidence
+        run: |
+          set -euo pipefail
+          src=padavan-4.4/trunk/user/dropbear/dropbear-2026.95
+          romfs=padavan-4.4/trunk/romfs/usr/bin/dropbearmulti
+          out=dropbear-link-evidence
+          mkdir -p "$out"
+          test -s "$src/dropbearmulti.map"
+          cp "$src/dropbearmulti.map" "$out/"
+          readelf -h -d -s "$src/dropbearmulti" > "$out/build-readelf.txt"
+          readelf -h -d -s "$romfs" > "$out/romfs-readelf.txt"
+          grep -q 'Machine:.*MIPS' "$out/romfs-readelf.txt"
+          sha256sum "$src/dropbearmulti" "$romfs" > "$out/sha256.txt"
+          grep -E 'libtomcrypt\.a|libtommath\.a|sshpty\.o|loginrec\.o|atomicio\.o|keyimport\.o|curve25519\.o' "$out/dropbearmulti.map" > "$out/component-map-lines.txt" || true
+          if cmp -s "$src/dropbearmulti" "$romfs"; then
+            echo 'Build and ROMFS are byte-identical' > "$out/comparison.txt"
+          else
+            echo 'Build and ROMFS differ; investigate ROMFS strip or other transformations' > "$out/comparison.txt"
+          fi
+      - name: Upload Dropbear target link evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dropbear-link-evidence${{ inputs.artifact_suffix }}
+          path: dropbear-link-evidence/
+          retention-days: 14
+          if-no-files-found: warn
 
       - name: Upload SSH image diagnostics
         if: always()
