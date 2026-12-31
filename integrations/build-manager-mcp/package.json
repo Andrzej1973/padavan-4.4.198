@@ -1,0 +1,14 @@
+{
+  "name": "padavan-build-manager-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Approval-gated MCP control plane for Padavan Classic Builder GitHub Actions",
+  "scripts": { "start": "node server.mjs", "test": "node --test test/*.test.mjs" },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.27.1",
+    "express": "5.1.0",
+    "zod": "3.25.76"
+  }
+}
