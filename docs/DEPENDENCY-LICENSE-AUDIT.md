@@ -200,7 +200,18 @@ Both pinned kernel entry points declare SPDX `GPL-2.0` and carry Jason A. Donenf
 | No explicit SPDX tag | 14 | 49 |
 | **Total** | **97** | **137** |
 
-The GPL-or-MIT labels occur in Zinc sources and headers. The GPL-or-BSD labels occur in assembly-generator scripts. The syscall note is on `uapi/wireguard.h` in both trees. The AmneziaWG integration replaces three files from the donor: the Builder's `compat/compat.h` declares `GPL-2.0`, its `compat/crypto/chacha/include/crypto/chacha.h` declares `GPL-2.0 OR MIT`, and its `Kconfig` has no explicit SPDX tag. Files without SPDX tags still require review of their headers, inheritance and upstream provenance. The source inventory does not establish which compatibility objects were linked for each target or whether distributed notices cover them.
+The GPL-or-MIT labels occur in Zinc sources and headers. The GPL-or-BSD labels occur in assembly-generator scripts. The syscall note is on `uapi/wireguard.h` in both trees. The AmneziaWG integration replaces three files from the donor: the Builder's `compat/compat.h` declares `GPL-2.0`, its `compat/crypto/chacha/include/crypto/chacha.h` declares `GPL-2.0 OR MIT`, and its `Kconfig` has no explicit SPDX tag. The source inventory does not establish which compatibility objects were linked for each target or whether distributed notices cover them.
+
+A review of all 63 entries without SPDX tags found explicit prose grants in nine source-tree entries, counting copies separately.
+
+| File relative to the source subtree | Trees | Grant and copyright notice |
+| --- | --- | --- |
+| `compat/dst_cache/dst_cache.c` | Both | GPL-2.0-or-later. Paolo Abeni, 2016. |
+| `compat/memneq/memneq.c` | Both | GPL-2.0-only or BSD-3-Clause. OpenVPN Technologies, Inc., 2013. The BSD alternative requires preserving the notice, conditions and disclaimer in source or reproducing them in materials accompanying binary distribution. |
+| `compat/siphash/include/linux/siphash.h`, `compat/siphash/siphash.c` | Both | The headers state dual BSD/GPLv2. Jason A. Donenfeld, 2015–2019. The headers do not specify a BSD variant. |
+| `compat/ip_tunnel/ip_tunnel.c` | AmneziaWG donor | GPL-2.0-only. Nicira, Inc., 2013. |
+
+The remaining 54 entries had no explicit grant identified by the file-level scan. They include compatibility headers, build and test metadata, and the AmneziaWG-specific `header_protection` and `junk` sources and headers. Their licensing still requires attribution from parent sources or upstream provenance. Track these separately from files carrying their own grants.
 
 The pinned WireGuard and AmneziaWG archives contain the same GPLv2 `COPYING` text. Both also contain MIT-licensed platform headers and `netlink.h` under LGPL-2.1-or-later. The WireGuard main translation unit states GPLv2; the AmneziaWG fork's main translation unit offers GPLv2 or MIT. Keep the per-file grants and notices in the component inventory. The workflow's separate `evidence_only` step exports the two COPYING files for audit. No independently named WireGuard or AmneziaWG notice was found under `Notices/` or the inspected ROMFS license directories in bundle №54.
 
