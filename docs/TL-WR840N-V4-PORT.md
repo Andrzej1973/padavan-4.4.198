@@ -185,8 +185,15 @@ and `0x400` as the second and third arguments to the relocated
 vendor SDK take a buffer, absolute flash offset and length in that
 order. This is a separate path from the named MTD helper and confirms
 that the OEM flash-mode initializer reads the same calibration window
-as the OpenWrt DTS. The selected mode on a running unit and the
-conditions for using the bundled EEPROM file still need runtime evidence.
+as the OpenWrt DTS. A [published WR840N v4 stock UART log](https://4pda.to/forum/index.php?showtopic=786959&st=160)
+independently reports flash mode, a successful 0x400-byte read at
+`0x7f0000` and EEPROM chip ID `0x7628`. The OEM MTD map in that
+log names the three protected 64 KiB regions after Config `romfile`,
+`rom` and `radio`, starting at `0x7d0000`, `0x7e0000` and
+`0x7f0000`. It also reports a six-byte MAC read at `0x7df100`.
+This corroborates the OEM runtime calibration address on the reported
+unit. The log does not establish when the bundled EEPROM file is used
+or validate a Padavan image on the target unit.
 
 The inspected GPL archive has `rt2860v2_ap`, `rt2860v2_sta` and
 `rt2860v2` trees, but no entries named `mt_wifi` or `mt_wifi_ap`.
