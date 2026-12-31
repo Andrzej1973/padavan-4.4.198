@@ -127,12 +127,24 @@ disables 5 GHz and dual-band operation. The WLAN family selector
 does not identify the compiled object or the EEPROM access routine.
 
 Its MediaTek SDK includes an rt2860v2 AP tree under Linux 2.6.36. The
-inspected AP Makefile has MT7620-specific branches. This does not identify
-the exact MT7628 driver built into the retail image. The source file
+inspected AP Makefile has MT7620-specific branches. This tree has not been matched to the Wi-Fi module in the retail image. The source file
 `rt2860v2/chips/rtmp_chip.c` also carries a prior-written-consent notice
 for alterations. Resolve the specific driver provenance and applicable
 permissions before adapting or importing files. No driver was selected
 as a replacement.
+
+A read-only inspection of the KB-6160 retail dump located the SquashFS at
+flash offset `0x160000`. The shipped WLAN module is
+`lib/modules/kmdir/kernel/drivers/net/wireless/mt_wifi_ap/mt_wifi.ko`
+(2,451,060 bytes, SHA-256
+`d843e0ff6d97fa47793d89a57dd7289f0388de1586f8ea80e05142743e771aa5`).
+Its metadata declares GPL, a dependency on `raeth` and vermagic
+`2.6.36 mod_unload MIPS32_R2 32BIT`. Symbols include
+`rtmp_eeprom_of_platform`, `RtmpFlashRead` and `rtmp_ee_flash_read`.
+This identifies the OEM module and its flash EEPROM support. It does not
+establish the active EEPROM offset, source-to-binary correspondence or
+compatibility with Linux 4.4.302. The binary was inspected without loading
+or adding it to the repository.
 
 The independently inspected OpenWrt recovery file from
 `wr840n_openwrt_luci.7z` has SHA-256
