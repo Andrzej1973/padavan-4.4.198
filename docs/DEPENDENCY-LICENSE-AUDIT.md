@@ -79,12 +79,12 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 | `mt7628-vendor-radio-donor` | Target radio donor | `/lib/modules/4.4.302/kernel/drivers/net/wireless/mediatek/mt7628_ap/mt7628_ap.ko` (4/43) | The MT7628 recipe checks the donor commit and both Git subtree IDs before staging. Excluded from license clearance. |
 | `pcre2` | Older preserved input | — | Do not attribute current PCRE2 SONAMEs to 10.49 without a recipe or build receipt. |
 | `c-ares-security-update` | Target library | `/lib/libcares.so.2.19.8` (40/43) | The preparation recipe stages 1.34.9 and disables c-ares tools. |
-| `ntfs-3g-security-update` | Target tool | `/sbin/ntfs-3g` (32/43) | Review the linkage and corresponding source of fuse-lite separately from the top-level program. |
+| `ntfs-3g-security-update` | Target tool with internal libraries | `/sbin/ntfs-3g` (32/43) | All 32 ELFs show 2026.11.30 and depend dynamically only on libc. The pinned recipe links internal fuse-lite and libntfs-3g. |
 | `miniupnpd-update` | Target daemon | `/usr/bin/miniupnpd` (43/43) | The preparation recipe stages 2.3.14. |
 | `inadyn-wr1200js-candidate` | Target daemon | `/bin/inadyn` (43/43) | The preparation recipe selects 2.13.0. |
 | `pcre2-wr1200js-candidate` | Target libraries | `/lib/libpcre2-8.so.0.17.0` (41/43) | Also check libpcre2-posix and the effective JIT setting before assigning notice coverage. |
-| `https-dns-proxy-wr1200js-candidate` | Target daemon | `/usr/sbin/https_dns_proxy` (40/43) | An image path alone cannot distinguish the two pinned source snapshots. |
-| `https-dns-proxy-donor-archive` | Preserved donor | — | Inspect staged-source receipt to disambiguate from the candidate snapshot. |
+| `https-dns-proxy-wr1200js-candidate` | Target daemon | `/usr/sbin/https_dns_proxy` (40/43) | All 40 ELFs embed the `f654e55` marker selected by the active preparation recipe. |
+| `https-dns-proxy-donor-archive` | Preserved donor and alternate recipe input | — | The recipe's default alternate archive is `0ba0525`. No inspected daemon carries its `donor-archive-d3723d0e` marker. |
 | `mbedtls` | Target libraries | `/lib/libmbedtls.so.2.28.8` (40/43) | Also maps to libmbedcrypto and libmbedx509 at the same version; audit the selected dual-license option. |
 | `libqrencode` | Target tool | `/usr/bin/qrencode` (41/43) | Audit linkage and LGPL relinking obligations for the library. |
 | `wireguard-tools-build-archive` | Target tools and linked sources | `/usr/libexec/wrvpn/wg` (41/43) | The [profile build](../tools/vpn-profiles/Makefile) also compiles upstream sources into `validate-wg` and `readback-wg`. |
@@ -93,7 +93,7 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 | `mipsel-linux-uclibc-ssp-build-sources` | Preserved toolchain source | — | Used to reconstruct the toolchain; distinguish source inputs and runtime copied from the installed toolchain. |
 | `mipsel-linux-uclibc-ssp-package-sources` | Preserved toolchain source | — | Per-package audit must separate host tools from GCC target runtime. |
 | `vlmcsd-svn1113-build-archive` | Target daemon | `/usr/bin/vlmcsd` (40/43) | Administrative exclusion does not clear the observed binary for redistribution. |
-| `eudev-evidence-build-archive` | Target library candidate | `/lib/libudev.so.1.6.3` (32/43) | The path alone does not establish exact archive attribution or which compatibility code is linked. |
+| `eudev-evidence-build-archive` | Target shared library | `/lib/libudev.so.1.6.3` (32/43) | The installed Builder recipe pins the exact eudev archive and copies this library. Shared utility notice closure remains open. |
 | `dropbear-build-source` | Older preserved input | — | Keep 2024.85 and 2026.95 attribution separate. |
 | `dropbear-wr1200js-candidate` | Target SSH suite | `/usr/bin/dropbearmulti` (43/43) | Also inspect applet links and code from LibTomCrypt, LibTomMath, OpenSSH, PuTTY and TweetNaCl. |
 | `openssl35-wr1200js-candidate` | Target libraries and build helper | `/lib/libssl.so.3` (42/43) | libcrypto.so.3 shares this source; Text-Template notice is separate from target-library attribution. |
@@ -135,6 +135,13 @@ The [Stubby recipe](../.internal/firmware/overlay/padavan-4.4/ports/stubby/Makef
 | LibYAML 0.2.5 | `yaml-0.2.5/License` | `MIT` | Target static library linked into Stubby; retain the copyright and permission notice. |
 | NTFS-3G 2026.11.30 daemon source | `ntfs-3g-2026.11.30/src/ntfs-3g.c`, `COPYING` | `GPL-2.0-or-later` for the cited translation unit | `/sbin/ntfs-3g` in 32 images; verify exact linkage and retain corresponding source and notices. |
 | fuse-lite within NTFS-3G | `ntfs-3g-2026.11.30/libfuse-lite/fuse.c`, `COPYING.LIB` | `LGPL-2.0-only` for the cited translation unit | The cited file refers to LGPL v2. Check the remaining translation units and the effective link before assigning a library-wide expression or closing relinking obligations. |
+
+### DNS proxy, USB userspace and NTFS linkage
+
+- **HTTPS DNS Proxy.** The [workflow](../.github/workflows/build-padavan-4.4-wr1200js.yml) passes `--upstream-candidate` to the [DoH preparation script](../.internal/firmware/overlay/padavan-4.4/ports/doh/integrate-port.py). That selects commit `f654e5577bbb0c8d9d60aced60db193d109b7888` and verifies the archive SHA-256 from the source lock. All 40 packaged daemons carry the corresponding marker. All 40 copies of `/usr/share/doh-proxy/LICENSE` match the preserved MIT notice. ELF metadata confirms dynamic dependencies on c-ares, curl, libev, OpenSSL and zlib.
+- **libev 4.33.** The pinned SDK archive `trunk/libs/libev/libev-4.33.tar.gz` matches Git blob `4cb43d84d85258a3610a7c84d3d13afab1450e64` and SHA-256 `507eb7b8d1015fbec5b935f34ebed15bf346bed04a11ab82b8eee848c4205aea`. Its `LICENSE` offers BSD-2-Clause OR GPL-2.0-or-later. The proxy uses its `libev.so.4` interface; record the chosen notice independently of the proxy's MIT notice.
+- **eudev.** The [libudev recipe](../.internal/firmware/overlay/padavan-4.4/trunk/libs/libudev/Makefile) verifies the archive SHA-256, disables programs and copies only the shared library and its SONAME link. The 32 observed ELFs depend on libc and the uClibc loader. The archive's `src/libudev/libudev.c` declares LGPL-2.1-or-later, while the top-level `COPYING` contains GPLv2 and `src/libudev/Makefile.am` links shared utility code. Preserve the file-level notices and verify that utility code before assigning a library-wide expression.
+- **NTFS-3G.** The [recipe](../.internal/firmware/overlay/padavan-4.4/trunk/user/ntfs-3g/Makefile) configures `--with-fuse=internal` and installs the executable when FUSE is enabled and UFSD is disabled. Upstream `src/Makefile.am` links `libfuse-lite.la` and `libntfs-3g.la`, and the 32 target binaries have no dynamic dependency on either library. Retain the distinct fuse-lite notice and review the exact retained objects and relinking conditions.
 
 ### Multi-component source archives
 
