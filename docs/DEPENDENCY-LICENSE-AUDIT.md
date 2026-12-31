@@ -98,16 +98,16 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 | `dropbear-wr1200js-candidate` | Target SSH suite | `/usr/bin/dropbearmulti` (43/43) | Also inspect applet links and code from LibTomCrypt, LibTomMath, OpenSSH, PuTTY and TweetNaCl. |
 | `openssl35-wr1200js-candidate` | Target libraries and build helper | `/lib/libssl.so.3` (42/43) | libcrypto.so.3 shares this source; Text-Template notice is separate from target-library attribution. |
 | `curl-wr1200js-candidate` | Target tool and library | `/lib/libcurl.so.4.8.0` (42/43) | Check /usr/bin/curl separately for profiles that only install libcurl. |
-| `nghttp2-wr1200js-candidate` | Link input | — | Archive-to-libcurl linkage requires the effective build configuration or link map. |
-| `ngtcp2-wr1200js-candidate` | Link input | — | Archive-to-libcurl linkage requires the effective HTTP/3 configuration or link map. |
-| `nghttp3-wr1200js-candidate` | Link input | — | Archive-to-libcurl linkage requires the effective HTTP/3 configuration or link map. |
+| `nghttp2-wr1200js-candidate` | Target static library | — | WR1200JS CI records creation of `libnghttp2.a` from 1.71.0. Final libcurl link-map coverage remains open. |
+| `ngtcp2-wr1200js-candidate` | Target static library | — | WR1200JS CI records creation of `libngtcp2.a` from 1.27.0. Final libcurl link-map coverage remains open. |
+| `nghttp3-wr1200js-candidate` | Target static library | — | WR1200JS CI records creation of `libnghttp3.a` from 1.20.0. Final libcurl link-map coverage remains open. |
 | `tcpdump-wr1200js-candidate` | Target tool | `/usr/sbin/tcpdump` (40/43) | Keep libpcap provenance separate; filename alone does not identify tcpdump version. |
 | `tcpdump-build-source` | Older preserved input | — | Do not infer 4.99.4 from the filename of the compiled binary. |
 | `dosfstools-build-source` | Target tools | `/sbin/dosfsck` (32/43) | Record aliases separately from real binaries. |
 | `inadyn-build-source` | Older preserved input | — | Current preparation explicitly selects 2.13.0 instead of this 2.12.0 record. |
 | `miniupnpd-build-source` | Older preserved input | — | Current preparation explicitly selects 2.3.14 instead of this 2.3.6 record. |
-| `getdns-build-source` | Target daemon and link inputs | `/usr/sbin/stubby` (40/43) | Track getdns, Stubby, jsmn and yxml separately; a Stubby pathname does not prove all helpers were linked. |
-| `libyaml-build-source` | Static link input | — | Stubby recipe requires the staged libyaml.a; check the target link record before assigning per-profile inclusion. |
+| `getdns-build-source` | Target daemon and link inputs | `/usr/sbin/stubby` (40/43) | The pinned build links getdns statically. Its object list compiles jsmn and yxml; final object retention remains open. |
+| `libyaml-build-source` | Target static library | `/usr/sbin/stubby` (40/43) | The recipe requires `libyaml.a`, and the Stubby target links LibYAML. All observed binaries carry YAML parser identifiers without a dynamic LibYAML dependency. |
 | `privoxy-build-source` | Target daemon and data | `/usr/sbin/privoxy` (41/43) | Separate the daemon and shipped templates from the docbook2man documentation helper. |
 | `ndisc6-build-source` | Target tools | `/usr/bin/ndisc6` (41/43) | Also audit /usr/bin/rdisc6 and any applet aliases. |
 | `zerotier-one-build-source` | Target daemon and tools | `/usr/bin/zerotier-one` (40/43) | Also check CLI links and identify which ext/ and nonfree/ objects actually enter the executable. |
@@ -119,6 +119,22 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 - The source lock covers pinned inputs, including archives kept only for preservation. It does not enumerate every leaf of the SDK or toolchain source bundles. The separate [nested-archive manifest](../.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json) contains additional archive and notice evidence.
 - Static linkage, the kernel payload, built-in drivers and host-only build tools cannot be established from a SquashFS pathname list. Keep their attribution open until the build or linker evidence identifies the relevant objects and notices.
 - A top-level notice only covers its documented scope. An observed binary associated with a partial or excluded source still needs component-level review before any redistribution decision.
+
+### Compiled components and notice scope
+
+The [bundle №54 artifacts](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642) include generated HTTP library build metadata for Standard, SQM and IoT on WR1200JS. They contain cross-archiver commands for the three static HTTP libraries. The 43 per-image shared-service reports record the HTTP/3 marker in 40 profiles. Across all 42 images containing `libcurl.so.4.8.0`, ELF dynamic dependencies list OpenSSL, zlib and libc. This verifies absence of separate dynamic nghttp2, ngtcp2 and nghttp3 dependencies. The archived curl Makefile sample does not contain the final linker invocation, so these checks cannot identify the exact archive members retained in each libcurl.
+
+The [Stubby recipe](../.internal/firmware/overlay/padavan-4.4/ports/stubby/Makefile) pins getdns 1.7.3 with Stubby 0.4.3. The archive's root `CMakeLists.txt` compiles the JSON and XML parsers into the getdns object target. The Stubby CMake target links getdns and LibYAML. All 40 observed Stubby ELFs have getdns and YAML parser identifiers and list OpenSSL and libc in `DT_NEEDED`. The table records the notice scope for these inputs separately.
+
+| Component | Source evidence within the pinned archive | Scoped SPDX | Output and remaining check |
+| --- | --- | --- | --- |
+| getdns 1.7.3 | `getdns-1.7.3/LICENSE` | `BSD-3-Clause` | Linked into `/usr/sbin/stubby`; retain the getdns attribution and disclaimer. |
+| Stubby 0.4.3 | `getdns-1.7.3/stubby/COPYING` | `BSD-3-Clause` | `/usr/sbin/stubby`; retain the separate Stubby attribution and disclaimer. |
+| jsmn | `getdns-1.7.3/src/jsmn/LICENSE` | `MIT` | `src/jsmn/jsmn.c` compiles into getdns objects. Use the final link map to verify retention and preserve the notice in source. |
+| yxml | `getdns-1.7.3/src/yxml/COPYING` | `MIT` | `src/yxml/yxml.c` compiles into getdns objects. Use the final link map to verify retention and preserve the notice in source. |
+| LibYAML 0.2.5 | `yaml-0.2.5/License` | `MIT` | Target static library linked into Stubby; retain the copyright and permission notice. |
+| NTFS-3G 2026.11.30 daemon source | `ntfs-3g-2026.11.30/src/ntfs-3g.c`, `COPYING` | `GPL-2.0-or-later` for the cited translation unit | `/sbin/ntfs-3g` in 32 images; verify exact linkage and retain corresponding source and notices. |
+| fuse-lite within NTFS-3G | `ntfs-3g-2026.11.30/libfuse-lite/fuse.c`, `COPYING.LIB` | `LGPL-2.0-only` for the cited translation unit | The cited file refers to LGPL v2. Check the remaining translation units and the effective link before assigning a library-wide expression or closing relinking obligations. |
 
 ## Deeper review: active SSP toolchain and kernel/userspace
 
