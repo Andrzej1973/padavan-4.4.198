@@ -228,6 +228,25 @@ Our image is built for the stock layout. It must not be written to `0x50000`:
 the built-in device tree reads the calibration at `0x30000` and keeps its
 settings at `0xfb0000`.
 
+### Reference files and the Builder package
+
+The [board catalogue](../.internal/firmware/boards/boards.json) selects the
+stock R4CM recipe for `mi-4c`. The loader archive directory is preserved
+as reference material. It has no matching build or packaging reference in
+the workflow, tools, build engine or dependency lock at this revision.
+The catalogue download and forum report establish separate provenance
+for the compared files. Redistribution terms for the archived loader
+variants have not been established by this inspection.
+
+In [bundle run №54](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642),
+`MI-4C-Classic-build2-untested.zip` matches the bundle manifest SHA-256
+`539a8525209084d4ab55467741801910402a4ab91f5eec75edad057f043a944b`.
+Its only image members are the Standard and SQM stock TRX files. There
+is no separate loader archive, Breed DTB or Breed firmware image in the ZIP.
+Neither TRX contains an exact byte sequence matching the archived loader
+binaries or ZIPs. This establishes the reference/package boundary for
+that build; it supplies no evidence about Breed's physical write behavior.
+
 ## English interface
 
 An English interface is a localization preference. Any future English R4CM loader needs independent hardware and layout verification before it can be documented as an installation option.
