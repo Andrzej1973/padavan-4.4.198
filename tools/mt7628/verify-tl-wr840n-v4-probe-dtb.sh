@@ -16,6 +16,21 @@ expect() {
 }
 
 expect s / compatible 'tplink,tl-wr840n-v4 padavan,mt7628an ralink,mt7628an-soc'
+expect x /memory@0 reg '0 4000000'
+gpio=/palmbus@10000000/gpio@600/bank@1
+bank=$(fdtget -t x "$dtb" "$gpio" phandle)
+expect x "$gpio" reg 1
+expect x /gpio-keys-polled/reset gpios "$bank 6 1"
+expect x /gpio-keys-polled/reset linux,code 198
+while read -r led pin; do
+    expect x "/leds/$led" gpios "$bank $pin 1"
+done <<'LEDS'
+power 4
+lan 9
+wan b
+wlan c
+wps 5
+LEDS
 test "$(fdtget -l "$dtb" "$flash" | wc -l)" -eq 6
 while read -r offset size label; do
     node="$flash/partition@$offset"
