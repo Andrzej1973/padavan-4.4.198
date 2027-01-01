@@ -44,7 +44,7 @@
 Фактична кількість плат, їхня доступність у Builder і машинозчитуваний статус підтримки визначаються **виключно** канонічним [реєстром boards.json](../.internal/firmware/boards/boards.json). Поле build_enabled визначає доступність у Builder; поле status описує поточний рівень доказів. Збірка в CI не дорівнює фізичному прийманню пристрою.
 
 <!-- BEGIN GENERATED BOARD REGISTRY SUMMARY -->
-**Registry snapshot:** 17 registered; 17 build-enabled; 0 not build-enabled; 0 in development.
+**Registry snapshot:** 17 registered; 17 build-enabled; 0 not build-enabled; 1 in development.
 
 Detailed models, profiles and exact status values are shown in the [Builder board table](../README.md). The machine-readable source is [boards.json](../.internal/firmware/boards/boards.json).
 <!-- END GENERATED BOARD REGISTRY SUMMARY -->
