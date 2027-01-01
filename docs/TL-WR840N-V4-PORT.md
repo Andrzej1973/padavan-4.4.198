@@ -676,3 +676,18 @@ Factory, Config and Bootloader should remain protected from
 firmware recovery even if a command accepts a different destination.
 These findings describe the pinned GPL source. The stock binary's
 encoded recovery sequence is separate evidence.
+
+### Historical Ethernet switch roles
+
+The WR840N v4 sysupgrade rootfs in `mtk_openwrt.zip` contains an
+`etc/board.d/02_network` rule for `tl-wr840n-v4`. Its userspace
+switch configuration assigns logical port 0 to WAN, ports 1–4 to
+LAN and port 6 to the CPU link on `eth0`. The LAN entries carry
+no individual jack indices. The DTB's `llllw` string is historical
+driver input. Use the userspace rule as evidence of the final logical
+WAN/LAN roles rather than interpreting the string as socket order.
+
+The logical role assignment is a candidate for the Builder switch
+configuration. Individual LAN1–LAN4 labels and cable detection still
+require an independent check before enabling board-specific socket
+reporting.
