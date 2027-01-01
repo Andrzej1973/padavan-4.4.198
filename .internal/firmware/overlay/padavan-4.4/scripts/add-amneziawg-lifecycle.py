@@ -70,6 +70,18 @@ edit("user/rc/rc.c",
      '\t\tlogmessage("WireGuard wg2", "Shutdown stop failed");\n'
      '#endif\n'
      '\tif (level < 2)\n\t\tstop_services(use_halt);')
+# The WebUI queues the HTTPD event for protocol and port changes. Apply
+# those settings to the WG2 chain without restarting either tunnel.
+httpd_event = (
+    '\t\telse if (strcmp(entry->d_name, RCN_RESTART_HTTPD) == 0)\n'
+    '\t\t{\n\t\t\trestart_httpd();\n'
+)
+edit("user/rc/rc.c", httpd_event, httpd_event +
+     '#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
+     '\t\t\tif (!get_ap_mode() && nvram_get_int("wg2_enable") == 1 &&\n'
+     '\t\t\t    eval("/usr/bin/wg2-server.sh", "refresh-firewall") != 0)\n'
+     '\t\t\t\tlogmessage("WireGuard wg2", "WebUI firewall refresh failed");\n'
+     '#endif\n')
 wg2_event_anchor = '\t\telse if (strcmp(entry->d_name, RCN_RESTART_VPNSVR) == 0)'
 wg2_events = (
     '#if defined(APP_AMNEZIAWG) && defined(BOARD_WR1200JS)\n'
