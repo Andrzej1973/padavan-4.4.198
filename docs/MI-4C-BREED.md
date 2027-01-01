@@ -157,6 +157,25 @@ keeps every region read-only for the probe. The `0xf70000` limit
 reserves Storage explicitly. The source of that limit is the historical
 firmware table, not a measured Breed erase boundary.
 
+### Independent historical 183f22ed5 Breed image
+
+In [4PDA post #3653](https://4pda.to/forum/index.php?showtopic=979276&st=3640#entry126323486)
+wtu-2 reports installing this build through Breed on their Mi Router 4C.
+The supplied ZIP (SHA-256
+`646303c66a73e1007ca9b1fc5cd07c9a072d208e2ce70b5c6abf49f43bc403ee`)
+contains one 6,147,795-byte TRX and no configuration or bootloader.
+The TRX SHA-256 is
+`381f315889408e24adc5f2ce52259c2541613f1a71253437318ae1868443dde4`.
+It has uImage magic `0x27051956`, product ID `MI-4C`, valid header and
+payload CRCs, and an LZMA-compressed Linux 3.4.113 kernel. Its internal
+SquashFS begins at `0xf06a0`, compared with `0xeed90` in `33fe741`.
+
+The partition descriptors at decompressed kernel offset `0x252f70`
+match all five names, offsets and sizes in the `33fe741` table above.
+The two samples support the same historical layout despite different
+internal payload offsets. Neither establishes the erase behavior of the
+Breed revision selected for the new Linux 4.4.302 image.
+
 ## Stock layout and Breed probe layout
 
 | Layout | Start of Factory | Start of firmware | Firmware window on 16 MiB SPI NOR |
