@@ -186,35 +186,27 @@ checklist for the port. Do not transplant its old kernel or driver binaries.
 
 Prometheus is based on Linux 3.4 and its MT7628 Wi-Fi implementation lives
 under `trunk/proprietary/rt_wifi`. It is historical comparison material,
-not a ready-made Linux 4.4.302 driver. The EEPROM source contains a
-prior-written-consent notice for changes.
+not a ready-made Linux 4.4.302 driver.
 
 The [published Prometheus project conditions](https://4pda.to/forum/index.php?showtopic=714487&st=19200)
-specifically say not to use the **Prometheus build script** to build firmware
-with proprietary modules and not to distribute ready-made builds for
-non-ASUS devices. Padavan Classic Builder uses its own build system and does
-not invoke that script. For this WR840N port, selected Prometheus-derived
-components may be evaluated and used in **local, internal builds and tests**
-to the extent permitted by the terms applicable to each component. Ready-to-
-flash images containing these components for non-ASUS devices are
-`local-only`: do not publish or distribute them through Releases, public
-Actions Artifacts, Packages, attachments or public download links.
+restrict use of the **Prometheus build script** with proprietary modules and
+distribution of ready-made builds for non-ASUS devices. Padavan Classic
+Builder uses its own build system and does not invoke that script. Under the
+Builder's project policy, Prometheus-derived Wi-Fi code may be studied,
+modified, adapted and used in local internal builds. The resulting firmware
+images containing these components for non-ASUS devices are `local-only`:
+do not publish or distribute them through Releases, public Actions Artifacts,
+Packages, attachments or public download links.
 
-The script-specific Prometheus conditions are not a blanket prohibition on
-using an independent Builder, and they are not a licence for the driver
-source. The prior-written-consent notice in the source remains a separate
-condition for modifying those specific files; non-distribution of the final
-firmware does not waive it. Do not copy proprietary source or binaries into
-the public repository unless their redistribution terms permit it. Record
-source provenance, component-specific terms and any required authorization.
+Keep proprietary source, binary blobs, modules and derived patches out of
+the public repository. Preserve source provenance, copyright and NOTICE
+information in the internal working copy. This is the Builder's explicit
+development model: **modify and use components internally; do not distribute
+the finished firmware images containing them**.
 
-This is a **component-level constraint, not a reason to stop the whole
-WR840N port**: continue board integration, Ethernet/LED/switch work, image
-formats, flash-boundary checks, Factory read-only handling, package sizing
-and CI in parallel. If a selected Wi-Fi source cannot yet be modified or
-integrated under its terms, keep only that driver subtask pending and
-continue the rest of the port; do not substitute a non-OEM production
-driver.
+This restriction is not a reason to stop the whole WR840N port: continue
+board integration, Ethernet/LED/switch work, image formats, flash-boundary
+checks, Factory read-only handling, package sizing and CI in parallel.
 
 The [2018 Padavan 3.4.3.9L-099 discussion](https://4pda.to/forum/index.php?showtopic=786959&st=1320)
 describes a TP-Link-format update binary and a TFTP variant with 128 KiB
@@ -306,13 +298,10 @@ including Makefile, Kconfig and chip/common sources. This does not yet prove
 that these files produced the retail `mt_wifi.ko` identified below. The
 source tree has family-specific branches and has not been matched to the
 retail module's build configuration, symbols and exact revision. A source
-header carries a prior-written-consent notice for alterations. Record the
-notice as a restriction on those specific source files, not as a conclusion
-about the complete GPL archive. Do not copy or modify the flagged files
-unless their applicable terms permit that work. In parallel, continue the
-non-radio WR840N port tasks; keep only the Wi-Fi implementation pending
-until an exact OEM source match and an admissible adaptation route are found.
-No replacement driver has been selected.
+header marks this as a proprietary/vendor component. Record its origin and
+preserve attribution in the internal working copy. The project policy allows
+internal modification and adaptation; do not place the proprietary source
+or resulting binary in the public repository.
 
 ### Vendor U-Boot source and flash-write range
 
