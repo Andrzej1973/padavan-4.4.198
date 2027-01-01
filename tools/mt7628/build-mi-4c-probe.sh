@@ -30,22 +30,31 @@ python3 "$repo/tools/mt7628/stage-volatile-nvram.py" "$kernel"
 # its RT3050/RT5350 frame engine instead of Mi Mini's GSW/MT7530 path.
 ethernet=$(python3 -B "$repo/.internal/firmware/overlay/padavan-4.4/candidates/mi-mini/stage-mimini-lede-ethernet.py" \
     "$output/ethernet-source")
-# The 4C has the same six-byte Ethernet MAC location in its Factory
-# partition. Reuse the staged read and defer probing until MTD is available.
-python3 - "$ethernet/mtk_eth_soc.c" <<'PYMAC'
+# Defer Ethernet probing until the board's MAC partition is available.
+python3 - "$ethernet/mtk_eth_soc.c" "$board" <<'PYMAC'
 import sys
 from pathlib import Path
 
 path = Path(sys.argv[1])
+board = sys.argv[2]
 source = path.read_text()
 probe = 'bool r1cm = of_machine_is_compatible("padavan,mt7620a");'
 mac = 'of_machine_is_compatible("padavan,mt7620a") ? NULL :'
-candidate = 'of_machine_is_compatible("xiaomi,mi-router-4c")'
+compat = {"mi-4c": "xiaomi,mi-router-4c", "tl-wr840n-v4": "tplink,tl-wr840n-v4"}[board]
+candidate = f'of_machine_is_compatible("{compat}")'
 if source.count(probe) != 1 or source.count(mac) != 1:
-    raise SystemExit("Unexpected Factory MAC driver integration")
+    raise SystemExit("Unexpected board MAC driver integration")
 source = source.replace(probe, probe[:-1] + " ||\n\t\t    " + candidate + ";", 1)
 source = source.replace(mac, '(of_machine_is_compatible("padavan,mt7620a") ||\n'
                         '\t\t    ' + candidate + ') ? NULL :', 1)
+if board == "tl-wr840n-v4":
+    # The retail SPI dump stores the primary MAC at Romfile + 0xf100.
+    for old, new in (('get_mtd_device_nm("Factory")', 'get_mtd_device_nm("Romfile")'),
+                     ('mtd_read(factory, 0x28,', 'mtd_read(factory, 0xf100,'),
+                     ('invalid or unreadable Factory MAC:', 'invalid or unreadable Romfile MAC:')):
+        if source.count(old) != 1:
+            raise SystemExit(f"Unexpected WR840N MAC source anchor: {old}")
+        source = source.replace(old, new, 1)
 path.write_text(source)
 PYMAC
 cp -a -- "$ethernet/." "$kernel/drivers/net/ethernet/mediatek/"
