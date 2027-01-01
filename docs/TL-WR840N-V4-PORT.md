@@ -733,3 +733,16 @@ compiled out with `#if 0`. It cannot establish the behavior of the
 retail reset-triggered recovery command. Optional serial and USB
 upgrade branches have separate SPI calls. Any project-built loader
 must verify the actual enabled call paths for its own configuration.
+
+The archived `WR840NV4_config` and `WR840NV4_autoconf_h` select
+SPI, a 512-Mbit DRAM component on a 16-bit bus, and
+`TEXT_BASE=0xBC000000`. Their SHA-256 values are
+`b673e405c5c4f735b28235f6b1ac7b7a6ce3e5230697a8578c53f4f17f64cc4d`
+and `fc61dd520a64421ffaa08a6fa6ef8dbe6ebc3db2e77da3d7a0056446db654e79`,
+respectively. `config.mk` selects `CFG_ENV_IS_IN_SPI` for that
+configuration. In `common/env_spi.c`, the non-embedded `saveenv`
+erases and rewrites SPI at the computed environment address. That
+address is immediately after the loader in the inspected header.
+The replacement-loader design must keep environment writes away
+from the firmware header and protected stock partitions. Confirm the
+compiled environment mode separately from the SPI device selection.
