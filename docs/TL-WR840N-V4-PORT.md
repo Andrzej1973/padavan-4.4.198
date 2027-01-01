@@ -844,3 +844,15 @@ the declared `raeth` dependency. The 4.4.302 port needs to resolve
 its ownership and lifetime with the Builder Ethernet stack.
 The separate OEM MTD imports require independent Factory safety
 review.
+
+The relocation in OEM `raeth.ko:debug_proc_init` resolves the
+directory passed to `proc_mkdir` to `mt7628`, with a null parent
+(`/proc/mt7628`). The stock Wi-Fi `wl_proc_init` only creates a
+directory when the imported pointer is null. Its own relocation
+resolves to `rt2880` (`/proc/rt2880`), and the function stores the
+result in the same imported pointer. Thus the original driver can
+reuse the Ethernet-created directory, but its fallback uses a
+different name. A 4.4.302 adaptation must explicitly own its
+procfs nodes or use an intentional shared provider with defined
+initialization and teardown order. Neither directory name proves
+that the radio has initialized.
