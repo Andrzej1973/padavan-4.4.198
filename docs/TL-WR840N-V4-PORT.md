@@ -759,3 +759,21 @@ little-endian MIPS32 with entry point `0xbc000000` and SHA-256
 `9581e013286af0aed84ebd3f0686ff9ccedb065f65e2e818a02400a2fc356076`.
 This is a local compile baseline with the original flash policy.
 It provides no evidence of safe erase, write, or hardware boot.
+
+### Local SPI protection prototype and recovery call path
+
+The OEM MT7628 make rules select `drivers/spi_rt6855A_flash.c`.
+The local prototype put the range checks into that driver and verified
+their presence in the linked MIPS ELF (SHA-256
+`bc9a7e38b4a7a1b25522aa3567c30ad1c85a7283314790e512c6a2bad1fde35b`).
+The host test of the range function accepted the full firmware window
+and its last byte. It rejected writes before or across the window,
+inside Config or Factory, and nonpositive or overflowing lengths.
+
+The pinned source declares an embedded environment for SPI in
+`include/environment.h`. Its Reset-triggered recovery path in
+`lib_mips/board.c` chains TFTP, erase and copy in one command string.
+The transfer, image bounds and header must be validated before any
+erase or program operation, and each operation result must be checked
+before proceeding. The compiled SPI range checks alone do not verify
+these recovery prerequisites.
