@@ -34,12 +34,12 @@ SSL_VER = 1.1
 endif
 ''' + curl
 if a.link_map:
-    anchor = "all: download_test extract_test config_test\n"
-    if curl.count(anchor) != 1:
+    curl_target = "all: download_test extract_test config_test\n"
+    if curl.count(curl_target) != 1:
         raise SystemExit("Unexpected curl build target")
     curl = curl.replace(
-        anchor,
-        anchor + '\tgrep -Fq "# Builder libcurl link map" $(SRC_NAME)/lib/Makefile || '
+        curl_target,
+        curl_target + '\tgrep -Fq "# Builder libcurl link map" $(SRC_NAME)/lib/Makefile || '
         'printf "%s\\n" "# Builder libcurl link map" '
         '"libcurl_la_LDFLAGS += -Wl,-Map,libcurl-link.map" >> $(SRC_NAME)/lib/Makefile\n',
         1,
