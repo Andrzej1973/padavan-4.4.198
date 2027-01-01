@@ -108,6 +108,14 @@
 		};
 	};
 
+	/* Logical switch roles from the WR840N v4 OpenWrt rules.
+	 * Physical LAN jack numbering still requires verification.
+	 */
+	esw@10110000 {
+		mediatek,portmap = <0x3e>;
+		mediatek,portdisable = <0x20>;
+	};
+
 	wmac@10300000 {
 		mediatek,mtd-eeprom = <&factory 0>;
 		status = "disabled";

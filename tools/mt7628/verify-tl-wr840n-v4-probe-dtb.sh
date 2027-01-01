@@ -17,6 +17,8 @@ expect() {
 
 expect s / compatible 'tplink,tl-wr840n-v4 padavan,mt7628an ralink,mt7628an-soc'
 expect x /memory@0 reg '0 4000000'
+expect x /esw@10110000 mediatek,portmap 3e
+expect x /esw@10110000 mediatek,portdisable 20
 gpio=/palmbus@10000000/gpio@600/bank@1
 bank=$(fdtget -t x "$dtb" "$gpio" phandle)
 expect x "$gpio" reg 1
