@@ -137,9 +137,8 @@ OpenSSL 3.5 for downloads over HTTPS, SSH access, Lua, DNS filters with regular
 expressions, and English, Ukrainian and Russian pages. Ukrainian was added to
 the set of pull request 184, because the shared page checks need its dictionary.
 
-Left out by the choice of the owner: the web page over HTTPS, the `openssl`
-program that makes its certificate, and QUIC in curl. The web page opens over
-HTTP only. Zapret2 handles the QUIC traffic of the clients without the last one.
+The current test configuration enables HTTP/3 in curl with ngtcp2.
+The WebUI uses HTTP. Swap, ZRAM and Band Steering are disabled.
 
 Left out because of the flash: VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy,
 QoS and CAKE, DDNS over HTTPS, zram, tcpdump, socat, iperf3 and vlmcsd. Not
@@ -162,9 +161,9 @@ changes; none of them removes one of the services above:
 For a first test **Standard** is the better choice: more free space, and a crash
 log that can be read directly.
 
-## Band Steering
+## Historical Band Steering implementation
 
-Band Steering is in both profiles and is off until the user turns it on. Both
+Earlier profiles included Band Steering with factory default off. Both
 bands need the same name and password. Only the main network takes part; guest
 networks do not.
 
@@ -294,6 +293,5 @@ before trying.
   image for v4 is needed.
 - The largest accepted image is `0x760000` (7 733 248) bytes.
 - The router has no USB port, so Classic has no printer or storage settings.
-  IoT is not included. Band Steering is on the page of the advanced 2.4 GHz
-  settings and is off at first.
+  IoT and Band Steering are absent from the current test configuration.
 - Do not hold Reset while Padavan starts: the level at boot counts as released.
