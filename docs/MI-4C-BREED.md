@@ -33,16 +33,12 @@ That report is community evidence for testing the candidate. It supplies
 neither this project's hardware acceptance nor the write and erase bounds
 for that exact binary.
 
-The read-only DTS candidate covers Factory at `0x40000` and a diagnostic
-firmware window of `0x50000–0xffffff`. The latter reaches the end of the
-16 MiB flash and is not an installable image limit. Determine what Breed
-actually erases, where the target keeps settings and calibration, and how
-the bootloader selects the image before enabling a separate Builder target.
-Use a read-only capture from the exact R4CM with loader revision, SPI NOR
-identification, partition ranges and the selected Breed layout. Record the
-boot and update evidence separately.
+The read-only DTS candidate now follows the five-region map extracted
+from the historical `33fe741` kernel below. It remains a software
+validation target. Its layout does not establish the erase behavior of the
+loader installed on a particular unit.
 
-### Verified probe artifact
+### Earlier verified coarse probe artifact
 
 The candidate DTB from [kernel probe run 52531118518](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531118518)
 at revision `aca44623d35a655ee5c5bca4ed3a22f89cc798f2` is 3,751 bytes.
@@ -143,12 +139,30 @@ and internal payload layout with the Linux 4.4.302 Builder output. The ZIP
 contains no bootloader or flash map, and the internal SquashFS offset does
 not identify Breed's SPI flash write address or erase limits.
 
+The decompressed kernel contains a contiguous partition descriptor table at
+kernel offset `0x24e800`. The table's virtual name pointers resolve to
+the five names below. Its ranges match the preserved Hadzhioglu
+`XIAOMI/MI-4C` recipe's `pt_ralink_16m.config`.
+
+| Region | SPI offset | Size |
+| --- | --- | --- |
+| Bootloader | `0x000000` | `0x030000` |
+| Config | `0x030000` | `0x010000` |
+| Factory | `0x040000` | `0x010000` |
+| Firmware | `0x050000` | `0xf70000` |
+| Storage | `0xfc0000` | `0x040000` |
+
+The updated Linux 4.4.302 candidate DTS mirrors the five boundaries and
+keeps every region read-only for the probe. The `0xf70000` limit
+reserves Storage explicitly. The source of that limit is the historical
+firmware table, not a measured Breed erase boundary.
+
 ## Stock layout and Breed probe layout
 
 | Layout | Start of Factory | Start of firmware | Firmware window on 16 MiB SPI NOR |
 | --- | ---: | ---: | ---: |
 | Stock layout, used by our full image | `0x30000` | `0x160000` | `0xe50000` bytes; the last `0x50000` hold the Padavan settings |
-| Alternative Padavan layout, candidate for Breed validation | `0x40000` | `0x50000` | At most `0xfb0000` bytes before checking reserved regions |
+| Alternative Padavan layout, candidate for Breed validation | `0x40000` | `0x50000` | `0xf70000` bytes in the historical image map, with Storage reserved |
 
 The alternative offsets are recorded in the existing port notes. The
 specific Breed binary's effective layout remains unverified. Confirm its

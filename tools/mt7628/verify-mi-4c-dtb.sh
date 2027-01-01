@@ -54,11 +54,13 @@ case "${3:-oem}" in
 160000 ea0000 firmware'
         ;;
     breed-candidate)
-        partition_count=3
+        partition_count=5
         factory_offset=40000
-        partition_map='0 40000 reserved-prefix
+        partition_map='0 30000 Bootloader
+30000 10000 Config
 40000 10000 Factory
-50000 fb0000 firmware'
+50000 f70000 firmware
+fc0000 40000 Storage'
         ;;
     *) echo "Invalid device tree layout" >&2; exit 1 ;;
 esac
