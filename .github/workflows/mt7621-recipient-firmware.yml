@@ -223,35 +223,24 @@ jobs:
             (cd padavan-4.4/trunk/romfs && find . -type f -printf '%s %p\n' | sort -k2) > recipient-evidence/romfs-files.txt
             tar -C padavan-4.4/trunk/romfs -czf recipient-evidence/www.tar.gz www
           fi
-      - name: Save the board compiler cache
-        if: ${{ !cancelled() && hashFiles('recipient-evidence/ccache.tsv') != '' }}
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}${{ inputs.r4cm_breed_candidate && '-breed' || '' }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.board }}-${{ matrix.profile }}-${{ inputs.r4cm_breed_candidate && 'breed-untested' || 'verified-image' }}
-          path: |
-            recipient-image/*.trx
-            recipient-image/*.bin
-            recipient-image/*.config
-            recipient-image/*.json
-            recipient-image/*.txt
-            recipient-image/board.decoded.dts
-            recipient-image/SHA256SUMS
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: ${{ matrix.board }}-${{ matrix.profile }}-evidence
-          path: recipient-evidence/
-          if-no-files-found: warn
+      - name: Verify the lightweight Performance output
+        run: |
+          set -euo pipefail
+          test "${{ matrix.board }}" = TL_C20-V4
+          test "${{ matrix.profile }}" = Performance
+          config=recipient-evidence/kernel.effective.config
+          grep -Fxq 'CONFIG_MTD_SPLIT_TPLINK_FW=y' "$config"
+          grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y' "$config"
+          if grep -Eq '^CONFIG_(SWAP|ZRAM|RT_BAND_STEERING)=[ym]$' "$config"; then
+            echo 'Unexpected swap, ZRAM or Band Steering in the lightweight kernel' >&2
+            exit 1
+          fi
+          (cd recipient-image && sha256sum --check SHA256SUMS)
 
   # One board per call: a push build only leaves the verified images.
   package:
     needs: [plan, firmware]
-    if: ${{ inputs.board && !inputs.r4cm_breed_candidate && needs.firmware.result == 'success' }}
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     env:
       BOARD: ${{ inputs.board }}

@@ -80,10 +80,9 @@ def validate_mt7628(root,product,entry):
  firmware=re.search(r'label\s*=\s*"firmware";\s*reg\s*=\s*<0x[0-9a-f]+ (0x[0-9a-f]+)>',source,re.I)
  if '/include/ "mt7628an-padavan.dtsi"' not in source or 'model = "'+entry['model']+'";' not in source or not firmware or int(firmware[1],16)!=int(entry['firmware_limit'],16):raise ValueError(product+' device tree model/partition drift')
  # MT7628 boards are not all single-radio. Archer C20 v4 uses the vendor
- # MT7610E 5 GHz driver and the dual-radio Band Steering implementation.
+ # MT7610E 5 GHz driver, independently of optional Band Steering.
  if entry.get('image_format') == 'tplink-v3':
-  if (product != 'TL_C20-V4' or entry.get('radio_5g') != 'MT7610E'
-      or 'WR_BAND_STEERING' in entry.get('excluded',())):
+  if product != 'TL_C20-V4' or entry.get('radio_5g') != 'MT7610E':
    raise ValueError(product+' TP-Link v3 image/radio contract drift')
   expected = {
    'hw_id': '0xc200004', 'hw_rev': '0x1', 'hw_ver_add': '0x4',

@@ -74,7 +74,7 @@ jobs:
 
   package:
     needs: [select, wr1200js, recipient]
-    if: ${{ !cancelled() && needs.select.result == 'success' && (needs.wr1200js.result == 'success' || needs.recipient.result == 'success') }}
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
