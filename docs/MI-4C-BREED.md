@@ -121,6 +121,28 @@ documented route only after checking how its validator accepts the new
 container and how its updater resolves the target MTD partition and
 write length. The historical instructions use Breed's WebUI.
 
+### Historical 33fe741 Breed image
+
+In [4PDA post #2240](https://4pda.to/forum/index.php?showtopic=979276&st=2220#entry116181518)
+Mr_yoshi identifies `MI-4C_3.4.3.9L-101-33fe741.zip` as a Breed build for
+Mi Router 4C and links the [Hadzhioglu Padavan tree](https://gitlab.com/hadzhioglu/padavan-ng).
+The [follow-up](https://4pda.to/forum/index.php?showtopic=979276&st=3160#entry122052450)
+advises saving EEPROM and a full flash backup in Breed before using the image.
+
+Static inspection of the supplied ZIP (SHA-256
+`3a8e7a5a42e285790995ec89e663ab160b947c190374669bbd38bcd62a7704d7`)
+found just `mi-4c.config` and the 7,394,211-byte TRX. The TRX SHA-256 is
+`76de795b8d35d1a4304b4fe99f80347fcd011bd4f7e0c86d39db886838ac3ff4`.
+It has uImage magic `0x27051956`, product ID `MI-4C` and valid header
+and payload CRCs. The LZMA kernel reports Linux 3.4.113. SquashFS starts at
+`0xeed90` **within the TRX**. The build config selects MT7628 and enables
+WireGuard, OpenVPN, DNSCrypt, Stubby and DoH.
+
+This provides a concrete historical Breed image for comparing the header
+and internal payload layout with the Linux 4.4.302 Builder output. The ZIP
+contains no bootloader or flash map, and the internal SquashFS offset does
+not identify Breed's SPI flash write address or erase limits.
+
 ## Stock layout and Breed probe layout
 
 | Layout | Start of Factory | Start of firmware | Firmware window on 16 MiB SPI NOR |
