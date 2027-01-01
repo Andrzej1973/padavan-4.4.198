@@ -142,6 +142,72 @@ MT7628 AP driver and flash EEPROM. These profile and packaging settings
 are historical evidence for the 4.4.302 port, not a kernel replacement
 or proof that the driver source matches the stock 170407 module.
 
+### What can be reused from Prometheus
+
+Use the pinned tree as a source of **board and packaging evidence**, plus a
+checklist for the port. Do not transplant its old kernel or driver binaries.
+
+- [WR840N v4 board recipe](https://github.com/lekswrt/padavan-ng-rt-n56u-xiaomi-prometheus-openwrt/blob/afaa72a1ac83b2dd0bf6a4f51fe1bf1f5d061295/trunk/configs/boards/TPLINK/TL_WR840N-V4/board.mk):
+  TP-Link v3 header, `8Mmtk`, HWID `0x08400004`, HWREV `0x1`,
+  HWREVADD `0x4`, and `BOARD_WR840N`. Compare every value with the
+  retail stock image before using it. In particular, the examined retail
+  header records HWREV `0x283`, not Prometheus's `0x1`; this discrepancy
+  must be explained from the header format and target revision rather than
+  copied over.
+- [WR840N v4 board header](https://github.com/lekswrt/padavan-ng-rt-n56u-xiaomi-prometheus-openwrt/blob/afaa72a1ac83b2dd0bf6a4f51fe1bf1f5d061295/trunk/configs/boards/TPLINK/TL_WR840N-V4/board.h):
+  cross-checks reset GPIO 38, power LED 36, LAN LED 41, WAN LED 43,
+  WLAN LED 44, 2.4 GHz-only operation and 2T2R antenna declarations.
+  Use these as independent cross-checks against the retail DTS/dump and
+  physical board; the current retail hardware contract remains authoritative.
+- [WR840N v4 profile](https://github.com/lekswrt/padavan-ng-rt-n56u-xiaomi-prometheus-openwrt/blob/afaa72a1ac83b2dd0bf6a4f51fe1bf1f5d061295/trunk/configs/templates/tplink/tl_wr840n-v4.config):
+  provides a historical MT7628 target profile, Wi-Fi driver selector 4.0,
+  and an inventory of optional userspace features (IPSet, CIFS, tcpdump,
+  Dropbear, OpenVPN, HTTPS/SFTP and xUPNPd). Re-evaluate each feature against
+  the Builder's own package set, support status and 8 MiB image budget.
+- [Prometheus Ralink Kconfig](https://github.com/lekswrt/padavan-ng-rt-n56u-xiaomi-prometheus-openwrt/blob/afaa72a1ac83b2dd0bf6a4f51fe1bf1f5d061295/trunk/linux-3.4.x/ralink/Kconfig)
+  distinguishes MT7628 AP mode and flash-backed EEPROM. Its default
+  `RT_FIRST_IF_RF_OFFSET` is `0x40000`. This is not the documented OEM
+  absolute radio EEPROM address `0x7f0000`; do not reuse the Prometheus
+  default. Determine how the old image maps that offset, then independently
+  derive and test the Builder's MTD-relative read address for the protected
+  OEM `radio` region.
+- The pinned [Prometheus MT7628 EEPROM implementation](https://github.com/lekswrt/padavan-ng-rt-n56u-xiaomi-prometheus-openwrt/blob/afaa72a1ac83b2dd0bf6a4f51fe1bf1f5d061295/trunk/proprietary/rt_wifi/rtsoc/4.1.X.X/mt7628/embedded/common/ee_flash.c)
+  reads a 0x400-byte EEPROM window from its configured flash offset. Its
+  invalid-EEPROM path resets/defaults the image and calls the flash write
+  routine to write the EEPROM back. **Do not carry this write-back/fallback
+  behavior into the Builder.** The WR840N v4 Builder must read the same
+  physical unit's OEM calibration without modifying Factory/EEPROM, and
+  fail safely if that data is absent or invalid.
+- Reuse the idea of explicit per-board recipes, reproducible build metadata,
+  toolchain setup, optional feature selection, archive selection and
+  backup/recovery checks. Prometheus's interactive scripts also perform
+  device-flashing operations; do not copy those operations into CI or a
+  Builder workflow without an independently verified flash contract.
+
+Prometheus is based on Linux 3.4 and its MT7628 Wi-Fi implementation lives
+under `trunk/proprietary/rt_wifi`. It is historical comparison material,
+not a ready-made Linux 4.4.302 driver.
+
+The [published Prometheus project conditions](https://4pda.to/forum/index.php?showtopic=714487&st=19200)
+restrict use of the **Prometheus build script** with proprietary modules and
+distribution of ready-made builds for non-ASUS devices. Padavan Classic
+Builder uses its own build system and does not invoke that script. Under the
+Builder's project policy, Prometheus-derived Wi-Fi code may be studied,
+modified, adapted and used in local internal builds. The resulting firmware
+images containing these components for non-ASUS devices are `local-only`:
+do not publish or distribute them through Releases, public Actions Artifacts,
+Packages, attachments or public download links.
+
+Keep proprietary source, binary blobs, modules and derived patches out of
+the public repository. Preserve source provenance, copyright and NOTICE
+information in the internal working copy. This is the Builder's explicit
+development model: **modify and use components internally; do not distribute
+the finished firmware images containing them**.
+
+This restriction is not a reason to stop the whole WR840N port: continue
+board integration, Ethernet/LED/switch work, image formats, flash-boundary
+checks, Factory read-only handling, package sizing and CI in parallel.
+
 The [2018 Padavan 3.4.3.9L-099 discussion](https://4pda.to/forum/index.php?showtopic=786959&st=1320)
 describes a TP-Link-format update binary and a TFTP variant with 128 KiB
 of zero padding. The [3.4.3.9L-101 package description](https://4pda.to/forum/index.php?showtopic=786959&st=4000)
@@ -190,11 +256,14 @@ becomes selectable.
 ## Next validation
 
 The OEM Wi-Fi source tree is present in the pinned GPL archive, but the
-available evidence does not tie it to the retail `mt_wifi.ko`. Its source
-contains a prior-written-consent notice for alterations. Keep it unmodified
-and do not import or adapt it until the exact source match, applicable
-permission and Linux 4.4.302 porting path are established. Do not select a
-replacement radio driver while this OEM-source gate is unresolved.
+available evidence does not tie it to the retail `mt_wifi.ko`. Continue the
+source-to-binary comparison and adapt the matching OEM driver lineage for
+Linux 4.4.302 in the Builder's internal workflow. Keep the driver integration
+pending only until the technical source match and kernel port are complete.
+This does not suspend the wider WR840N port: continue board,
+Ethernet/switch/LED, image-format, U-Boot-boundary, Factory read-only,
+package-sizing and CI work in parallel. Do not substitute another radio
+driver or claim the target Wi-Fi-ready before it is validated.
 
 The same archive contains vendor U-Boot source and a WR840NV4 board config.
 The config lacks an explicit 8 MiB flash size and protected Config/Factory
@@ -228,11 +297,10 @@ including Makefile, Kconfig and chip/common sources. This does not yet prove
 that these files produced the retail `mt_wifi.ko` identified below. The
 source tree has family-specific branches and has not been matched to the
 retail module's build configuration, symbols and exact revision. A source
-header carries a prior-written-consent notice for alterations. Record this
-as an unresolved permission condition; it is not a conclusion about the
-package's overall license. Do not modify or import those files until the
-applicable written permission and exact OEM source match are established.
-No replacement driver has been selected.
+header marks this as a proprietary/vendor component. Record its origin and
+preserve attribution in the internal working copy. The project policy allows
+internal modification and adaptation; do not place the proprietary source
+or resulting binary in the public repository.
 
 ### Vendor U-Boot source and flash-write range
 
@@ -404,3 +472,71 @@ would leave the header and the beginning of the kernel in the prefix
 skipped by the documented retail stock loader. For a new 4.4.302 image,
 validate the exact board and loader revision, wrapper layout, protected
 flash regions and recovery path before distributing installation files.
+
+
+
+## WR840N v4 radio-driver and calibration requirement
+
+The [2018 4PDA post #1592](https://4pda.to/forum/index.php?showtopic=786959&st=1580)
+by `kolosok_ev` explicitly says that, after a settings reset, the community
+firmware loads the router's **own radio calibration from its original
+`factory` data**. The author also describes one-shot selectable alternatives
+(`set_factory_my` and `set_factory_default`) for cases where the factory
+calibration is damaged or the firmware was updated without resetting settings.
+Those alternative modes explain the historical community image; they are not
+the target behavior for this Builder port.
+
+**Builder requirement: use only the calibration stored in the same physical
+router's protected OEM factory/radio flash region.** Never embed another
+device's EEPROM/calibration, and never silently substitute a donor or bundled
+default. If local calibration is missing, malformed or unreadable, fail
+visibly and safely. Firmware updates must not erase or rewrite Factory/EEPROM.
+
+The post also identifies a proprietary MediaTek Wi-Fi driver. That statement
+does not establish that the community module is byte-identical to the TP-Link
+retail module. Extract and compare the WR840N v4 module and its calibration
+selection logic against the OEM 170407 module before drawing a provenance
+conclusion.
+
+**Porting constraint:** the WR840N v4 Builder Wi-Fi implementation must use
+the verified TP-Link/OEM driver lineage only. Do not substitute `mt76`, a
+generic MTK fork, or the kolosok_ev community driver as a production driver.
+The stock OEM `mt_wifi.ko` has Linux 2.6.36 vermagic and is not a drop-in
+module for Linux 4.4.302; adapt the matching OEM driver lineage and build it
+for the target kernel ABI. The work is performed in the internal Builder
+workflow. Keep the resulting firmware local and do not distribute images
+containing these proprietary/vendor components.
+
+Implementation task and acceptance checklist:
+[Issue #257 — OEM Wi-Fi driver and per-device factory calibration](https://github.com/Andrzej1973/padavan-classic-builder/issues/257).
+
+## 2018 community OpenWrt builds (kolosok_ev)
+
+The [4PDA post #1592 by kolosok_ev](https://4pda.to/forum/index.php?showtopic=786959&st=1580)
+(2018-07-21) describes community OpenWrt builds for **TL-WR840N v4** and
+**TL-WR841N v13** using a proprietary MediaTek Wi-Fi driver. The attached
+[original `mtk_openwrt.zip`](https://4pda.to/forum/dl/post/13396472/mtk_openwrt.zip)
+is 18,734,648 bytes; SHA-256 of the user-supplied copy:
+`623369c1a56a1f830f7aae4f60f65f44457ab1295157c65ffdb23adc4183d3cf`.
+The ZIP CRC test passed. The archive contains four images:
+
+| Target | Image | Size | SHA-256 |
+| --- | --- | ---: | --- |
+| TL-WR840N v4 | `sysupgrade` | 4,718,767 | `a3af1a072eb9d861a3b42b794f0b384bcad153ca1e6d36d4c37d66c443f4f91b` |
+| TL-WR840N v4 | `tftp-recovery` | 8,126,464 | `ba721ff951ef6bd5df2c9b88f5a5514b0d3f3a72b66c1517c026a96fdba3e540` |
+| TL-WR841N v13 | `sysupgrade` | 4,718,768 | `3a67d0f566ddd7e43561d3d7bcb074aebdac4b155dd077a7be1081048064c31f` |
+| TL-WR841N v13 | `tftp-recovery` | 8,126,464 | `752a2b9cd9ccfb64abe5a9571d664eef434dc69d2f90bb9daf8a627920896e23` |
+
+The sysupgrade headers identify OpenWrt SNAPSHOT `r7490-888a15f` and the
+respective supported-device IDs. In post #1592 the author says the builds use
+a proprietary Wi-Fi driver, can select calibration from the unit's own
+`factory` partition after resetting settings, and include USB support for
+routers that have been physically modified to add USB.
+
+**Repository status:** the exact ZIP is committed at
+`.internal/firmware/reference/router-archives/WR840N-reference-materials/mtk_openwrt.zip`.
+Its size is 18,734,648 bytes and its SHA-256 is recorded above. The archive
+remains a historical community reference, not a Builder image or proof of
+hardware acceptance. Do not flash an image for the other model or replace a
+unit's own Factory/EEPROM calibration; preserve a full backup and verify
+hardware revision, flash layout and recovery path first.

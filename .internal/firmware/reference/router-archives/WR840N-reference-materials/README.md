@@ -55,3 +55,34 @@ Do not create a second copy. The non-translated R1338 loader is the preferred R4
 - No file in this bundle is automatically approved for flashing.
 - Never write a U-Boot or full flash image based only on filename. First verify board revision, SoC, flash size, RAM, partition map, checksums and recovery path.
 - Do not use any raw dump as a donor image for another router. Preserve each device's own MAC, Factory/EEPROM and radio calibration.
+
+
+## Community OpenWrt reference — 4PDA post #1592 (external source)
+
+- Author: `kolosok_ev`; post date: 2018-07-21.
+- [Forum post](https://4pda.to/forum/index.php?showtopic=786959&st=1580) · [original `mtk_openwrt.zip` attachment](https://4pda.to/forum/dl/post/13396472/mtk_openwrt.zip).
+- Targets: **TP-Link TL-WR840N v4** and **TP-Link TL-WR841N v13**.
+- Contents: one sysupgrade image and one TFTP-recovery image for each target.
+- User-supplied archive: 18,734,648 bytes; SHA-256 `623369c1a56a1f830f7aae4f60f65f44457ab1295157c65ffdb23adc4183d3cf`; ZIP CRC validation passed.
+- The author describes a proprietary MediaTek Wi-Fi driver, Factory-based calibration selection and USB support for physically modified boards.
+- **Repository copy:** `.internal/firmware/reference/router-archives/WR840N-reference-materials/mtk_openwrt.zip` (18,734,648 bytes; SHA-256 above). The committed file is a reference archive only, not a Builder firmware artifact. See `docs/ROUTER-REFERENCE-INVENTORY.md` for hashes of all four contained images.
+
+Treat this as a historical community reference, not a current Builder artifact.
+Verify exact device revision and preserve the device's own Factory/EEPROM data
+before considering any recovery or installation use.
+
+## Factory calibration and OEM driver policy
+
+The 4PDA author explicitly states in [post #1592](https://4pda.to/forum/index.php?showtopic=786959&st=1580)
+that, after resetting settings, the community image loads the router's own
+radio calibration from its original `factory` data. The post also documents
+selectable alternative values for recovery from damaged calibration or an
+update without reset. These are historical community-image options, not
+approved Builder behavior.
+
+For the WR840N v4 Builder port, calibration must come only from the same
+device's protected OEM factory/radio flash region. No donor EEPROM, bundled
+calibration or silent fallback is allowed. Production Wi-Fi must use the
+verified TP-Link/OEM driver lineage only; this bundle's proprietary community
+driver is a comparison candidate until it has been checked against the stock
+170407 module. See [Issue #257](https://github.com/Andrzej1973/padavan-classic-builder/issues/257).
