@@ -93,6 +93,52 @@
       "kind": "reference-screenshot",
       "target": "Generic Breed Web Console UI",
       "description": "Screenshot of the Breed Web Console upgrade page included in the original generator package; displays a sample mr70x_16mb.bin and does not establish compatibility with any particular router model."
+    },
+    {
+      "file": "mtk_openwrt.zip",
+      "kind": "community-openwrt-bundle",
+      "source_author": "kolosok_ev",
+      "source_post_date": "2018-07-21",
+      "source_post": "https://4pda.to/forum/index.php?showtopic=786959&st=1580",
+      "source_attachment": "https://4pda.to/forum/dl/post/13396472/mtk_openwrt.zip",
+      "sha256_user_supplied_copy": "623369c1a56a1f830f7aae4f60f65f44457ab1295157c65ffdb23adc4183d3cf",
+      "size_bytes": 18734648,
+      "storage_status": "external-source-only; binary mirror pending",
+      "targets": [
+        "TP-Link TL-WR840N v4",
+        "TP-Link TL-WR841N v13"
+      ],
+      "images": [
+        {
+          "target": "TP-Link TL-WR840N v4",
+          "kind": "openwrt-sysupgrade",
+          "filename": "openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-sysupgrade.bin",
+          "size_bytes": 4718767,
+          "sha256": "a3af1a072eb9d861a3b42b794f0b384bcad153ca1e6d36d4c37d66c443f4f91b"
+        },
+        {
+          "target": "TP-Link TL-WR840N v4",
+          "kind": "openwrt-tftp-recovery",
+          "filename": "openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-tftp-recovery.bin",
+          "size_bytes": 8126464,
+          "sha256": "ba721ff951ef6bd5df2c9b88f5a5514b0d3f3a72b66c1517c026a96fdba3e540"
+        },
+        {
+          "target": "TP-Link TL-WR841N v13",
+          "kind": "openwrt-sysupgrade",
+          "filename": "openwrt-ramips-mt76x8-tl-wr841n-v13-squashfs-sysupgrade.bin",
+          "size_bytes": 4718768,
+          "sha256": "3a67d0f566ddd7e43561d3d7bcb074aebdac4b155dd077a7be1081048064c31f"
+        },
+        {
+          "target": "TP-Link TL-WR841N v13",
+          "kind": "openwrt-tftp-recovery",
+          "filename": "openwrt-ramips-mt76x8-tl-wr841n-v13-squashfs-tftp-recovery.bin",
+          "size_bytes": 8126464,
+          "sha256": "752a2b9cd9ccfb64abe5a9571d664eef434dc69d2f90bb9daf8a627920896e23"
+        }
+      ],
+      "description": "Historical community builds with proprietary MediaTek Wi-Fi driver, Factory-based calibration selection and optional USB support after physical modification. Reference only; not approved Builder firmware."
     }
   ]
 }
