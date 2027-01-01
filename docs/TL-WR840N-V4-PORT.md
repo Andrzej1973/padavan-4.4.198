@@ -789,3 +789,18 @@ bootloader partition. Its SHA-256 is
 The binary, modified sources and build logs are local-only. This
 evidence covers compilation and size. It does not cover content
 integrity validation or recovery execution on a physical router.
+
+The subsequent local prototype checks the complete TP-Link v3
+payload before entering SPI recovery. It uses the public-domain
+MD5 implementation preserved in U-Boot revision
+[`a59e27997637a2395ae2cc7f809127f24119a167`](https://github.com/u-boot/u-boot/tree/a59e27997637a2395ae2cc7f809127f24119a167).
+The upstream `lib/md5.c` and `include/u-boot/md5.h` SHA-256 values
+are `d16f6403e6797795149ab75b6ac12c8ffa743aeab0870ef640acc7146b2545ca`
+and `02152b6e2908644bdf7baecb7a486895e321e7402a01e67e5c4a6d1396604170`.
+A host build of the same checksum implementation matched the
+historical recovery checksum and rejected a one-byte modification.
+The target ELF links the checksum function and yields a 95,748-byte
+local `uboot.bin` with SHA-256
+`0216dde7311f644f3912544715fe05c1d031503a78f27b815b7b254c878b3bd6`.
+This is a payload corruption check. Recovery execution and post-write
+verification are still pending on the target.
