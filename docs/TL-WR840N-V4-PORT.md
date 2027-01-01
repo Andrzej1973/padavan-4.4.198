@@ -186,18 +186,35 @@ checklist for the port. Do not transplant its old kernel or driver binaries.
 
 Prometheus is based on Linux 3.4 and its MT7628 Wi-Fi implementation lives
 under `trunk/proprietary/rt_wifi`. It is historical comparison material,
-not a 4.4.302 driver candidate. Its EEPROM source contains a prior-written-
-consent notice for changes, and the Prometheus 4PDA project rules state that
-the script must not be used to build firmware with proprietary modules or
-distribute ready-made builds for brands other than ASUS
-([project rules](https://4pda.to/forum/index.php?showtopic=714487&st=19220)).
-Do not treat the repository as permission to import, modify or redistribute
-that proprietary subtree or its builds. This is a **component-level source
-constraint, not a reason to stop the whole WR840N port**: continue board
-integration, Ethernet/LED/switch work, image formats, flash-boundary checks,
-Factory read-only handling, package sizing and CI in parallel. Keep the
-Wi-Fi implementation pending until a matching OEM source and a permitted
-way to adapt it are available; do not substitute a non-OEM driver.
+not a ready-made Linux 4.4.302 driver. The EEPROM source contains a
+prior-written-consent notice for changes.
+
+The [published Prometheus project conditions](https://4pda.to/forum/index.php?showtopic=714487&st=19200)
+specifically say not to use the **Prometheus build script** to build firmware
+with proprietary modules and not to distribute ready-made builds for
+non-ASUS devices. Padavan Classic Builder uses its own build system and does
+not invoke that script. For this WR840N port, selected Prometheus-derived
+components may be evaluated and used in **local, internal builds and tests**
+to the extent permitted by the terms applicable to each component. Ready-to-
+flash images containing these components for non-ASUS devices are
+`local-only`: do not publish or distribute them through Releases, public
+Actions Artifacts, Packages, attachments or public download links.
+
+The script-specific Prometheus conditions are not a blanket prohibition on
+using an independent Builder, and they are not a licence for the driver
+source. The prior-written-consent notice in the source remains a separate
+condition for modifying those specific files; non-distribution of the final
+firmware does not waive it. Do not copy proprietary source or binaries into
+the public repository unless their redistribution terms permit it. Record
+source provenance, component-specific terms and any required authorization.
+
+This is a **component-level constraint, not a reason to stop the whole
+WR840N port**: continue board integration, Ethernet/LED/switch work, image
+formats, flash-boundary checks, Factory read-only handling, package sizing
+and CI in parallel. If a selected Wi-Fi source cannot yet be modified or
+integrated under its terms, keep only that driver subtask pending and
+continue the rest of the port; do not substitute a non-OEM production
+driver.
 
 The [2018 Padavan 3.4.3.9L-099 discussion](https://4pda.to/forum/index.php?showtopic=786959&st=1320)
 describes a TP-Link-format update binary and a TFTP variant with 128 KiB
