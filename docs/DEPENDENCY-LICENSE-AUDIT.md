@@ -160,6 +160,16 @@ The packaged `curl --version` also ran under QEMU in all 42 profiles carrying cu
 
 The [bundle №54 artifacts](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642) include generated HTTP library build metadata for Standard, SQM and IoT on WR1200JS. They contain cross-archiver commands for the three static HTTP libraries. The 43 per-image shared-service reports record the HTTP/3 marker in 40 profiles. Across all 42 images containing `libcurl.so.4.8.0`, ELF dynamic dependencies list OpenSSL, zlib and libc. This verifies absence of separate dynamic nghttp2, ngtcp2 and nghttp3 dependencies. The archived curl Makefile sample does not contain the final linker invocation, so these checks cannot identify the exact archive members retained in each libcurl.
 
+The nghttp2, nghttp3 and ngtcp2 archives tracked at the bundle revision match the following SHA-256 values. The last column identifies the top-level `COPYING` member from each archive.
+
+| Archive | Archive SHA-256 | COPYING SHA-256 |
+| --- | --- | --- |
+| `nghttp2-1.71.0.tar.xz` | `c0f55121d88650e4b9227aec28cebaf664d2417ca60fe70be0f8d38829f52116` | `6b94f3abc1aabd0c72a7c7d92a77f79dda7c8a0cb3df839a97890b4116a2de2a` |
+| `nghttp3-1.20.0.tar.xz` | `f1a1e398cf4351e9f9949165cb8e5051888762e1c69dc0b0d47deb348d1d7864` | `58cc3fc8c6d6cb2485ab35eb5918e849b5bf1e56522974e106d7a39a88d61dcd` |
+| `ngtcp2-1.27.0.tar.xz` | `47a45831928b84f6829834326820b25ecc5728a4971dd1b0cbd7dd4aed99c4d7` | `542dd526d2ea23565f0571cc68df6f05ed11248a90ff0f32de19d8ba589db513` |
+
+Each archive also carries a separate test-framework notice in `tests/munit/COPYING`. nghttp2 additionally contains notices for documentation and mruby components. nghttp3 contains `lib/sfparse/COPYING`; the [WR1200JS provenance artifact](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53103224811) records `sfparse.c.o` in the HTTP library build metadata, so its notice must be tracked separately from tests and documentation. This establishes archive-level inclusion of that object, with final individual object retention in libcurl still open. None of the 17 board ZIPs from bundle №54 has separately named nghttp2, nghttp3 or ngtcp2 files under `Notices/`.
+
 The [Stubby recipe](../.internal/firmware/overlay/padavan-4.4/ports/stubby/Makefile) pins getdns 1.7.3 with Stubby 0.4.3. The archive's root `CMakeLists.txt` compiles the JSON and XML parsers into the getdns object target. The Stubby CMake target links getdns and LibYAML. All 40 observed Stubby ELFs have getdns and YAML parser identifiers and list OpenSSL and libc in `DT_NEEDED`. The table records the notice scope for these inputs separately.
 
 | Component | Source evidence within the pinned archive | Scoped SPDX | Output and remaining check |
