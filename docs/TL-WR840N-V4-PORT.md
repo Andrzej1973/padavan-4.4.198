@@ -404,3 +404,34 @@ would leave the header and the beginning of the kernel in the prefix
 skipped by the documented retail stock loader. For a new 4.4.302 image,
 validate the exact board and loader revision, wrapper layout, protected
 flash regions and recovery path before distributing installation files.
+
+
+## 2018 community OpenWrt builds (kolosok_ev)
+
+The [4PDA post #1592 by kolosok_ev](https://4pda.to/forum/index.php?showtopic=786959&st=1580)
+(2018-07-21) describes community OpenWrt builds for **TL-WR840N v4** and
+**TL-WR841N v13** using a proprietary MediaTek Wi-Fi driver. The attached
+[original `mtk_openwrt.zip`](https://4pda.to/forum/dl/post/13396472/mtk_openwrt.zip)
+is 18,734,648 bytes; SHA-256 of the user-supplied copy:
+`623369c1a56a1f830f7aae4f60f65f44457ab1295157c65ffdb23adc4183d3cf`.
+The ZIP CRC test passed. The archive contains four images:
+
+| Target | Image | Size | SHA-256 |
+| --- | --- | ---: | --- |
+| TL-WR840N v4 | `sysupgrade` | 4,718,767 | `a3af1a072eb9d861a3b42b794f0b384bcad153ca1e6d36d4c37d66c443f4f91b` |
+| TL-WR840N v4 | `tftp-recovery` | 8,126,464 | `ba721ff951ef6bd5df2c9b88f5a5514b0d3f3a72b66c1517c026a96fdba3e540` |
+| TL-WR841N v13 | `sysupgrade` | 4,718,768 | `3a67d0f566ddd7e43561d3d7bcb074aebdac4b155dd077a7be1081048064c31f` |
+| TL-WR841N v13 | `tftp-recovery` | 8,126,464 | `752a2b9cd9ccfb64abe5a9571d664eef434dc69d2f90bb9daf8a627920896e23` |
+
+The sysupgrade headers identify OpenWrt SNAPSHOT `r7490-888a15f` and the
+respective supported-device IDs. In post #1592 the author says the builds use
+a proprietary Wi-Fi driver, can select calibration from the unit's own
+`factory` partition after resetting settings, and include USB support for
+routers that have been physically modified to add USB.
+
+**Repository status:** the exact ZIP has been verified locally but is not
+mirrored in this repository yet. Use the original 4PDA attachment above until
+the binary mirror is added. Do not interpret this reference as a Builder
+image or as proof of hardware acceptance. Do not flash an image for the other
+model or replace a unit's own Factory/EEPROM calibration; preserve a full
+backup and verify hardware revision, flash layout and recovery path first.
