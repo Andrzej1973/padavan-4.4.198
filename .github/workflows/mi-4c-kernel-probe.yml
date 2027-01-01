@@ -109,6 +109,16 @@ jobs:
           probe="$RUNNER_TEMP/mt7628an-tl-wr840n-v4-probe.dtb"
           dtc -I dts -O dtb -i "$dts" -o "$probe" tools/mt7628/dts/mt7628an-tl-wr840n-v4-probe.dts
           bash tools/mt7628/verify-tl-wr840n-v4-probe-dtb.sh "$probe"
+      - name: Verify the TL-WR840N v4 profile comparison uses the same packages
+        run: |
+          profiles=.internal/firmware/boards/profiles/reference
+          standard="$profiles/tl-wr840n-v4.config"
+          performance="$profiles/tl-wr840n-v4-performance.config"
+          grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_SIZE=y' "$standard"
+          grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_SIZE=n' "$performance"
+          diff -u \
+            <(grep -E '^CONFIG_' "$standard" | grep -v '^CONFIG_CC_OPTIMIZE_FOR_SIZE=' | sort) \
+            <(grep -E '^CONFIG_' "$performance" | grep -v '^CONFIG_CC_OPTIMIZE_FOR_SIZE=' | sort)
       - name: Cache the verified SDK archive
         if: steps.sdk-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
