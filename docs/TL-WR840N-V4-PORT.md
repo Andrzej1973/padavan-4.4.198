@@ -811,5 +811,8 @@ blocks and compares each block against the received payload. A short
 read or byte mismatch reports the SPI offset and skips reset.
 The SSP build produces a 95,908-byte `uboot.bin` with SHA-256
 `e57f3fec9034e31ce2f2f75d87119dc1466b06fc4abfcb875e41485115e1a58e`.
-The linked build contains the readback failure path. Its behavior on
-real SPI hardware is still unverified.
+The linked build contains the readback failure path. A host test of the
+same loop with mocked SPI accepted the full matching payload, rejected
+a changed byte in the last block and rejected a short read at the
+reported SPI offset. Its behavior on real SPI hardware is still
+unverified.
