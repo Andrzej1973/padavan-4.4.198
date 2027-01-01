@@ -182,6 +182,10 @@ def bind_firmware_config(tree, target):
         fail("the prepared WR1200JS template lost its product ID")
     if target["soc"] in FAMILIES:
         values.update({"CONFIG_PRODUCT": target["soc"], "CONFIG_FIRMWARE_MT7621_OC": "n"})
+    # Shared donor preparation can require this selector even when the recipient
+    # excludes the service. Restore the recipient policy before compiling rc.
+    if "WR_BAND_STEERING" in target["excluded"]:
+        values["CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING"] = "n"
     text = set_options(text, values)
     requested = options((ROOT / ".internal/firmware/boards/profiles/wr1200js.config").read_text(encoding="utf-8"))
     for name in ("CONFIG_FIRMWARE_ENABLE_USB", "CONFIG_FIRMWARE_INCLUDE_SQM"):
