@@ -374,6 +374,7 @@ jobs:
       - name: Apply WR1200JS board port
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          CURL_LINK_MAP: ${{ inputs.evidence_only }}
         run: |
           source tools/ci-negative-checks.sh
           python3 tools/prepare-mt76x2-file-read.py padavan-4.4
@@ -438,7 +439,7 @@ jobs:
           python3 .internal/firmware/overlay/padavan-4.4/scripts/prepare-openssl35.py padavan-4.4 amnezia-source \
             --archive .internal/firmware/dependencies/sources/archives/openssl-3.5.10.tar.gz
           curl_evidence=()
-          if [[ "${{ inputs.evidence_only }}" == true ]]; then
+          if [[ "$CURL_LINK_MAP" == true ]]; then
             curl_evidence+=(--link-map)
           fi
           python3 .internal/firmware/overlay/padavan-4.4/scripts/prepare-quic.py padavan-4.4 amnezia-source --source-lock .internal/firmware/dependencies/sources.lock.json "${curl_evidence[@]}"
