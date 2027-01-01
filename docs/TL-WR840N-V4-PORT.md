@@ -777,3 +777,15 @@ The transfer, image bounds and header must be validated before any
 erase or program operation, and each operation result must be checked
 before proceeding. The compiled SPI range checks alone do not verify
 these recovery prerequisites.
+
+The local follow-up prototype separates the WR840N Reset recovery
+download from SPI programming. It rejects a failed or interrupted
+transfer, an unexpected length, a wrong TP-Link v3 version or board
+ID, and a header with bootloader fields. The guarded SPI operation
+must succeed before the reboot command is reached. The local binary
+built with the SSP compiler is 91,472 bytes within the 131,072-byte
+bootloader partition. Its SHA-256 is
+`f55b7ec4797a211ffb51917cbf78cdbf744e6839abbd4ac72fc1eacfad9a43eb`.
+The binary, modified sources and build logs are local-only. This
+evidence covers compilation and size. It does not cover content
+integrity validation or recovery execution on a physical router.
