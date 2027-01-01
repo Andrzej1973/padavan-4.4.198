@@ -53,7 +53,12 @@ def layout(product):
     target = board(product)
     if target["image_format"] != "tplink-v3":
         fail(f"{product} has no TP-Link bootloader")
-    return target, {key: int(value, 16) for key, value in target["tplink"].items()}
+    facts = {key: int(value, 16) for key, value in target["tplink"].items()}
+    if not 0 < target["limit"] <= facts["fw_length"]:
+        fail("the image limit exceeds the recovery firmware area or is empty")
+    if facts["flash_offset"] + facts["fw_length"] > facts["protected_from"]:
+        fail("the recovery file reaches the settings or the calibration")
+    return target, facts
 
 
 def read_trx(data, product):
@@ -150,8 +155,6 @@ def verify(trx, image, rescue, product):
     start = facts["flash_offset"]
     if len(rescue) != start + facts["fw_length"] or rescue[:start].strip(b"\xff"):
         fail("the recovery file does not cover the area behind the bootloader")
-    if start + facts["fw_length"] > facts["protected_from"]:
-        fail("the recovery file reaches the settings or the calibration")
     inspect(rescue[start:], product, trx)
     if rescue[start:start + MD5_OFFSET] != image[:MD5_OFFSET] or \
             rescue[start + MD5_OFFSET + 16:start + len(image)] != image[MD5_OFFSET + 16:] or \

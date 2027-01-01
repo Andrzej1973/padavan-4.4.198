@@ -540,3 +540,97 @@ remains a historical community reference, not a Builder image or proof of
 hardware acceptance. Do not flash an image for the other model or replace a
 unit's own Factory/EEPROM calibration; preserve a full backup and verify
 hardware revision, flash layout and recovery path first.
+
+
+### Community module inspection
+
+For the TL-WR840N v4 sysupgrade image above, the first SquashFS
+superblock starts at byte 1549448 (`0x17a488`). Extract the WR840N v4
+sysupgrade member with `unzip -p`, then use
+`unsquashfs -o 1549448 -cat IMAGE lib/modules/4.14.54/mt7628.ko`
+to recover the module for hashing and ELF inspection.
+
+The image contains `lib/modules/4.14.54/mt7628.ko`, an ELF32
+little-endian MIPS relocatable object with SHA-256
+`251cfa8ff0dc0c50bb94198977c7f95a551414e7e67796395ad73d34f2691501`.
+The opkg record identifies package `mt7628`, version 1, and source
+path `feeds/mtk/drivers/mt7628`. The module has an
+`rtmp_eeprom_of_platform` symbol name in its strings. Its inspected
+`.modinfo` contains parameter types and an empty dependency field.
+The image includes `lib/firmware/mt7628.eeprom_my.bin`.
+These observations identify the community payload and distinguish
+its packaging from the retail Linux 2.6.36 `mt_wifi.ko`. They do not
+establish source equivalence, the EEPROM selection call path or when
+the bundled file is used. Those require separate evidence.
+
+The archived SquashFS registers both one-shot scripts through
+`etc/rc.d`. The filenames use the spelling `facrory`:
+
+| Boot order | Script | Input and effect |
+| --- | --- | --- |
+| S40 | `set_facrory_my` | Copies the bundled `mt7628.eeprom_my.bin` to `/lib/firmware/mt7628.eeprom.bin`. |
+| S45 | `set_facrory_default` | Reads `/dev/mtd6`, takes 512 bytes at relative offset `0x20000` and replaces the same firmware file. |
+
+Both scripts remove their own startup link and cycle `ra0`. Neither
+script writes to MTD. On a boot where both links are present, S45 runs
+after S40. The scripts do not check the read result or validate the
+calibration bytes before replacing the file. The hardcoded MTD
+index and relative offset describe this OpenWrt image only. They
+require an independent partition mapping before comparison with the
+retail absolute EEPROM offset. The Builder must exclude both scripts
+and the bundled calibration.
+
+The appended DTB from the same sysupgrade image identifies itself as
+`TP-Link TL-WR840N v4`. Decode the LZMA-Alone kernel at image offset
+`0x200` and extract the FDT at decoded offset `0x410`, using its
+header totalsize. The DTB SHA-256 is
+`4881b3d1cd1c14677f54c20ff5a15bc69f3948f2b1d38a548fb62c3eaa73e990`.
+
+| DT partition | SPI range (end exclusive) | DT access |
+| --- | --- | --- |
+| boot | `[0x0, 0x20000)` | read-only |
+| firmware | `[0x20000, 0x7c0000)` | writable |
+| config | `[0x7c0000, 0x7d0000)` | read-only |
+| factory | `[0x7d0000, 0x800000)` | read-only |
+
+The WMAC node declares `mediatek,mtd-eeprom = <0x12 0x20000>`.
+Applying that relative offset to the declared Factory base gives
+`0x7f0000`, consistent with the retail OEM evidence. This verifies
+the address arithmetic for the historical layout. The community
+script copies `0x200` bytes, while the retail evidence specifies
+`0x400`. Preserve the retail window in the Builder contract.
+The DTB does not prove runtime numbering of `/dev/mtd6`.
+
+Phandle `0x12` resolves to the read-only Factory partition shown above.
+The window `[0x7f0000, 0x7f0400)` fits inside that partition.
+The WR840N v4 recovery member from the same ZIP is exactly `0x7c0000`
+bytes. Its entire `0x20000`-byte prefix is zero, and the TP-Link v3
+header at file offset `0x20000` identifies hardware `0x08400004`.
+Under the documented stock loader skip-and-copy contract, the remaining
+`0x7a0000` bytes occupy `[0x20000, 0x7c0000)` in SPI. This leaves
+both Config and Factory outside the copy interval. Runtime erase and
+write behavior of a Builder candidate remains to be validated.
+
+### Direct comparison with the retail 170407 module
+
+The stock update itself contains the same `mt_wifi.ko` previously
+identified in the retail dump. Extract it with `unsquashfs -o 1442304
+-cat IMAGE lib/modules/kmdir/kernel/drivers/net/wireless/mt_wifi_ap/mt_wifi.ko`.
+Its SHA-256 matches the dump module. Use `readelf -sW` to resolve
+each firmware symbol's section, value and size, then hash the ELF
+bytes at the section file offset plus the symbol value.
+
+| Module | MCU object | Bytes | Embedded build timestamp | SHA-256 |
+| --- | --- | ---: | --- | --- |
+| Community | `MT7628_e2_FirmwareImage` | 63888 | `20151201183641` | `09d62db432e6ed9b6a5ce295c7a279df4020f9e88120c62728dafc56ed7770b6` |
+| Community | `MT7628_FirmwareImage` | 61920 | `20141110094707` | `5a98fa66fd772cd260cc9ac8d170feaa372c3b8ed43c1c2241e99c61b3b73636` |
+| Retail OEM | Both objects | 64560 each | `20161213152835` | `886131e7d8f3e1d575343ca1db1885ecc8dd6e9738472d2a83614a3930bdb82d` |
+
+The community `rtmp_eeprom_of_platform` is an 8-byte MIPS return
+stub (`jr $ra` followed by `nop`). In the OEM module the corresponding
+function occupies 172 bytes. The stub means the historical DT property's
+presence alone does not demonstrate a calibration read through that
+function. The community E2 timestamp and size agree with the older
+fastcoding reference, but neither establishes that reference's complete
+source lineage. The different MCU object hashes and platform-helper bodies
+exclude the community module as a match for the retail build.

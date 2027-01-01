@@ -103,6 +103,12 @@ jobs:
           bash tools/toolchain/fetch-ssp-candidate.sh "$RUNNER_TEMP/mi-4c-ssp"
           python3 tools/toolchain/install-candidate.py "$RUNNER_TEMP/mi-4c-ssp" "$RUNNER_TEMP/mi-4c-toolchain" \
             --ssp-revision "$SSP_REVISION"
+      - name: Verify the TL-WR840N v4 read-only probe DTB
+        run: |
+          dts="$RUNNER_TEMP/mi-4c-sdk/trunk/linux-4.4.x/arch/mips/boot/dts/ralink"
+          probe="$RUNNER_TEMP/mt7628an-tl-wr840n-v4-probe.dtb"
+          dtc -I dts -O dtb -i "$dts" -o "$probe" tools/mt7628/dts/mt7628an-tl-wr840n-v4-probe.dts
+          bash tools/mt7628/verify-tl-wr840n-v4-probe-dtb.sh "$probe"
       - name: Cache the verified SDK archive
         if: steps.sdk-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
