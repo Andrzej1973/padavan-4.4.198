@@ -8,6 +8,19 @@ output=$(realpath -m -- "${3:?New build directory is required}")
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 kernel="$sdk/trunk/linux-4.4.x"
 dts="$kernel/arch/mips/boot/dts/ralink"
+board=${4:-mi-4c}
+case "$board" in
+    mi-4c) ;;
+    tl-wr840n-v4)
+        if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ||
+              "${MI4C_BACKPORT_COMPILE_PROBE:-false}" == true ]]; then
+            echo "The WR840N v4 probe requires the radio to remain disabled" >&2
+            exit 1
+        fi
+        ;;
+    *) echo "Unsupported MT7628 probe board: $board" >&2; exit 1 ;;
+esac
+dtb_name="mt7628an-$board-probe"
 test "$(make -s -C "$kernel" kernelversion)" = 4.4.302
 test -x "$compiler"
 test "$(basename "$compiler")" = mipsel-linux-uclibc-gcc
@@ -36,7 +49,10 @@ source = source.replace(mac, '(of_machine_is_compatible("padavan,mt7620a") ||\n'
 path.write_text(source)
 PYMAC
 cp -a -- "$ethernet/." "$kernel/drivers/net/ethernet/mediatek/"
-cp "$repo/tools/mt7628/dts/mt7628an-mi-4c-probe.dts" "$dts/"
+cp "$repo/tools/mt7628/dts/$dtb_name.dts" "$dts/"
+if [[ "$board" == tl-wr840n-v4 ]]; then
+    cp "$repo/tools/mt7628/dts/mt7628an-padavan.dtsi" "$dts/"
+fi
 if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true &&
       "${MI4C_BACKPORT_COMPILE_PROBE:-false}" == true ]]; then
     board_dts="$dts/mt7628an-mi-4c-probe.dts"
@@ -58,7 +74,7 @@ sed -i 's/^wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o$/wifi_utility-
 
 "$kernel/scripts/config" --file "$output/.config" \
     -e SOC_MT7620 -d SOC_MT7621 -d RALINK_MT7621 -d SMP -d PCI \
-    --set-str RALINK_BUILTIN_DTB_NAME mt7628an-mi-4c-probe \
+    --set-str RALINK_BUILTIN_DTB_NAME "$dtb_name" \
     -e INPUT -e INPUT_KEYBOARD -e KEYBOARD_GPIO_POLLED \
     -e SPI -e SPI_MT7621 -d SPI_RT2880 -e MTD -e MTD_SPI_NOR -e MTD_M25P80 \
     -d USB -d RAETH -e PHYLIB -e SWCONFIG -e VLAN_8021Q -e BRIDGE -e BRIDGE_IGMP_SNOOPING -e NET_VENDOR_MEDIATEK \
@@ -77,7 +93,7 @@ fi
 make "${make_args[@]}" olddefconfig
 grep -qx 'CONFIG_BUILTIN_DTB=y' "$output/.config"
 grep -qx 'CONFIG_SOC_MT7620=y' "$output/.config"
-grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7628an-mi-4c-probe"' "$output/.config"
+grep -Fxq "CONFIG_RALINK_BUILTIN_DTB_NAME=\"$dtb_name\"" "$output/.config"
 grep -qx 'CONFIG_NET_MEDIATEK_RT3050=y' "$output/.config"
 grep -qx 'CONFIG_NET_MEDIATEK_ESW_RT3050=y' "$output/.config"
 for option in SPI_MT7621 MTD_SPI_NOR MTD_M25P80 MTD_OF_PARTS NF_CONNTRACK_EVENTS GPIO_MT7621 SWCONFIG VLAN_8021Q BRIDGE BRIDGE_IGMP_SNOOPING; do
@@ -90,7 +106,7 @@ if grep -Eq '^CONFIG_(USB|PCI|RAETH)=[ym]$' "$output/.config"; then
     exit 1
 fi
 make "${make_args[@]}" -j"${MI4C_JOBS:-2}" dtbs drivers/net/ethernet/mediatek/
-artifacts=(arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb
+artifacts=("arch/mips/boot/dts/ralink/$dtb_name.dtb"
            drivers/net/ethernet/mediatek/built-in.o)
 if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
     archive=${MI4C_MT76_ARCHIVE:?Pinned mt76 archive required for the radio probe}
