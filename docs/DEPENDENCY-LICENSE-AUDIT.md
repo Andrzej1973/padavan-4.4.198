@@ -122,6 +122,12 @@ The path counts come from listing the embedded SquashFS of all 43 images in [bun
 - Static linkage, the kernel payload, built-in drivers and host-only build tools cannot be established from a SquashFS pathname list. Keep their attribution open until the build or linker evidence identifies the relevant objects and notices.
 - A top-level notice only covers its documented scope. An observed binary associated with a partial or excluded source still needs component-level review before any redistribution decision.
 
+### Historical import scope
+
+GitHub resolves the [pinned historical commit](https://github.com/Andrzej1973/padavan-classic-builder/tree/ad5ab44cfc4e021027c9cfbbd1679324e86d929f) to tree `c62c6d9acb80de0213f85c82bf350babb9fc81b3`. Its complete recursive inventory contains 175 blobs and 70 directories. The tree is a Builder-era overlay with workflows, build profiles, scripts and documentation. The build SDK is tracked separately in the source lock.
+
+The recursive search for standalone LICENSE, LICENCE, COPYING, COPYRIGHT and NOTICE files found one match, [the historical EoIP candidate's COPYING](https://github.com/Andrzej1973/padavan-classic-builder/blob/ad5ab44cfc4e021027c9cfbbd1679324e86d929f/overlay/padavan-4.4/candidates/eoip/COPYING), Git blob `d511905c1647a1e311e8b20d5930a37a9c2531cd`. It contains GPLv2 text. This notice identifies evidence within the candidate directory. The remaining historical files still need file-header and upstream comparison before assigning grants or attributing current firmware outputs to that import.
+
 ### Older archives and their consumers
 
 The [source seeder](../tools/prepare-owned-build-dependencies.py) can stage the older nested archives according to its profile selectors. The [firmware workflow](../.github/workflows/build-padavan-4.4-wr1200js.yml) selects newer sources during preparation. Staging an archive in the SDK does not establish that it was compiled into a firmware image.
