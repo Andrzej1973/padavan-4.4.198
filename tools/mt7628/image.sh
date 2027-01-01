@@ -177,7 +177,11 @@ if has CURL; then
   curl=$(timeout 15s qemu-mipsel-static -L "$romfs" "$romfs/usr/bin/curl" --version) || true
   grep -Eq '^Protocols:.* https( |$)' <<< "$curl" || fail 'curl does not support HTTPS'
   tar tzf "$romfs/etc_ro/certs.tgz" | grep -x certs/ca-certificates.crt > /dev/null || fail 'curl has no root certificates'
-  if ! has QUIC && grep -q HTTP3 <<< "$curl"; then fail 'curl was built with QUIC'; fi
+  if has QUIC; then
+    grep -Eq '^Features:.*[[:space:]]HTTP3([[:space:]]|$)' <<< "$curl" || fail 'curl has no HTTP/3 support'
+  elif grep -q HTTP3 <<< "$curl"; then
+    fail 'curl was built with QUIC'
+  fi
 fi
 options='USB|MT76X2_AP|MT76X3_AP' radios=1,\ 1
 if has WR_BAND_STEERING; then
