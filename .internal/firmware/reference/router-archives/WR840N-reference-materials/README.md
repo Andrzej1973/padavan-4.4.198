@@ -65,7 +65,7 @@ Do not create a second copy. The non-translated R1338 loader is the preferred R4
 - Contents: one sysupgrade image and one TFTP-recovery image for each target.
 - User-supplied archive: 18,734,648 bytes; SHA-256 `623369c1a56a1f830f7aae4f60f65f44457ab1295157c65ffdb23adc4183d3cf`; ZIP CRC validation passed.
 - The author describes a proprietary MediaTek Wi-Fi driver, Factory-based calibration selection and USB support for physically modified boards.
-- **Mirror status:** external-source-only; the binary is not present in this repository commit. See `docs/ROUTER-REFERENCE-INVENTORY.md` for hashes of all four contained images.
+- **Repository copy:** `.internal/firmware/reference/router-archives/WR840N-reference-materials/mtk_openwrt.zip` (18,734,648 bytes; SHA-256 above). The committed file is a reference archive only, not a Builder firmware artifact. See `docs/ROUTER-REFERENCE-INVENTORY.md` for hashes of all four contained images.
 
 Treat this as a historical community reference, not a current Builder artifact.
 Verify exact device revision and preserve the device's own Factory/EEPROM data
