@@ -87,6 +87,7 @@ def board(product):
         if product != "MI-4C":
             raise SystemExit("The Breed candidate is only available for MI-4C")
         entry["firmware_limit"] = "0xf70000"
+        entry["layout_override"] = "mi-4c-breed-layout.dtsi"
     entry["limit"] = int(entry["firmware_limit"], 16)
 
     def config_path(name):

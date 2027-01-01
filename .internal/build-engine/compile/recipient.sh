@@ -17,11 +17,6 @@ cross="$toolchain/bin/mipsel-linux-uclibc-"
 test -x "${cross}gcc"
 mkdir -- "$output"
 soc=$(get soc)
-if [ "${R4CM_BREED_CANDIDATE:-false}" = true ]; then
-  dts_dir="$kernel/arch/mips/boot/dts/ralink"
-  cp tools/mt7628/dts/mi-4c-breed-layout.dtsi "$dts_dir/"
-  printf '\n/include/ "mi-4c-breed-layout.dtsi"\n' >> "$dts_dir/$(get dts).dts"
-fi
 make_options=()
 # The switch code of rc and httpd; the MT7620 and MT7628 kernels serve it without the RAETH driver.
 if [ "$soc" = MT7620 ] || [ "$soc" = MT7628 ]; then make_options+=(CONFIG_RAETH_ESW=y); fi
