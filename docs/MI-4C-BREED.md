@@ -14,6 +14,34 @@ images use the stock layout with firmware at `0x160000`.
 The rest of this page records research and prerequisites. Hardware acceptance
 of the stock images and of any Breed combination is still pending.
 
+## R1338 candidate for issue #178
+
+The archived Chinese `breed-mt7628-hiwifi-hc5661a.bin` contains the version
+string `Version 1.1 (r1338)`. It is 90,078 bytes and its SHA-256 matches
+the repository manifest. The same filename currently served by the
+[official Breed catalogue](https://breed.hackpascal.net/) identifies itself
+as r1337, is 90,055 bytes, and has SHA-256
+`8068a7d0bf8b86beab3ea2c77af8a30774d29f9543d44b25a9245e2359053711`.
+Treat these as separate inputs. The official download does not authenticate
+the archived r1338 bytes.
+
+The [4PDA report #5869](https://4pda.to/forum/index.php?showtopic=979276&st=5860)
+describes the author's test of the English translation on their own Mi Router
+4C. The binary extracted from the archived English ZIP has SHA-256
+`b4dc2d95d88612229212ce7053db71868443e960949731b580ab442679baf897`.
+That report is community evidence for testing the candidate. It supplies
+neither this project's hardware acceptance nor the write and erase bounds
+for that exact binary.
+
+The read-only DTS candidate covers Factory at `0x40000` and a diagnostic
+firmware window of `0x50000–0xffffff`. The latter reaches the end of the
+16 MiB flash and is not an installable image limit. Determine what Breed
+actually erases, where the target keeps settings and calibration, and how
+the bootloader selects the image before enabling a separate Builder target.
+Use a read-only capture from the exact R4CM with loader revision, SPI NOR
+identification, partition ranges and the selected Breed layout. Record the
+boot and update evidence separately.
+
 ## Prerequisites for a future Breed port
 
 1. Confirm the label says Xiaomi Mi Router 4C and verify MT7628AN, 16 MiB
