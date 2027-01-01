@@ -392,6 +392,26 @@ driver fixes and compare behavior. Check firmware provenance, radio
 calibration, the AP control path and ROMFS size before deciding which
 implementation to admit to the firmware recipes.
 
+### WR840N v4 device-tree probe and EEPROM reader
+
+The read-only [WR840N v4 DTS](../tools/mt7628/dts/mt7628an-tl-wr840n-v4-probe.dts)
+describes the retail 8 MiB partition map. The radio binding uses Factory at
+`0x7f0000` with relative offset zero. The [pinned mt76 MTD reader](https://github.com/openwrt/mt76/blob/e326bc2ac4229220203c32e856dcb47d5ee5326d/eeprom.c)
+resolves that property to the MTD device and reads a driver-supplied length.
+The [MT7603 EEPROM call](https://github.com/openwrt/mt76/blob/e326bc2ac4229220203c32e856dcb47d5ee5326d/mt7603_eeprom.c)
+uses `MT7603_EEPROM_SIZE`, which is [1,024 bytes](https://github.com/openwrt/mt76/blob/e326bc2ac4229220203c32e856dcb47d5ee5326d/mt7603.h).
+That range matches the OEM radio read. For MAC provisioning, the
+[SDK device-tree helper](https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/linux-4.4.x/drivers/of/of_net.c)
+supports `mtd-mac-address`. The DTS supplies relative offset `0xf100` in
+FactoryData at `0x7d0000` for the expected absolute address `0x7df100`.
+
+The [CI probe](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53145539275)
+compiles and validates this WR840N v4 DTB alongside the MT7628 module build.
+The WR840N radio node is disabled. A successful run can establish the encoded
+addresses and module build feasibility. The next integration needs to verify
+MTD probe order, effective MAC assignment and calibration at runtime, as well
+as AP operation and both complete firmware profiles.
+
 ## Historical first-install references
 
 [4PDA post 914](https://4pda.to/forum/index.php?showtopic=786959&st=900)
