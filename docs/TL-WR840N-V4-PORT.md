@@ -746,3 +746,16 @@ address is immediately after the loader in the inspected header.
 The replacement-loader design must keep environment writes away
 from the firmware header and protected stock partitions. Confirm the
 compiled environment mode separately from the SPI device selection.
+
+### Local OEM loader compile baseline
+
+Building the hash-verified OEM U-Boot subtree with `WR840NV4_config`
+as `.config` and `WR840NV4_autoconf_h` as `autoconf.h` reached the
+linker with the Builder SSP MIPS compiler. The first link failed on
+multiple definitions from legacy `extern inline` headers. A clean
+retry with `-fgnu89-inline` appended to target CFLAGS, as in the
+existing K2P U-Boot recipe, linked the `u-boot` ELF. The ELF is
+little-endian MIPS32 with entry point `0xbc000000` and SHA-256
+`9581e013286af0aed84ebd3f0686ff9ccedb065f65e2e818a02400a2fc356076`.
+This is a local compile baseline with the original flash policy.
+It provides no evidence of safe erase, write, or hardware boot.
