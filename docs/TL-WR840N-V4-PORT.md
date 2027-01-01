@@ -256,15 +256,14 @@ becomes selectable.
 ## Next validation
 
 The OEM Wi-Fi source tree is present in the pinned GPL archive, but the
-available evidence does not tie it to the retail `mt_wifi.ko`. Its source
-contains a prior-written-consent notice for alterations. Treat this as a
-driver-source constraint: keep the flagged files out of the Builder patchset
-unless their applicable terms permit the intended use. It does not suspend
-the wider WR840N port. Continue the board, Ethernet/switch/LED, image-format,
-U-Boot-boundary, Factory read-only, package-sizing and CI work in parallel.
-Keep only the Wi-Fi driver integration pending while a matching OEM source
-and an admissible adaptation path are identified. Do not substitute another
-radio driver or claim the target Wi-Fi-ready in the meantime.
+available evidence does not tie it to the retail `mt_wifi.ko`. Continue the
+source-to-binary comparison and adapt the matching OEM driver lineage for
+Linux 4.4.302 in the Builder's internal workflow. Keep the driver integration
+pending only until the technical source match and kernel port are complete.
+This does not suspend the wider WR840N port: continue board,
+Ethernet/switch/LED, image-format, U-Boot-boundary, Factory read-only,
+package-sizing and CI work in parallel. Do not substitute another radio
+driver or claim the target Wi-Fi-ready before it is validated.
 
 The same archive contains vendor U-Boot source and a WR840NV4 board config.
 The config lacks an explicit 8 MiB flash size and protected Config/Factory
@@ -503,12 +502,10 @@ conclusion.
 the verified TP-Link/OEM driver lineage only. Do not substitute `mt76`, a
 generic MTK fork, or the kolosok_ev community driver as a production driver.
 The stock OEM `mt_wifi.ko` has Linux 2.6.36 vermagic and is not a drop-in
-module for Linux 4.4.302; the driver therefore needs a matching OEM source
-and a build for the target kernel ABI. Track source provenance and applicable
-use terms for this driver component, but do not freeze unrelated port work
-while that is investigated. If the driver path is not yet admissible or
-technically matched, leave Wi-Fi integration pending and continue the
-remaining WR840N board, packaging, recovery, flash-safety and CI work.
+module for Linux 4.4.302; adapt the matching OEM driver lineage and build it
+for the target kernel ABI. The work is performed in the internal Builder
+workflow. Keep the resulting firmware local and do not distribute images
+containing these proprietary/vendor components.
 
 Implementation task and acceptance checklist:
 [Issue #257 — OEM Wi-Fi driver and per-device factory calibration](https://github.com/Andrzej1973/padavan-classic-builder/issues/257).
