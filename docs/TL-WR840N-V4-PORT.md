@@ -634,3 +634,20 @@ function. The community E2 timestamp and size agree with the older
 fastcoding reference, but neither establishes that reference's complete
 source lineage. The different MCU object hashes and platform-helper bodies
 exclude the community module as a match for the retail build.
+
+### Public OEM GPL archive comparison
+
+The SHA-256-verified TP-Link v4 GPL archive declares `rt2860v2_ap.o`
+as the Kbuild target under `CONFIG_RT2860V2_AP`. The shipped RU 170407
+rootfs instead contains `mt_wifi_ap/mt_wifi.ko`. The archive contains
+no entries named `mt_wifi` or `mt_wifi_ap`. The module target and
+archive contents do not establish that the published tree builds the
+shipped object.
+
+The archive also contains a 512-byte reference EEPROM,
+`MT7628_AP_2T2R-4L_V15.BIN`, with SHA-256
+`2d55257a64dfc542164b2359e5a6db09abcd711eb92385c8839709c48f2bd8ea`.
+This differs from the 512-byte OEM rootfs EEPROM hash above. It is
+neither the running unit's calibration nor the 64,560-byte MCU
+firmware embedded in the OEM module. Keep it out of the Builder
+calibration path.
