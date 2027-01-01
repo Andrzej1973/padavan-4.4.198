@@ -651,3 +651,24 @@ This differs from the 512-byte OEM rootfs EEPROM hash above. It is
 neither the running unit's calibration nor the 64,560-byte MCU
 firmware embedded in the OEM module. Keep it out of the Builder
 calibration path.
+
+### OEM U-Boot SPI command coverage
+
+The archived OEM `drivers/spi_flash.c` implements `erase linux`
+separately from the arbitrary-range erase and copy commands. Adjusting
+`CFG_CONFIG_SIZE` and `CFG_FACTORY_SIZE` protects the computed end
+for `erase linux`, but does not constrain those other commands.
+The `cp.linux` branch calls `raspi_write` directly, bypassing the
+length check in `raspi_erase_write`. In addition, the latter checks
+the payload length without checking its destination against the
+firmware interval, and its partial-block path erases and rewrites
+a full sector.
+
+A project-built loader needs to enforce the WR840N v4 firmware
+interval on the actual erase and program operations used by recovery.
+Check the whole sector range for a partial-block operation, and
+validate the destination independently of the payload length.
+Factory, Config and Bootloader should remain protected from
+firmware recovery even if a command accepts a different destination.
+These findings describe the pinned GPL source. The stock binary's
+encoded recovery sequence is separate evidence.
