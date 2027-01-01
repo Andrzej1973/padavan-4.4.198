@@ -437,7 +437,11 @@ jobs:
           python3 .internal/firmware/overlay/padavan-4.4/scripts/add-amneziawg.py padavan-4.4 amnezia-source
           python3 .internal/firmware/overlay/padavan-4.4/scripts/prepare-openssl35.py padavan-4.4 amnezia-source \
             --archive .internal/firmware/dependencies/sources/archives/openssl-3.5.10.tar.gz
-          python3 .internal/firmware/overlay/padavan-4.4/scripts/prepare-quic.py padavan-4.4 amnezia-source --source-lock .internal/firmware/dependencies/sources.lock.json
+          curl_evidence=()
+          if [[ "${{ inputs.evidence_only }}" == true ]]; then
+            curl_evidence+=(--link-map)
+          fi
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/prepare-quic.py padavan-4.4 amnezia-source --source-lock .internal/firmware/dependencies/sources.lock.json "${curl_evidence[@]}"
           python3 .internal/firmware/overlay/padavan-4.4/scripts/add-lua-selector.py padavan-4.4
           python3 .internal/firmware/overlay/padavan-4.4/scripts/add-fs-tools-selector.py padavan-4.4
           python3 .internal/firmware/overlay/padavan-4.4/scripts/add-tproxy-selector.py padavan-4.4
@@ -1579,6 +1583,14 @@ jobs:
           name: curl-build-provenance${{ inputs.artifact_suffix }}
           path: curl-build-provenance.json
           if-no-files-found: warn
+
+      - name: Preserve final libcurl link map
+        if: ${{ inputs.evidence_only }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: curl-final-link-map${{ inputs.artifact_suffix }}
+          path: padavan-4.4/trunk/libs/libcurl/curl-*/lib/libcurl-link.map
+          if-no-files-found: error
 
       - name: Preserve CAKE inclusion and default-OFF checks
         if: always()
