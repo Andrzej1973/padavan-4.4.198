@@ -2,6 +2,11 @@ name: WR1200JS SSP host reproducibility
 run-name: "WR1200JS SSP reproducibility ${{ github.sha }}"
 on:
   workflow_dispatch:
+    inputs:
+      firmware_license_evidence:
+        description: Run one Linux 4.4.302 build for compiler and license evidence
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -10,7 +15,16 @@ concurrency:
   cancel-in-progress: false
   queue: max
 jobs:
+  license-evidence:
+    if: inputs.firmware_license_evidence
+    uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
+    with:
+      verification_revision: ${{ github.sha }}
+      linux_update: true
+      evidence_only: true
+      artifact_suffix: '-license-audit'
   ubuntu22:
+    if: ${{ !inputs.firmware_license_evidence }}
     uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
     with:
       build_host: ubuntu-22.04
@@ -20,6 +34,7 @@ jobs:
       comparison_build_number: '100'
       evidence_only: true
   ubuntu24:
+    if: ${{ !inputs.firmware_license_evidence }}
     uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
     with:
       build_host: ubuntu-24.04
