@@ -173,7 +173,15 @@ def board_files(tree, target):
         fail("device tree model differs from the registry")
     if f"padavan,ports = <{' '.join(map(str, target['ports']))}>;" not in text:
         fail("device tree sockets differ from the registry")
-    if not re.search(rf'label = "firmware";\s+reg = <0x[0-9a-f]+ {target["firmware_limit"]}>;', text):
+    layout_text = text
+    if layout_name := target.get("layout_override"):
+        layout = HERE / "dts" / layout_name
+        layout_text = layout.read_text(encoding="utf-8")
+        shutil.copyfile(layout, destination / layout_name)
+        (destination / (target["dts"] + ".dts")).write_text(
+            text.rstrip() + f'\n\n/include/ "{layout_name}"\n', encoding="utf-8"
+        )
+    if not re.search(rf'label = "firmware";\s+reg = <0x[0-9a-f]+ {target["firmware_limit"]}>;', layout_text):
         fail("device tree firmware area differs from the registry")
     return folder
 

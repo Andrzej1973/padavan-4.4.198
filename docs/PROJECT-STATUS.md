@@ -1,5 +1,15 @@
 # Стан проєкту
 
+## Перший пріоритет — Xiaomi Mi Router 4C (R4CM), окремий образ Breed
+
+[Issue #178](https://github.com/Andrzej1973/padavan-classic-builder/issues/178)
+веде окремий варіант Padavan Classic на Linux 4.4.302 для Breed. Чинний
+`mi-4c` залишається профілем штатного завантажувача. Після встановлення
+точної карти запису Breed потрібні окремий селектор Builder, однозначні
+імена та manifest, перевірки формату і розміру, а також приймання на R4CM.
+Поточні докази походження завантажувачів і межі перевірок описано в
+[нотатках Breed для Mi 4C](MI-4C-BREED.md).
+
 ## Повна збірка 17 плат
 
 [Запуск №54](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642)
