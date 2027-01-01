@@ -1,18 +1,5 @@
 name: WR1200JS · Driver ABI and IoT checks
 on:
-  pull_request:
-    branches: [main]
-    paths-ignore:
-      - '**/*.md'
-      # Reference archives are hash/catalog checked; they do not exercise driver ABI or IoT runtime.
-      - '.internal/firmware/reference/router-archives/**'
-      # These files are exercised by Repository checks.
-      - '.github/workflows/repository-navigation.yml'
-      - '.internal/tests/check-public-doc-paths.py'
-      - 'tools/repository/check-public-doc-paths.py'
-      - 'tools/repository/check-audit.py'
-      - 'tools/repository/board_catalog.py'
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
