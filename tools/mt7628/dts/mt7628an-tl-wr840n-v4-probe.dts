@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Read-only software probe for the retail 8 MiB board.
+/include/ "mt7628an-padavan.dtsi"
+
+/ {
+	model = "TP-Link TL-WR840N v4";
+	compatible = "tplink,tl-wr840n-v4", "ralink,mt7628an-soc";
+
+	pinctrl {
+		board_pins: board {
+			gpio-mux {
+				mtk,group = "p0led_an", "p2led_an", "perst", "refclk", "wdt", "wled_an";
+				mtk,function = "gpio";
+			};
+		};
+	};
+
+	gpio-keys-polled {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			gpios = <&gpio1 6 1>;
+			linux,code = <408>;
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+		power { label = "power"; gpios = <&gpio1 4 1>; };
+		lan { label = "lan"; gpios = <&gpio1 9 1>; };
+		wan { label = "wan"; gpios = <&gpio1 11 1>; };
+		wlan { label = "wlan"; gpios = <&gpio1 12 1>; };
+		wps { label = "wps"; gpios = <&gpio1 5 1>; };
+	};
+
+	palmbus@10000000 {
+		spi@b00 {
+			flash@0 {
+				compatible = "jedec,spi-nor";
+				reg = <0>;
+				spi-max-frequency = <25000000>;
+
+				partitions {
+					compatible = "fixed-partitions";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					partition@0 {
+						label = "Bootloader";
+						reg = <0x0 0x20000>;
+						read-only;
+					};
+					partition@20000 {
+						label = "firmware";
+						reg = <0x20000 0x760000>;
+						read-only;
+					};
+					partition@780000 {
+						label = "Storage";
+						reg = <0x780000 0x40000>;
+						read-only;
+					};
+					partition@7c0000 {
+						label = "StockConfig";
+						reg = <0x7c0000 0x10000>;
+						read-only;
+					};
+					mac_data: partition@7d0000 {
+						label = "FactoryData";
+						reg = <0x7d0000 0x20000>;
+						read-only;
+					};
+					factory: partition@7f0000 {
+						label = "Factory";
+						reg = <0x7f0000 0x10000>;
+						read-only;
+					};
+				};
+			};
+		};
+	};
+
+	wmac@10300000 {
+		mediatek,mtd-eeprom = <&factory 0>;
+		mtd-mac-address = <&mac_data 0xf100>;
+		status = "disabled";
+	};
+
+	ethernet@10100000 {
+		mtd-mac-address = <&mac_data 0xf100>;
+	};
+
+	esw@10110000 {
+		mediatek,portmap = <0x3e>;
+	};
+};
