@@ -373,6 +373,25 @@ does not establish that the pinned driver is the source of the OEM module.
 [EEPROM source](https://api.github.com/repos/Plumbum-13/padavan-4.4-tplink/git/blobs/f97972a779eb9967a66cb2ebd5535399c0d88d7c)
 · [Linux flash helper, pinned blob](https://api.github.com/repos/Plumbum-13/padavan-4.4-tplink/git/blobs/48db28e16ad8c877acd6f3b211fa0bc481e90e38)
 
+### Driver options for Linux 4.4.302
+
+| Option | Evidence and integration cost |
+| --- | --- |
+| Retail OEM driver | The 170407 module identifies Linux 2.6.36 and an embedded MCU build dated 20161213152835. The public GPL archive supplies an older Ralink source tree with an alteration restriction in the inspected headers. Matching sources, build settings and permission are still missing. A binary built for the original kernel cannot serve as a Linux 4.4.302 module. |
+| Current stable OpenWrt reference | OpenWrt v25.12.7 includes this exact board and pins mt76 at `39c960c3ada558b4c2e7915772483d3731573d09` (source archive SHA-256 `7a9f8ea21eee5324e6638ace627dd305b3650ae6ca86109317d9ee83702140eb`). Its recipe records BSD-3-Clause-Clear and installs separate MT7628 E1/E2 MCU payloads. Its ramips target uses Linux 6.12, so this revision is a reference for maintained behavior. Porting it requires a compatible wireless stack and file-level verification of notice coverage, including the firmware payloads. |
+| Linux 4.4 software baseline | The [earlier Mi 4C evaluation](MI-4C-PORT.md#earlier-mt76-and-hostapd-evaluation) already compiled the LEDE-pinned mt76 and paired mac80211 backport against Builder's kernel. This is reusable compiler and ABI evidence. For WR840N v4 the radio DT binding must source exactly 0x400 bytes at Factory-relative zero, the adapter must use the correct device MAC, and the AP, channel and country settings must be wired through Classic. The complete Standard and Performance images must both fit the flash limit. |
+
+Sources: [stable board recipe](https://github.com/openwrt/openwrt/blob/v25.12.7/target/linux/ramips/image/mt76x8.mk) ·
+[stable mt76 package](https://github.com/openwrt/openwrt/blob/v25.12.7/package/kernel/mt76/Makefile) ·
+[ramips kernel selection](https://github.com/openwrt/openwrt/blob/v25.12.7/target/linux/ramips/Makefile) ·
+[pinned mt76 source](https://github.com/openwrt/mt76/tree/39c960c3ada558b4c2e7915772483d3731573d09).
+
+The practical first alternative is the Linux 4.4-verified backport as a
+baseline for a board-specific probe. Use the stable upstream code to review
+driver fixes and compare behavior. Check firmware provenance, radio
+calibration, the AP control path and ROMFS size before deciding which
+implementation to admit to the firmware recipes.
+
 ## Historical first-install references
 
 [4PDA post 914](https://4pda.to/forum/index.php?showtopic=786959&st=900)
