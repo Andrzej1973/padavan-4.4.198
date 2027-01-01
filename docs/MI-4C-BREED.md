@@ -42,6 +42,25 @@ Use a read-only capture from the exact R4CM with loader revision, SPI NOR
 identification, partition ranges and the selected Breed layout. Record the
 boot and update evidence separately.
 
+### Verified probe artifact
+
+The candidate DTB from [kernel probe run 52531118518](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531118518)
+at revision `aca44623d35a655ee5c5bca4ed3a22f89cc798f2` is 3,751 bytes.
+Its SHA-256 matches the run manifest:
+`bedf529364fd59e160b9cacf0ff88c57ec54a736fb153e632b97dc9833a0e8e2`.
+Reading the compiled tree confirms these three contiguous, read-only regions.
+
+| Region | Start | End (exclusive) |
+| --- | --- | --- |
+| Reserved prefix | `0x000000` | `0x040000` |
+| Factory | `0x040000` | `0x050000` |
+| Diagnostic firmware window | `0x050000` | `0x1000000` |
+
+The disabled WMAC node references Factory at offset zero. This confirms
+the probe's Device Tree encoding. The actual loader write and erase bounds,
+settings reservation, radio calibration on the test unit and an installable
+image remain separate deliverables.
+
 ## Prerequisites for a future Breed port
 
 1. Confirm the label says Xiaomi Mi Router 4C and verify MT7628AN, 16 MiB
