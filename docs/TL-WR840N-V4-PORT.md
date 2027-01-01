@@ -275,9 +275,13 @@ ranges, and check that Config/Factory and the bootloader remain protected.
 In parallel, complete the stock-loader contract from pinned source and
 independent image/recovery evidence: verify header checks, erase/write ranges,
 and preservation of Config and Factory data for the exact retail v4 revision.
-Only after those gates pass, add an isolated Linux 4.4.302 board probe, verify
-switch mapping, and build the two presets with the same service inventory in
-CI. Keep the stock TP-Link recovery wrapper and any future Linaro TRX as
+The isolated read-only kernel probe can be verified before admitting a
+flashable image. [CI run 53173079701](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53173079701)
+at revision `78ba0c95af4534103356f9ab6c9fb0cbf71f6890` linked Linux
+4.4.302 with the WR840N v4 DTB, verified the disabled WMAC and read-only
+partition map, and checked that both profile presets select the same
+services. Physical switch mapping and the size and speed of the two
+full firmware profiles still require verification. Keep the stock TP-Link recovery wrapper and any future Linaro TRX as
 distinct outputs.
 
 ## OEM radio source and loader evidence
