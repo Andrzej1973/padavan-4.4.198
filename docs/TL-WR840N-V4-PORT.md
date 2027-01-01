@@ -717,3 +717,19 @@ configuration excludes the inherited Wi-Fi drivers. The workflow
 verified that the compiled read-only DTB is embedded in `vmlinux`
 and verified the checksums of the kernel build outputs. The run did
 not boot a router or exercise Ethernet at runtime.
+
+### OEM loader configuration coupling
+
+In the pinned U-Boot source, the ordinary `rt2880.h` branch adds
+`CFG_CONFIG_SIZE` and `CFG_FACTORY_SIZE` to `CFG_KERN_ADDR`.
+The `ENV_IS_EMBEDDED` branch instead starts the kernel immediately
+after the bootloader, and sets `CFG_ENV_SIZE` to zero. A WR840N v4
+candidate must prove its effective kernel start and environment
+behavior in addition to reserving the protected tail. Setting the
+two sizes alone can change the kernel address in the ordinary branch.
+
+The generic TFTP-to-flash menu branch in `lib_mips/board.c` is
+compiled out with `#if 0`. It cannot establish the behavior of the
+retail reset-triggered recovery command. Optional serial and USB
+upgrade branches have separate SPI calls. Any project-built loader
+must verify the actual enabled call paths for its own configuration.
