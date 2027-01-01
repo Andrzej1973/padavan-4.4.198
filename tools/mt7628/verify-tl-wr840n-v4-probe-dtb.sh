@@ -49,3 +49,33 @@ PARTITIONS
 factory=$(fdtget -t x "$dtb" "$flash/partition@7f0000" phandle)
 expect x "$wmac" mediatek,mtd-eeprom "$factory 0"
 expect s "$wmac" status disabled
+
+# Check the archived stock-loader recovery payload against the compiled
+# partition map. This models the documented copy, without running U-Boot.
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+read -r start length <<< "$(fdtget -t x "$dtb" "$flash/partition@20000" reg)"
+read -r config_start _ <<< "$(fdtget -t x "$dtb" "$flash/partition@7c0000" reg)"
+python3 - "$root" "$start" "$length" "$config_start" <<'PYRECOVERY'
+import hashlib
+from pathlib import Path
+import struct
+import sys
+import zipfile
+
+root = Path(sys.argv[1])
+start, length, config_start = (int(value, 16) for value in sys.argv[2:])
+archive = root / ".internal/firmware/reference/router-archives/WR840N-reference-materials/mtk_openwrt.zip"
+member = "openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-tftp-recovery.bin"
+with zipfile.ZipFile(archive) as source:
+    image = source.read(member)
+
+if hashlib.sha256(image).hexdigest() != "ba721ff951ef6bd5df2c9b88f5a5514b0d3f3a72b66c1517c026a96fdba3e540":
+    raise SystemExit("Unexpected historical recovery image")
+if len(image) != start + length or len(image) > config_start or any(image[:start]):
+    raise SystemExit("Historical recovery image does not fit the stock firmware window")
+if image[start:start + 4] != bytes.fromhex("03000000"):
+    raise SystemExit("Historical recovery payload has no TP-Link v3 header")
+if struct.unpack_from(">I", image, start + 0x34)[0] != 0x08400004:
+    raise SystemExit("Historical recovery payload is for another board")
+print("PASS: verified the historical recovery payload fits the compiled WR840N firmware window")
+PYRECOVERY
