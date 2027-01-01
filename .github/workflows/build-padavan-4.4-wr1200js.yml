@@ -106,7 +106,7 @@ jobs:
           case "$BUILD_HOST" in ubuntu-22.04|ubuntu-24.04) ;; *) exit 1;; esac
           cat /etc/os-release
           case "$VARIANT:$SUFFIX" in
-            ssp:|ssp:-standard|ssp:-sqm|ssp:-iot|ssp:-ssp-a|ssp:-ssp-b) ;;
+            ssp:|ssp:-standard|ssp:-sqm|ssp:-iot|ssp:-ssp-a|ssp:-ssp-b|ssp:-license-audit) ;;
             *) echo 'Firmware builds require the pinned SSP toolchain' >&2; exit 1;;
           esac
       - name: Select firmware build number
