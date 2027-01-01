@@ -96,6 +96,7 @@
     },
     {
       "file": "mtk_openwrt.zip",
+      "repository_path": ".internal/firmware/reference/router-archives/WR840N-reference-materials/mtk_openwrt.zip",
       "kind": "community-openwrt-bundle",
       "source_author": "kolosok_ev",
       "source_post_date": "2018-07-21",
@@ -103,7 +104,7 @@
       "source_attachment": "https://4pda.to/forum/dl/post/13396472/mtk_openwrt.zip",
       "sha256_user_supplied_copy": "623369c1a56a1f830f7aae4f60f65f44457ab1295157c65ffdb23adc4183d3cf",
       "size_bytes": 18734648,
-      "storage_status": "external-source-only; binary mirror pending",
+      "storage_status": "committed-in-repository",
       "targets": [
         "TP-Link TL-WR840N v4",
         "TP-Link TL-WR841N v13"
