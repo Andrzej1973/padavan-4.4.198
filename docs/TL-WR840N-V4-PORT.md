@@ -406,6 +406,42 @@ validate the exact board and loader revision, wrapper layout, protected
 flash regions and recovery path before distributing installation files.
 
 
+
+## WR840N v4 radio-driver and calibration requirement
+
+The [2018 4PDA post #1592](https://4pda.to/forum/index.php?showtopic=786959&st=1580)
+by `kolosok_ev` explicitly says that, after a settings reset, the community
+firmware loads the router's **own radio calibration from its original
+`factory` data**. The author also describes one-shot selectable alternatives
+(`set_factory_my` and `set_factory_default`) for cases where the factory
+calibration is damaged or the firmware was updated without resetting settings.
+Those alternative modes explain the historical community image; they are not
+the target behavior for this Builder port.
+
+**Builder requirement: use only the calibration stored in the same physical
+router's protected OEM factory/radio flash region.** Never embed another
+device's EEPROM/calibration, and never silently substitute a donor or bundled
+default. If local calibration is missing, malformed or unreadable, fail
+visibly and safely. Firmware updates must not erase or rewrite Factory/EEPROM.
+
+The post also identifies a proprietary MediaTek Wi-Fi driver. That statement
+does not establish that the community module is byte-identical to the TP-Link
+retail module. Extract and compare the WR840N v4 module and its calibration
+selection logic against the OEM 170407 module before drawing a provenance
+conclusion.
+
+**Porting constraint:** the WR840N v4 Builder port must use the verified
+TP-Link/OEM Wi-Fi driver lineage only. Do not substitute `mt76`, a generic
+MTK fork, or the kolosok_ev community driver as a production driver. The
+stock OEM `mt_wifi.ko` has Linux 2.6.36 vermagic and is not a drop-in module
+for Linux 4.4.302; use the matching OEM source and build it for the target
+kernel ABI after source-to-binary correspondence and applicable modification
+permission are established. If either gate remains unresolved, stop the port
+at the evidence stage rather than selecting another driver.
+
+Implementation task and acceptance checklist:
+[Issue #257 — OEM Wi-Fi driver and per-device factory calibration](https://github.com/Andrzej1973/padavan-classic-builder/issues/257).
+
 ## 2018 community OpenWrt builds (kolosok_ev)
 
 The [4PDA post #1592 by kolosok_ev](https://4pda.to/forum/index.php?showtopic=786959&st=1580)
