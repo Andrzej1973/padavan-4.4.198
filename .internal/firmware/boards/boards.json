@@ -4,6 +4,8 @@
     {
       "id": "tl-wr840n-v4",
       "name": "TP-Link TL-WR840N v4",
+      "product": "TL_WR840N-V4",
+      "config": ".internal/firmware/boards/profiles/reference/tl-wr840n-v4.config",
       "platform": "MT7628",
       "linux": "4.4.302",
       "documentation": "docs/TL-WR840N-V4-PORT.md",
