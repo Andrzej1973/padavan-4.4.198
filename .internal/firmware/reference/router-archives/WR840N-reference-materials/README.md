@@ -70,3 +70,19 @@ Do not create a second copy. The non-translated R1338 loader is the preferred R4
 Treat this as a historical community reference, not a current Builder artifact.
 Verify exact device revision and preserve the device's own Factory/EEPROM data
 before considering any recovery or installation use.
+
+## Factory calibration and OEM driver policy
+
+The 4PDA author explicitly states in [post #1592](https://4pda.to/forum/index.php?showtopic=786959&st=1580)
+that, after resetting settings, the community image loads the router's own
+radio calibration from its original `factory` data. The post also documents
+selectable alternative values for recovery from damaged calibration or an
+update without reset. These are historical community-image options, not
+approved Builder behavior.
+
+For the WR840N v4 Builder port, calibration must come only from the same
+device's protected OEM factory/radio flash region. No donor EEPROM, bundled
+calibration or silent fallback is allowed. Production Wi-Fi must use the
+verified TP-Link/OEM driver lineage only; this bundle's proprietary community
+driver is a comparison candidate until it has been checked against the stock
+170407 module. See [Issue #257](https://github.com/Andrzej1973/padavan-classic-builder/issues/257).
