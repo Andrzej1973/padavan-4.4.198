@@ -816,3 +816,13 @@ same loop with mocked SPI accepted the full matching payload, rejected
 a changed byte in the last block and rejected a short read at the
 reported SPI offset. Its behavior on real SPI hardware is still
 unverified.
+
+The OEM kernel's wireless Makefile explicitly has separate build
+paths. `CONFIG_RT2860V2_AP` selects `rt2860v2_ap/`, while
+`CONFIG_MT_AP_SUPPORT` selects `mt_wifi_ap/`. The latter directory
+is absent from the pinned GPL archive. The board-level
+`INCLUDE_WLAN_MTK_AC=y` setting adds a build preprocessor flag in
+`build/Makefile`; the flag alone does not provide the missing
+kernel driver tree. This narrows the source request to the
+`mt_wifi_ap` implementation, its effective kernel configuration,
+and its matching MCU firmware for RU 170407.
