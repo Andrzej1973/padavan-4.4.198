@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Experimental layout from the 33fe741 and 183f22ed5 Breed images.
+&{/palmbus@10000000/spi@b00/flash@0} {
+	/delete-node/ partition@0;
+	/delete-node/ partition@20000;
+	/delete-node/ partition@30000;
+	/delete-node/ partition@40000;
+	/delete-node/ partition@160000;
+	/delete-node/ partition@fb0000;
+	/delete-node/ partition@fc0000;
+
+	partition@0 {
+		label = "Bootloader";
+		reg = <0x0 0x30000>;
+		read-only;
+	};
+
+	partition@30000 {
+		label = "Config";
+		reg = <0x30000 0x10000>;
+	};
+
+	partition@40000 {
+		label = "Factory";
+		reg = <0x40000 0x10000>;
+		read-only;
+	};
+
+	partition@50000 {
+		label = "firmware";
+		reg = <0x50000 0xf70000>;
+	};
+
+	partition@fc0000 {
+		label = "Storage";
+		reg = <0xfc0000 0x40000>;
+	};
+};

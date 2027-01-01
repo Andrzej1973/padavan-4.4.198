@@ -17,6 +17,11 @@ cross="$toolchain/bin/mipsel-linux-uclibc-"
 test -x "${cross}gcc"
 mkdir -- "$output"
 soc=$(get soc)
+if [ "${R4CM_BREED_CANDIDATE:-false}" = true ]; then
+  dts_dir="$kernel/arch/mips/boot/dts/ralink"
+  cp tools/mt7628/dts/mi-4c-breed-layout.dtsi "$dts_dir/"
+  printf '\n/include/ "mi-4c-breed-layout.dtsi"\n' >> "$dts_dir/$(get dts).dts"
+fi
 make_options=()
 # The switch code of rc and httpd; the MT7620 and MT7628 kernels serve it without the RAETH driver.
 if [ "$soc" = MT7620 ] || [ "$soc" = MT7628 ]; then make_options+=(CONFIG_RAETH_ESW=y); fi
@@ -214,10 +219,20 @@ if [ "$(get image_format)" = tplink-v3 ]; then
     --audit "$output/image.json" --output "$output/tplink-image.json"
 else
   firmware=("$(basename "${images[0]}")")
-  cp "${images[0]}" "$output/"
+  if [ "${R4CM_BREED_CANDIDATE:-false}" = true ]; then
+    firmware=("MI-4C-Breed-${profile}-${GITHUB_SHA:0:8}-untested.trx")
+    printf '%s\n' 'Xiaomi Mi Router 4C (R4CM) — Breed candidate' \
+      'NOT TESTED ON HARDWARE. Candidate layout: Factory 0x40000, firmware 0x50000, limit 0xf70000.' \
+      'For technical validation only. The stock Xiaomi updater requires the separate stock image.' \
+      > "$output/Breed-NOT-TESTED-ON-HARDWARE.txt"
+  fi
+  cp "${images[0]}" "$output/${firmware[0]}"
 fi
 printf 'revision=%s\nboard=%s\nprofile=%s\nsdk=%s\ndonor=%s\n' "$GITHUB_SHA" "$board" "$profile" \
   "$(git -C "$sdk" rev-parse HEAD)" "$(git -C amnezia-source rev-parse HEAD)" > "$output/build.txt"
+if [ "${R4CM_BREED_CANDIDATE:-false}" = true ]; then
+  printf '%s\n' 'bootloader=breed' 'hardware_status=untested' >> "$output/build.txt"
+fi
 (
   cd "$output"
   sha256sum -- "${firmware[@]}" firmware.effective.config kernel.effective.config \

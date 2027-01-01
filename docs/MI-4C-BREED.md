@@ -176,6 +176,19 @@ The two samples support the same historical layout despite different
 internal payload offsets. Neither establishes the erase behavior of the
 Breed revision selected for the new Linux 4.4.302 image.
 
+### Linux 4.4.302 CI candidate
+
+Run [Recipient board firmware](../.github/workflows/mt7621-recipient-firmware.yml)
+with `board=MI-4C` and `r4cm_breed_candidate=true` to build the Standard
+and SQM Breed candidates. The mode checks the complete compiled Device Tree
+layout and applies the `0xf70000` image limit. The regular stock workflow
+continues to use its original Device Tree, limits and packaging.
+
+The workflow uploads a separate ZIP artifact for each profile containing
+a `Breed-…-untested.trx`, its configuration, notes and checksums. These
+are **NOT TESTED ON HARDWARE**. The build is for software validation and
+does not use the stock package or release path.
+
 ## Stock layout and Breed probe layout
 
 | Layout | Start of Factory | Start of firmware | Firmware window on 16 MiB SPI NOR |
