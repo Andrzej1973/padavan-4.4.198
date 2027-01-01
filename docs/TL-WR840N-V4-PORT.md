@@ -533,9 +533,10 @@ a proprietary Wi-Fi driver, can select calibration from the unit's own
 `factory` partition after resetting settings, and include USB support for
 routers that have been physically modified to add USB.
 
-**Repository status:** the exact ZIP has been verified locally but is not
-mirrored in this repository yet. Use the original 4PDA attachment above until
-the binary mirror is added. Do not interpret this reference as a Builder
-image or as proof of hardware acceptance. Do not flash an image for the other
-model or replace a unit's own Factory/EEPROM calibration; preserve a full
-backup and verify hardware revision, flash layout and recovery path first.
+**Repository status:** the exact ZIP is committed at
+`.internal/firmware/reference/router-archives/WR840N-reference-materials/mtk_openwrt.zip`.
+Its size is 18,734,648 bytes and its SHA-256 is recorded above. The archive
+remains a historical community reference, not a Builder image or proof of
+hardware acceptance. Do not flash an image for the other model or replace a
+unit's own Factory/EEPROM calibration; preserve a full backup and verify
+hardware revision, flash layout and recovery path first.
