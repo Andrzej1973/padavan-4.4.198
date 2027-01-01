@@ -804,3 +804,12 @@ local `uboot.bin` with SHA-256
 `0216dde7311f644f3912544715fe05c1d031503a78f27b815b7b254c878b3bd6`.
 This is a payload corruption check. Recovery execution and post-write
 verification are still pending on the target.
+
+The local follow-up adds SPI readback before reset. After a successful
+program operation, the loader reads the firmware window in 512-byte
+blocks and compares each block against the received payload. A short
+read or byte mismatch reports the SPI offset and skips reset.
+The SSP build produces a 95,908-byte `uboot.bin` with SHA-256
+`e57f3fec9034e31ce2f2f75d87119dc1466b06fc4abfcb875e41485115e1a58e`.
+The linked build contains the readback failure path. Its behavior on
+real SPI hardware is still unverified.
