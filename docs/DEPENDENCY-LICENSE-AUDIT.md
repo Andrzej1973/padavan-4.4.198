@@ -11,8 +11,8 @@ The source lock contains **41** source records:
 | Disposition | Count | Meaning |
 | --- | ---: | --- |
 | Identified | 22 | A project-level SPDX expression was identified from pinned source notices or upstream project evidence. This is not a legal-compliance certification. |
-| Partial | 15 | A baseline or selected component licenses are identified, but package/tree closure or notice-to-binary mapping still requires review. |
-| Pending | 1 | No reliable license scope has yet been established for the imported historical project tree. |
+| Partial | 16 | A baseline or selected component licenses are identified, but package/tree closure or notice-to-binary mapping still requires review. |
+| Pending | 0 | No reliable license scope has yet been established. |
 | Excluded | 3 | Explicitly restricted or owner-excluded sources are outside this active review. Exclusion does not imply redistribution permission or clearance. |
 
 Preserving a `COPYING`, `LICENSE` or `NOTICE` file proves that a notice was retained, not that every file in an archive has been inventoried or that firmware distribution satisfies every license obligation. The active SSP source build publishes three separately pinned assets (the compiler candidate plus build-source and package-source archives); the latter two were missing from the first source-lock inventory and are now tracked independently.
@@ -23,7 +23,7 @@ Preserving a `COPYING`, `LICENSE` or `NOTICE` file proves that a notice was reta
 | --- | --- | --- | --- |
 | `usb-modeswitch` | identified | `GPL-2.0-or-later` | Upstream program license is GPL-2.0-or-later; retain COPYING in source and binary redistributions. |
 | `usb-modeswitch-data` | identified | `GPL-2.0-or-later` | The data package is published under GPL-2.0-or-later; its pinned COPYING file is retained. |
-| `project-history` | pending | `not assigned` | Historical repository import; recursively inventory the licenses of the imported source tree and copied components before treating it as distributable. |
+| `project-history` | partial | `not assigned` | Pinned historical overlay with verified SPDX labels and selected file-level grants. Files without explicit grants still require provenance and attribution review. |
 | `padavan-kernel-userspace-base` | partial | `not assigned` | The pinned Linux 4.4.x COPYING confirms a GPL-2.0-only kernel baseline; the broader Padavan record also contains userspace, libraries and vendor additions, so no tree-wide SPDX expression is safe. |
 | `nilabsent-package-and-mt7620-radio-donor` | excluded | `not assigned` | Excluded from active clearance after the pinned Ralink RT2860/RT_WIFI source header was found to describe unpublished/confidential trade-secret code and require prior written consent for alteration. No redistribution permission was verified; exclusion is not clearance. |
 | `mt7628-vendor-radio-donor` | excluded | `not assigned` | Excluded from active clearance after the pinned MediaTek MT7628 source header was found to describe unpublished/confidential trade-secret code and require prior written consent for alteration. No redistribution permission was verified; exclusion is not clearance. |
@@ -135,6 +135,8 @@ The [EoIP integration recipe](../.internal/firmware/overlay/padavan-4.4/scripts/
 The [recorded upstream EoIP revision](https://github.com/bbonev/eoip/tree/ac996b337f2798f7db00f34317d147b7ecce61db) matches the Builder's `COPYING`, `unified/eoip.c` and `libnetlink.c` by Git blob ID. The kernel source declares `MODULE_LICENSE("GPL")`; the upstream COPYING supplies the GPLv2 text. The Builder's `eoipcr.c` differs from the upstream file. Review that file's changes and the Builder helpers independently before licensing an enabled image.
 
 A direct SquashFS inventory of all 43 images in [bundle №54](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642) found none of `eoip.ko`, `eoip-ctl`, `eoip-service` or `wr-eoip-boot`. The current profile tree has an affirmative `CONFIG_FIRMWARE_INCLUDE_EOIP=y` only in the preserved Mi Mini reference config. This evidence establishes the absence of the expected installed EoIP files in bundle №54. It does not establish the binary or notice inventory for a custom profile that enables EoIP.
+
+A file-level scan fetched all 175 blobs at the pinned historical revision and matched each download against its Git blob ID. Three files carry explicit SPDX labels: AmneziaWG `compat/compat.h` (`GPL-2.0`), its compatibility `chacha.h` (`GPL-2.0 OR MIT`) and `trunk/user/rc/vpn_wireguard.c` (`GPL-2.0-or-later`), with paths relative to the historical overlay. The other 172 blobs have no explicit SPDX label. A separate prose scan found GPL notices in the EoIP sources, the IMQ patch and USB/IP `usbip_network.c`. The EoIP `libnetlink.c`, `unified/eoip.c`, `unified/eoip_keepalive.h` and `unified/eoip_proto.h` expressly permit GPLv2 or later, as does `usbip_network.c`. The imported tree remains mixed-scope. The project-history lock record is partial because these findings identify individual grants while provenance and license coverage for the remaining files remains open.
 
 ### Older archives and their consumers
 

@@ -60,12 +60,12 @@
       "branch": "experimental/Padavan-4.4.198",
       "preservation_status": "history-imported; local-git-bundle-created",
       "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/tree/experimental/Padavan-4.4.198",
-      "license_inventory_status": "pending-component-inventory",
+      "license_inventory_status": "partial-component-inventory",
       "license_review": {
-        "status": "pending",
-        "scope_note": "Historical repository import; recursively inventory the licenses of the imported source tree and copied components before treating it as distributable.",
+        "status": "partial",
+        "scope_note": "Pinned historical overlay: file-level SPDX and selected prose grants identified. Files without explicit grants still require provenance, attribution and distribution review.",
         "reviewed_on": "2026-12-29",
-        "evidence": []
+        "evidence": ["url:https://github.com/Andrzej1973/padavan-classic-builder/blob/ad5ab44cfc4e021027c9cfbbd1679324e86d929f/overlay/padavan-4.4/candidates/eoip/COPYING"]
       }
     },
     {
