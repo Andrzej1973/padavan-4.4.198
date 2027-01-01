@@ -854,10 +854,11 @@ jobs:
           from pathlib import Path
           p = Path("padavan-4.4/trunk/user/dropbear/dropbear-2026.95/Makefile.in")
           source = p.read_text()
-          import re
-          if not re.search(r'^dropbearmulti\s*:', source, re.M):
-              raise SystemExit("Missing upstream dropbearmulti target")
-          p.write_text(source + '\n# CI-only link provenance\ndropbearmulti: LDFLAGS += -Wl,-Map,dropbearmulti.map,--cref\n')
+          target = "dropbearmulti$(EXEEXT)"
+          if sum(line.startswith(target + ":") for line in source.splitlines()) != 1:
+              raise SystemExit("Expected one upstream dropbearmulti target")
+          p.write_text(source + '\n# CI-only link provenance\n'
+                       + f'{target}: LDFLAGS += -Wl,-Map,dropbearmulti.map,--cref\n')
           PY
       - name: Stage compact tcpdump 4.99.7
         run: |
