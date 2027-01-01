@@ -709,3 +709,11 @@ both OEM header layers use `0x283`. The difference is therefore
 between the published image recipes, rather than a consequence of
 choosing the outer versus inner OEM header. Loader acceptance of a
 new candidate still needs independent evidence.
+
+The [follow-up kernel run 53208965877](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53208965877)
+passed at revision `51f3e65539b7c18231ea9a5b88cf9ef665dbd3ad`. It
+linked the Romfile MAC reader and confirmed that the effective kernel
+configuration excludes the inherited Wi-Fi drivers. The workflow
+verified that the compiled read-only DTB is embedded in `vmlinux`
+and verified the checksums of the kernel build outputs. The run did
+not boot a router or exercise Ethernet at runtime.
