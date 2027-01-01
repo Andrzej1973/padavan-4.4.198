@@ -89,6 +89,10 @@ sed -i 's/^wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o$/wifi_utility-
     -d USB -d RAETH -e PHYLIB -e SWCONFIG -e VLAN_8021Q -e BRIDGE -e BRIDGE_IGMP_SNOOPING -e NET_VENDOR_MEDIATEK \
     -e NET_MEDIATEK_RT3050 -d NET_MEDIATEK_MT7620 -d NET_MEDIATEK_MT7621 \
     -e NF_CONNTRACK_EVENTS -d MT7603E_RLT_AP_SUPPORT -d RT_SECOND_IF_MT7612E
+if [[ "$board" == tl-wr840n-v4 ]]; then
+    "$kernel/scripts/config" --file "$output/.config" \
+        -d WLAN -d CFG80211 -d MAC80211 -d WIFI_DRIVER -d MT7603E_RLT_WIFI
+fi
 if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true && "${MI4C_BACKPORT_COMPILE_PROBE:-false}" != true ]]; then
     "$kernel/scripts/config" --file "$output/.config" -e CFG80211 -e MAC80211
 fi
@@ -100,6 +104,11 @@ if command -v ccache >/dev/null; then
     make_args+=("CC=ccache $compiler")
 fi
 make "${make_args[@]}" olddefconfig
+if [[ "$board" == tl-wr840n-v4 ]] &&
+   grep -Eq '^CONFIG_(WLAN|CFG80211|MAC80211|WIFI_DRIVER|MT7603E_RLT_WIFI|MT7603E_RLT_AP_SUPPORT|RT_SECOND_IF_MT7612E)=[ym]$' "$output/.config"; then
+    echo 'Unexpected Wi-Fi driver support in the WR840N kernel probe' >&2
+    exit 1
+fi
 grep -qx 'CONFIG_BUILTIN_DTB=y' "$output/.config"
 grep -qx 'CONFIG_SOC_MT7620=y' "$output/.config"
 grep -Fxq "CONFIG_RALINK_BUILTIN_DTB_NAME=\"$dtb_name\"" "$output/.config"
