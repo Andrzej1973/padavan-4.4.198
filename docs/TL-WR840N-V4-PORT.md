@@ -691,3 +691,21 @@ The logical role assignment is a candidate for the Builder switch
 configuration. Individual LAN1–LAN4 labels and cable detection still
 require an independent check before enabling board-specific socket
 reporting.
+
+### TP-Link v3 header comparison
+
+Reading the big-endian v3 fields directly from the archived binaries
+gives the following values. The offset columns show the raw fields in each header.
+
+| Header | HWREV | Declared length | Kernel offset | Rootfs offset | Bootloader length |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OEM 170407 updater, outer | `0x283` | `0x7c0200` | `0x20400` | `0x140000` | `0x18224` |
+| OEM 170407 updater, inner at `0x20200` | `0x283` | `0x7a0000` | `0x200` | `0x140000` | `0x0` |
+| Historical OpenWrt TFTP payload at `0x20000` | `0x1` | `0x7a0000` | `0x200` | `0x17a488` | `0x0` |
+
+All three declare HWID `0x08400004` and HWREVADD `0x4`.
+The historical recovery and Prometheus share HWREV `0x1`, while
+both OEM header layers use `0x283`. The difference is therefore
+between the published image recipes, rather than a consequence of
+choosing the outer versus inner OEM header. Loader acceptance of a
+new candidate still needs independent evidence.
