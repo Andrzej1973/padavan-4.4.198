@@ -176,6 +176,17 @@ The two samples support the same historical layout despite different
 internal payload offsets. Neither establishes the erase behavior of the
 Breed revision selected for the new Linux 4.4.302 image.
 
+### Breed WebUI screenshots for the historical image
+
+[4PDA post #3165](https://4pda.to/forum/index.php?showtopic=979276&st=3160#entry122052450)
+shows separate EEPROM and full-flash backups before updating the historical
+`33fe741` image. The firmware upload screenshots show the firmware file
+field, a separate EEPROM field and the selected layout `公版 (0x50000)`
+(Reference). The displayed offset matches the Firmware start found in
+both historical kernels and used in the Builder candidate. The screenshots
+document the historical workflow; they do not measure erase boundaries
+or validate the new Linux 4.4.302 firmware on hardware.
+
 ### Linux 4.4.302 CI candidate
 
 Run [Recipient board firmware](../.github/workflows/mt7621-recipient-firmware.yml)
