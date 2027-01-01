@@ -132,6 +132,10 @@ At Builder revision `0bc40ef6e0f49c2a992e5b0a46302fd0d50fde88`, comparison by Gi
 
 The [EoIP integration recipe](../.internal/firmware/overlay/padavan-4.4/scripts/integrate-eoip.py) copies the preserved kernel sources into the prepared SDK and builds the controller from the candidate sources and Builder helpers when enabled. The declared outputs are the kernel module and `/usr/bin/eoip-ctl`, `/usr/bin/eoip-service` and `/usr/bin/wr-eoip-boot`. The [WR1200JS evidence run 53103224811](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53103224811) reports `eoip_excluded_verified: true` for its built profile, so that run verifies exclusion only. The historical `UPSTREAM.txt` describes a compile-only candidate and does not describe the current opt-in integration.
 
+The [recorded upstream EoIP revision](https://github.com/bbonev/eoip/tree/ac996b337f2798f7db00f34317d147b7ecce61db) matches the Builder's `COPYING`, `unified/eoip.c` and `libnetlink.c` by Git blob ID. The kernel source declares `MODULE_LICENSE("GPL")`; the upstream COPYING supplies the GPLv2 text. The Builder's `eoipcr.c` differs from the upstream file. Review that file's changes and the Builder helpers independently before licensing an enabled image.
+
+A direct SquashFS inventory of all 43 images in [bundle №54](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642) found none of `eoip.ko`, `eoip-ctl`, `eoip-service` or `wr-eoip-boot`. The current profile tree has an affirmative `CONFIG_FIRMWARE_INCLUDE_EOIP=y` only in the preserved Mi Mini reference config. This evidence establishes the absence of the expected installed EoIP files in bundle №54. It does not establish the binary or notice inventory for a custom profile that enables EoIP.
+
 ### Older archives and their consumers
 
 The [source seeder](../tools/prepare-owned-build-dependencies.py) can stage the older nested archives according to its profile selectors. The [firmware workflow](../.github/workflows/build-padavan-4.4-wr1200js.yml) selects newer sources during preparation. Staging an archive in the SDK does not establish that it was compiled into a firmware image.
