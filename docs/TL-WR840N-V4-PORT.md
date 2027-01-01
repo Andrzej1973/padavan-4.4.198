@@ -826,3 +826,21 @@ is absent from the pinned GPL archive. The board-level
 kernel driver tree. This narrows the source request to the
 `mt_wifi_ap` implementation, its effective kernel configuration,
 and its matching MCU firmware for RU 170407.
+
+### OEM Wi-Fi startup and Ethernet module dependency
+
+The RU 170407 rootfs `etc/init.d/rcS` loads `rt_rdm.ko` and
+`raeth.ko`, runs `config-mii.sh`, then starts `cos`. This script
+does not directly load `mt_wifi.ko`. Its Wi-Fi profile and
+regulatory data include `etc/RT2860AP.dat` and `etc/SingleSKU_CE.dat`.
+The actual Wi-Fi module loading step remains to be traced.
+
+The extracted OEM `raeth.ko` is 49,140 bytes with SHA-256
+`06fbd8b94fb985f62131b370287f800d9a0f39014c181002e26605a5e540c4f9`.
+Comparing `mt_wifi.ko` undefined symbols against the Ethernet
+module's `__ksymtab_strings` shows one direct import from that
+module, `procRegDir`. This identifies the procfs dependency behind
+the declared `raeth` dependency. The 4.4.302 port needs to resolve
+its ownership and lifetime with the Builder Ethernet stack.
+The separate OEM MTD imports require independent Factory safety
+review.
