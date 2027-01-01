@@ -52,6 +52,35 @@ partition. It does not install a bootloader, change firmware packaging, or
 certify any candidate for hardware. Validate initialization, flash commands
 and recovery on the exact hardware before using an output for installation.
 
+## Community references for MT7628 loaders
+
+- [BoBaH_13's U-Boot builder notes](https://4pda.to/forum/index.php?showtopic=786959&view=findpost&p=129848214)
+  describe a TP-Link GPL-based source kit with extra build tools and
+  instructions. The historical notes show a 32-bit Linux environment,
+  `libncurses-dev` for `make menuconfig`, `zlib1g-dev` and separate
+  legacy toolchain choices. They list configurations for several TP-Link
+  revisions, including Archer C20 v4 and TL-WR840N v4 and v6.2. The author
+  reports that the old archive is no longer available. Use the linked
+  notes for reference and the pinned vendor source above for WR840N v4.
+  A model name in the historical list does not establish a build or
+  recovery result.
+- [Ser9ei/u-boot_mtk at `01ff1b56`](https://github.com/Ser9ei/u-boot_mtk/tree/01ff1b56af76acbd761be53ac8318495b8b2f3dd)
+  is a MediaTek SDK 5.0.1.0 derivative. Its [build notes](https://github.com/Ser9ei/u-boot_mtk/blob/01ff1b56af76acbd761be53ac8318495b8b2f3dd/README.md)
+  describe legacy GCC 3.4.2 for MT7628 and `uboot.bin` ROM output for SPI
+  NOR. Its recovery interface separates firmware, Factory and loader
+  operations. The [TP-Link profile directory](https://github.com/Ser9ei/u-boot_mtk/tree/01ff1b56af76acbd761be53ac8318495b8b2f3dd/profiles/TP-LINK)
+  contains a WR840N **v6** profile for **16 MiB SPI and 64 MiB RAM**.
+  WR840N v4 and Archer C20 v4 require their own configurations and
+  verified flash, DRAM, Ethernet, button and recovery contracts. The
+  tree carries [its U-Boot COPYING file](https://github.com/Ser9ei/u-boot_mtk/blob/01ff1b56af76acbd761be53ac8318495b8b2f3dd/uboot-5.x.x.x/COPYING);
+  third-party toolchain and individual source terms still require review
+  before integration.
+
+For future recipes, keep the 4, 8 and 16 MiB flash variants distinct and
+bind each to its actual DRAM configuration. Verify flash-chip detection,
+partition limits and recovery erase bounds for the exact board. Keep the
+first software checks and UART evidence separate from hardware acceptance.
+
 ## Optional MT7628 emulator test
 
 [newluhux/qemu-hui at e4647b7](https://github.com/newluhux/qemu-hui/tree/e4647b7f857dab832ba0682dbffadf318aea11ac)
