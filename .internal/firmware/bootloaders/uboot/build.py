@@ -7,13 +7,93 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import tarfile
 import tempfile
+from urllib.request import urlopen
 
 
 def command(*args, cwd=None, capture=False):
     return subprocess.run(
         args, cwd=cwd, check=True, text=True, capture_output=capture
     ).stdout
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def extract_archive_source(recipe, archive_path, destination):
+    """Verify a pinned vendor archive and extract only its U-Boot subtree."""
+    expected_hash = recipe["archive_sha256"]
+    if not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
+        raise ValueError("U-Boot archive recipe needs a lowercase SHA-256")
+    if sha256_file(archive_path) != expected_hash:
+        raise ValueError("Unexpected U-Boot source archive SHA-256")
+
+    prefix = recipe["directory"].strip("/")
+    prefix_path = Path(prefix)
+    if prefix_path.is_absolute() or ".." in prefix_path.parts:
+        raise ValueError("U-Boot source directory must stay inside the archive")
+
+    with tarfile.open(archive_path, "r:gz") as source:
+        members = [
+            member for member in source.getmembers()
+            if member.name == prefix or member.name.startswith(prefix + "/")
+        ]
+        if not members:
+            raise ValueError("Pinned U-Boot subtree is missing from the archive")
+        # The GitHub runner uses Python 3.12; the data filter rejects unsafe
+        # paths and links before any archive member is written.
+        source.extractall(destination, members=members, filter="data")
+
+    tree = (destination / prefix).resolve()
+    if not tree.is_relative_to(destination.resolve()):
+        raise ValueError("Extracted U-Boot directory escaped the build workspace")
+    config_source = tree / recipe["config_file"]
+    if not config_source.is_file():
+        raise ValueError("Pinned U-Boot configuration file is missing")
+    if sha256_file(config_source) != recipe["config_sha256"]:
+        raise ValueError("Unexpected WR840N U-Boot configuration SHA-256")
+    config = tree / ".config"
+    if config_source != config:
+        shutil.copyfile(config_source, config)
+    return tree
+
+
+def prepare_source(recipe, workspace):
+    source_type = recipe.get("source_type", "git")
+    if source_type == "git":
+        command("git", "init", "-q", cwd=workspace)
+        command("git", "fetch", "--depth=1", recipe["source"], recipe["revision"], cwd=workspace)
+        command("git", "checkout", "--detach", "FETCH_HEAD", cwd=workspace)
+        revision = command("git", "rev-parse", "HEAD", cwd=workspace, capture=True).strip()
+        if revision != recipe["revision"]:
+            raise ValueError("Unexpected U-Boot source revision")
+        tree = workspace / recipe["directory"]
+        config = tree / ".config"
+        blob = command("git", "hash-object", ".config", cwd=tree, capture=True).strip()
+        if blob != recipe["config_blob"]:
+            raise ValueError("Unexpected U-Boot source configuration")
+        return tree, config, revision
+
+    if source_type == "archive":
+        url = recipe["archive_url"]
+        if not url.startswith("https://"):
+            raise ValueError("U-Boot source archives must use HTTPS")
+        archive_path = workspace / "source.tar.gz"
+        with urlopen(url, timeout=120) as response, archive_path.open("wb") as output:
+            shutil.copyfileobj(response, output)
+        expected_bytes = recipe.get("archive_bytes")
+        if expected_bytes is not None and archive_path.stat().st_size != expected_bytes:
+            raise ValueError("Unexpected U-Boot source archive size")
+        tree = extract_archive_source(recipe, archive_path, workspace)
+        return tree, tree / ".config", f"sha256:{recipe['archive_sha256']}"
+
+    raise ValueError(f"Unsupported U-Boot source type: {source_type}")
 
 
 def main():
@@ -32,18 +112,8 @@ def main():
         raise ValueError("Recipe flash capacity differs from the selected input")
     cross = "mipsel-linux-gnu-"
     with tempfile.TemporaryDirectory() as work:
-        source = Path(work)
-        command("git", "init", "-q", cwd=source)
-        command("git", "fetch", "--depth=1", recipe["source"], recipe["revision"], cwd=source)
-        command("git", "checkout", "--detach", "FETCH_HEAD", cwd=source)
-        revision = command("git", "rev-parse", "HEAD", cwd=source, capture=True).strip()
-        if revision != recipe["revision"]:
-            raise ValueError("Unexpected U-Boot source revision")
-        tree = source / recipe["directory"]
-        config = tree / ".config"
-        blob = command("git", "hash-object", ".config", cwd=tree, capture=True).strip()
-        if blob != recipe["config_blob"]:
-            raise ValueError("Unexpected U-Boot source configuration")
+        workspace = Path(work)
+        tree, config, revision = prepare_source(recipe, workspace)
         compiler = command(cross + "gcc", "--version", capture=True).splitlines()[0]
         linker = command(cross + "ld", "--version", capture=True).splitlines()[0]
         # Legacy extern inline headers require GNU89 inline semantics.
@@ -70,6 +140,7 @@ def main():
         shutil.copyfile(config, args.output / "effective.config")
         (args.output / "manifest.json").write_text(json.dumps({
             **recipe,
+            "resolved_source_revision": revision,
             "builder_revision": command("git", "rev-parse", "HEAD", capture=True).strip(),
             "compiler": compiler,
             "compiler_flag": compiler_flag,
