@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """Regression tests for PR firmware platform selection."""
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/repository"))
 from board_catalog import load
-from select_firmware_ci import select_affected
+
+spec = spec_from_file_location("select_firmware_ci", ROOT / "tools/repository/select-firmware-ci.py")
+if spec is None or spec.loader is None:
+    raise SystemExit("Cannot load the firmware CI selector")
+selector = module_from_spec(spec)
+spec.loader.exec_module(selector)
+select_affected = selector.select_affected
 
 boards = load(ROOT)
 enabled = {entry["id"] for entry in boards if entry.get("build_enabled")}
