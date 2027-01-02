@@ -270,6 +270,16 @@ Status: historical reference and pending validation. The project-built
 loader and its verified flash contract are required before this variant
 becomes selectable.
 
+## Wired kernel probe CI
+
+[Run 53286398077](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53286398077)
+passed for `efe7e5192fafd01d9ce7f5cf308cf9a6f4b232a9` with
+`wr840n_kernel_probe=true`. The job compiled the kernel, verified the
+embedded read-only DTB and historical recovery bounds, and checked that
+the size and speed presets select the same packages. The mt76 radio
+firmware step was skipped. This run establishes compile and static
+checks. A packaged Linux 4.4.302 image and physical boot remain pending.
+
 ## Next validation
 
 The OEM Wi-Fi source tree is present in the pinned GPL archive, but the
