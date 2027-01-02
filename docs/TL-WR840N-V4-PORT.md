@@ -448,6 +448,45 @@ does not establish that the pinned driver is the source of the OEM module.
 [EEPROM source](https://api.github.com/repos/Plumbum-13/padavan-4.4-tplink/git/blobs/f97972a779eb9967a66cb2ebd5535399c0d88d7c)
 · [Linux flash helper, pinned blob](https://api.github.com/repos/Plumbum-13/padavan-4.4-tplink/git/blobs/48db28e16ad8c877acd6f3b211fa0bc481e90e38)
 
+### Driver options for Linux 4.4.302
+
+| Option | Evidence and integration cost |
+| --- | --- |
+| Retail OEM driver | The 170407 module identifies Linux 2.6.36 and an embedded MCU build dated 20161213152835. The public GPL archive supplies an older Ralink source tree with an alteration restriction in the inspected headers. Matching sources, build settings and permission are still missing. A binary built for the original kernel cannot serve as a Linux 4.4.302 module. |
+| Current stable OpenWrt reference | OpenWrt v25.12.7 includes this exact board and pins mt76 at `39c960c3ada558b4c2e7915772483d3731573d09` (source archive SHA-256 `7a9f8ea21eee5324e6638ace627dd305b3650ae6ca86109317d9ee83702140eb`). Its recipe records BSD-3-Clause-Clear and installs separate MT7628 E1/E2 MCU payloads. Its ramips target uses Linux 6.12, so this revision is a reference for maintained behavior. Porting it requires a compatible wireless stack and file-level verification of notice coverage, including the firmware payloads. |
+| Linux 4.4 software baseline | The [earlier Mi 4C evaluation](MI-4C-PORT.md#earlier-mt76-and-hostapd-evaluation) already compiled the LEDE-pinned mt76 and paired mac80211 backport against Builder's kernel. This is reusable compiler and ABI evidence. For WR840N v4 the radio DT binding must source exactly 0x400 bytes at Factory-relative zero, the adapter must use the correct device MAC, and the AP, channel and country settings must be wired through Classic. The complete Standard and Performance images must both fit the flash limit. |
+
+Sources: [stable board recipe](https://github.com/openwrt/openwrt/blob/v25.12.7/target/linux/ramips/image/mt76x8.mk) ·
+[stable mt76 package](https://github.com/openwrt/openwrt/blob/v25.12.7/package/kernel/mt76/Makefile) ·
+[ramips kernel selection](https://github.com/openwrt/openwrt/blob/v25.12.7/target/linux/ramips/Makefile) ·
+[pinned mt76 source](https://github.com/openwrt/mt76/tree/39c960c3ada558b4c2e7915772483d3731573d09).
+
+The practical first alternative is the Linux 4.4-verified backport as a
+baseline for a board-specific probe. Use the stable upstream code to review
+driver fixes and compare behavior. Check firmware provenance, radio
+calibration, the AP control path and ROMFS size before deciding which
+implementation to admit to the firmware recipes.
+
+### WR840N v4 device-tree probe and EEPROM reader
+
+The read-only [WR840N v4 DTS](../tools/mt7628/dts/mt7628an-tl-wr840n-v4-probe.dts)
+describes the retail 8 MiB partition map. The radio binding uses Factory at
+`0x7f0000` with relative offset zero. The [pinned mt76 MTD reader](https://github.com/openwrt/mt76/blob/e326bc2ac4229220203c32e856dcb47d5ee5326d/eeprom.c)
+resolves that property to the MTD device and reads a driver-supplied length.
+The [MT7603 EEPROM call](https://github.com/openwrt/mt76/blob/e326bc2ac4229220203c32e856dcb47d5ee5326d/mt7603_eeprom.c)
+uses `MT7603_EEPROM_SIZE`, which is [1,024 bytes](https://github.com/openwrt/mt76/blob/e326bc2ac4229220203c32e856dcb47d5ee5326d/mt7603.h).
+That range matches the OEM radio read. For MAC provisioning, the
+[SDK device-tree helper](https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/linux-4.4.x/drivers/of/of_net.c)
+supports `mtd-mac-address`. The DTS supplies relative offset `0xf100` in
+FactoryData at `0x7d0000` for the expected absolute address `0x7df100`.
+
+The [CI probe](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53145539275)
+compiles and validates this WR840N v4 DTB alongside the MT7628 module build.
+The WR840N radio node is disabled. A successful run can establish the encoded
+addresses and module build feasibility. The next integration needs to verify
+MTD probe order, effective MAC assignment and calibration at runtime, as well
+as AP operation and both complete firmware profiles.
+
 ## Historical first-install references
 
 [4PDA post 914](https://4pda.to/forum/index.php?showtopic=786959&st=900)

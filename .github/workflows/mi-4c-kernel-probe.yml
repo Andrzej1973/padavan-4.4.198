@@ -164,6 +164,11 @@ jobs:
           dtb="$probe/arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb"
           bash tools/mt7628/verify-mi-4c-dtb.sh "$dtb" "$status"
           dts="$RUNNER_TEMP/mi-4c-sdk/trunk/linux-4.4.x/arch/mips/boot/dts/ralink"
+          wr840n="$probe/mt7628an-tl-wr840n-v4-probe.dtb"
+          dtc -I dts -O dtb -i "$dts" -i tools/mt7628/dts -o "$wr840n" \
+            tools/mt7628/dts/mt7628an-tl-wr840n-v4-probe.dts
+          bash tools/mt7628/verify-wr840n-v4-dtb.sh "$wr840n"
+          (cd "$probe" && sha256sum mt7628an-tl-wr840n-v4-probe.dtb > WR840N-V4-PROBE.SHA256)
           candidate="$probe/mt7628an-mi-4c-breed-candidate.dtb"
           cp tools/mt7628/dts/mt7628an-mi-4c-breed-candidate.dts "$dts/"
           dtc -I dts -O dtb -i "$dts" -o "$candidate" "$dts/mt7628an-mi-4c-breed-candidate.dts"
@@ -284,6 +289,8 @@ jobs:
             ${{ runner.temp }}/mi-4c-radio-module.txt
             ${{ runner.temp }}/mi-4c-probe/.config
             ${{ runner.temp }}/mi-4c-probe/vmlinux
+            ${{ runner.temp }}/mi-4c-probe/mt7628an-tl-wr840n-v4-probe.dtb
+            ${{ runner.temp }}/mi-4c-probe/WR840N-V4-PROBE.SHA256
             ${{ runner.temp }}/mi-4c-probe/mt7628an-mi-4c-breed-candidate.dtb
             ${{ runner.temp }}/mi-4c-probe/BREED-CANDIDATE.SHA256
             ${{ runner.temp }}/mi-4c-probe/nvram-symbols.txt

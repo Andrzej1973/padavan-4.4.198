@@ -22,6 +22,11 @@ every Builder-enabled profile for the model. A successful image build does not i
 physical-device acceptance or compatibility with every bootloader; check the board's
 status and port notes before installation. The all-board bundle remains available.
 
+The [profile guide](../docs/ROUTER-PROFILES.md) gives a GitHub CLI command
+for each supported selection and shows its source configuration. The
+[R4CM Breed candidate](../docs/MI-4C-BREED.md#linux-44302-ci-candidate)
+has a separate manual build mode with its own flash layout and artifacts.
+
 ## CI-buildable models
 
 <!-- BEGIN GENERATED BOARD CATALOG -->

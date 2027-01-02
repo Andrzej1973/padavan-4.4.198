@@ -89,24 +89,37 @@ def profile_guide(entries):
         "ZIP includes the effective build configuration for its exact revision.",
         "A selected service can still require activation in Classic WebUI.",
     ]
+    configurations = {board["id"]: board.get("profile_configs", {})
+                      for board in read_registry()["boards"]}
     for entry in entries:
         board = entry["id"]
-        config = entry["config"]
-        selected = sorted({
-            line.removeprefix("CONFIG_FIRMWARE_").removesuffix("=y")
-            for line in (ROOT / config).read_text(encoding="utf-8").splitlines()
-            if line.startswith(("CONFIG_FIRMWARE_INCLUDE_", "CONFIG_FIRMWARE_ENABLE_"))
-            and line.endswith("=y") and line != "CONFIG_FIRMWARE_INCLUDE_SQM=y"
-        })
         lines.extend(["", f"## {entry['model']}", "",
-                      f"[Base build configuration](../{config}) · Linux {entry['kernel']}", ""])
+                      f"Builder ID: `{board}` · Linux {entry['kernel']}", "",
+                      "```sh",
+                      f"gh workflow run padavan-classic-builder.yml -f model={board} -f profile=All",
+                      "```"])
+        profiles_by_config = {}
         for profile in entry["profiles"]:
-            lines.extend([f"### {board}-{profile.lower()}", "", PROFILE_SUMMARIES[profile], ""])
-        services = sorted(SERVICE_LABELS[key] for key in selected if key in SERVICE_LABELS)
-        if services:
-            lines.extend(["**Selected services and features**", "", ", ".join(services) + ".", ""])
-        lines.extend(["**Shared enabled feature and service selectors**", "",
-                      ", ".join(f"`{option}`" for option in selected) + "."])
+            config = configurations[board].get(profile, entry["config"])
+            profiles_by_config.setdefault(config, []).append(profile)
+            lines.extend(["", f"### {board}-{profile.lower()}", "", PROFILE_SUMMARIES[profile], "",
+                          f"[Source build configuration](../{config})", "",
+                          "```sh",
+                          f"gh workflow run padavan-classic-builder.yml -f model={board} -f profile={profile}",
+                          "```"])
+        for config, profiles in profiles_by_config.items():
+            selected = sorted({
+                line.removeprefix("CONFIG_FIRMWARE_").removesuffix("=y")
+                for line in (ROOT / config).read_text(encoding="utf-8").splitlines()
+                if line.startswith(("CONFIG_FIRMWARE_INCLUDE_", "CONFIG_FIRMWARE_ENABLE_"))
+                and line.endswith("=y") and line != "CONFIG_FIRMWARE_INCLUDE_SQM=y"
+            })
+            services = sorted(SERVICE_LABELS[key] for key in selected if key in SERVICE_LABELS)
+            if services:
+                lines.extend(["", f"**Selected services and features for {', '.join(profiles)}**",
+                              "", ", ".join(services) + "."])
+            lines.extend(["", "**Enabled selectors in the source configuration**", "",
+                          ", ".join(f"`{option}`" for option in selected) + "."])
     return "\n".join(lines) + "\n"
 
 
