@@ -912,6 +912,17 @@ in that directory, and no path in the tree names WR840N. These files
 show how the SDK refers to the AP driver. They do not establish the
 source revision for the WR840N v4 retail 170407 module.
 
+The same SDK's [`build/Makefile`](https://github.com/teslamint/GPL_ArcherC50v3/blob/c15cdaba9a32b0677a1d24af055ff369dfda9270/build/Makefile#L278-L305)
+sets `MT7628_DIR` to `drivers/net/wireless/mt_wifi` for Linux 2.6.36.
+Its [packaging rule](https://github.com/teslamint/GPL_ArcherC50v3/blob/c15cdaba9a32b0677a1d24af055ff369dfda9270/build/Makefile#L1450-L1453)
+names `WR840NV4` alongside `C50V3` and copies radio assets from that directory.
+The [GPL export recipe removes](https://github.com/teslamint/GPL_ArcherC50v3/blob/c15cdaba9a32b0677a1d24af055ff369dfda9270/build/Makefile#L2974-L2986)
+both `mt_wifi` and `mt_wifi_ap` from its export staging tree. This
+identifies the expected source path and explains why an export from
+this recipe cannot establish a source match to the retail 170407 module.
+The packaged EEPROM file is historical evidence only. The port must
+read calibration from the physical unit's own protected Factory data.
+
 ### OEM wired PHY initialization
 
 The 170407 rootfs script `sbin/config-mii.sh` (SHA-256
