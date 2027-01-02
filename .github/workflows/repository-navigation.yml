@@ -170,7 +170,7 @@ jobs:
   build_recipients:
     name: Recipient / ${{ matrix.id }}
     needs: select
-    if: needs.select.outputs.recipients != '[]'
+    if: github.event_name == 'pull_request' && needs.select.outputs.recipients != '[]'
     strategy:
       fail-fast: false
       matrix:
