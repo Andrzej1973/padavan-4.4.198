@@ -33,6 +33,8 @@ jobs:
           bash -n tools/ci/prepare-wr1200js-board.sh
           bash -n tools/ci/verify-wr1200js-firmware.sh
           bash -n tools/ci/verify-wr1200js-image-upload.sh
+      - name: Test affected-platform firmware CI selection
+        run: python3 -B tools/repository/check-firmware-ci.py
       - name: Check board admission and bundle selection
         run: python3 -B tools/repository/check-audit.py
       - name: Test ChatGPT build-control confirmation policy
