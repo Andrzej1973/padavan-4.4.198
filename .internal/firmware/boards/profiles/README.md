@@ -18,6 +18,10 @@ dispatches a single WR1200JS profile.
   are the Standard (size) and Performance (speed) Builder profiles for
   [TP-Link Archer C20 v4](../../../../docs/ARCHER-C20-V4-PORT.md), with 8 MiB flash
   and TP-Link v3 update/recovery images.
+- [`tl-wr840n-v4.config`](tl-wr840n-v4.config) and
+  [`tl-wr840n-v4-performance.config`](tl-wr840n-v4-performance.config) are the same
+  two profiles for [TP-Link TL-WR840N v4](../../../../docs/TL-WR840N-V4-PORT.md),
+  a board with one 2.4 GHz radio.
 - [Donor configurations](../../reference/boards) provide comparison inputs. The Mi Mini source profile in [reference/](reference/mi-mini.source.config) is comparison-only.
   [Potential firmware recipients](../../../../docs/POTENTIAL-FIRMWARE-RECIPIENTS.md)
   tracks boards awaiting dedicated ports.

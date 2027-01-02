@@ -455,6 +455,11 @@
             "^(hw_id|hw_rev|hw_ver_add|flash_offset|fw_length|protected_from)$": {
               "type": "string",
               "pattern": "^0x[0-9a-f]+$"
+            },
+            "^recovery_prefix_byte$": {
+              "description": "Fill of the 128 KiB that the bootloader skips in the recovery file; 0xff without it.",
+              "type": "string",
+              "pattern": "^0x[0-9a-f]{1,2}$"
             }
           }
         },

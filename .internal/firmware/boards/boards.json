@@ -1,29 +1,6 @@
 {
   "schema_version": 2,
-  "development_boards": [
-    {
-      "id": "tl-wr840n-v4",
-      "name": "TP-Link TL-WR840N v4",
-      "product": "TL_WR840N-V4",
-      "config": ".internal/firmware/boards/profiles/reference/tl-wr840n-v4.config",
-      "platform": "MT7628",
-      "linux": "4.4.302",
-      "documentation": "docs/TL-WR840N-V4-PORT.md",
-      "hardware": {
-        "soc": "MT7628",
-        "hardware_revision": "v4",
-        "dts": "mt7628an-tl-wr840n-v4-probe",
-        "model": "TP-Link TL-WR840N v4",
-        "source": "reference",
-        "evidence": "docs/TL-WR840N-V4-PORT.md",
-        "flash_type": "spi-nor",
-        "flash_capacity_bytes": 8388608,
-        "radio_2g": "MT7628",
-        "radio_5g": "none",
-        "usb_ports": 0
-      }
-    }
-  ],
+  "development_boards": [],
   "boards": [
     {
       "id": "wr1200js",
@@ -1509,6 +1486,124 @@
           4
         ],
         "evidence": "docs/ARCHER-C20-V4-PORT.md",
+        "soc": "MT7628AN"
+      }
+    },
+    {
+      "id": "tl-wr840n-v4",
+      "name": "TP-Link TL-WR840N v4",
+      "config": ".internal/firmware/boards/profiles/tl-wr840n-v4.config",
+      "build_enabled": true,
+      "recipe": "recipient",
+      "status": "image-build-pending; stock-bootloader-only; device-runtime-pending",
+      "bundle": {
+        "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
+        "artifact": "tl-wr840n-v4-classic-two-images",
+        "release_tag_prefix": "tl-wr840n-v4-classic-build",
+        "build_number_floor": 0,
+        "paths": [
+          ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
+          ".github/workflows/build-padavan-4.4-wr1200js.yml",
+          ".internal/build-engine/prepare/install-wr-toolchain.sh",
+          ".internal/firmware/boards/profiles/tl-wr840n-v4.config",
+          ".internal/firmware/boards/profiles/tl-wr840n-v4-performance.config",
+          ".internal/firmware/boards/profiles/wr1200js.config",
+          ".internal/firmware/dependencies/manifests/owned-*.json",
+          ".internal/firmware/dependencies/sources.lock.json",
+          "tools/prepare-miniupnpd.py",
+          "tools/prepare-inadyn.py",
+          "tools/prepare-security-sources.py",
+          ".internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json",
+          ".internal/firmware/dependencies/sources/archives/**",
+          ".internal/firmware/dependencies/sources/licenses/**",
+          ".internal/firmware/overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/setup/**",
+          "docs/TL-WR840N-V4-PORT.md",
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/TPLINK/TL_WR840N-V4/**"
+        ]
+      },
+      "product": "TL_WR840N-V4",
+      "title": "TP-Link TL-WR840N v4",
+      "linux": "4.4.302",
+      "macro": "BOARD_WR840N",
+      "profiles": [
+        "Standard",
+        "Performance"
+      ],
+      "profile_configs": {
+        "Performance": ".internal/firmware/boards/profiles/tl-wr840n-v4-performance.config"
+      },
+      "excluded": [
+        "AMNEZIAWG",
+        "DDNS_SSL",
+        "DOH",
+        "EAP_PEAP",
+        "FS_TOOLS",
+        "HTTPS",
+        "IFB",
+        "IMQ",
+        "IPERF3",
+        "NDISC6_RDISC6",
+        "OPENSSL_EXE",
+        "PRIVOXY",
+        "QOS",
+        "QRENCODE",
+        "QUIC",
+        "SFE",
+        "SOCAT",
+        "SSLOCAL",
+        "SSREDIR",
+        "STUBBY",
+        "TCPDUMP",
+        "TPROXY",
+        "VENDOR_LOGO",
+        "VLMCSD",
+        "WIREGUARD",
+        "WPAD",
+        "WR_BAND_STEERING",
+        "XFRM",
+        "ZEROTIER",
+        "ZRAM"
+      ],
+      "kernel": {
+        "CONFIG_SWAP": "n",
+        "CONFIG_ZRAM": "n"
+      },
+      "platform": "MT7628",
+      "hardware": {
+        "hardware_revision": "v4",
+        "reference": "TPLINK/TL_WR840N-V4",
+        "dts": "mt7628an-tl-wr840n-v4",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 8388608,
+        "radio_2g": "MT7628AN",
+        "radio_5g": "none",
+        "model": "TP-Link TL-WR840N v4",
+        "source": "reference",
+        "firmware_limit": "0x760000",
+        "image_format": "tplink-v3",
+        "tplink": {
+          "hw_id": "0x8400004",
+          "hw_rev": "0x1",
+          "hw_ver_add": "0x4",
+          "flash_offset": "0x20000",
+          "fw_length": "0x7a0000",
+          "protected_from": "0x7c0000",
+          "recovery_prefix_byte": "0x0"
+        },
+        "nand": false,
+        "usb_ports": 0,
+        "ports": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "evidence": "docs/TL-WR840N-V4-PORT.md",
         "soc": "MT7628AN"
       }
     }

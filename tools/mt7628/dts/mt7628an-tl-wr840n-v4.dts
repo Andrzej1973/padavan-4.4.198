@@ -1,0 +1,130 @@
+/include/ "mt7628an-padavan.dtsi"
+
+/* Pins, sockets and flash areas: OpenWrt mt7628an_tplink_tl-wr840n-v4.dts and
+ * mt7628an_tplink_8m.dtsi, the same as Padavan 3.4 TL_WR840N-V4. */
+/ {
+	model = "TP-Link TL-WR840N v4";
+	compatible = "tplink,tl-wr840n-v4", "padavan,mt7628an", "ralink,mt7628an-soc";
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x04000000>;
+	};
+
+	/* The pins of GPIO 36, 37, 38, 41, 43 and 44. */
+	pinctrl {
+		board_pins: board {
+			gpio-mux {
+				mtk,group = "perst", "refclk", "wdt", "p2led_an", "p0led_an", "wled_an";
+				mtk,function = "gpio";
+			};
+		};
+	};
+
+	/* Labels are the names that rc looks up. 1 = active low. rc has no use
+	 * for the WPS indicator (GPIO 37). */
+	leds {
+		compatible = "gpio-leds";
+
+		power {
+			label = "power";
+			gpios = <&gpio1 4 1>;	/* GPIO 36 */
+		};
+
+		lan {
+			label = "lan";
+			gpios = <&gpio1 9 1>;	/* GPIO 41 */
+		};
+
+		wan {
+			label = "wan";
+			gpios = <&gpio1 11 1>;	/* GPIO 43 */
+		};
+
+		wifi {
+			label = "wifi";
+			gpios = <&gpio1 12 1>;	/* GPIO 44 */
+		};
+	};
+
+	gpio-keys-polled {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			gpios = <&gpio1 6 1>;	/* GPIO 38 */
+			linux,code = <408>;
+		};
+	};
+
+	palmbus@10000000 {
+		spi@b00 {
+			flash@0 {
+				compatible = "jedec,spi-nor";
+				reg = <0>;
+				spi-max-frequency = <10000000>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				/* The layout of the stock bootloader. Its firmware area
+				 * is 0x20000 + 0x7a0000; Padavan keeps the last 0x40000
+				 * of it for its storage and, like the stock firmware,
+				 * its settings at 0x7c0000. */
+				partition@0 {
+					label = "Bootloader";
+					reg = <0x0 0x20000>;
+					read-only;
+				};
+
+				partition@20000 {
+					label = "firmware";
+					reg = <0x20000 0x760000>;
+				};
+
+				partition@780000 {
+					label = "Storage";
+					reg = <0x780000 0x40000>;
+				};
+
+				partition@7c0000 {
+					label = "Config";
+					reg = <0x7c0000 0x10000>;
+				};
+
+				/* The MAC address of the router is at 0xf100. */
+				partition@7d0000 {
+					label = "Romfile";
+					reg = <0x7d0000 0x10000>;
+					read-only;
+				};
+
+				partition@7e0000 {
+					label = "Rom";
+					reg = <0x7e0000 0x10000>;
+					read-only;
+				};
+
+				/* Calibration of the radio at 0x0. */
+				partition@7f0000 {
+					label = "Factory";
+					reg = <0x7f0000 0x10000>;
+					read-only;
+				};
+			};
+		};
+	};
+
+	/* Factory has no address for Ethernet on this router. */
+	ethernet@10100000 {
+		padavan,mac-partition = "Romfile";
+		padavan,mac-offset = <0xf100>;
+	};
+
+	/* Switch ports of the WAN and LAN1 to LAN4 sockets; 5 has none. */
+	esw@10110000 {
+		mediatek,portmap = <0x3e>;
+		mediatek,portdisable = <0x20>;
+		padavan,ports = <0 1 2 3 4>;
+	};
+};

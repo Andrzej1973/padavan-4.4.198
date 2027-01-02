@@ -233,6 +233,30 @@ def check_archer_c20_status(registry, entries):
         if marker not in port_notes:
             raise SystemExit(f"Archer C20 v4 port notes are missing acceptance boundary: {marker}")
 
+
+def check_wr840n_status(registry, entries):
+    boards = {item["id"]: item for item in registry["boards"]}
+    board, c20 = boards.get("tl-wr840n-v4"), boards["archer-c20-v4"]
+    if board is None or board["profiles"] != ["Standard", "Performance"]:
+        raise SystemExit("TL-WR840N v4 must expose Standard and Performance only")
+    if board["status"] != "image-build-pending; stock-bootloader-only; device-runtime-pending":
+        raise SystemExit("TL-WR840N v4 status must keep the image, loader and device states separate")
+    hardware = board["hardware"]
+    # The stock bootloader of both routers is the same but for the ID and the start of the recovery file.
+    expected = {**c20["hardware"]["tplink"], "hw_id": "0x8400004", "recovery_prefix_byte": "0x0"}
+    if (hardware.get("image_format"), hardware.get("tplink"), hardware.get("firmware_limit")) != (
+            "tplink-v3", expected, "0x760000"):
+        raise SystemExit("TL-WR840N v4 must retain the stock TP-Link v3 hardware header contract")
+    if hardware.get("radio_5g") != "none" or "WR_BAND_STEERING" not in board["excluded"]:
+        raise SystemExit("TL-WR840N v4 has one radio and no Band Steering")
+    if not any(item["id"] == "tl-wr840n-v4" for item in entries):
+        raise SystemExit("TL-WR840N v4 is absent from the generated Builder catalogue")
+    port_notes = (ROOT / "docs/TL-WR840N-V4-PORT.md").read_text(encoding="utf-8")
+    for marker in ("NOT TESTED ON HARDWARE", "stock TP-Link bootloader", "tp_recovery.bin"):
+        if marker not in port_notes:
+            raise SystemExit(f"TL-WR840N v4 port notes are missing acceptance boundary: {marker}")
+
+
 def main():
     schema = json.loads((ROOT / "builder/schemas/board-v1.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
@@ -243,6 +267,7 @@ def main():
     check_readme_catalog_update_preserves_wrapper(entries, registry.get("development_boards", []))
     check_mi4c_status(registry, entries)
     check_archer_c20_status(registry, entries)
+    check_wr840n_status(registry, entries)
     recipient_models = runpy.run_path(
         str(ROOT / "tools/package-rt-ac1200gu-three-images.py")
     )["MODELS"]

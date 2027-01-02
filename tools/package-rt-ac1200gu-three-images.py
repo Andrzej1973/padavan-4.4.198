@@ -43,6 +43,11 @@ BOARD_CHANGES = {
         "The kernel is still Linux 4.4.302. MiniUPnPd 2.3.14: port mapping has not been tried on a router.",
     ),
     "RT-N56U": SMALL_FLASH_CHANGES,
+    "TL_WR840N-V4": (
+        "Linux 4.4.302, the last 4.4 release of kernel.org.",
+        "Shared software of WR1200JS that fits this flash: OpenSSL 3.5.10, curl 8.24.0, Inadyn 2.13.0, Dropbear 2026.95 and MiniUPnPd 2.3.14.",
+        SMALL_FLASH_CHANGES[2],
+    ),
     "TL_C20-V4": (
         "Linux 4.4.302, the last 4.4 release of kernel.org.",
         "Shared software of WR1200JS that fits this flash: OpenSSL 3.5.10, curl 8.24.0 with QUIC, Inadyn 2.13.0, Dropbear 2026.95 and MiniUPnPd 2.3.14.",
@@ -85,6 +90,9 @@ MODELS = {
               "mi-4c-classic-build", None),
     "TL_C20-V4": ("TP-Link Archer C20 v4", "ARCHER-C20-V4-PORT.md",
                   (*RECIPIENT_REPORTS, "tplink-image.json"), "archer-c20-v4-classic-build", None),
+    "TL_WR840N-V4": ("TP-Link TL-WR840N v4", "TL-WR840N-V4-PORT.md",
+                     (*CONFIG_EVIDENCE_REPORTS, "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json",
+                      "recipient-binding.json", "tplink-image.json"), "tl-wr840n-v4-classic-build", None),
     "RT-N56U": ("ASUS RT-N56U A1", "RT-N56U-A1-PORT.md",
                 (*CONFIG_EVIDENCE_REPORTS, "steering-status.json", "wan-web-image.json", "shared-service-versions.json",
                  "kernel-parity.json", "recipient-binding.json", "band-steering-image.json"),
@@ -116,6 +124,12 @@ BOARD_RELEASE_NOTES = {
         "Every profile folder has the update for the web page and tp_recovery.bin for the TFTP recovery of the stock bootloader.",
         "The board has no USB port. Because of the 8 MiB flash there are no VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy, QoS and CAKE, tcpdump, socat and iperf3. The set is chosen for Zapret2: Zapret2, IPSet, SSH and curl with HTTPS downloads are included; the web page opens only over HTTP. Zapret2 is off by default and needs a strategy and a domain list.",
         "The MT7628 and MT7610E driver pair has been software-tested. The switch has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping. No IoT profile: it needs an MT7603E radio.",
+    ),
+    "TL_WR840N-V4": (
+        "First build, for testing. Only for hardware v4 (HWID 0x08400004) with the stock TP-Link bootloader, not for v5 or v6. 8 MiB flash with firmware at 0x20000 and a limit of 0x760000 bytes, one WAN and four LAN sockets and the 2.4 GHz radio of the MT7628 with the MediaTek driver 4.1.0.0.",
+        "Every profile folder has the update for the web page of Padavan and tp_recovery.bin for the TFTP recovery of the stock bootloader. Do not use the update file in the stock web page: that page changes bytes of the file before it writes them.",
+        "The board has no 5 GHz radio and no USB port. There are no VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy, QoS and CAKE, tcpdump, socat and iperf3. Zapret2, IPSet, SSH and curl with HTTPS downloads are included; the web page opens only over HTTP. Zapret2 is off by default and needs a strategy and a domain list.",
+        "The switch has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping. No IoT profile: it needs an MT7603E radio.",
     ),
     "MI-R3Gv2": (
         "Xiaomi U-Boot SPI layout with Factory at 0x50000, Firmware at 0x180000 and the board-specific WAN/LAN PHY mapping.",

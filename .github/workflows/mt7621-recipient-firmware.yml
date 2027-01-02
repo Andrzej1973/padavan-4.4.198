@@ -234,11 +234,9 @@ jobs:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}${{ inputs.r4cm_breed_candidate && '-breed' || '' }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Verify the lightweight Performance output
-        if: matrix.board == 'TL_C20-V4' && matrix.profile == 'Performance'
+        if: startsWith(matrix.board, 'TL_') && matrix.profile == 'Performance'
         run: |
           set -euo pipefail
-          test "${{ matrix.board }}" = TL_C20-V4
-          test "${{ matrix.profile }}" = Performance
           config=recipient-evidence/kernel.effective.config
           grep -Fxq 'CONFIG_MTD_SPLIT_TPLINK_FW=y' "$config"
           grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y' "$config"

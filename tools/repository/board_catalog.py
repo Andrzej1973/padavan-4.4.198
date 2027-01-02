@@ -82,12 +82,17 @@ def validate_mt7628(root,product,entry):
  # MT7628 boards are not all single-radio. Archer C20 v4 uses the vendor
  # MT7610E 5 GHz driver, independently of optional Band Steering.
  if entry.get('image_format') == 'tplink-v3':
-  if product != 'TL_C20-V4' or entry.get('radio_5g') != 'MT7610E':
+  contracts = {
+   'TL_C20-V4': ('MT7610E', {'hw_id': '0xc200004'}),
+   # The stock recovery file of this router starts with zero bytes.
+   'TL_WR840N-V4': ('none', {'hw_id': '0x8400004', 'recovery_prefix_byte': '0x0'}),
+  }
+  if product not in contracts or entry.get('radio_5g') != contracts[product][0]:
    raise ValueError(product+' TP-Link v3 image/radio contract drift')
   expected = {
-   'hw_id': '0xc200004', 'hw_rev': '0x1', 'hw_ver_add': '0x4',
+   'hw_rev': '0x1', 'hw_ver_add': '0x4',
    'flash_offset': '0x20000', 'fw_length': '0x7a0000',
-   'protected_from': '0x7c0000',
+   'protected_from': '0x7c0000', **contracts[product][1],
   }
   if entry.get('tplink') != expected or entry.get('firmware_limit') != '0x760000':
    raise ValueError(product+' TP-Link bootloader layout drift')
@@ -99,9 +104,10 @@ def validate_mt7628(root,product,entry):
   image_script=local_file(root,'tools/mt7628/image.sh').read_text(encoding='utf-8')
   if 'if [ "$image_format" = tplink-v3 ]; then' not in image_script:
    raise ValueError(product+' TP-Link image verification is missing')
- else:
-  if entry.get('radio_5g') != 'none' or 'WR_BAND_STEERING' not in entry.get('excluded',()):
-   raise ValueError(product+' single-radio MT7628 board must exclude Band Steering')
+ elif entry.get('radio_5g') != 'none':
+  raise ValueError(product+' MT7628 board with a uImage has one radio')
+ if entry.get('radio_5g') == 'none' and 'WR_BAND_STEERING' not in entry.get('excluded',()):
+  raise ValueError(product+' single-radio MT7628 board must exclude Band Steering')
  build=local_file(root,'.internal/build-engine/compile/recipient.sh').read_text(encoding='utf-8')
  for step in ('tools/mt7628/image.sh verify','tools/mt7628/kernel.py check'):
   if step not in build:raise ValueError(product+' image gate missing: '+step)

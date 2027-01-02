@@ -9,7 +9,8 @@
 The stock U-Boot of the MT7628 TP-Link boards does not start a uImage. It wants
 a 512-byte header of version 3 at 0x20000. The layout of the header and its
 MD5 salt are those of OpenWrt mktplinkfw2.c (GPL-2.0), the values those of
-OpenWrt tplink_archer-c20-v4 and Padavan 3.4 TPLINK/TL_C20-V4.
+OpenWrt tplink_archer-c20-v4 and tplink_tl-wr840n-v4 and of Padavan 3.4
+TPLINK/TL_C20-V4 and TPLINK/TL_WR840N-V4.
 
 - image.bin is the update for the web page: header, kernel, SquashFS;
 - recovery.bin is for the TFTP recovery of U-Boot (tp_recovery.bin). U-Boot

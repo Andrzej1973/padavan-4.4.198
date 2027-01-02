@@ -1,7 +1,8 @@
 """What rc and httpd do differently behind a TP-Link bootloader; prepare-user.py calls prepare().
 
 - The router has one MAC address, in Romfile at 0xf100. The others follow from
-  it as in OpenWrt: WAN +1, 5 GHz -1, 2.4 GHz -2. The Factory partition holds
+  it as in OpenWrt: WAN +1, 5 GHz -1, 2.4 GHz -2, or the address itself for
+  the only radio of a board without 5 GHz. The Factory partition holds
   the calibration only and stays read-only, so the Wi-Fi drivers get their
   addresses from the generated profile.
 - The web page takes the image of tplink_image.py. It checks the hardware ID,
@@ -10,7 +11,8 @@
 MAC_SOURCE = '''
 /*
  * TP-Link stores one MAC address, in Romfile. The interfaces have the addresses
- * next to it: LAN 0, WAN +1, 5 GHz -1, 2.4 GHz -2.
+ * next to it: LAN 0, WAN +1, 5 GHz -1, 2.4 GHz -2. A single radio has the
+ * address of the LAN.
  */
 int
 get_tplink_mac(int shift, unsigned char *ea)
@@ -32,7 +34,7 @@ get_tplink_mac(int shift, unsigned char *ea)
 '''
 MAC_TABLE = '''	{
 		static const struct { const char *name; int shift; } role[] = {
-			{ "il0macaddr", 0 }, { "il1macaddr", 1 }, { "wl_macaddr", -1 }, { "rt_macaddr", -2 }
+			{ "il0macaddr", 0 }, { "il1macaddr", 1 }, { "wl_macaddr", -1 }, { "rt_macaddr", @RADIO_2G@ }
 		};
 		unsigned int i_role;
 
@@ -146,14 +148,15 @@ def cut(source, start, end, replacement):
     return source[:begin] + replacement + source[source.index(end, begin):]
 
 
-def addresses(user, edit):
+def addresses(user, target, edit):
+    shift = 0 if target["radio_5g"] == "none" else -2
     path = user / "rc/ralink.c"
     read = "\tif (flash_mtd_read(MTD_PART_NAME_FACTORY, i_offset, buffer, ETHER_ADDR_LEN) < 0) {\n"
     source = path.read_text(encoding="utf-8")
     if source.count(read) != 2:
         raise SystemExit("Expected the wired and the wireless MAC address commands in ralink.c")
     source = source.replace(read, "\tif (get_tplink_mac(is_wan ? 1 : 0, buffer) < 0) {\n", 1)
-    source = source.replace(read, "\tif (get_tplink_mac(is_5ghz ? -1 : -2, buffer) < 0) {\n", 1)
+    source = source.replace(read, "\tif (get_tplink_mac(is_5ghz ? -1 : " + str(shift) + ", buffer) < 0) {\n", 1)
     path.write_text(source, encoding="utf-8", newline="\n")
     edit(path, ("\ninline int\nget_wired_mac_is_single(void)\n", MAC_SOURCE + "\ninline int\nget_wired_mac_is_single(void)\n"),
          ("\t//CountryRegion\n", WIFI_PROFILE))
@@ -161,7 +164,7 @@ def addresses(user, edit):
     path = user / "rc/common_ex.c"
     source = path.read_text(encoding="utf-8")
     source = cut(source, "#if (BOARD_5G_IN_SOC || !BOARD_HAS_5G_RADIO)\n\ti_offset = OFFSET_MAC_ADDR_WSOC;\n",
-                 "#if defined (VENDOR_ASUS)\n\t/* reserved for Ralink.", MAC_TABLE + "\n")
+                 "#if defined (VENDOR_ASUS)\n\t/* reserved for Ralink.", MAC_TABLE.replace("@RADIO_2G@", str(shift)) + "\n")
     path.write_text(source, encoding="utf-8", newline="\n")
     # The default network names end with the last two bytes of the LAN address.
     edit(user / "rc/rc.c", ("\tunsigned char buffer[2] = {0};\n\tchar lan_mac[]", "\tunsigned char buffer[ETHER_ADDR_LEN] = {0};\n\tchar lan_mac[]"),
@@ -195,5 +198,5 @@ def upload(user, target, edit, salt):
 
 
 def prepare(user, target, edit, salt):
-    addresses(user, edit)
+    addresses(user, target, edit)
     upload(user, target, edit, salt)

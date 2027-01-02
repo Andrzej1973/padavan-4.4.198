@@ -2,9 +2,43 @@
 
 The first target is retail TL-WR840N v4 with 8 MiB SPI NOR and stock TP-Link
 U-Boot. The historical Linaro replacement loader remains a separate
-installation path. The existing [size preset](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4.config)
-and [speed preset](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4-performance.config)
-are preparation inputs. No image is available for this port.
+installation path.
+
+**NOT TESTED ON HARDWARE.** No image of this port has started on a router.
+
+## Builder recipe
+
+Builder ID `tl-wr840n-v4`, product `TL_WR840N-V4`, for the stock TP-Link bootloader
+only. [Standard](../.internal/firmware/boards/profiles/tl-wr840n-v4.config) is
+compiled for size and
+[Performance](../.internal/firmware/boards/profiles/tl-wr840n-v4-performance.config)
+for speed; both have the same services. The recipe is the one of
+[Archer C20 v4](ARCHER-C20-V4-PORT.md), which has the same SoC, flash layout and
+bootloader, without the 5 GHz radio.
+
+| Item | Value in the recipe |
+| --- | --- |
+| [Device tree](../tools/mt7628/dts/mt7628an-tl-wr840n-v4.dts) | firmware `0x20000` + `0x760000`, Storage `0x780000` + `0x40000`, Config `0x7c0000`. Bootloader, Romfile, Rom and Factory are read-only. |
+| MAC address | Romfile `0xf100`, read by the Ethernet driver and by rc. LAN and Wi-Fi use it as it is, WAN adds 1, as in OpenWrt. |
+| Calibration | Factory `0x0`, read-only: without valid data the radio stays off. |
+| Sockets | Switch port 0 is WAN, ports 1 to 4 are LAN1 to LAN4, port 5 is off. This is the logical map of OpenWrt and Padavan 3.4. The labels on the case are not confirmed; a historical port needed a WAN/LAN4 correction. |
+| LEDs and button | Power 36, LAN 41, WAN 43, Wi-Fi 44, Reset 38. The WPS LED (GPIO 37) is not used. |
+| Radio | The MT7628 driver of the [Mi Router 4C port](MI-4C-PORT.md). |
+| Image header | TP-Link v3: HWID `0x08400004`, HWREV `0x1`, HWREVADD `0x4`, as in Padavan 3.4 and OpenWrt. Retail images have HWREV `0x283`; images with `0x1` were accepted by the recovery of the stock bootloader according to the OpenWrt port. |
+| Files | An update `.bin` for the web page of Padavan and `tp_recovery.bin` for the TFTP recovery. |
+
+`tp_recovery.bin` starts with 128 KiB of zero bytes, as the historical recovery file
+does, and replaces the whole stock firmware area: it erases the Storage of Padavan.
+Do not use the update `.bin` in the stock web page; that page changes bytes of the
+file (see the historical evidence below).
+
+[check-wr840n-v4-write-boundaries.py](../tools/mt7628/check-wr840n-v4-write-boundaries.py)
+runs the recovery command of the archived stock loader on a model of the flash, with
+the historical file and with the largest file that the recipe allows. Bootloader,
+Config, Romfile, Rom and Factory stay unchanged.
+
+Each unit has its own MAC address and calibration. Make a full backup of the flash
+before the first installation.
 
 ## Retail hardware contract
 
@@ -33,8 +67,8 @@ describes the retail build 170407. Its examined archive SHA-256 is
 | Stock config | 0x7c0000 | 0x7d0000 |
 | Factory data including MAC and radio EEPROM | 0x7d0000 | 0x800000 |
 
-The proposed Padavan layout reserves the last 0x40000 bytes of the stock
-firmware region for Storage, leaving a provisional package limit of
+The Padavan layout reserves the last 0x40000 bytes of the stock
+firmware region for Storage, leaving an image limit of
 0x760000 bytes. Establish loader erase behavior before claiming Storage
 persistence. Boot and factory data must remain protected.
 
@@ -240,10 +274,9 @@ for both fixtures, a declared firmware window of `0x7a0000`, kernel
 payload offset `0x200` and load address `0x80000000`. The Padavan update
 uses entry `0x80248260` and rootfs offset `0xf3b00`. The historical
 OpenWrt TFTP payload uses entry `0x80000000` and rootfs offset `0x17a488`.
-The recovery wrapper's leading 128 KiB are all zero. The current shared
-Builder wrapper writes `0xff` in that prefix, so its output would not
-reproduce the WR840N recovery fixture as-is. The Linux 4.4.302 candidate
-must use its own linked entry address and verify its own payload bounds.
+The recovery wrapper's leading 128 KiB are all zero. The board record sets
+`recovery_prefix_byte` to `0x0`, so the Builder writes the same prefix; other
+boards keep `0xff`. The Builder uses the entry address of its own kernel.
 
 ## Linaro U-Boot and ASUS Firmware Restoration variant
 

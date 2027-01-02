@@ -120,7 +120,7 @@ jobs:
           bash tools/mt7628/verify-tl-wr840n-v4-probe-dtb.sh "$probe"
       - name: Verify the TL-WR840N v4 profile comparison uses the same packages
         run: |
-          profiles=.internal/firmware/boards/profiles/reference
+          profiles=.internal/firmware/boards/profiles
           standard="$profiles/tl-wr840n-v4.config"
           performance="$profiles/tl-wr840n-v4-performance.config"
           grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_SIZE=y' "$standard"
