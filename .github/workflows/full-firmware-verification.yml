@@ -48,6 +48,7 @@ jobs:
       linux_update: true
       sqm_profile: ${{ matrix.profile == 'sqm' && 'profile' || 'excluded' }}
       evidence_only: true
+      artifact_suffix: -${{ matrix.profile }}
       upload_artifacts: false
       iot_profile: ${{ matrix.profile == 'iot' }}
       run_candidate_checks: ${{ matrix.profile == 'iot' }}
