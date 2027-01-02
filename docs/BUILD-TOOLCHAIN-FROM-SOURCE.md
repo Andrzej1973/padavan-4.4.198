@@ -2,15 +2,15 @@
 
 All firmware workflows use one checksum-pinned MIPSel compiler with stack
 protection support. The current owned release is
-[toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
+[toolchain-source-ssp-v2](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2).
 
 ## Current artifact
 
 - GCC 10.5.0, uClibc 1.0.48 and Linux 4.4.198 headers
-- Generator revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
-- Source run [50747389422](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50747389422)
-- Compiler archive SHA-256 96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f
-- Result report SHA-256 06cfc5ba00ad0e6aaabb80713999c1b84ba360c366bc70ff33e4d3008711c323
+- Generator revision eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67
+- Source run [53348899136](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53348899136)
+- Compiler archive SHA-256 380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44
+- Result report SHA-256 dd5acaa94ac51fdce2427a36c74cbad34c06ae245b039e42f93e467c3267e8e3
 
 The compiler has passed relocation, stack-protector runtime linkage, MIPS
 linking and QEMU user-mode checks. Physical router behavior remains a separate

@@ -87,10 +87,10 @@ version and diagnostic capture behavior still require verification.
 
 The missing stack-protection runtime was addressed by the source-built MIPS
 toolchain in
-[toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
+[toolchain-source-ssp-v2](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2).
 Its source build passed target linkage and QEMU user-mode checks. The compiler
 archive SHA-256 is
-96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f.
+380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44.
 Every current and future firmware workflow now selects this pin. The previous
 compiler Release pages were removed, while their tags and dated evidence remain
 in Git history.

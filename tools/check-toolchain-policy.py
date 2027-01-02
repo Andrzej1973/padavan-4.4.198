@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-ssp_revision = "b029270fd2c2e0eb00b770d34b4237ab76037cc4"
-ssp_release = "toolchain-source-ssp-v1"
+ssp_revision = "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67"
+ssp_release = "toolchain-source-ssp-v2"
 legacy_markers = (
     "toolchain-source-candidate-v1",
     "build-toolchains-v1",
@@ -104,14 +104,14 @@ fetcher = read("tools/toolchain/fetch-ssp-candidate.sh")
 assert "owned-ssp-toolchain.json" in fetcher
 assert "SSP_TOOLCHAIN_MANIFEST" in fetcher
 assert "manifest_rows" in fetcher
-assert "916707571" not in fetcher and "916707573" not in fetcher
+assert "991891702" not in fetcher and "991891703" not in fetcher
 for path in (
     "tools/package-wr1200js-three-images.py",
     "tools/package-wr1200js-release.py",
     "tools/package-rt-ac1200gu-three-images.py",
 ):
     packager = read(path)
-    assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" in packager, path
+    assert "380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44" in packager, path
 assert "publish-bundle-releases.py" not in read(".github/workflows/router-firmware-bundle.yml")
 snr_capability = json.loads(read("tools/wifi-capabilities/boards/snr-me1.json"))
 snr_roaming = snr_capability["features"]["roaming_5ghz"]
@@ -167,9 +167,9 @@ assert "prepare-inadyn.py" in wr_sources, "WR1200JS recipe or extracted CI helpe
 registry = json.loads(read(".internal/firmware/dependencies/sources.lock.json"))
 records = {item.get("id"): item for item in registry["sources"]}
 current = records["mipsel-linux-uclibc-ssp-toolchain"]
-assert current["owned_asset_api"].endswith("/916707571")
-assert current["download_url"].endswith("/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz")
-assert current["sha256"] == "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
+assert current["owned_asset_api"].endswith("/991891702")
+assert current["download_url"].endswith("/toolchain-source-ssp-v2/mipsel-linux-uclibc-source-candidate.tar.xz")
+assert current["sha256"] == "380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44"
 retired_source_ids = (
     "mipsel-linux-uclibc-toolchain",
     "mipsel-linux-uclibc-control-toolchain",
@@ -185,7 +185,7 @@ for recipe_path in (
 ):
     assert (root / recipe_path).is_file(), f"Required SSP candidate recipe input missing: {recipe_path}"
     assert f'"$repo/{recipe_path}"' in candidate_builder, f"Candidate builder no longer consumes {recipe_path}"
-assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" not in fetcher
+assert "380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44" not in fetcher
 
 for path in (
     ".github/workflows/build-padavan-4.4-wr1200js.yml",

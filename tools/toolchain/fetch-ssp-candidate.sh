@@ -14,13 +14,13 @@ import sys
 from pathlib import Path
 
 manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-release = "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1"
-download_root = "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1"
-revision = "b029270fd2c2e0eb00b770d34b4237ab76037cc4"
+release = "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2"
+download_root = "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2"
+revision = "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67"
 expected = {"result.json", "mipsel-linux-uclibc-source-candidate.tar.xz"}
 if (manifest.get("schema") != 1 or manifest.get("release") != release
         or manifest.get("generator_revision") != revision
-        or manifest.get("source_run") != 50747389422):
+        or manifest.get("source_run") != 53348899136):
     raise SystemExit("Unreviewed owned SSP toolchain manifest")
 files = manifest.get("files", [])
 if {item.get("filename") for item in files} != expected or len(files) != 2:

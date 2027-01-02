@@ -83,7 +83,7 @@ jobs:
           set -euo pipefail
           bash tools/toolchain/fetch-ssp-candidate.sh .cache/ssp-toolchain
           python3 tools/toolchain/install-candidate.py .cache/ssp-toolchain \
-            "$PWD/toolchain" --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
+            "$PWD/toolchain" --ssp-revision eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67
 
       - name: Check conservative connected-device classification
         run: |

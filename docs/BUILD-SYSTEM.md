@@ -258,10 +258,10 @@ not publish firmware Releases or Packages.
 Every current and future firmware profile uses the repository's pinned
 GCC 10.5.0/uClibc 1.0.48 MIPSel toolchain with stack-protection runtime
 support. The source-built archive is published in
-[toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
+[toolchain-source-ssp-v2](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2).
 Its archive SHA-256 is
-96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f.
-The pinned generator revision is b029270fd2c2e0eb00b770d34b4237ab76037cc4.
+380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44.
+The pinned generator revision is eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67.
 
 The shared WR1200JS build, its three-profile package, additional-board
 workflows, and diagnostic target builds install this same toolchain through

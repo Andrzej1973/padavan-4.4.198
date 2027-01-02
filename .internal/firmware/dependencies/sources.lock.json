@@ -434,149 +434,151 @@
     {
       "id": "mipsel-linux-uclibc-ssp-toolchain",
       "kind": "archive",
-      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
-      "sha256": "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f",
-      "size_bytes": 28502524,
-      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/916707571",
-      "download_url": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
-      "result_json_sha256": "06cfc5ba00ad0e6aaabb80713999c1b84ba360c366bc70ff33e4d3008711c323",
+      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/mipsel-linux-uclibc-source-candidate.tar.xz",
+      "sha256": "380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44",
+      "size_bytes": 28535792,
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/mipsel-linux-uclibc-source-candidate.tar.xz",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/991891702",
+      "download_url": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/mipsel-linux-uclibc-source-candidate.tar.xz",
+      "result_json_sha256": "dd5acaa94ac51fdce2427a36c74cbad34c06ae245b039e42f93e467c3267e8e3",
       "result_json_bytes": 3369,
-      "source_run": 50747389422,
-      "generator_revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
+      "source_run": 53348899136,
+      "generator_revision": "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67",
       "gcc": "10.5.0",
       "libc": "1.0.48",
       "linux_headers": "4.4.198",
       "stack_protection_runtime_verified": true,
       "preservation_status": "current-owned-SSP-release-pinned",
-      "license_inventory_status": "active SSP package source set and selected component licenses identified; per-package notice mapping remains incomplete",
+      "license_inventory_status": "file-level component licenses identified; notices added in v2; source of build-machine libraries remains open",
       "license_review": {
         "status": "partial",
-        "scope_note": "Partial package inventory for the active owned SSP toolchain. The pinned build log identifies crosstool-NG 1.26.0, GMP 6.2.1, MPFR 4.2.1, MPC 1.2.1, Expat 2.5.0, ncurses 6.4, binutils 2.40, GCC 10.5.0, GDB 13.2, uClibc-ng 1.0.48 and Linux 4.4.198 headers. Upstream/package evidence identifies uClibc-ng as LGPL-2.1-or-later, GCC as GPL-3.0-or-later WITH GCC-exception-3.1, MPFR as LGPL-3.0-or-later and Expat as MIT; binutils, ncurses and other package trees contain multiple notice scopes. The build log confirms crosstool-NG collected license files into out/share/licenses, and the published build/package source bundles retain exact source archives. However, the notice-to-package-to-installed-file mapping and full component/license closure have not yet been independently verified. Do not assign one SPDX expression to the complete toolchain.",
-        "reviewed_on": "2026-12-29",
+        "scope_note": "All named components have file-level license results from the pinned archives. Release v2 adds the notices that exist only in source files of binutils, GCC, GDB, ncurses and uClibc-ng. 42 of 43 host programs statically include Ubuntu 22.04 glibc; v2 records its revision and notices, but not its source. uClibc-ng is not uniformly LGPL-2.1-or-later. Do not assign one SPDX expression to the complete toolchain.",
+        "reviewed_on": "2027-01-02",
         "evidence": [
-          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
-          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422",
-          "url:https://lists.busybox.net/pipermail/buildroot/2024-May/375453.html",
-          "url:https://github.com/Homebrew/homebrew-core/blob/main/Formula/g/gcc@10.rb",
-          "url:https://www.mpfr.org/mpfr-4.2.1/mpfr.html",
-          "url:https://components.espressif.com/components/espressif/expat/versions/2.5.0/readme?language=en",
-          "url:https://sources.debian.org/src/binutils/2.40-2/COPYING",
-          "url:https://sources.debian.org/copyright/license/ncurses/6.4-4/"
+          "local:docs/evidence/SSP-TOOLCHAIN-LICENSES-2027-01-02.md",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53348899136"
         ]
       }
     },
     {
       "id": "mipsel-linux-uclibc-ssp-build-sources",
       "kind": "archive",
-      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/toolchain-build-sources.tar.xz",
-      "revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
-      "sha256": "aa61d9249855ac10359fde16714ffa5019b26905bc88f1590c9963e8f4f94c7d",
-      "size_bytes": 110257280,
-      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/toolchain-build-sources.tar.xz",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/916707569",
+      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/toolchain-build-sources.tar.xz",
+      "revision": "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67",
+      "sha256": "e7f8e5e6f27805827a672904fb4453592ead427f704011db3010e36c475b80f6",
+      "size_bytes": 110239736,
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/toolchain-build-sources.tar.xz",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/991891700",
       "preservation_status": "current-owned-SSP-build-source-bundle-pinned",
-      "license_inventory_status": "current SSP generator/libc/kernel source bundle retained; component-level review partial",
+      "license_inventory_status": "file-level generator and C library licenses identified; kernel tree reviewed only for installed headers",
       "package_components": [
         {
           "id": "crosstool-ng",
           "version": "1.26.0",
-          "role": "toolchain generator"
+          "role": "toolchain generator",
+          "license_scope": "GPL-2.0-only by default; documentation CC-BY-SA-2.5; patches follow the patched package"
         },
         {
           "id": "uClibc-ng",
           "version": "1.0.48",
-          "role": "target C library"
+          "role": "target C library",
+          "license_scope": "LGPL-2.1-only, LGPL-2.1-or-later and LGPL-2.0-or-later files, one LGPL-2.0-only file, plus SunPro, BSD, Inner-Net-2.0, RSA-MD, Beerware, MIT and ISC notices"
         },
         {
           "id": "linux",
           "version": "4.4.198",
-          "role": "kernel headers/source input"
+          "role": "kernel headers/source input",
+          "license_scope": "GPL-2.0-only WITH Linux-syscall-note by default; individual UAPI headers state other terms"
         },
         {
           "id": "toolchain-recipe",
-          "version": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
-          "role": "reproducible build recipe and configuration"
+          "version": "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67",
+          "role": "reproducible build recipe and configuration",
+          "license_scope": "Project files; no separate license statement"
         }
       ],
       "license_review": {
         "status": "partial",
-        "scope_note": "The SHA-pinned build-source bundle contains the exact crosstool-NG 1.26.0 source, uClibc-ng 1.0.48 source, Linux 4.4.198 input tree, effective/requested configs, sources.json and the build recipe. The uClibc-ng metadata identifies LGPL-2.1-or-later; the kernel source carries its GPL-2.0-only baseline notice. crosstool-NG and the complete kernel subtree require notice-to-component review; this archive has no safe single SPDX expression.",
-        "reviewed_on": "2026-12-29",
+        "scope_note": "crosstool-NG is GPL-2.0-only by default. uClibc-ng mixes LGPL-2.1-only, LGPL-2.1-or-later, LGPL-2.0-or-later and permissive files. The Linux 4.4.198 tree was reviewed only for installed UAPI headers. This archive has no safe single SPDX expression.",
+        "reviewed_on": "2027-01-02",
         "evidence": [
-          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
-          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422",
-          "url:https://lists.busybox.net/pipermail/buildroot/2024-May/375453.html",
-          "url:https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/linux-4.4.x/COPYING",
-          "url:https://crosstool-ng.github.io/download/"
+          "local:docs/evidence/SSP-TOOLCHAIN-LICENSES-2027-01-02.md",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53348899136",
+          "url:https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/linux-4.4.x/COPYING"
         ]
       }
     },
     {
       "id": "mipsel-linux-uclibc-ssp-package-sources",
       "kind": "archive",
-      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/toolchain-package-sources.tar.xz",
-      "revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
-      "sha256": "e5ae36a80ba83f4ad36bbbf5e6dde1c1067ea257658f7da4c6c58f2f2324b027",
-      "size_bytes": 135189936,
-      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/toolchain-package-sources.tar.xz",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/916707575",
+      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/toolchain-package-sources.tar.xz",
+      "revision": "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67",
+      "sha256": "0ce36f80d938d85d855b9f5e408dddda7ecadcd7e25b552572acd50af7e28401",
+      "size_bytes": 135189940,
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/toolchain-package-sources.tar.xz",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/991891704",
       "preservation_status": "current-owned-SSP-package-source-cache-pinned",
-      "license_inventory_status": "exact downloaded package source archives retained; per-package notice mapping partial",
+      "license_inventory_status": "file-level licenses of built files identified for all eight packages",
       "package_components": [
         {
           "id": "gmp",
           "version": "6.2.1",
-          "role": "compiler arithmetic dependency"
+          "role": "compiler arithmetic dependency",
+          "spdx_expression": "LGPL-3.0-or-later OR GPL-2.0-or-later"
         },
         {
           "id": "mpfr",
           "version": "4.2.1",
-          "role": "compiler floating-point dependency"
+          "role": "compiler floating-point dependency",
+          "spdx_expression": "LGPL-3.0-or-later"
         },
         {
           "id": "mpc",
           "version": "1.2.1",
-          "role": "compiler complex arithmetic dependency"
+          "role": "compiler complex arithmetic dependency",
+          "spdx_expression": "LGPL-3.0-or-later"
         },
         {
           "id": "expat",
           "version": "2.5.0",
-          "role": "XML parser build dependency"
+          "role": "XML parser build dependency",
+          "spdx_expression": "MIT"
         },
         {
           "id": "ncurses",
           "version": "6.4",
-          "role": "terminal UI build dependency"
+          "role": "terminal UI build dependency",
+          "license_scope": "X11-distribute-modifications-variant; the termcap reader adds BSD-3-Clause"
         },
         {
           "id": "binutils",
           "version": "2.40",
-          "role": "assembler/linker/binary tools"
+          "role": "assembler/linker/binary tools",
+          "license_scope": "GPL-3.0-or-later tools; bundled Zlib, BSD-3-Clause and mixed GPL/LGPL libiberty files"
         },
         {
           "id": "gcc",
           "version": "10.5.0",
-          "role": "target compiler"
+          "role": "target compiler",
+          "license_scope": "GPL-3.0-or-later compiler; runtime GPL-3.0-or-later WITH GCC-exception-3.1; bundled Zlib, BSD-3-Clause and mixed libiberty files; some headers Apache-2.0 WITH LLVM-exception or BSL-1.0"
         },
         {
           "id": "gdb",
           "version": "13.2",
-          "role": "target debugger"
+          "role": "target debugger",
+          "license_scope": "GPL-3.0-or-later, including readline; bundled Zlib, BSD-3-Clause, LGPL-2.1-or-later gnulib and mixed libiberty files"
         }
       ],
       "license_review": {
         "status": "partial",
-        "scope_note": "The SHA-pinned package-source bundle is the exact downloaded crosstool-NG cache from the active SSP build. The build log identifies GMP 6.2.1, MPFR 4.2.1, MPC 1.2.1, Expat 2.5.0, ncurses 6.4, binutils 2.40, GCC 10.5.0 and GDB 13.2. Available evidence identifies MPFR as LGPL-3.0-or-later, Expat as MIT, and GCC as GPL-3.0-or-later WITH GCC-exception-3.1; the ncurses and binutils trees contain multiple notice scopes. GMP/MPC and complete package notices still require exact archive extraction and file-level verification. Do not assign one SPDX expression to this source bundle.",
-        "reviewed_on": "2026-12-29",
+        "scope_note": "The notices of files built from all eight packages were read from the exact archives. GMP, MPFR, MPC and Expat have one expression each; ncurses, binutils, GCC and GDB are mixed. Unbuilt files were not reviewed. Do not assign one SPDX expression to this source bundle.",
+        "reviewed_on": "2027-01-02",
         "evidence": [
-          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
-          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422",
-          "url:https://www.mpfr.org/mpfr-4.2.1/mpfr.html",
-          "url:https://components.espressif.com/components/espressif/expat/versions/2.5.0/readme?language=en",
-          "url:https://github.com/Homebrew/homebrew-core/blob/main/Formula/g/gcc@10.rb",
-          "url:https://sources.debian.org/src/binutils/2.40-2/COPYING",
-          "url:https://sources.debian.org/copyright/license/ncurses/6.4-4/"
+          "local:docs/evidence/SSP-TOOLCHAIN-LICENSES-2027-01-02.md",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53348899136"
         ]
       }
     },

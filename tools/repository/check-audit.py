@@ -415,12 +415,14 @@ for source_id in (
     assert record['license_review'].get('spdx_expression') is None
 for source_id, digest, size in (
     ('mipsel-linux-uclibc-ssp-build-sources',
-     'aa61d9249855ac10359fde16714ffa5019b26905bc88f1590c9963e8f4f94c7d', 110257280),
+     'e7f8e5e6f27805827a672904fb4453592ead427f704011db3010e36c475b80f6', 110239736),
     ('mipsel-linux-uclibc-ssp-package-sources',
-     'e5ae36a80ba83f4ad36bbbf5e6dde1c1067ea257658f7da4c6c58f2f2324b027', 135189936),
+     '0ce36f80d938d85d855b9f5e408dddda7ecadcd7e25b552572acd50af7e28401', 135189940),
 ):
     record = license_by_id[source_id]
     assert record['sha256'] == digest and record['size_bytes'] == size
     assert record['owned_copy'] and record['owned_asset_api']
     assert record['license_review']['status'] == 'partial'
+    for component in record['package_components']:
+        assert component.get('spdx_expression') or component.get('license_scope'), component['id']
 print('PASS deep dependency license scope: current SSP asset set pinned, kernel/userspace baseline scoped, retired/restricted sources excluded without SPDX claims')

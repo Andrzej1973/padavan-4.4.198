@@ -232,7 +232,7 @@ complete offline build has not been run.
 The local source compiler archive and its producer report match
 `.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json`. Firmware builds now require the
 stack-protection toolchain from
-[toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1).
+[toolchain-source-ssp-v2](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2).
 The relocated GCC 10.5.0 toolchain passed the MIPS32r2 O32 C/C++ link and QEMU
 probes with uClibc 1.0.48 and Linux 4.4.198 headers. The local probe report is
 `.scratch/toolchain-audit-4381588/verification/verification.json`.
