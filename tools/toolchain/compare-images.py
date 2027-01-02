@@ -25,7 +25,7 @@ def compare(a, b):
     images_equal = a.get("images") == b.get("images")
     return {
         "source_sha": a["source_sha"],
-        "toolchain": "toolchain-source-ssp-v1",
+        "toolchain": "toolchain-source-ssp-v2",
         "config_equal": config_equal,
         "images_equal": images_equal,
         "missing_elf": missing,

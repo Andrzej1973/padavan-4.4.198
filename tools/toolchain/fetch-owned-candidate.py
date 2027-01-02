@@ -11,13 +11,13 @@ owned=module('owned_inputs',HERE.parent/'prepare-owned-build-dependencies.py')
 installer=module('candidate_installer',HERE/'install-candidate.py')
 
 def fetch(destination,cache,manifest,download=owned.download):
- revision='b029270fd2c2e0eb00b770d34b4237ab76037cc4'
- if (manifest.get('schema')!=1 or manifest.get('release')!='https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1'
-     or manifest.get('generator_revision')!=revision or manifest.get('source_run')!=50747389422):raise ValueError('Unreviewed owned SSP toolchain manifest')
+ revision='eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67'
+ if (manifest.get('schema')!=1 or manifest.get('release')!='https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2'
+     or manifest.get('generator_revision')!=revision or manifest.get('source_run')!=53348899136):raise ValueError('Unreviewed owned SSP toolchain manifest')
  files=manifest['files']
  if len(files)!=2 or {v['filename'] for v in files}!={'result.json','mipsel-linux-uclibc-source-candidate.tar.xz'}:raise ValueError('Unexpected candidate file set')
  for item in files:
-  expected_url='https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/'+item['filename']
+  expected_url='https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/'+item['filename']
   if (not re.fullmatch(r'https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/[0-9]+',item['url'])
       or item.get('download_url')!=expected_url or not re.fullmatch('[0-9a-f]{64}',item['sha256'])
       or type(item['bytes']) is not int or item['bytes']<=0):raise ValueError('Invalid owned candidate pin')

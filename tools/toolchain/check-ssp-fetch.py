@@ -11,18 +11,18 @@ root = Path(__file__).resolve().parents[2]
 fetcher = root / "tools/toolchain/fetch-ssp-candidate.sh"
 payloads = {
     "mipsel-linux-uclibc-source-candidate.tar.xz": b"verified SSP toolchain fixture",
-    "result.json": b'{"generator_revision":"b029270fd2c2e0eb00b770d34b4237ab76037cc4"}\n',
+    "result.json": b'{"generator_revision":"eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67"}\n',
 }
 manifest = {
     "schema": 1,
-    "release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
-    "generator_revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
-    "source_run": 50747389422,
+    "release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2",
+    "generator_revision": "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67",
+    "source_run": 53348899136,
     "files": [
         {
             "filename": name,
             "url": f"https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/{index}",
-            "download_url": f"https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/{name}",
+            "download_url": f"https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/{name}",
             "sha256": hashlib.sha256(data).hexdigest(),
             "bytes": len(data),
         }

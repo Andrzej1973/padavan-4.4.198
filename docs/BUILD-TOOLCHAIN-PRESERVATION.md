@@ -3,12 +3,12 @@
 The firmware project owns one current MIPSel toolchain release with stack
 protection support.
 
-[Download toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-4.4.198/releases/tag/toolchain-source-ssp-v1)
+[Download toolchain-source-ssp-v2](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2)
 
 - GCC 10.5.0, uClibc 1.0.48 and Linux 4.4.198 headers
-- Compiler SHA-256 96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f
-- Generator revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
-- Source run [50747389422](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/50747389422)
+- Compiler SHA-256 380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44
+- Generator revision eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67
+- Source run [53348899136](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53348899136)
 
 Firmware workflows use the same release and checksum-verified installer.
 They retain compiler cache entries by board, SDK, profile and toolchain

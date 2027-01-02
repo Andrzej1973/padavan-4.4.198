@@ -34,7 +34,7 @@ jobs:
           bash tools/toolchain/fetch-ssp-candidate.sh .cache/ssp-toolchain
           mkdir -p padavan-4.4/toolchain/toolchain-mipsel
           python3 tools/toolchain/install-candidate.py .cache/ssp-toolchain \
-            padavan-4.4/toolchain/toolchain-mipsel --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
+            padavan-4.4/toolchain/toolchain-mipsel --ssp-revision eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67
 
       - name: Verify the pinned dependency archives
         run: python3 tools/zapret2/verify-deps-base.py

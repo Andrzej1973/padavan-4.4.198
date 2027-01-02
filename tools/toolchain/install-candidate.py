@@ -25,7 +25,7 @@ def candidate_filter(member,destination):
  return checked.replace(linkname=member.linkname)
 
 def validate(report,archive,ssp_revision=None):
- if ssp_revision!='b029270fd2c2e0eb00b770d34b4237ab76037cc4':raise ValueError('Explicit pinned SSP toolchain revision required')
+ if ssp_revision!='eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67':raise ValueError('Explicit pinned SSP toolchain revision required')
  revision=ssp_revision
  if not re.fullmatch('[0-9a-f]{40}',revision) or report.get('project_revision')!=revision:raise ValueError('Unreviewed generator revision')
  probe=report.get('stack_protection',{})

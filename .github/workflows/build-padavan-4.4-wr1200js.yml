@@ -406,7 +406,7 @@ jobs:
           bash tools/toolchain/fetch-ssp-candidate.sh ssp-toolchain
       - name: Install required MIPS stack-protection toolchain
         run: |
-          bash .internal/build-engine/prepare/install-wr-toolchain.sh b029270fd2c2e0eb00b770d34b4237ab76037cc4
+          bash .internal/build-engine/prepare/install-wr-toolchain.sh eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67
       - name: Prepare requested WR Band Steering integration
         id: steering_prepare
         run: |
@@ -1447,8 +1447,8 @@ jobs:
           compiler, readelf = run_path('tools/toolchain/tool-paths.py')['select'](toolchain)
           toolchain_receipt = Path('toolchain-sha256.txt').read_text().split()
           toolchain_revision = Path('toolchain-loader-revision.txt').read_text().strip()
-          expected_toolchain = '96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f'
-          expected_revision = 'b029270fd2c2e0eb00b770d34b4237ab76037cc4'
+          expected_toolchain = '380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44'
+          expected_revision = 'eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67'
           if (len(toolchain_receipt) != 2 or toolchain_receipt[0] != expected_toolchain
                   or toolchain_revision != expected_revision):
               raise SystemExit('Firmware build did not use the current pinned SSP toolchain')

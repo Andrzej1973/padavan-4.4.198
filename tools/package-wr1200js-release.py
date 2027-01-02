@@ -23,9 +23,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 REPO_URL = "https://github.com/Andrzej1973/padavan-classic-builder"
-TOOLCHAIN_RELEASE = "toolchain-source-ssp-v1"
-TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
-TOOLCHAIN_REVISION = "b029270fd2c2e0eb00b770d34b4237ab76037cc4"
+TOOLCHAIN_RELEASE = "toolchain-source-ssp-v2"
+TOOLCHAIN_SHA256 = "380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44"
+TOOLCHAIN_REVISION = "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67"
 PROFILES = ("Standard", "SQM", "IoT")
 KERNEL = "4.4.302"
 # The last published build.
