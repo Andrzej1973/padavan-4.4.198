@@ -57,7 +57,7 @@ expect s "$wmac" status disabled
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 read -r start length <<< "$(fdtget -t x "$dtb" "$flash/partition@20000" reg)"
 read -r config_start _ <<< "$(fdtget -t x "$dtb" "$flash/partition@7c0000" reg)"
-python3 - "$root" "$start" "$length" "$config_start" <<'PYRECOVERY'
+python3 -B - "$root" "$start" "$length" "$config_start" <<'PYRECOVERY'
 import hashlib
 from pathlib import Path
 import struct
@@ -65,6 +65,9 @@ import sys
 import zipfile
 
 root = Path(sys.argv[1])
+sys.path.insert(0, str(root / "tools/mt7628"))
+from tplink_image import digest, MD5_OFFSET
+
 start, length, config_start = (int(value, 16) for value in sys.argv[2:])
 archive = root / ".internal/firmware/reference/router-archives/WR840N-reference-materials/mtk_openwrt.zip"
 member = "openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-tftp-recovery.bin"
@@ -80,7 +83,10 @@ def is_firmware_only_recovery(data):
         return False
     hardware_id, = struct.unpack_from(">I", data, start + 0x34)
     boot_offset, boot_length = struct.unpack_from(">2I", data, start + 0x84)
-    return hardware_id == 0x08400004 and boot_offset == boot_length == 0
+    if hardware_id != 0x08400004 or boot_offset != 0 or boot_length != 0:
+        return False
+    payload = data[start:]
+    return payload[MD5_OFFSET:MD5_OFFSET + 16] == digest(payload)
 
 
 if not is_firmware_only_recovery(image):
@@ -98,5 +104,9 @@ with_bootloader = bytearray(image)
 struct.pack_into(">2I", with_bootloader, start + 0x84, 0, 0x18224)
 if is_firmware_only_recovery(with_bootloader):
     raise SystemExit("A bootloader-bearing header was accepted inside the recovery wrapper")
-print("PASS: verified the historical recovery window and rejected bootloader-bearing updates")
+corrupted = bytearray(image)
+corrupted[-1] ^= 1
+if is_firmware_only_recovery(corrupted):
+    raise SystemExit("Recovery accepted a corrupted firmware payload")
+print("PASS: historical recovery bounds and checksum; bootloader and corruption negatives rejected")
 PYRECOVERY
