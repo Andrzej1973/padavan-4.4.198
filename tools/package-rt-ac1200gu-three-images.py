@@ -33,7 +33,7 @@ SMALL_FLASH_CHANGES = (
 # Revision of a published ZIP whose tag names an older one.
 PUBLISHED_REVISIONS = {}
 SHARED_CHANGES = (
-    "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95, tcpdump 4.99.7 and c-ares 1.34.9.",
+    "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.72.0, nghttp3 1.20.0, ngtcp2 1.27.1, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95, tcpdump 4.99.7 and c-ares 1.34.9.",
     "MiniUPnPd (UPnP, NAT-PMP and PCP port mapping) is updated from 2.3.6 to 2.3.14 and compiled with stack protection. Port mapping has not been tried on a router.",
 )
 # Boards whose previous release already has the shared updates.
@@ -380,7 +380,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             notes.append("- Services, drivers and Classic WebUI come from the WR1200JS recipe of the same revision; "
                          "the profile folders list the kernel options and source files bound to this board.")
         if "usbip-settings.json" in MODELS[model][2] and model not in BOARD_CHANGES:
-            notes.append("- NTFS-3G is updated to 2026.11.30.")
+            notes.append("- NTFS-3G is updated to 2026.12.17.")
         notes.extend(f"- Board-specific: {item}" for item in BOARD_RELEASE_NOTES[model])
         notes.extend(["", f"ZIP SHA-256 {archive_sha}.", ""])
         checksums = {}

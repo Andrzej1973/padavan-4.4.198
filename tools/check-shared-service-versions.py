@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory(prefix="service-version-check-") as temporary:
     put(root, "romfs/usr/sbin/tcpdump", b"%s version 4.99.7\n\0")
     put(root, "romfs/usr/bin/miniupnpd", b"2.3.14\0")
     put(root, "romfs/lib/libcares.so.2", b"1.34.9\0")
-    put(root, "romfs/sbin/ntfs-3g", b"ntfs-3g 2026.11.30\0")
+    put(root, "romfs/sbin/ntfs-3g", b"ntfs-3g 2026.12.17\0")
     put(root, "romfs/lib/libssl.so.3", b"OpenSSL 3.5.10")
     put(root, "romfs/lib/libcrypto.so.3", b"OpenSSL 3.5.10")
     put(root, "romfs/lib/libcurl.so.4", b"libcurl/8.24.0 HTTP3 nghttp2 nghttp3 ngtcp2")

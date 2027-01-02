@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Source record, SDK package directory, top directory of the archive.
 SOURCES = (
     ("c-ares-security-update", "trunk/libs/libcares", "c-ares-1.34.9"),
-    ("ntfs-3g-security-update", "trunk/user/ntfs-3g", "ntfs-3g-2026.11.30"),
+    ("ntfs-3g-security-update", "trunk/user/ntfs-3g", "ntfs-3g-2026.12.17"),
 )
 CARES_RECIPE = (
     ("SRC_NAME=c-ares-1.32.3\n", "SRC_NAME=c-ares-1.34.9\n"),

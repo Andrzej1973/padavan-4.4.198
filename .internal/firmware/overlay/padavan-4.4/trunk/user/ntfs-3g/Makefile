@@ -1,4 +1,4 @@
-SRC_VER=2026.11.30
+SRC_VER=2026.12.17
 SRC_NAME=ntfs-3g-$(SRC_VER)
 SRC_FILE=ntfs-3g_ntfsprogs-$(SRC_VER).tgz
 SRC_URL=https://tuxera.com/opensource/$(SRC_FILE)
