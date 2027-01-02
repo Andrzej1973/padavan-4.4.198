@@ -288,8 +288,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}-${{ github.run_id }}-${{ github.run_attempt }}${{ inputs.artifact_suffix }}
+          key: wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}${{ inputs.artifact_suffix }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}${{ inputs.artifact_suffix }}-
             wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}-
 
       - name: Configure compiler cache
