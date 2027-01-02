@@ -1,9 +1,9 @@
 # Branch and history inventory (P2.7)
 
 State of GitHub on 2027-01-02, compared with `main` at `2963eceb`.
-The owner approved the deletion of the first group. Its 151 branches were
-deleted on 2027-01-02, after each tip was checked again. No other branch
-changed. The rest is a proposal and needs a direct decision of the owner.
+The owner approved the deletion of the first two groups. Their 151 and 42
+branches were deleted on 2027-01-02, after each tip was checked again. No other
+branch changed. The rest is a proposal and needs a direct decision of the owner.
 
 ## Result
 
@@ -12,7 +12,7 @@ changed. The rest is a proposal and needs a direct decision of the owner.
 | Group | Count | Meaning |
 | --- | ---: | --- |
 | [Deleted](#deleted) | 151 | Every commit is in `main` |
-| [Kept by a pull request](#kept-by-a-pull-request) | 42 | Merged by squash or rebase. The original commits stay in `refs/pull/N/head` |
+| [Deleted, kept by a pull request](#deleted-kept-by-a-pull-request) | 42 | Merged by squash or rebase. The original commits stay in `refs/pull/N/head` |
 | [Decide one by one](#decide-one-by-one) | 16 | No merged pull request covers the branch tip |
 | [Keep](#keep) | 29 | Open pull request, archive, cited evidence or a name used in files |
 
@@ -275,9 +275,9 @@ Every commit is in `main`. The table keeps the tips for a restore.
 | `test/archer-c20-v4-light-performance` | `f34b8763b727ed169e7cbff7c139131a1a130696` | 2027-01-01 | #260 |
 | `test/r3gv2-no-usb` | `22753c3a04e3daa60175c07865571910a1ca201d` | 2026-12-31 | #243 |
 
-## Kept by a pull request
+## Deleted, kept by a pull request
 
-The pull request and its commits stay on GitHub after the branch is deleted.
+The pull requests and their commits stay on GitHub.
 
 | Branch | Tip | Last commit | Pull request |
 | --- | --- | --- | --- |
