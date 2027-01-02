@@ -862,3 +862,15 @@ different name. A 4.4.302 adaptation must explicitly own its
 procfs nodes or use an intentional shared provider with defined
 initialization and teardown order. Neither directory name proves
 that the radio has initialized.
+
+### Comparison with the Builder's pinned MT7628 driver
+
+The stock RU 170407 module contains the AP driver version string
+`4.1.0.0`. The two MT7628 MCU arrays in the lock-pinned
+[Plumbum-13 donor](https://github.com/Plumbum-13/padavan-4.4-tplink/tree/d2e524049fa4c41f5c445d17eefc1d27ce65c6a1/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt7628/embedded/include/mcu)
+were decoded from their C initializers. The E2 array is 63,888 bytes
+and the other array is 61,920 bytes. Both SHA-256 values match the
+corresponding community OpenWrt objects in the table above.
+Neither matches the 64,560-byte OEM RU 170407 object.
+The shared AP version string is a lineage lead. It does not identify
+the exact OEM source revision or justify substituting the donor.
