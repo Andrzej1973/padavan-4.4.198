@@ -190,12 +190,34 @@ def board_files(tree, target):
     return folder
 
 
+def flash_chips(kernel):
+    """Start from an 8 or 16 MiB SPI NOR chip that the kernel does not list.
+
+    Without this the kernel finds no root file system and restarts. Such chips share the read, program
+    and 64 KiB erase commands, and the last byte of the JEDEC ID gives the size. Breed and the Linux 3.4
+    flash driver of Padavan accept them too.
+    """
+    edit(kernel / "drivers/mtd/spi-nor/spi-nor.c",
+         ("static const struct flash_info *spi_nor_read_id(",
+          "static const struct flash_info spi_nor_unlisted[] = {\n"
+          '\t{ "unlisted 8 MiB chip", INFO(0, 0, 64 * 1024, 128, 0) },\n'
+          '\t{ "unlisted 16 MiB chip", INFO(0, 0, 64 * 1024, 256, 0) },\n'
+          "};\n\n"
+          "static const struct flash_info *spi_nor_read_id("),
+         ("\t\tid[0], id[1], id[2]);\n\treturn ERR_PTR(-ENODEV);\n",
+          "\t\tid[0], id[1], id[2]);\n"
+          "\tif (id[0] != 0x00 && id[0] != 0xff && (id[2] == 0x17 || id[2] == 0x18))\n"
+          "\t\treturn &spi_nor_unlisted[id[2] - 0x17];\n"
+          "\treturn ERR_PTR(-ENODEV);\n"))
+
+
 def stage(tree, target, donor):
     """Install the hardware half of the board and return its kernel option changes."""
     kernel = tree / "trunk/linux-4.4.x"
     folder = board_files(tree, target)
     with tempfile.TemporaryDirectory() as temporary:
         ethernet(kernel, Path(temporary))
+    flash_chips(kernel)
     radio(kernel)
     if target["radio_5g"] == "MT7610E":
         radio_5g(kernel)

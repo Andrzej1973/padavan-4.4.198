@@ -200,6 +200,35 @@ a `Breed-…-untested.trx`, its configuration, notes and checksums. These
 are **NOT TESTED ON HARDWARE**. The build is for software validation and
 does not use the stock package or release path.
 
+### First hardware report, 2027-01-02
+
+A 4PDA user wrote both candidates of revision `7ddb3fd7` from Breed 1.1 to a
+Mi Router 4C. Neither started; the router came back to Breed. The report does
+not name the flash chip, the selected layout or a boot log
+([thread](https://4pda.to/forum/index.php?showtopic=979276&st=6220)).
+
+The Standard image was then started in an emulated MT7628 with the archived
+Breed r1338 in front of it. The flash was filled with synthetic calibration,
+without data of a real router.
+
+| JEDEC ID of the emulated 16 MiB chip | Result |
+| --- | --- |
+| `ef4018`, W25Q128 | Breed starts the kernel from `0x50000`; the root file system mounts and Classic runs up to the LAN setup |
+| `5e4018`, ZB25VQ128, and `0b4018`, XT25F128B | Breed starts the kernel; the kernel prints `unrecognized JEDEC id bytes`, finds no root file system and restarts into Breed |
+
+The image format, the start address and the partition map therefore work with
+this Breed. The Linux 4.4 kernel refused chips that it does not list, while
+Breed and the Linux 3.4 images accept them. The kernel of the MT7628 boards
+now accepts an unlisted chip by the 8 or 16 MiB size in its JEDEC ID.
+
+With this change a locally built kernel mounted the root file system with all
+three emulated chips, and still refused a flash that does not answer.
+
+This reproduces the symptom. It does not prove the cause on that router: its
+chip is unknown, and the emulation does not cover the radio, the Ethernet
+switch or the timing of a real board. The `Flash:` line on the Breed page
+names the chip; a serial log would show the exact point of failure.
+
 ## Stock layout and Breed probe layout
 
 | Layout | Start of Factory | Start of firmware | Firmware window on 16 MiB SPI NOR |

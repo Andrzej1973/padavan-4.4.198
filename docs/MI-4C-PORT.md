@@ -94,6 +94,10 @@ bad partitions, and `image.sh` checks the finished module. A router without
 valid calibration at the Factory offset of its layout therefore has no Wi-Fi;
 restore its own calibration from its backup. Not tested on hardware.
 
+**Flash chip.** The kernel lists the chips it knows. `stage.py` lets it also
+start from an unlisted SPI NOR chip whose JEDEC ID gives 8 or 16 MiB, as Breed
+and Padavan 3.4 do. The log then shows `unlisted 16 MiB chip` after the ID.
+
 **Ethernet.** The frame engine and switch driver of LEDE 17.01, as in the
 kernel probe and the MT7620 boards. The factory `raeth` driver of the 4.4 SDK
 supports MT7621, MT7622, MT7623 and Leopard only and has no MT7628 port.
