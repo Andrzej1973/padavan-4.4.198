@@ -229,6 +229,20 @@ jobs:
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}${{ inputs.r4cm_breed_candidate && '-breed' || '' }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify the lightweight Performance output
+        if: matrix.board == 'TL_C20-V4' && matrix.profile == 'Performance'
+        run: |
+          set -euo pipefail
+          test "${{ matrix.board }}" = TL_C20-V4
+          test "${{ matrix.profile }}" = Performance
+          config=recipient-evidence/kernel.effective.config
+          grep -Fxq 'CONFIG_MTD_SPLIT_TPLINK_FW=y' "$config"
+          grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y' "$config"
+          if grep -Eq '^CONFIG_(SWAP|ZRAM|RT_BAND_STEERING)=[ym]$' "$config"; then
+            echo 'Unexpected swap, ZRAM or Band Steering in the lightweight kernel' >&2
+            exit 1
+          fi
+          (cd recipient-image && sha256sum --check SHA256SUMS)
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.board }}-${{ matrix.profile }}-${{ inputs.r4cm_breed_candidate && 'breed-untested' || 'verified-image' }}

@@ -7,6 +7,7 @@ their own config file (Mi Mini).
 """
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 
 if len(sys.argv) not in (3, 4) or sys.argv[3:] not in ([], ["--no-template"]):
@@ -18,6 +19,12 @@ destination = target / "linux-4.4.x/net/amneziawg"
 if destination.exists():
     raise SystemExit("AmneziaWG destination already exists")
 shutil.copytree(source, destination)
+subprocess.run(
+    ["patch", "--batch", "--forward", "--fuzz=0", "-p1", "-i",
+     str(overlay / "patches/amneziawg-packet-size.patch")],
+    cwd=destination,
+    check=True,
+)
 shutil.copyfile(overlay / "trunk/linux-4.4.x/net/amneziawg/compat/compat.h",
                 destination / "compat/compat.h")
 shutil.copyfile(overlay / "trunk/linux-4.4.x/net/amneziawg/Kconfig",

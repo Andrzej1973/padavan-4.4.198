@@ -1453,7 +1453,6 @@
         "PRIVOXY",
         "QOS",
         "QRENCODE",
-        "QUIC",
         "SFE",
         "SOCAT",
         "SSLOCAL",
@@ -1465,10 +1464,15 @@
         "VLMCSD",
         "WIREGUARD",
         "WPAD",
+        "WR_BAND_STEERING",
         "XFRM",
         "ZEROTIER",
         "ZRAM"
       ],
+      "kernel": {
+        "CONFIG_SWAP": "n",
+        "CONFIG_ZRAM": "n"
+      },
       "platform": "MT7628",
       "hardware": {
         "hardware_revision": "v4",

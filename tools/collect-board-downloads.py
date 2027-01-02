@@ -8,7 +8,7 @@ import re
 import shutil
 from pathlib import Path
 
-selected = json.loads(Path('selection/selected-.internal/firmware/boards/boards.json').read_text())
+selected = json.loads(Path('selection/selected-boards.json').read_text())
 revision = os.environ.get('SOURCE_SHA', '')
 if not re.fullmatch(r'[0-9a-f]{40}', revision):
     raise SystemExit('Missing or invalid selected source revision')

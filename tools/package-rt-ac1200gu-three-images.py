@@ -33,7 +33,7 @@ SMALL_FLASH_CHANGES = (
 # Revision of a published ZIP whose tag names an older one.
 PUBLISHED_REVISIONS = {}
 SHARED_CHANGES = (
-    "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.71.0, nghttp3 1.20.0, ngtcp2 1.27.0, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95, tcpdump 4.99.7 and c-ares 1.34.9.",
+    "Shared software updates include OpenSSL 3.5.10, curl 8.24.0 with QUIC, nghttp2 1.72.0, nghttp3 1.20.0, ngtcp2 1.27.1, PCRE2 10.50, Inadyn 2.13.0, Dropbear 2026.95, tcpdump 4.99.7 and c-ares 1.34.9.",
     "MiniUPnPd (UPnP, NAT-PMP and PCP port mapping) is updated from 2.3.6 to 2.3.14 and compiled with stack protection. Port mapping has not been tried on a router.",
 )
 # Boards whose previous release already has the shared updates.
@@ -115,7 +115,7 @@ BOARD_RELEASE_NOTES = {
         "First build, for testing. Only for hardware v4 (HWID 0x0c200004) with the stock TP-Link bootloader, not for v5. 8 MiB flash with firmware at 0x20000 and a limit of 0x760000 bytes, one WAN and four LAN sockets, the 2.4 GHz radio of the MT7628AN with the MediaTek driver 4.1.0.0 and MT7610E 5 GHz.",
         "Every profile folder has the update for the web page and tp_recovery.bin for the TFTP recovery of the stock bootloader.",
         "The board has no USB port. Because of the 8 MiB flash there are no VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy, QoS and CAKE, tcpdump, socat and iperf3. The set is chosen for Zapret2: Zapret2, IPSet, SSH and curl with HTTPS downloads are included; the web page opens only over HTTP. Zapret2 is off by default and needs a strategy and a domain list.",
-        "Band Steering is included and off by default; the driver pair MT7628 and MT7610E was tested with the service on a computer, not on a router. The switch has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping. No IoT profile: it needs an MT7603E radio.",
+        "The MT7628 and MT7610E driver pair has been software-tested. The switch has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping. No IoT profile: it needs an MT7603E radio.",
     ),
     "MI-R3Gv2": (
         "Xiaomi U-Boot SPI layout with Factory at 0x50000, Firmware at 0x180000 and the board-specific WAN/LAN PHY mapping.",
@@ -226,7 +226,11 @@ def verified_files(folder, profile, revision, model):
         raise ValueError(f"{profile}: image audit does not match the image")
     if RECOVERY in files and audit.get("recovery_sha256") != hashlib.sha256(files[RECOVERY]).hexdigest():
         raise ValueError(f"{profile}: image audit does not match the recovery file")
-    for report in ("image.json", "build.txt", "toolchain-sha256.txt", *MODELS[model][2]):
+    reports = MODELS[model][2]
+    if "WR_BAND_STEERING" in board(model)["excluded"]:
+        reports = tuple(name for name in reports
+                        if name not in ("steering-status.json", "band-steering-image.json"))
+    for report in ("image.json", "build.txt", "toolchain-sha256.txt", *reports):
         report_path = folder / report
         if not report_path.is_file():
             raise ValueError(f"{profile}: required image report is missing: {report}")
@@ -376,7 +380,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             notes.append("- Services, drivers and Classic WebUI come from the WR1200JS recipe of the same revision; "
                          "the profile folders list the kernel options and source files bound to this board.")
         if "usbip-settings.json" in MODELS[model][2] and model not in BOARD_CHANGES:
-            notes.append("- NTFS-3G is updated to 2026.11.30.")
+            notes.append("- NTFS-3G is updated to 2026.12.17.")
         notes.extend(f"- Board-specific: {item}" for item in BOARD_RELEASE_NOTES[model])
         notes.extend(["", f"ZIP SHA-256 {archive_sha}.", ""])
         checksums = {}
