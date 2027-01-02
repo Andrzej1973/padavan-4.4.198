@@ -235,6 +235,16 @@ TFTP fixture and its 128 KiB prefix and `0x7a0000` payload window. Compare
 both formats independently before enabling the Linux 4.4.302 package.
 The Linaro replacement-loader route below has its own recovery contract.
 
+The existing TP-Link v3 parser confirms a valid salted header checksum
+for both fixtures, a declared firmware window of `0x7a0000`, kernel
+payload offset `0x200` and load address `0x80000000`. The Padavan update
+uses entry `0x80248260` and rootfs offset `0xf3b00`. The historical
+OpenWrt TFTP payload uses entry `0x80000000` and rootfs offset `0x17a488`.
+The recovery wrapper's leading 128 KiB are all zero. The current shared
+Builder wrapper writes `0xff` in that prefix, so its output would not
+reproduce the WR840N recovery fixture as-is. The Linux 4.4.302 candidate
+must use its own linked entry address and verify its own payload bounds.
+
 ## Linaro U-Boot and ASUS Firmware Restoration variant
 
 Track this as a separate 8 MiB board variant for a future Linux 4.4.302
