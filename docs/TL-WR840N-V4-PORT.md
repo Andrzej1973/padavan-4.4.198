@@ -905,6 +905,13 @@ archive was found under the kernel wireless directory. The `rt2860v2/`
 source still needs a source-to-binary match before it can be used as
 the basis for the retail 170407 driver.
 
+The [Archer C50 v3 GPL mirror at `c15cdaba`](https://github.com/teslamint/GPL_ArcherC50v3/tree/c15cdaba9a32b0677a1d24af055ff369dfda9270/mtk_ApSoC_4320/linux-2.6.36.x/drivers/net/wireless/mt_wifi_ap)
+provides a separate comparison point. Its complete Git tree lists only two
+Kconfig files and two Makefiles under `mt_wifi_ap/`. No C source appears
+in that directory, and no path in the tree names WR840N. These files
+show how the SDK refers to the AP driver. They do not establish the
+source revision for the WR840N v4 retail 170407 module.
+
 ### OEM wired PHY initialization
 
 The 170407 rootfs script `sbin/config-mii.sh` (SHA-256
