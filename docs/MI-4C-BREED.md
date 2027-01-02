@@ -1,8 +1,9 @@
-# Xiaomi Mi Router 4C (R4CM) — stock images and Breed research
+# Xiaomi Mi Router 4C (R4CM) — Breed research
 
-**Use the stock Xiaomi bootloader for the current Padavan Classic Standard
-and SQM images. There is no Breed installation image for R4CM.** The current
-images use the stock layout with firmware at `0x160000`.
+The Builder has a separate board for each bootloader, as Padavan 3.4 does:
+`mi-4c` for the stock Xiaomi bootloader, with firmware at `0x160000`, and
+[`mi-4c-breed`](MI-4C-BREED-INSTALL.md) for Breed, with firmware at `0x50000`.
+**No image of either board has been confirmed on a router.**
 
 | Reference | Identity and intended use |
 | --- | --- |
@@ -189,16 +190,39 @@ or validate the new Linux 4.4.302 firmware on hardware.
 
 ### Linux 4.4.302 CI candidate
 
-Run [Recipient board firmware](../.github/workflows/mt7621-recipient-firmware.yml)
-with `board=MI-4C` and `r4cm_breed_candidate=true` to build the Standard
-and SQM Breed candidates. The mode checks the complete compiled Device Tree
-layout and applies the `0xf70000` image limit. The regular stock workflow
-continues to use its original Device Tree, limits and packaging.
+The first candidates came from a switch of the technical workflow. They are
+now the Builder board `mi-4c-breed`, with profiles Standard and SQM. Its build
+checks the complete compiled Device Tree layout and the `0xf70000` image limit.
+The images are **NOT TESTED ON HARDWARE**.
 
-The workflow uploads a separate ZIP artifact for each profile containing
-a `Breed-…-untested.trx`, its configuration, notes and checksums. These
-are **NOT TESTED ON HARDWARE**. The build is for software validation and
-does not use the stock package or release path.
+### First hardware report, 2027-01-02
+
+A 4PDA user wrote both candidates of revision `7ddb3fd7` from Breed 1.1 to a
+Mi Router 4C. Neither started; the router came back to Breed. The report does
+not name the flash chip, the selected layout or a boot log
+([thread](https://4pda.to/forum/index.php?showtopic=979276&st=6220)).
+
+The Standard image was then started in an emulated MT7628 with the archived
+Breed r1338 in front of it. The flash was filled with synthetic calibration,
+without data of a real router.
+
+| JEDEC ID of the emulated 16 MiB chip | Result |
+| --- | --- |
+| `ef4018`, W25Q128 | Breed starts the kernel from `0x50000`; the root file system mounts and Classic runs up to the LAN setup |
+| `5e4018`, ZB25VQ128, and `0b4018`, XT25F128B | Breed starts the kernel; the kernel prints `unrecognized JEDEC id bytes`, finds no root file system and restarts into Breed |
+
+The image format, the start address and the partition map therefore work with
+this Breed. The Linux 4.4 kernel refused chips that it does not list, while
+Breed and the Linux 3.4 images accept them. The kernel of the MT7628 boards
+now accepts an unlisted chip by the 8 or 16 MiB size in its JEDEC ID.
+
+With this change a locally built kernel mounted the root file system with all
+three emulated chips, and still refused a flash that does not answer.
+
+This reproduces the symptom. It does not prove the cause on that router: its
+chip is unknown, and the emulation does not cover the radio, the Ethernet
+switch or the timing of a real board. The `Flash:` line on the Breed page
+names the chip; a serial log would show the exact point of failure.
 
 ## Stock layout and Breed probe layout
 
@@ -303,9 +327,9 @@ What follows for Xiaomi Mi Router 4C:
   Reset of either file on a 4C are not confirmed. This is what blocks a Breed
   image: one tested loader for R4CM is needed first.
 
-Our image is built for the stock layout. It must not be written to `0x50000`:
-the built-in device tree reads the calibration at `0x30000` and keeps its
-settings at `0xfb0000`.
+The `mi-4c` image is built for the stock layout. It must not be written to
+`0x50000`: the built-in device tree reads the calibration at `0x30000` and keeps
+its settings at `0xfb0000`.
 
 ### Reference files and the Builder package
 

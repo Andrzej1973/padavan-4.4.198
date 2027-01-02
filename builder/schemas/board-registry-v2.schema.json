@@ -396,6 +396,11 @@
           "type": "string",
           "minLength": 1
         },
+        "layout_override": {
+          "description": "Flash areas in tools/mt7628/dts that replace those of the device tree, for another bootloader.",
+          "type": "string",
+          "pattern": "^[a-z0-9-]+\\.dtsi$"
+        },
         "flash_type": {
           "type": "string",
           "minLength": 1

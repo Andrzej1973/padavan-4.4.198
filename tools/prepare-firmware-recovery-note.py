@@ -66,6 +66,26 @@ BOARD_NOTES = {
             'Для обновления подходит только файл .trx для этого роутера; заводской загрузчик '
             'Xiaomi остаётся на месте.'),
     },
+    'MI-4C-BREED': {
+        'EN': (
+            'If the upgrade fails, hold Reset while switching the power on, release it after a few '
+            'seconds, open http://192.168.1.1 and upload the firmware in the Breed web interface. '
+            'Select the layout Reference (0x50000).',
+            'The upgrade takes only the .trx file of Mi Router 4C for Breed, not the one for the '
+            'stock Xiaomi bootloader.'),
+        'UK': (
+            'Якщо оновлення не вдалося, утримуючи Reset, увімкніть живлення, відпустіть кнопку '
+            'через кілька секунд, відкрийте http://192.168.1.1 і завантажте прошивку у '
+            'веб-інтерфейсі Breed. Виберіть розмітку Reference (0x50000).',
+            'Для оновлення підходить лише файл .trx для Mi Router 4C з Breed, а не для заводського '
+            'завантажувача Xiaomi.'),
+        'RU': (
+            'Если обновление не удалось, удерживая Reset, включите питание, отпустите кнопку через '
+            'несколько секунд, откройте http://192.168.1.1 и загрузите прошивку в '
+            'веб-интерфейсе Breed. Выберите разметку Reference (0x50000).',
+            'Для обновления подходит только файл .trx для Mi Router 4C с Breed, а не для заводского '
+            'загрузчика Xiaomi.'),
+    },
     'TL_C20-V4': {
         'EN': (
             'If the upgrade fails, use the TFTP recovery of the stock TP-Link bootloader: give the '

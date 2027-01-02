@@ -2,7 +2,6 @@
 """Compatibility adapter from the canonical board catalog to recipient build inputs."""
 import argparse
 import json
-import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -83,11 +82,6 @@ def board(product):
     entry.setdefault("radio_5g", "MT7612E")
     entry.setdefault("excluded", [])
     entry.setdefault("image_format", "uimage")
-    if os.environ.get("R4CM_BREED_CANDIDATE") == "true":
-        if product != "MI-4C":
-            raise SystemExit("The Breed candidate is only available for MI-4C")
-        entry["firmware_limit"] = "0xf70000"
-        entry["layout_override"] = "mi-4c-breed-layout.dtsi"
     entry["limit"] = int(entry["firmware_limit"], 16)
 
     def config_path(name):

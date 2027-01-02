@@ -1296,11 +1296,11 @@
     },
     {
       "id": "mi-4c",
-      "name": "Xiaomi Mi Router 4C (R4CM)",
+      "name": "Xiaomi Mi Router 4C (R4CM), stock bootloader",
       "config": ".internal/firmware/boards/profiles/mi-4c.config",
       "build_enabled": true,
       "recipe": "recipient",
-      "status": "ci-image-verified; stock-bootloader-only; device-runtime-pending; breed-image-pending",
+      "status": "ci-image-verified; stock-bootloader-only; device-runtime-pending",
       "profile_evidence": {
         "label": "CI verified",
         "url": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969"
@@ -1367,6 +1367,82 @@
         ],
         "evidence": "docs/MI-4C-PORT.md",
         "soc": "MT7628"
+      }
+    },
+    {
+      "id": "mi-4c-breed",
+      "name": "Xiaomi Mi Router 4C (R4CM), Breed bootloader",
+      "config": ".internal/firmware/boards/profiles/mi-4c-breed.config",
+      "build_enabled": true,
+      "recipe": "recipient",
+      "status": "breed-bootloader-only; first-device-start-failed; device-runtime-pending",
+      "profile_evidence": {
+        "label": "CI candidate",
+        "url": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53114851720"
+      },
+      "bundle": {
+        "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
+        "artifact": "mi-4c-breed-classic-two-images",
+        "release_tag_prefix": "mi-4c-breed-classic-build",
+        "paths": [
+          ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
+          ".github/workflows/build-padavan-4.4-wr1200js.yml",
+          ".internal/build-engine/prepare/install-wr-toolchain.sh",
+          ".internal/firmware/boards/profiles/mi-4c-breed.config",
+          ".internal/firmware/boards/profiles/wr1200js.config",
+          ".internal/firmware/dependencies/manifests/owned-*.json",
+          ".internal/firmware/dependencies/sources.lock.json",
+          "tools/prepare-miniupnpd.py",
+          "tools/prepare-inadyn.py",
+          "tools/prepare-security-sources.py",
+          ".internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json",
+          ".internal/firmware/dependencies/sources/archives/**",
+          ".internal/firmware/dependencies/sources/licenses/**",
+          ".internal/firmware/overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/setup/**",
+          "docs/MI-4C-BREED-INSTALL.md",
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/MI-4C/**"
+        ]
+      },
+      "product": "MI-4C-BREED",
+      "title": "Xiaomi Mi Router 4C (Breed)",
+      "linux": "4.4.302",
+      "macro": "BOARD_MI4C",
+      "profiles": [
+        "Standard",
+        "SQM"
+      ],
+      "firmware": {
+        "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "n"
+      },
+      "excluded": [
+        "WR_BAND_STEERING"
+      ],
+      "platform": "MT7628",
+      "hardware": {
+        "image_format": "uimage",
+        "reference": "XIAOMI/MI-4C",
+        "dts": "mt7628an-mi-4c",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 16777216,
+        "radio_2g": "MT7628AN",
+        "radio_5g": "none",
+        "model": "Xiaomi Mi Router 4C",
+        "source": "reference",
+        "firmware_limit": "0xf70000",
+        "nand": false,
+        "usb_ports": 0,
+        "ports": [
+          1,
+          4,
+          2
+        ],
+        "evidence": "docs/MI-4C-BREED.md",
+        "soc": "MT7628",
+        "layout_override": "mi-4c-breed-layout.dtsi"
       }
     },
     {

@@ -55,7 +55,8 @@ a related but not identical chip implementation.
 | Xiaomi Mi Router 3 | `mi-3` | 4.4.302 | Standard, SQM | Not tested on hardware. |
 | ASUS RT-N56U A1 | `rt-n56u` | 4.4.302 | Standard | Not tested on hardware. |
 | ASUS RT-N56U B1 | `rt-n56ub1` | 4.4.302 | Standard, SQM, IoT | Not tested on hardware. |
-| Xiaomi Mi Router 4C (R4CM) | `mi-4c` | 4.4.302 | Standard, SQM | Not tested; stock Xiaomi bootloader images only, no Breed image. |
+| Xiaomi Mi Router 4C (R4CM) | `mi-4c` | 4.4.302 | Standard, SQM | Not tested; stock Xiaomi bootloader only. |
+| Xiaomi Mi Router 4C (R4CM), Breed | `mi-4c-breed` | 4.4.302 | Standard, SQM | An earlier candidate did not start on a tester's router; the cause is not confirmed. |
 | TP-Link Archer C20 v4 | `archer-c20-v4` | 4.4.302 | Standard, Performance | Previous image/ZIP CI verified; stock TP-Link v4 bootloader only; device not tested. |
 
 Every row above maps to a board record with `build_enabled: true` in the canonical registry. This is

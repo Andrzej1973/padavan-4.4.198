@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Experimental layout from the 33fe741 and 183f22ed5 Breed images.
+// Reference layout of Breed, the same as XIAOMI/MI-4C of Padavan 3.4.
 &{/palmbus@10000000/spi@b00/flash@0} {
 	/delete-node/ partition@0;
 	/delete-node/ partition@20000;

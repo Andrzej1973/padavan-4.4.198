@@ -9,10 +9,6 @@ on:
         description: Product ID from boards.json; validated against the canonical registry
         type: string
         required: true
-      r4cm_breed_candidate:
-        description: Build experimental MI-4C Breed images, not tested on hardware
-        type: boolean
-        default: false
       firmware_build_number:
         description: Build number of all images
         type: string
@@ -80,7 +76,6 @@ jobs:
         env:
           BOARD: ${{ inputs.board }}
           PROFILE: ${{ inputs.profile }}
-          R4CM_BREED_CANDIDATE: ${{ inputs.r4cm_breed_candidate }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
@@ -97,8 +92,6 @@ jobs:
           unknown = set(requested) - set(BUILDABLE)
           if unknown:
               raise SystemExit("Unknown recipient boards: " + ", ".join(sorted(unknown)))
-          if os.environ["R4CM_BREED_CANDIDATE"] == "true" and requested != ["MI-4C"]:
-              raise SystemExit("Select only MI-4C for the Breed candidate")
           alone = os.environ["BOARD"] or re.search(r"^Firmware-Boards-Only:", os.environ["MESSAGE"], re.M)
           prepare = [] if alone else [name for name in BUILDABLE if name not in requested]
           # The last profile of a board is the one with the most source changes.
@@ -182,7 +175,6 @@ jobs:
       BOARD: ${{ matrix.board }}
       PROFILE: ${{ matrix.profile }}
       CONFIG_OVERRIDES: ${{ inputs.config_overrides }}
-      R4CM_BREED_CANDIDATE: ${{ inputs.r4cm_breed_candidate }}
       CCACHE_DIR: ${{ github.workspace }}/.cache/recipient-ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
@@ -200,10 +192,10 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}${{ inputs.r4cm_breed_candidate && '-breed' || '' }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}${{ inputs.r4cm_breed_candidate && '-breed' || '' }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-
-            ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}${{ inputs.r4cm_breed_candidate && '-breed' || '' }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-
+            ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-
+            ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-
             ${{ runner.os }}-${{ runner.arch }}-recipient-
       - name: Replay the WR1200JS recipe and bind the board
         run: |
@@ -232,7 +224,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}${{ inputs.r4cm_breed_candidate && '-breed' || '' }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Verify the lightweight Performance output
         if: matrix.board == 'TL_C20-V4' && matrix.profile == 'Performance'
         run: |
@@ -250,7 +242,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !inputs.evidence_only }}
         with:
-          name: ${{ matrix.board }}-${{ matrix.profile }}-${{ inputs.r4cm_breed_candidate && 'breed-untested' || 'verified-image' }}
+          name: ${{ matrix.board }}-${{ matrix.profile }}-verified-image
           path: |
             recipient-image/*.trx
             recipient-image/*.bin
@@ -270,7 +262,7 @@ jobs:
   # One board per call: a push build only leaves the verified images.
   package:
     needs: [plan, firmware]
-    if: ${{ inputs.board && !inputs.r4cm_breed_candidate && !inputs.evidence_only && needs.firmware.result == 'success' }}
+    if: ${{ inputs.board && !inputs.evidence_only && needs.firmware.result == 'success' }}
     runs-on: ubuntu-24.04
     env:
       BOARD: ${{ inputs.board }}

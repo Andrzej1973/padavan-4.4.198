@@ -26,7 +26,7 @@ Builder admission therefore means that the stock-layout images passed the reposi
 | Item | Value | Source |
 | --- | --- | --- |
 | Radio | one, 2.4 GHz, inside the SoC; EEPROM and calibration at Factory `0x0` | OpenWrt, Padavan 3.4 board profile |
-| MAC addresses | LAN at Factory `0x28`; `rc` checks WAN at `0x22` and falls back to the LAN address; radio at `0x4` | OpenWrt, SDK `rc` |
+| MAC addresses | LAN at Factory `0x28`; `rc` checks WAN at `0x22` and falls back to the LAN address; radio at `0x4`. Without a valid LAN address Ethernet starts with a random one | OpenWrt, SDK `rc` |
 | Switch | 5 PHY inside the SoC; WAN on port 1, LAN1 on 4, LAN2 on 2, CPU on 6; ports 0 and 3 unused | OpenWrt, Padavan 3.4 board profile |
 | Reset | GPIO 38, active low | both |
 | LEDs | GPIO 44 yellow and GPIO 11 blue, active low | both |
@@ -81,6 +81,10 @@ Of its 374 files, 366 are identical to the driver of
 for Linux 3.4; 8 are adapted to Linux 4.4. The files carry the same Ralink and
 MediaTek notices as the MT7603E and MT7612E drivers of the SDK; the driver is
 not copied into this repository.
+
+**Flash chip.** The kernel lists the chips it knows. `stage.py` lets it also
+start from an unlisted SPI NOR chip whose JEDEC ID gives 8 or 16 MiB, as Breed
+and Padavan 3.4 do. The log then shows `unlisted 16 MiB chip` after the ID.
 
 **Ethernet.** The frame engine and switch driver of LEDE 17.01, as in the
 kernel probe and the MT7620 boards. The factory `raeth` driver of the 4.4 SDK
@@ -620,7 +624,7 @@ SPI programmer or UART ready before trying.
   `0x0–0x15ffff`. The largest accepted image is `0xe50000` (15 007 744) bytes;
   the area behind it holds the Padavan settings.
 - The image is not for Breed or other loaders that start the firmware from
-  `0x50000`.
+  `0x50000`. For Breed the Builder has the separate board `mi-4c-breed`.
 - Standard provides the main and guest 2.4 GHz networks.
 - SQM adds CAKE, which starts disabled by default.
 - The router has no 5 GHz radio and no USB port, so Classic has no Band

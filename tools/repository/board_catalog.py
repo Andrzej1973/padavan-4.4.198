@@ -77,7 +77,8 @@ def validate_mt7628(root,product,entry):
  for name in ('stage.py','kernel.py','prepare-switch.py','prepare-user.py','image.sh','radio.Kconfig','mt7628_esw.c','mt7628_esw.h','dts/mt7628an-padavan.dtsi'):
   local_file(root,'tools/mt7628/'+name)
  source=local_file(root,'tools/mt7628/dts/'+entry['dts']+'.dts').read_text(encoding='utf-8')
- firmware=re.search(r'label\s*=\s*"firmware";\s*reg\s*=\s*<0x[0-9a-f]+ (0x[0-9a-f]+)>',source,re.I)
+ layout=local_file(root,'tools/mt7628/dts/'+entry['layout_override']).read_text(encoding='utf-8') if 'layout_override' in entry else source
+ firmware=re.search(r'label\s*=\s*"firmware";\s*reg\s*=\s*<0x[0-9a-f]+ (0x[0-9a-f]+)>',layout,re.I)
  if '/include/ "mt7628an-padavan.dtsi"' not in source or 'model = "'+entry['model']+'";' not in source or not firmware or int(firmware[1],16)!=int(entry['firmware_limit'],16):raise ValueError(product+' device tree model/partition drift')
  # MT7628 boards are not all single-radio. Archer C20 v4 uses the vendor
  # MT7610E 5 GHz driver, independently of optional Band Steering.

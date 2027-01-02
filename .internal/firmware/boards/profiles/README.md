@@ -12,7 +12,8 @@ dispatches a single WR1200JS profile.
 - [`rt-n56u.config`](rt-n56u.config) is the only profile, Standard, for ASUS
   RT-N56U A1. Its 8 MiB flash holds a [reduced set of services](../../../../docs/RT-N56U-A1-PORT.md).
 - [`mi-4c.config`](mi-4c.config) is the Standard base for Xiaomi Mi Router 4C, a
-  board with one 2.4 GHz radio and no USB.
+  board with one 2.4 GHz radio and no USB. [`mi-4c-breed.config`](mi-4c-breed.config)
+  is the same for the router with the Breed bootloader.
 - [`archer-c20-v4.config`](archer-c20-v4.config) and
   [`archer-c20-v4-performance.config`](archer-c20-v4-performance.config)
   are the Standard (size) and Performance (speed) Builder profiles for

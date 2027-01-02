@@ -3,12 +3,12 @@
 ## Перший пріоритет — Xiaomi Mi Router 4C (R4CM), окремий образ Breed
 
 [Issue #178](https://github.com/Andrzej1973/padavan-classic-builder/issues/178)
-веде окремий варіант Padavan Classic на Linux 4.4.302 для Breed. Чинний
-`mi-4c` залишається профілем штатного завантажувача. Після встановлення
-точної карти запису Breed потрібні окремий селектор Builder, однозначні
-імена та manifest, перевірки формату і розміру, а також приймання на R4CM.
-Поточні докази походження завантажувачів і межі перевірок описано в
-[нотатках Breed для Mi 4C](MI-4C-BREED.md).
+веде варіант Padavan Classic на Linux 4.4.302 для Breed. У Builder це дві
+окремі плати: `mi-4c` для штатного завантажувача і
+[`mi-4c-breed`](MI-4C-BREED-INSTALL.md) для Breed. Вони мають різні карти flash,
+product ID та імена образів. Перший кандидат для Breed не запустився на роутері
+тестера; причину на цьому роутері не підтверджено. Докази, перевірку в емуляторі
+та межі перевірок описано в [нотатках Breed для Mi 4C](MI-4C-BREED.md).
 
 ## Повна збірка 17 плат
 
@@ -44,7 +44,7 @@
 Фактична кількість плат, їхня доступність у Builder і машинозчитуваний статус підтримки визначаються **виключно** канонічним [реєстром boards.json](../.internal/firmware/boards/boards.json). Поле build_enabled визначає доступність у Builder; поле status описує поточний рівень доказів. Збірка в CI не дорівнює фізичному прийманню пристрою.
 
 <!-- BEGIN GENERATED BOARD REGISTRY SUMMARY -->
-**Registry snapshot:** 17 registered; 17 build-enabled; 0 not build-enabled; 0 in development.
+**Registry snapshot:** 18 registered; 18 build-enabled; 0 not build-enabled; 0 in development.
 
 Detailed models, profiles and exact status values are shown in the [Builder board table](../README.md). The machine-readable source is [boards.json](../.internal/firmware/boards/boards.json).
 <!-- END GENERATED BOARD REGISTRY SUMMARY -->

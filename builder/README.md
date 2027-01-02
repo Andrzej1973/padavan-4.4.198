@@ -25,7 +25,7 @@ status and port notes before installation. The all-board bundle remains availabl
 ## CI-buildable models
 
 <!-- BEGIN GENERATED BOARD CATALOG -->
-**Board registry:** 17 records; 17 build-enabled; 0 not build-enabled; 0 in development. Source: [boards.json](../.internal/firmware/boards/boards.json).
+**Board registry:** 18 records; 18 build-enabled; 0 not build-enabled; 0 in development. Source: [boards.json](../.internal/firmware/boards/boards.json).
 
 | Model | Builder ID | Platform | Profiles | Linux | Registry status |
 | --- | --- | --- | --- | --- | --- |
@@ -44,7 +44,8 @@ status and port notes before installation. The all-board bundle remains availabl
 | Xiaomi Mi Router 3 | `mi-3` | MT7620 | [Standard](../docs/ROUTER-PROFILES.md#mi-3-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-3-sqm) | 4.4.302 | `two-profile-candidate; not-tested-on-hardware` |
 | ASUS RT-N56U A1 | `rt-n56u` | RT3883 | [Standard](../docs/ROUTER-PROFILES.md#rt-n56u-standard) | 4.4.302 | `one-profile-candidate; not-tested-on-hardware` |
 | ASUS RT-N56U B1 | `rt-n56ub1` | MT7621 | [Standard](../docs/ROUTER-PROFILES.md#rt-n56ub1-standard), [SQM](../docs/ROUTER-PROFILES.md#rt-n56ub1-sqm), [IoT](../docs/ROUTER-PROFILES.md#rt-n56ub1-iot) | 4.4.302 | `three-profile-candidate; not-tested-on-hardware` |
-| Xiaomi Mi Router 4C (R4CM) | `mi-4c` | MT7628 | [Standard](../docs/ROUTER-PROFILES.md#mi-4c-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-4c-sqm); [CI verified](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) | 4.4.302 | `ci-image-verified; stock-bootloader-only; device-runtime-pending; breed-image-pending` |
+| Xiaomi Mi Router 4C (R4CM), stock bootloader | `mi-4c` | MT7628 | [Standard](../docs/ROUTER-PROFILES.md#mi-4c-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-4c-sqm); [CI verified](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) | 4.4.302 | `ci-image-verified; stock-bootloader-only; device-runtime-pending` |
+| Xiaomi Mi Router 4C (R4CM), Breed bootloader | `mi-4c-breed` | MT7628 | [Standard](../docs/ROUTER-PROFILES.md#mi-4c-breed-standard), [SQM](../docs/ROUTER-PROFILES.md#mi-4c-breed-sqm); [CI candidate](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53114851720) | 4.4.302 | `breed-bootloader-only; first-device-start-failed; device-runtime-pending` |
 | TP-Link Archer C20 v4 | `archer-c20-v4` | MT7628 | [Standard](../docs/ROUTER-PROFILES.md#archer-c20-v4-standard), [Performance](../docs/ROUTER-PROFILES.md#archer-c20-v4-performance); [Standard and Performance CI image and ZIP verification](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642) | 4.4.302 | `ci-image-verified; stock-bootloader-only; device-runtime-pending` |
 <!-- END GENERATED BOARD CATALOG -->
 
