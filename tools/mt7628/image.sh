@@ -63,6 +63,8 @@ test -s "$module" || fail 'the 2.4 GHz driver is missing'
 for symbol in RRM_CfgInit FT_CfgInitial ApCliIfUp Set_GreenAP_Proc Set_AP_KickStaRssiLow_Proc; do
   grep -Eq " [tT] $symbol$" "$output/radio-symbols.txt" || fail "the 2.4 GHz driver lacks $symbol"
 done
+! grep -Eq ' U mt_mtd_write_nm_wifi$' "$output/radio-symbols.txt" || fail 'the 2.4 GHz driver can write the Factory partition'
+grep -Eq ' U mt_mtd_read_nm_wifi$' "$output/radio-symbols.txt" || fail 'the 2.4 GHz driver does not read the Factory partition'
 steering_symbols '2.4 GHz'
 if [ "$radio_5g" = MT7610E ]; then
   module=$(find "$romfs/lib/modules" -name mt7610_ap.ko)

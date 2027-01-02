@@ -66,6 +66,7 @@ hardware half is in [tools/mt7628](../tools/mt7628):
 | File | Purpose |
 | --- | --- |
 | `stage.py` | board files, device tree, Ethernet and radio drivers |
+| `factory_read_only.py`, `factory-check` | the radio driver never writes Factory, with its host test |
 | `kernel.py` | WR1200JS kernel options with the hardware exchanged, and the check of the effective options |
 | `mt7628_esw.c`, `prepare-switch.py` | `/dev/mtk_esw` for `rc` and `httpd` on the RT3050 switch driver |
 | `prepare-user.py` | Classic pages and settings reduced to this hardware |
@@ -81,6 +82,17 @@ Of its 374 files, 366 are identical to the driver of
 for Linux 3.4; 8 are adapted to Linux 4.4. The files carry the same Ralink and
 MediaTek notices as the MT7603E and MT7612E drivers of the SDK; the driver is
 not copied into this repository.
+
+The pinned driver answers an empty, foreign or unreadable Factory with its
+built-in default calibration, changes one byte of the MAC address and writes
+the result to Factory. Private commands write Factory as well.
+[factory_read_only.py](../tools/mt7628/factory_read_only.py) changes this for
+every MT7628 board of the Builder: the radio uses the calibration of the unit
+or stays off, and the driver has no call that writes Factory. Each build runs
+the calibration code of the changed driver on the host with a good and three
+bad partitions, and `image.sh` checks the finished module. A router without
+valid calibration at the Factory offset of its layout therefore has no Wi-Fi;
+restore its own calibration from its backup. Not tested on hardware.
 
 **Ethernet.** The frame engine and switch driver of LEDE 17.01, as in the
 kernel probe and the MT7620 boards. The factory `raeth` driver of the 4.4 SDK
