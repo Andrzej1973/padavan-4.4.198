@@ -1,6 +1,6 @@
 # Dependency license audit
 
-**Review date:** 2026-12-31
+**Review date:** 2027-01-02
 
 **Registry:** [`sources.lock.json`](../.internal/firmware/dependencies/sources.lock.json)
 
@@ -39,9 +39,9 @@ Preserving a `COPYING`, `LICENSE` or `NOTICE` file proves that a notice was reta
 | `libqrencode` | identified | `LGPL-2.1-or-later` | Pinned libqrencode source states LGPL-2.1-or-later; preserve COPYING and comply with the applicable library relinking/source obligations. |
 | `wireguard-tools-build-archive` | identified | `GPL-2.0-only` | WireGuard tools upstream states GPLv2; preserve COPYING with source and binary distributions. |
 | `amneziawg-tools-build-archive` | identified | `GPL-2.0-only` | The pinned AmneziaWG tools fork includes GPL version 2 COPYING; retain the upstream notice. |
-| `mipsel-linux-uclibc-ssp-toolchain` | partial | `not assigned` | The active SSP build log identifies crosstool-NG 1.26.0, GCC 10.5.0, uClibc-ng 1.0.48, binutils 2.40, GDB 13.2 and support packages. Some component licenses are identified and notices are staged under `share/licenses`, but notice-to-package/binary mapping is incomplete; no umbrella SPDX expression is safe. |
-| `mipsel-linux-uclibc-ssp-build-sources` | partial | `not assigned` | SHA-pinned source bundle for crosstool-NG 1.26.0, uClibc-ng 1.0.48, Linux 4.4.198 input and the build recipe; exact sources are retained, but full per-component notice review remains open. |
-| `mipsel-linux-uclibc-ssp-package-sources` | partial | `not assigned` | SHA-pinned package-source cache contains GMP 6.2.1, MPFR 4.2.1, MPC 1.2.1, Expat 2.5.0, ncurses 6.4, binutils 2.40, GCC 10.5.0 and GDB 13.2; multiple notice scopes remain to be mapped per package. |
+| `mipsel-linux-uclibc-ssp-toolchain` | partial | `not assigned` | Licenses of all named components are identified from the pinned archives. Several notices are missing from `share/licenses`, and the host programs include unrecorded Ubuntu glibc; see [file-level evidence](evidence/SSP-TOOLCHAIN-LICENSES-2027-01-02.md). |
+| `mipsel-linux-uclibc-ssp-build-sources` | partial | `not assigned` | crosstool-NG is GPL-2.0-only by default; uClibc-ng has mixed LGPL and permissive files. Of Linux 4.4.198, only the installed headers were reviewed; see [file-level evidence](evidence/SSP-TOOLCHAIN-LICENSES-2027-01-02.md). |
+| `mipsel-linux-uclibc-ssp-package-sources` | partial | `not assigned` | Built files of all eight packages were reviewed. GMP, MPFR, MPC and Expat have one expression each; ncurses, binutils, GCC and GDB are mixed; see [file-level evidence](evidence/SSP-TOOLCHAIN-LICENSES-2027-01-02.md). |
 | `vlmcsd-svn1113-build-archive` | excluded | `not assigned` | License inventory intentionally omitted at repository-owner direction. This is an administrative exclusion, not a finding that redistribution is permitted. |
 | `eudev-evidence-build-archive` | partial | `not assigned` | The upstream eudev project declares GPL-2.0; the archive's embedded/shared-library and compatibility components still need component-level review before declaring the complete source bundle cleared. |
 | `dropbear-build-source` | partial | `not assigned` | Dropbear's root notice is MIT-style, but the archive also contains LibTomCrypt, LibTomMath, OpenSSH, PuTTY and TweetNaCl-derived code with distinct notices. Do not assign one SPDX expression to the complete archive. |
@@ -144,16 +144,17 @@ The active release is [toolchain-source-ssp-v1](https://github.com/Andrzej1973/p
 - uClibc-ng 1.0.48; Linux 4.4.198 source/header input;
 - GMP 6.2.1, MPFR 4.2.1, MPC 1.2.1, Expat 2.5.0 and ncurses 6.4.
 
-The release publishes three separately hashed artifacts: the compiler candidate (`96aef96e…`, 28,502,524 bytes), the build-source bundle (`aa61d924…`, 110,257,280 bytes) and the package-source bundle (`e5ae36a8…`, 135,189,936 bytes). The source bundles contain the exact generator/libc/kernel input and fetched package tarballs. The build log says crosstool-NG collected license files into `out/share/licenses`. This is meaningful preservation evidence, but it does not yet prove that each installed file or firmware-bundled runtime component is mapped to the correct notice.
+The release publishes three separately hashed artifacts: the compiler candidate (`96aef96e…`, 28,502,524 bytes), the build-source bundle (`aa61d924…`, 110,257,280 bytes) and the package-source bundle (`e5ae36a8…`, 135,189,936 bytes). The source bundles contain the exact generator/libc/kernel input and fetched package tarballs.
 
-Component-level evidence currently confirms:
-- uClibc-ng 1.0.48 is declared `LGPL-2.1+` by exact-version Buildroot package metadata;
-- GCC 10.5.0 is packaged as `GPL-3.0-or-later WITH GCC-exception-3.1`;
-- MPFR 4.2.1 is `LGPL-3.0-or-later`;
-- Expat 2.5.0 uses the MIT/X Consortium license;
-- binutils 2.40 and ncurses 6.4 contain more than one notice/license scope in their source trees.
+The archives were unpacked and the notices of the built files were read. The [file-level evidence](evidence/SSP-TOOLCHAIN-LICENSES-2027-01-02.md) lists archive hashes, method and limits. In short:
 
-GMP, MPC, crosstool-NG's own source tree, GDB and the full binutils/ncurses file-level notice closure still need exact-archive extraction and mapping. The active toolchain therefore remains `partial`; do not place a single SPDX expression on the toolchain bundle.
+- GMP 6.2.1 is `LGPL-3.0-or-later OR GPL-2.0-or-later`; MPFR 4.2.1 and MPC 1.2.1 are `LGPL-3.0-or-later`; Expat 2.5.0 is `MIT`.
+- ncurses 6.4 is `X11-distribute-modifications-variant`, with one linked file that adds `BSD-3-Clause`.
+- binutils 2.40, GCC 10.5.0 and GDB 13.2 are mainly `GPL-3.0-or-later`, with bundled zlib, libbacktrace and libiberty under other terms. GCC target runtime uses `GPL-3.0-or-later WITH GCC-exception-3.1`.
+- crosstool-NG 1.26.0 is `GPL-2.0-only` by default.
+- uClibc-ng 1.0.48 is **not** uniformly `LGPL-2.1-or-later`, as recorded earlier. About half of its built files state LGPL 2.1 without "or later", and others use BSD, SunPro, Inner Net, RSA-MD and similar notices.
+
+Two gaps keep the toolchain `partial`. `share/licenses` omits notices that exist only inside source files. The static host programs also include Ubuntu 22.04 glibc, whose revision, source and notices are not in the release.
 
 ### Kernel and userspace boundary
 
@@ -171,7 +172,7 @@ The two pinned radio donor snapshots are excluded from this active SPDX review b
 - **OpenSSL:** the main project is Apache-2.0, while the source bundle also carries a license for the bundled Text-Template Perl component.
 - **getdns:** the archive includes Stubby, jsmn and yxml with their own license files; each needs attribution at component scope.
 - **ZeroTier:** the main agent tree is MPL-2.0, but upstream LICENSE.txt excludes ext/ and nonfree/. Those directories retain separate terms; confirm that the build and redistribution scope excludes or separately clears them.
-- **Active SSP toolchain:** the compiler, build-source and package-source release assets are now separate source-lock records. Component evidence identifies uClibc-ng, GCC, MPFR and Expat, while multiple package trees and the notice-to-installed-file mapping remain incomplete.
+- **Active SSP toolchain:** the compiler, build-source and package-source release assets are now separate source-lock records. Component licenses are identified at file level. Missing notices and the unrecorded Ubuntu glibc inside the host programs remain open.
 - **Padavan kernel/userspace:** Linux 4.4.x has a GPL-2.0-only baseline notice, but the 77,448-file pinned source snapshot combines kernel, userspace, libraries and vendor additions. Do not copy the kernel baseline onto the whole snapshot.
 - **Vendor radio donors:** the inspected Ralink RT2860 and MediaTek MT7628 source files carry unpublished/confidential trade-secret notices. They are excluded from this active license pass and are not redistribution-cleared.
 - **Retired toolchains:** their three obsolete source-lock rows are removed from the active inventory. Historical build/hash evidence stays under `docs/evidence/`; the SSP candidate-builder recipe remains active.

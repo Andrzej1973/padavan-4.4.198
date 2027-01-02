@@ -423,4 +423,6 @@ for source_id, digest, size in (
     assert record['sha256'] == digest and record['size_bytes'] == size
     assert record['owned_copy'] and record['owned_asset_api']
     assert record['license_review']['status'] == 'partial'
+    for component in record['package_components']:
+        assert component.get('spdx_expression') or component.get('license_scope'), component['id']
 print('PASS deep dependency license scope: current SSP asset set pinned, kernel/userspace baseline scoped, retired/restricted sources excluded without SPDX claims')
