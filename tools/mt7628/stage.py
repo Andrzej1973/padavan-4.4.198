@@ -2,7 +2,8 @@
 
 tools/recipient/bind.py calls this for boards with "soc": "MT7628":
 - Ethernet: the LEDE 17.01 frame engine and RT3050 switch driver, with /dev/mtk_esw for rc;
-- 2.4 GHz: the MediaTek MT7628 driver of a pinned Padavan 4.4 tree, as a module;
+- 2.4 GHz: the MediaTek MT7628 driver of a pinned Padavan 4.4 tree, as a module that never
+  writes the Factory partition;
 - 5 GHz, if the board has it: the MediaTek MT7610E driver of SNR-CPE-ME1 on PCIe;
 - Band Steering in both drivers, if the board does not leave it out;
 - board.h and board.mk of the Padavan 3.4 board profile; the device tree has the flash layout.
@@ -16,6 +17,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import factory_read_only
 import kernel as kernel_options
 
 HERE = Path(__file__).resolve().parent
@@ -103,6 +105,8 @@ def radio(kernel):
         if any(path.is_symlink() for path in (source / name).rglob("*")):
             fail("symbolic links in the radio driver")
         shutil.copytree(source / name, parent / name)
+    factory_read_only.apply(parent / "mt7628/embedded")
+    factory_read_only.check(parent / "mt7628/embedded")
     with (parent / "mt7628_ap/Kconfig").open("a", encoding="utf-8", newline="\n") as stream:
         stream.write((HERE / "radio.Kconfig").read_text(encoding="utf-8"))
     edit(parent / "Kconfig",
