@@ -833,7 +833,13 @@ The RU 170407 rootfs `etc/init.d/rcS` loads `rt_rdm.ko` and
 `raeth.ko`, runs `config-mii.sh`, then starts `cos`. This script
 does not directly load `mt_wifi.ko`. Its Wi-Fi profile and
 regulatory data include `etc/RT2860AP.dat` and `etc/SingleSKU_CE.dat`.
-The actual Wi-Fi module loading step remains to be traced.
+The same v4 image contains the Wi-Fi insertion command and the
+`oal_wlan_ra_loadDriver` identifier in `lib/libcmm.so` (SHA-256
+`572ff0029228095ae228af5af30a6a5f76deafab1764bd716ea6a951b238f46b`).
+A [separate v5 UART log](https://gist.github.com/robimarko/fee92c5f5b452bc77c909630431a2dbd)
+shows that function issuing the command at runtime on v5. This
+identifies the userspace library to trace for v4. The v4 call order
+and timing remain unverified.
 
 The extracted OEM `raeth.ko` is 49,140 bytes with SHA-256
 `06fbd8b94fb985f62131b370287f800d9a0f39014c181002e26605a5e540c4f9`.
