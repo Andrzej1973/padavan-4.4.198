@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 
 SYMBOLS = ("WNM_ReadParametersFromFile", "WNM_Action", "WNMCtrlInit", "PeerWNMAction")
+# The MT7615 driver handles WNM action frames in PeerWNMAction and has no WNM_Action.
+MT7615_SYMBOLS = ("WNM_ReadParametersFromFile", "WNMCtrlInit", "PeerWNMAction")
 MT7610_SYMBOLS = ("Mt7610BtmReadProfile", "Mt7610PeerWnmAction", "Mt7610BtmExtCap", "Mt7610BtmUpdateStation",
                   "Set_Mt7610BtmReq_Proc", "Set_Mt7610BtmNeighbor_Proc", "Show_Mt7610Btm_Proc",
                   "mt7610_btm_build_request", "mt7610_btm_parse")
@@ -78,7 +80,7 @@ def audit(tree, nm, model="WR1200JS"):
     mt7615 = model in MT7615_MODELS
     radio = "mt7610_ap" if mt7610 else "mt_7615e" if mt7615 else "mt76x2_ap"
     source_folder = "mt7615_ap" if mt7615 else radio
-    symbols = MT7610_SYMBOLS if mt7610 else SYMBOLS
+    symbols = MT7610_SYMBOLS if mt7610 else MT7615_SYMBOLS if mt7615 else SYMBOLS
     module = trunk / DRIVER / source_folder / (radio + ".ko")
     checks = {}
     chip = "MT7610E" if mt7610 else "MT7615D" if mt7615 else "MT7612E"
@@ -151,6 +153,9 @@ def main():
     result = audit(args.source, args.nm, args.model)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(("PASS" if result["success"] else "FAIL") + f" {args.model} 5 GHz 802.11v image gate; runtime remains unverified")
+    if not result["success"]:
+        failed = [name for name, passed in result["checks"].items() if not passed]
+        print("Failed:", ", ".join(failed), result.get("missing_symbols", []), result["errors"], file=sys.stderr)
     return 0 if result["success"] else 1
 
 
