@@ -154,7 +154,7 @@ The archives were unpacked and the notices of the built files were read. The [fi
 - crosstool-NG 1.26.0 is `GPL-2.0-only` by default.
 - uClibc-ng 1.0.48 is **not** uniformly `LGPL-2.1-or-later`, as recorded earlier. About half of its built files state LGPL 2.1 without "or later", and others use BSD, SunPro, Inner Net, RSA-MD and similar notices.
 
-Two gaps keep the toolchain `partial`. `share/licenses` omits notices that exist only inside source files. The static host programs also include Ubuntu 22.04 glibc, whose revision, source and notices are not in the release.
+Two gaps keep the toolchain `partial`. `share/licenses` omits notices that exist only inside source files. The static host programs also include Ubuntu 22.04 glibc, whose revision, source and notices are not in the release. The build script now adds these notices and the package versions; the published archive does not have them yet.
 
 ### Kernel and userspace boundary
 

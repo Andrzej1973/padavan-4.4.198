@@ -132,15 +132,20 @@ The reason is that crosstool-NG copies files named like `COPYING` or `LICENSE`;
 these notices exist only inside source files. They remain available in the two
 source bundles of the same release, except for the Ubuntu libraries.
 
+`tools/toolchain/embedded-notices.py` now collects these notices during a
+toolchain build. It also adds the Ubuntu copyright files and package versions.
+The published `toolchain-source-ssp-v1` archive is unchanged, so the gap closes
+only when firmware builds move to a new toolchain release.
+
 ## Result
 
 Every named component has a file-level license result. All three records stay
 `partial`, and no single SPDX expression applies to an asset. Open items:
 
-1. Add the missing notices to the toolchain archive and check that firmware
-   images carry the uClibc-ng ones.
-2. Record the Ubuntu package revisions and keep their source and notices, or
-   build the host libraries from pinned source.
+1. Build and adopt a toolchain release with the added notices, and check that
+   firmware images carry the uClibc-ng ones.
+2. Keep the source of the Ubuntu libraries, or build the host libraries from
+   pinned source.
 3. Decide how to treat the `LGPL-2.0-only` and `LGPL-2.1-only` files that are
    linked into one C library, and the files without a usable notice.
 4. Produce a link map to replace name-based resolution.

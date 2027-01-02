@@ -52,6 +52,11 @@ python3 "$repo/tools/toolchain/check-config.py" .config
 if [ "${TOOLCHAIN_STACK_PROTECTION:-false}" = true ]; then
     grep -Fxq 'CT_LIBC_UCLIBC_HAS_SSP=y' .config
 fi
+# Fail before the long build if the notices of the host libraries are missing.
+for package in libc6-dev libstdc++-11-dev; do
+    dpkg-query -W "$package"
+    test -s "/usr/share/doc/$package/copyright"
+done
 ./ct-ng build 2>&1 | tee "$results/build.log"
 # Move the finished tree before smoke testing to exercise relocatability.
 mv out "$work/relocated"
@@ -59,6 +64,8 @@ python3 "$repo/tools/toolchain/verify.py" "$work/relocated" "$results"
 if [ "${TOOLCHAIN_STACK_PROTECTION:-false}" = true ]; then
     python3 "$repo/tools/toolchain/verify-stack-protection.py" "$work/relocated" "$results"
 fi
+# crosstool-NG installs only files named COPYING or LICENSE.
+python3 "$repo/tools/toolchain/embedded-notices.py" "$work/relocated" "$TOOLCHAIN_SOURCE_CACHE" "$work"
 # Keep exact inputs, fetched package archives and Linux sources with the binary.
 # Exclude Git metadata and build intermediates; never archive credentials/cache state.
 cp "$results/requested.config" "$work/profile.config"
