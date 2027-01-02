@@ -886,3 +886,11 @@ which is outside this board's 2.4 GHz band. This file therefore
 cannot establish the effective country, channel or transmit limits.
 For hardware acceptance, verify the runtime channel plan, regulatory
 limits and factory calibration together before enabling the radio.
+
+The embedded OEM assertion messages identify 38 distinct normalized C
+source paths under the inspected `mt_wifi` layout. All 38 paths are
+present in the Builder donor's pinned Git tree
+`f16a2bbf38ce52544b6535b417c50f7c4e820f58`. The match is for paths
+visible in assertion strings. Together with the AP version string it
+supports a common source family. The differing MCU payloads and
+the absence of matching OEM source prevent an exact revision match.
