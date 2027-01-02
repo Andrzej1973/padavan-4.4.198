@@ -960,6 +960,66 @@ this recipe cannot establish a source match to the retail 170407 module.
 The packaged EEPROM file is historical evidence only. The port must
 read calibration from the physical unit's own protected Factory data.
 
+### Automated write-boundary check
+
+[`check-wr840n-v4-write-boundaries.py`](../tools/mt7628/check-wr840n-v4-write-boundaries.py)
+runs in the board catalogue workflow. It reads the recovery command from
+the hash-verified stock loader and runs its erase and copy on a model of
+the 8 MiB flash, with the partitions of the probe DTS. Every byte of
+Bootloader, Config, Romfile, Rom and Factory has to stay the same,
+including the MAC at `0x7df100` and the calibration window
+`[0x7f0000, 0x7f0400)`. The inputs are the historical recovery file and
+the file that the shared Builder packager writes for the largest candidate
+image (`0x760000` bytes, zero-filled prefix).
+
+The check has to refuse, each for its own reason: a writable Factory or an
+enlarged firmware partition, a recipe that reaches Config, an erase length
+that rounds up into Config, a cut recovery file, and a web update renamed
+to `tp_recovery.bin`. It also refuses the recovery commands of the archived
+v4 16 MiB, v5 8 MiB and v5 16 MiB loaders on this flash map.
+
+Two properties of the stock recovery matter for packaging. Its `cp.b` has a
+fixed length of `0x7a0000` bytes, so a recovery file must have exactly
+`0x7c0000` bytes: behind a shorter file the loader would program whatever
+the RAM holds. It also clears the proposed Padavan Storage area.
+
+This is a model of the encoded addresses. It does not execute the loader
+and does not replace a test on a router.
+
+### Invalid-calibration path of the pinned driver
+
+The pinned MT7628 donor driver, the one that the Builder compiles for other
+MT7628 boards, does not meet the calibration requirement of this port:
+
+- `rtmp_ee_flash_init` answers an EEPROM without the chip ID `0x7628` with
+  the file `/etc_ro/Wireless/MT7628_EEPROM.bin` or a calibration built into
+  the driver, randomizes one byte of the MAC and calls the flash write.
+- `rtmp_nv_init` ignores a failed flash read, which then takes the same path.
+- `NICReadEEPROMParameters` ignores the result of the EEPROM initialization,
+  and its caller ignores the result of that function. Returning an error
+  from the EEPROM code alone would not keep the radio off.
+- Private driver commands can also load the default calibration or write
+  the EEPROM buffer to flash.
+
+A read-only Factory partition makes the kernel refuse the write, but the
+radio still starts with calibration that is not from this unit. Before this
+driver family can serve WR840N v4, all of these paths have to fail visibly.
+
+A local-only change does so in `ee_flash.c`, `eeprom.c` and
+`rtmp_init_inf.c`. In a host test of `ee_flash.c`, the original accepted a
+blank, foreign or unreadable Factory with the default calibration and
+called the flash write. The changed code refused all three, started with
+the unit's own valid calibration and made no write.
+The whole changed driver also compiled as a module object for Linux 4.4.302
+with the Builder's MIPS toolchain. `ee_flash.o` no longer refers to a flash
+write function, and the effective `CONFIG_RT_FIRST_IF_RF_OFFSET` is `0x0`,
+which is `0x7f0000` with the Factory partition of the probe DTS. The final
+module link, loading and radio operation were not tested.
+
+The vendor source, the change and the objects stay outside this repository.
+The link between this donor and the retail 170407 module is still open, so
+this does not select the production driver.
+
 ### OEM wired PHY initialization
 
 The 170407 rootfs script `sbin/config-mii.sh` (SHA-256
