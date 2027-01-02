@@ -56,6 +56,8 @@ def layout(product):
     facts = {key: int(value, 16) for key, value in target["tplink"].items()}
     if not 0 < target["limit"] <= facts["fw_length"]:
         fail("the image limit exceeds the recovery firmware area or is empty")
+    if not 0 <= facts.setdefault("recovery_prefix_byte", 0xff) <= 0xff:
+        fail("the recovery prefix fill must fit in one byte")
     if facts["flash_offset"] + facts["fw_length"] > facts["protected_from"]:
         fail("the recovery file reaches the settings or the calibration")
     return target, facts
@@ -111,7 +113,7 @@ def recovery(image, product):
     whole = bytearray(image.ljust(facts["fw_length"], b"\xff"))
     whole[MD5_OFFSET:MD5_OFFSET + 16] = SALT
     whole[MD5_OFFSET:MD5_OFFSET + 16] = digest(bytes(whole))
-    return b"\xff" * facts["flash_offset"] + bytes(whole)
+    return bytes([facts["recovery_prefix_byte"]]) * facts["flash_offset"] + bytes(whole)
 
 
 def header(image):
@@ -153,7 +155,8 @@ def verify(trx, image, rescue, product):
     if len(image) != head["rootfs_ofs"] + head["rootfs_len"] or len(image) > target["limit"]:
         fail("the update has a wrong length")
     start = facts["flash_offset"]
-    if len(rescue) != start + facts["fw_length"] or rescue[:start].strip(b"\xff"):
+    prefix_byte = bytes([facts["recovery_prefix_byte"]])
+    if len(rescue) != start + facts["fw_length"] or rescue[:start].strip(prefix_byte):
         fail("the recovery file does not cover the area behind the bootloader")
     inspect(rescue[start:], product, trx)
     if rescue[start:start + MD5_OFFSET] != image[:MD5_OFFSET] or \
