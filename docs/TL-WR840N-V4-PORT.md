@@ -874,3 +874,15 @@ corresponding community OpenWrt objects in the table above.
 Neither matches the 64,560-byte OEM RU 170407 object.
 The shared AP version string is a lineage lead. It does not identify
 the exact OEM source revision or justify substituting the donor.
+
+### OEM RF configuration files
+
+The 170407 rootfs ships `etc/RT2860AP.dat` (SHA-256
+`115174971d8ae5d55ac9f96a09f2327dc83347bfa0d2004103c6fa481c214c01`)
+and `etc/SingleSKU_CE.dat` (SHA-256
+`6175ff9d3e0ba89765c683ad3be8dbf52da59a01456de66c5f8b4e17b3dadacf`).
+The archived AP profile has an empty CountryCode and Channel 64,
+which is outside this board's 2.4 GHz band. This file therefore
+cannot establish the effective country, channel or transmit limits.
+For hardware acceptance, verify the runtime channel plan, regulatory
+limits and factory calibration together before enabling the radio.
