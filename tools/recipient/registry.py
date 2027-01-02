@@ -48,7 +48,7 @@ def read_board_catalog(root=ROOT):
 def read_development_boards(root=ROOT):
     """Ports in development with a complete recipe description, not Builder admission."""
     return [entry for entry in read_catalog(root).get("development_boards", [])
-            if entry.get("product")]
+            if entry.get("product") and entry.get("macro")]
 
 
 def read_recipient_registry(root=ROOT):

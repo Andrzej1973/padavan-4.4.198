@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Compile-only probe of the retail 8 MiB stock layout.
+/include/ "mt7628an-padavan.dtsi"
+
+/ {
+	model = "TP-Link TL-WR840N v4";
+	compatible = "tplink,tl-wr840n-v4", "padavan,mt7628an", "ralink,mt7628an-soc";
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x04000000>;
+	};
+
+	pinctrl {
+		board_pins: board {
+			gpio-mux {
+				mtk,group = "gpio", "wdt", "p1led_an", "p3led_an", "p4led_an";
+				mtk,function = "gpio";
+			};
+		};
+	};
+
+	gpio-keys-polled {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			gpios = <&gpio1 6 1>;
+			linux,code = <408>;
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		power {
+			label = "power";
+			gpios = <&gpio1 4 1>;
+		};
+
+		lan {
+			label = "lan";
+			gpios = <&gpio1 9 1>;
+		};
+
+		wan {
+			label = "wan";
+			gpios = <&gpio1 11 1>;
+		};
+
+		wlan {
+			label = "sw2g";
+			gpios = <&gpio1 12 1>;
+		};
+
+		wps {
+			label = "wps";
+			gpios = <&gpio1 5 1>;
+		};
+	};
+
+	palmbus@10000000 {
+		spi@b00 {
+			flash@0 {
+				compatible = "jedec,spi-nor";
+				reg = <0>;
+				spi-max-frequency = <10000000>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				partition@0 {
+					label = "Bootloader";
+					reg = <0x000000 0x020000>;
+					read-only;
+				};
+
+				partition@20000 {
+					label = "firmware";
+					reg = <0x020000 0x7a0000>;
+					read-only;
+				};
+
+				partition@7c0000 {
+					label = "Config";
+					reg = <0x7c0000 0x010000>;
+					read-only;
+				};
+
+				partition@7d0000 {
+					label = "Romfile";
+					reg = <0x7d0000 0x010000>;
+					read-only;
+				};
+
+				partition@7e0000 {
+					label = "Rom";
+					reg = <0x7e0000 0x010000>;
+					read-only;
+				};
+
+				factory: partition@7f0000 {
+					label = "Factory";
+					reg = <0x7f0000 0x010000>;
+					read-only;
+				};
+			};
+		};
+	};
+
+	/* Logical switch roles from the WR840N v4 OpenWrt rules.
+	 * Physical LAN jack numbering still requires verification.
+	 */
+	esw@10110000 {
+		mediatek,portmap = <0x3e>;
+		mediatek,portdisable = <0x20>;
+	};
+
+	wmac@10300000 {
+		mediatek,mtd-eeprom = <&factory 0>;
+		status = "disabled";
+	};
+};

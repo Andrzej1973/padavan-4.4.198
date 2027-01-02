@@ -1,6 +1,29 @@
 {
   "schema_version": 2,
-  "development_boards": [],
+  "development_boards": [
+    {
+      "id": "tl-wr840n-v4",
+      "name": "TP-Link TL-WR840N v4",
+      "product": "TL_WR840N-V4",
+      "config": ".internal/firmware/boards/profiles/reference/tl-wr840n-v4.config",
+      "platform": "MT7628",
+      "linux": "4.4.302",
+      "documentation": "docs/TL-WR840N-V4-PORT.md",
+      "hardware": {
+        "soc": "MT7628",
+        "hardware_revision": "v4",
+        "dts": "mt7628an-tl-wr840n-v4-probe",
+        "model": "TP-Link TL-WR840N v4",
+        "source": "reference",
+        "evidence": "docs/TL-WR840N-V4-PORT.md",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 8388608,
+        "radio_2g": "MT7628",
+        "radio_5g": "none",
+        "usb_ports": 0
+      }
+    }
+  ],
   "boards": [
     {
       "id": "wr1200js",

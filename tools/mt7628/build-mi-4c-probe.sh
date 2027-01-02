@@ -8,6 +8,19 @@ output=$(realpath -m -- "${3:?New build directory is required}")
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 kernel="$sdk/trunk/linux-4.4.x"
 dts="$kernel/arch/mips/boot/dts/ralink"
+board=${4:-mi-4c}
+case "$board" in
+    mi-4c) ;;
+    tl-wr840n-v4)
+        if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ||
+              "${MI4C_BACKPORT_COMPILE_PROBE:-false}" == true ]]; then
+            echo "The WR840N v4 probe requires the radio to remain disabled" >&2
+            exit 1
+        fi
+        ;;
+    *) echo "Unsupported MT7628 probe board: $board" >&2; exit 1 ;;
+esac
+dtb_name="mt7628an-$board-probe"
 test "$(make -s -C "$kernel" kernelversion)" = 4.4.302
 test -x "$compiler"
 test "$(basename "$compiler")" = mipsel-linux-uclibc-gcc
@@ -17,26 +30,38 @@ python3 "$repo/tools/mt7628/stage-volatile-nvram.py" "$kernel"
 # its RT3050/RT5350 frame engine instead of Mi Mini's GSW/MT7530 path.
 ethernet=$(python3 -B "$repo/.internal/firmware/overlay/padavan-4.4/candidates/mi-mini/stage-mimini-lede-ethernet.py" \
     "$output/ethernet-source")
-# The 4C has the same six-byte Ethernet MAC location in its Factory
-# partition. Reuse the staged read and defer probing until MTD is available.
-python3 - "$ethernet/mtk_eth_soc.c" <<'PYMAC'
+# Defer Ethernet probing until the board's MAC partition is available.
+python3 - "$ethernet/mtk_eth_soc.c" "$board" <<'PYMAC'
 import sys
 from pathlib import Path
 
 path = Path(sys.argv[1])
+board = sys.argv[2]
 source = path.read_text()
 probe = 'bool r1cm = of_machine_is_compatible("padavan,mt7620a");'
 mac = 'of_machine_is_compatible("padavan,mt7620a") ? NULL :'
-candidate = 'of_machine_is_compatible("xiaomi,mi-router-4c")'
+compat = {"mi-4c": "xiaomi,mi-router-4c", "tl-wr840n-v4": "tplink,tl-wr840n-v4"}[board]
+candidate = f'of_machine_is_compatible("{compat}")'
 if source.count(probe) != 1 or source.count(mac) != 1:
-    raise SystemExit("Unexpected Factory MAC driver integration")
+    raise SystemExit("Unexpected board MAC driver integration")
 source = source.replace(probe, probe[:-1] + " ||\n\t\t    " + candidate + ";", 1)
 source = source.replace(mac, '(of_machine_is_compatible("padavan,mt7620a") ||\n'
                         '\t\t    ' + candidate + ') ? NULL :', 1)
+if board == "tl-wr840n-v4":
+    # The retail SPI dump stores the primary MAC at Romfile + 0xf100.
+    for old, new in (('get_mtd_device_nm("Factory")', 'get_mtd_device_nm("Romfile")'),
+                     ('mtd_read(factory, 0x28,', 'mtd_read(factory, 0xf100,'),
+                     ('invalid or unreadable Factory MAC:', 'invalid or unreadable Romfile MAC:')):
+        if source.count(old) != 1:
+            raise SystemExit(f"Unexpected WR840N MAC source anchor: {old}")
+        source = source.replace(old, new, 1)
 path.write_text(source)
 PYMAC
 cp -a -- "$ethernet/." "$kernel/drivers/net/ethernet/mediatek/"
-cp "$repo/tools/mt7628/dts/mt7628an-mi-4c-probe.dts" "$dts/"
+cp "$repo/tools/mt7628/dts/$dtb_name.dts" "$dts/"
+if [[ "$board" == tl-wr840n-v4 ]]; then
+    cp "$repo/tools/mt7628/dts/mt7628an-padavan.dtsi" "$dts/"
+fi
 if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true &&
       "${MI4C_BACKPORT_COMPILE_PROBE:-false}" == true ]]; then
     board_dts="$dts/mt7628an-mi-4c-probe.dts"
@@ -58,12 +83,16 @@ sed -i 's/^wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o$/wifi_utility-
 
 "$kernel/scripts/config" --file "$output/.config" \
     -e SOC_MT7620 -d SOC_MT7621 -d RALINK_MT7621 -d SMP -d PCI \
-    --set-str RALINK_BUILTIN_DTB_NAME mt7628an-mi-4c-probe \
+    --set-str RALINK_BUILTIN_DTB_NAME "$dtb_name" \
     -e INPUT -e INPUT_KEYBOARD -e KEYBOARD_GPIO_POLLED \
     -e SPI -e SPI_MT7621 -d SPI_RT2880 -e MTD -e MTD_SPI_NOR -e MTD_M25P80 \
     -d USB -d RAETH -e PHYLIB -e SWCONFIG -e VLAN_8021Q -e BRIDGE -e BRIDGE_IGMP_SNOOPING -e NET_VENDOR_MEDIATEK \
     -e NET_MEDIATEK_RT3050 -d NET_MEDIATEK_MT7620 -d NET_MEDIATEK_MT7621 \
     -e NF_CONNTRACK_EVENTS -d MT7603E_RLT_AP_SUPPORT -d RT_SECOND_IF_MT7612E
+if [[ "$board" == tl-wr840n-v4 ]]; then
+    "$kernel/scripts/config" --file "$output/.config" \
+        -d WLAN -d CFG80211 -d MAC80211 -d WIFI_DRIVER -d MT7603E_RLT_WIFI
+fi
 if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true && "${MI4C_BACKPORT_COMPILE_PROBE:-false}" != true ]]; then
     "$kernel/scripts/config" --file "$output/.config" -e CFG80211 -e MAC80211
 fi
@@ -75,9 +104,14 @@ if command -v ccache >/dev/null; then
     make_args+=("CC=ccache $compiler")
 fi
 make "${make_args[@]}" olddefconfig
+if [[ "$board" == tl-wr840n-v4 ]] &&
+   grep -Eq '^CONFIG_(WLAN|CFG80211|MAC80211|WIFI_DRIVER|MT7603E_RLT_WIFI|MT7603E_RLT_AP_SUPPORT|RT_SECOND_IF_MT7612E)=[ym]$' "$output/.config"; then
+    echo 'Unexpected Wi-Fi driver support in the WR840N kernel probe' >&2
+    exit 1
+fi
 grep -qx 'CONFIG_BUILTIN_DTB=y' "$output/.config"
 grep -qx 'CONFIG_SOC_MT7620=y' "$output/.config"
-grep -qx 'CONFIG_RALINK_BUILTIN_DTB_NAME="mt7628an-mi-4c-probe"' "$output/.config"
+grep -Fxq "CONFIG_RALINK_BUILTIN_DTB_NAME=\"$dtb_name\"" "$output/.config"
 grep -qx 'CONFIG_NET_MEDIATEK_RT3050=y' "$output/.config"
 grep -qx 'CONFIG_NET_MEDIATEK_ESW_RT3050=y' "$output/.config"
 for option in SPI_MT7621 MTD_SPI_NOR MTD_M25P80 MTD_OF_PARTS NF_CONNTRACK_EVENTS GPIO_MT7621 SWCONFIG VLAN_8021Q BRIDGE BRIDGE_IGMP_SNOOPING; do
@@ -90,7 +124,7 @@ if grep -Eq '^CONFIG_(USB|PCI|RAETH)=[ym]$' "$output/.config"; then
     exit 1
 fi
 make "${make_args[@]}" -j"${MI4C_JOBS:-2}" dtbs drivers/net/ethernet/mediatek/
-artifacts=(arch/mips/boot/dts/ralink/mt7628an-mi-4c-probe.dtb
+artifacts=("arch/mips/boot/dts/ralink/$dtb_name.dtb"
            drivers/net/ethernet/mediatek/built-in.o)
 if [[ "${MI4C_RADIO_COMPILE_PROBE:-false}" == true ]]; then
     archive=${MI4C_MT76_ARCHIVE:?Pinned mt76 archive required for the radio probe}

@@ -3,6 +3,10 @@ name: Xiaomi Mi Router 4C kernel probe
 on:
   workflow_dispatch:
     inputs:
+      wr840n_kernel_probe:
+        description: Build the TL-WR840N v4 kernel probe with radio disabled
+        type: boolean
+        default: false
       radio_compile_probe:
         description: Compile MT7628 radio modules against the SDK kernel
         type: boolean
@@ -26,7 +30,7 @@ permissions:
 
 jobs:
   hostapd:
-    if: inputs.hostapd_compile_probe
+    if: inputs.hostapd_compile_probe && !inputs.wr840n_kernel_probe
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -58,7 +62,7 @@ jobs:
           if-no-files-found: error
           path: ${{ runner.temp }}/mi-4c-ap/artifacts/
   compile:
-    if: ${{ !inputs.hostapd_compile_probe || inputs.radio_compile_probe || inputs.backport_compile_probe }}
+    if: ${{ inputs.wr840n_kernel_probe || !inputs.hostapd_compile_probe || inputs.radio_compile_probe || inputs.backport_compile_probe }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -74,6 +78,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential bc bison flex ccache device-tree-compiler kmod libelf-dev libssl-dev
+      - name: Validate WR840N probe inputs
+        if: inputs.wr840n_kernel_probe && (inputs.radio_compile_probe || inputs.backport_compile_probe || inputs.hostapd_compile_probe)
+        run: |
+          echo 'WR840N v4 requires an independent radio-disabled probe' >&2
+          exit 1
       - name: Configure ccache directory
         run: printf 'CCACHE_DIR=%s/mi-4c-ccache\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Restore kernel compiler cache
@@ -81,9 +90,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-radio-${{ inputs.radio_compile_probe || 'false' }}-backport-${{ inputs.backport_compile_probe || 'false' }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: mt7628-${{ inputs.wr840n_kernel_probe && 'wr840n' || 'mi-4c' }}-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-radio-${{ inputs.radio_compile_probe || 'false' }}-backport-${{ inputs.backport_compile_probe || 'false' }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            mi-4c-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-radio-${{ inputs.radio_compile_probe || 'false' }}-backport-${{ inputs.backport_compile_probe || 'false' }}-
+            mt7628-${{ inputs.wr840n_kernel_probe && 'wr840n' || 'mi-4c' }}-mipsel-ssp-${{ env.PADAVAN_COMMIT }}-${{ env.SSP_REVISION }}-radio-${{ inputs.radio_compile_probe || 'false' }}-backport-${{ inputs.backport_compile_probe || 'false' }}-
       - name: Restore pinned SDK archive
         id: sdk-cache
         uses: actions/cache/restore@v4
@@ -103,6 +112,22 @@ jobs:
           bash tools/toolchain/fetch-ssp-candidate.sh "$RUNNER_TEMP/mi-4c-ssp"
           python3 tools/toolchain/install-candidate.py "$RUNNER_TEMP/mi-4c-ssp" "$RUNNER_TEMP/mi-4c-toolchain" \
             --ssp-revision "$SSP_REVISION"
+      - name: Verify the TL-WR840N v4 read-only probe DTB
+        run: |
+          dts="$RUNNER_TEMP/mi-4c-sdk/trunk/linux-4.4.x/arch/mips/boot/dts/ralink"
+          probe="$RUNNER_TEMP/mt7628an-tl-wr840n-v4-probe.dtb"
+          dtc -I dts -O dtb -i "$dts" -o "$probe" tools/mt7628/dts/mt7628an-tl-wr840n-v4-probe.dts
+          bash tools/mt7628/verify-tl-wr840n-v4-probe-dtb.sh "$probe"
+      - name: Verify the TL-WR840N v4 profile comparison uses the same packages
+        run: |
+          profiles=.internal/firmware/boards/profiles/reference
+          standard="$profiles/tl-wr840n-v4.config"
+          performance="$profiles/tl-wr840n-v4-performance.config"
+          grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_SIZE=y' "$standard"
+          grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_SIZE=n' "$performance"
+          diff -u \
+            <(grep -E '^CONFIG_' "$standard" | grep -v '^CONFIG_CC_OPTIMIZE_FOR_SIZE=' | sort) \
+            <(grep -E '^CONFIG_' "$performance" | grep -v '^CONFIG_CC_OPTIMIZE_FOR_SIZE=' | sort)
       - name: Cache the verified SDK archive
         if: steps.sdk-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -130,12 +155,33 @@ jobs:
           retention-days: 3
           path: ${{ runner.temp }}/mi-4c-classic-rc/
       - name: Verify the MT7628 radio firmware inputs
+        if: ${{ !inputs.wr840n_kernel_probe }}
         run: |
           curl -fsSL --retry 3 "https://codeload.github.com/openwrt/mt76/tar.gz/$MT76_RADIO_REFERENCE" \
             -o "$RUNNER_TEMP/mi-4c-mt76.tar.gz"
           bash tools/mt7628/stage-radio-firmware.sh "$RUNNER_TEMP/mi-4c-mt76.tar.gz" \
             "$RUNNER_TEMP/mi-4c-radio-firmware"
+      - name: Compile and verify the WR840N v4 kernel
+        if: inputs.wr840n_kernel_probe
+        run: |
+          set -o pipefail
+          probe="$RUNNER_TEMP/wr840n-v4-probe"
+          bash tools/mt7628/build-mi-4c-probe.sh "$RUNNER_TEMP/mi-4c-sdk" \
+            "$RUNNER_TEMP/mi-4c-toolchain/bin/mipsel-linux-uclibc-gcc" "$probe" tl-wr840n-v4 \
+            2>&1 | tee "$RUNNER_TEMP/wr840n-v4-build.log"
+          dtb="$probe/arch/mips/boot/dts/ralink/mt7628an-tl-wr840n-v4-probe.dtb"
+          bash tools/mt7628/verify-tl-wr840n-v4-probe-dtb.sh "$dtb"
+          python3 -c 'import sys; from pathlib import Path; k, d = map(Path, sys.argv[1:]); sys.exit(0 if d.read_bytes() in k.read_bytes() else "DTB missing from vmlinux")' "$probe/vmlinux" "$dtb"
+          (cd "$probe" && sha256sum --check SHA256SUMS)
+      - name: Upload WR840N v4 compile log
+        if: always() && inputs.wr840n_kernel_probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: wr840n-v4-kernel-probe-log
+          path: ${{ runner.temp }}/wr840n-v4-build.log
+          retention-days: 3
       - name: Compile and link the board kernel
+        if: ${{ !inputs.wr840n_kernel_probe }}
         env:
           MI4C_RADIO_COMPILE_PROBE: ${{ inputs.radio_compile_probe || 'false' }}
           MI4C_BACKPORT_COMPILE_PROBE: ${{ inputs.backport_compile_probe || 'false' }}
@@ -152,6 +198,7 @@ jobs:
           grep -Eq 'Data:.*little endian' "$RUNNER_TEMP/mi-4c-elf.txt"
           grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/mi-4c-elf.txt"
       - name: Verify the compiled board device tree
+        if: ${{ !inputs.wr840n_kernel_probe }}
         env:
           RADIO_PROBE: ${{ inputs.radio_compile_probe }}
           BACKPORT_PROBE: ${{ inputs.backport_compile_probe }}
@@ -271,7 +318,7 @@ jobs:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ steps.kernel-cache.outputs.cache-primary-key }}
       - name: Upload compilation diagnostics
-        if: always()
+        if: always() && !inputs.wr840n_kernel_probe
         uses: actions/upload-artifact@v4
         with:
           name: mi-4c-kernel-probe
@@ -300,7 +347,7 @@ jobs:
             ${{ runner.temp }}/mi-4c-probe/drivers/net/ethernet/mediatek/built-in.o
 
   assemble-radio:
-    if: inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe
+    if: ${{ !inputs.wr840n_kernel_probe && inputs.radio_compile_probe && inputs.backport_compile_probe && inputs.hostapd_compile_probe }}
     needs: [compile, hostapd]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
