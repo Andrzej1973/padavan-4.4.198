@@ -43,8 +43,10 @@ on:
       - .internal/build-engine/**
       - .internal/firmware/overlay/**
       - .github/workflows/**
+  # A draft gets the fast checks only. "Ready for review" starts the firmware builds.
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
 
 permissions:
   contents: read
@@ -126,7 +128,7 @@ jobs:
         run: python3 -B tools/check-legacy-vpn-kernel.py
 
   select:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     outputs:
       wr1200js: ${{ steps.select.outputs.wr1200js }}
@@ -173,7 +175,7 @@ jobs:
   build_recipients:
     name: Recipient / ${{ matrix.id }}
     needs: select
-    if: github.event_name == 'pull_request' && needs.select.outputs.recipients != '[]'
+    if: needs.select.result == 'success' && needs.select.outputs.recipients != '[]'
     strategy:
       fail-fast: false
       matrix:
@@ -184,8 +186,10 @@ jobs:
       profile: All
       evidence_only: true
 
+  # The ruleset of main requires "Repository checks". A draft does not report
+  # this name, so a green draft cannot stand in for the firmware builds.
   navigation:
-    name: Repository checks
+    name: ${{ github.event.pull_request.draft && 'Draft checks (no firmware builds)' || 'Repository checks' }}
     needs: [fast, select, build_wr1200js, build_recipients]
     if: always()
     runs-on: ubuntu-24.04
@@ -194,6 +198,7 @@ jobs:
       - name: Require fast CI and every selected platform build
         env:
           EVENT_NAME: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft || false }}
           FAST_RESULT: ${{ needs.fast.result }}
           SELECT_RESULT: ${{ needs.select.result }}
           WR_RESULT: ${{ needs.build_wr1200js.result }}
@@ -206,7 +211,7 @@ jobs:
             echo "Fast CI did not pass: $FAST_RESULT" >&2
             exit 1
           }
-          if [[ "$EVENT_NAME" == pull_request ]]; then
+          if [[ "$EVENT_NAME" == pull_request && "$DRAFT" != true ]]; then
             test "$SELECT_RESULT" = success || {
               echo "Firmware platform selection failed: $SELECT_RESULT" >&2
               exit 1
@@ -237,5 +242,9 @@ jobs:
             test "$SELECT_RESULT" = skipped
             test "$WR_RESULT" = skipped
             test "$RECIPIENT_RESULT" = skipped
+          fi
+          if [[ "$DRAFT" == true ]]; then
+            echo "PASS: fast CI. Mark the pull request ready for review to build the firmware."
+            exit 0
           fi
           echo "PASS: fast CI and all selected platform builds completed successfully."
