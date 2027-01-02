@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Compile maintained Python sources and parse tracked shell scripts."""
+"""Compile maintained Python sources, parse tracked shell scripts and check
+that the repository scripts started by workflows exist."""
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -41,9 +43,26 @@ for name, path in shell_files:
         detail = (result.stderr or result.stdout).strip()
         errors.append(f"Shell syntax: {name}: {detail}")
 
+# A manual workflow can keep a stale path for a long time before it runs.
+SCRIPT_CALL = re.compile(
+    r"\b(?:bash|python3)(?:\s+-[BI])*\s+((?:tools|builder|\.internal)/[\w./-]+\.(?:py|sh))\b")
+
+
+def missing_scripts(text, known):
+    return sorted(set(SCRIPT_CALL.findall(text)) - known)
+
+
+assert missing_scripts("run: python3 -B tools/a.py && bash tools/b.sh x", {"tools/a.py"}) == ["tools/b.sh"]
+names = {raw.decode("utf-8") for raw in tracked if raw}
+workflows = sorted(name for name in names if re.fullmatch(r"\.github/workflows/[^/]+\.yml", name))
+for name in workflows:
+    for script in missing_scripts((ROOT / name).read_text(encoding="utf-8"), names):
+        errors.append(f"Workflow script: {name}: {script} is not tracked")
+
 if errors:
     print("\n".join(errors), file=sys.stderr)
     raise SystemExit(1)
 
 print(f"PASS: Python syntax for {len(python_files)} tracked files")
 print(f"PASS: Bash syntax for {len(shell_files)} tracked shell scripts")
+print(f"PASS: script paths used by {len(workflows)} workflows exist")

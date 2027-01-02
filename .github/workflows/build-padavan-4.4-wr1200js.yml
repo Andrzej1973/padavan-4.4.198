@@ -92,7 +92,7 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.ccache-wr1200js
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
-      CCACHE_MAXSIZE: 2G
+      CCACHE_MAXSIZE: 300M
     defaults:
       run:
         shell: bash
@@ -2166,8 +2166,9 @@ jobs:
             ccache-counters.tsv
           if-no-files-found: warn
 
+      # Only main saves; every branch and pull request can restore it.
       - name: Save compiler cache
-        if: ${{ !cancelled() && !inputs.cold_compiler_cache && steps.compiler_cache_setup.outcome == 'success' && steps.compiler_cache.outcome == 'success' && (steps.firmware_build.outcome == 'success' || steps.firmware_build.outcome == 'failure') && steps.compiler_cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && !inputs.cold_compiler_cache && steps.compiler_cache_setup.outcome == 'success' && steps.compiler_cache.outcome == 'success' && (steps.firmware_build.outcome == 'success' || steps.firmware_build.outcome == 'failure') && steps.compiler_cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
