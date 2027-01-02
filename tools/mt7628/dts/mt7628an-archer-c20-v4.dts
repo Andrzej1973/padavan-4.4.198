@@ -126,6 +126,12 @@
 		};
 	};
 
+	/* Factory has no address for Ethernet on this router. */
+	ethernet@10100000 {
+		padavan,mac-partition = "Romfile";
+		padavan,mac-offset = <0xf100>;
+	};
+
 	/* Switch ports of the WAN and LAN1 to LAN4 sockets; 5 has none. */
 	esw@10110000 {
 		mediatek,portmap = <0x3e>;

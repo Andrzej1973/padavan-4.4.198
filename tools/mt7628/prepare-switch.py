@@ -4,7 +4,10 @@
     prepare-switch.py <kernel>
 
 Run it after the LEDE Ethernet sources are in the kernel tree:
-- the interface is eth2 and takes its address from Factory, as on MT7620;
+- the interface is eth2. Its address is in Factory at 0x28, or where the
+  Ethernet node says with padavan,mac-partition and padavan,mac-offset. Without
+  a valid address it starts with a random one, and rc sets the final address:
+  a router without Ethernet could not be repaired over the network;
 - the switch is set up again after the frame engine has reset it;
 - /dev/mtk_esw answers rc and httpd.
 """
@@ -19,6 +22,20 @@ EDITS = {
     "mtk_eth_soc.c": [
         (f"bool r1cm = {MT7620};", f"bool r1cm = {BOTH};"),
         (f"\t\t   {MT7620} ? NULL :", f"\t\t   {BOTH} ? NULL :"),
+        ("static int r1cm_factory_mac(u8 mac[ETH_ALEN])\n{\n\tstruct mtd_info *factory;\n",
+         "static int r1cm_factory_mac(struct device_node *node, u8 mac[ETH_ALEN])\n{\n"
+         '\tconst char *partition = "Factory";\n\tu32 offset = 0x28;\n\tstruct mtd_info *factory;\n'),
+        ('\tfactory = get_mtd_device_nm("Factory");\n',
+         '\tof_property_read_string(node, "padavan,mac-partition", &partition);\n'
+         '\tof_property_read_u32(node, "padavan,mac-offset", &offset);\n'
+         "\tfactory = get_mtd_device_nm(partition);\n"),
+        ("\tret = mtd_read(factory, 0x28, ETH_ALEN, &length, mac);\n",
+         "\tret = mtd_read(factory, offset, ETH_ALEN, &length, mac);\n"),
+        ("\t\terr = r1cm_factory_mac(factory_mac);\n",
+         "\t\terr = r1cm_factory_mac(pdev->dev.of_node, factory_mac);\n"
+         '\t\tif (err && err != -EPROBE_DEFER && of_machine_is_compatible("padavan,mt7628an")) {\n'
+         '\t\t\tdev_warn(&pdev->dev, "no valid MAC address in the flash (%d), using a random one\\n", err);\n'
+         "\t\t\teth_random_addr(factory_mac);\n\t\t\terr = 0;\n\t\t}\n"),
     ],
     "soc_rt3050.c": [
         ('#include "mdio_rt2880.h"\n', '#include "mdio_rt2880.h"\n#include "mt7628_esw.h"\n'),
