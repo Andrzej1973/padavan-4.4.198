@@ -83,6 +83,15 @@ provenance. The local reference snapshots are not a complete build tree.
 The manual board-selection workflow validates repository layout and profile
 inputs before compiling. The image checks run in the shared build recipe.
 
+The WR1200JS recipe keeps step order, conditions, inputs and artifact handling
+in YAML. Its three largest preparation and verification stages are implemented
+in `tools/ci/prepare-wr1200js-board.sh`,
+`tools/ci/verify-wr1200js-firmware.sh` and
+`tools/ci/verify-wr1200js-image-upload.sh`. The board-catalog check runs
+`bash -n` against these scripts on pull requests. Smaller inline stages remain
+in the workflow for now so later migrations can be reviewed and validated
+independently.
+
 ### Package notes for each board
 
 Packager-generated `release-notes.md` and `release.json` are package metadata;
