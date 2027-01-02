@@ -4,6 +4,21 @@ This bundle was prepared from the user-supplied `цікаві файли.7z` arc
 It is a **reference collection**, not a set of approved images for the Padavan Classic Builder.
 Do not flash any image until board revision, flash size, partition map and intended bootloader have been verified.
 
+## Where the files are
+
+Since 2027-01-02 this directory keeps only texts, the catalogue and checksums.
+The images, bootloaders, tools and manuals listed below are third-party files
+whose redistribution terms were not confirmed, and no build uses them. The
+project owner keeps them in a private archive under the same paths.
+`SHA256SUMS` identifies every file.
+
+The last commit with the files is `2963ecebfb9ab8efe5be1d82cab88f5a668ea7e7`.
+To restore one of them from Git history, run from the repository root:
+
+```sh
+git show 2963eceb:PATH > FILE
+```
+
 ## Contents
 
 ### `TP-Link/TL-WR840N-V4/firmware/stock/`
@@ -65,7 +80,7 @@ Do not create a second copy. The non-translated R1338 loader is the preferred R4
 - Contents: one sysupgrade image and one TFTP-recovery image for each target.
 - User-supplied archive: 18,734,648 bytes; SHA-256 `623369c1a56a1f830f7aae4f60f65f44457ab1295157c65ffdb23adc4183d3cf`; ZIP CRC validation passed.
 - The author describes a proprietary MediaTek Wi-Fi driver, Factory-based calibration selection and USB support for physically modified boards.
-- **Repository copy:** `.internal/firmware/reference/router-archives/WR840N-reference-materials/mtk_openwrt.zip` (18,734,648 bytes; SHA-256 above). The committed file is a reference archive only, not a Builder firmware artifact. See `docs/ROUTER-REFERENCE-INVENTORY.md` for hashes of all four contained images.
+- **Path in Git history and the private archive:** `.internal/firmware/reference/router-archives/WR840N-reference-materials/mtk_openwrt.zip` (18,734,648 bytes; SHA-256 above). The file was committed until 2027-01-02 as a reference archive only, not a Builder firmware artifact. See `docs/ROUTER-REFERENCE-INVENTORY.md` for hashes of all four contained images.
 
 Treat this as a historical community reference, not a current Builder artifact.
 Verify exact device revision and preserve the device's own Factory/EEPROM data

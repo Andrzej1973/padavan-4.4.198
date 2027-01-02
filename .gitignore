@@ -42,3 +42,7 @@ __pycache__/
 *.py[cod]
 /discovery-proc-*/
 /.usbip-process-status-check.exe
+
+# WebUI mockups restored from the design-references-v1 release.
+/docs/design/reference/*.png
+/docs/modern-design/references/*.png

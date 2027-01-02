@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Verify owner-supplied Modern WebUI reference images without external tools."""
+"""Verify owner-supplied Modern WebUI reference images without external tools.
+
+The images are not in Git. First unpack design-references.zip from the
+design-references-v1 release in the repository root.
+"""
 
 from __future__ import annotations
 
@@ -19,6 +23,11 @@ EXPECTED = {
     "dashboard-neon-uk.png": {
         "size": 1814723,
         "sha256": "b53d077079c35179fd7ca0478902f0f2150ad13a656b5eccfb4df08ac57fb520",
+        "dimensions": (1536, 1024),
+    },
+    "iot-wifi-monitor-uk.png": {
+        "size": 1925461,
+        "sha256": "a0e5688cf409e987c2fa33a7cecf65be36408937158b62988d75fea7adc5bb66",
         "dimensions": (1536, 1024),
     },
     "wifi-bridge-24.png": {
