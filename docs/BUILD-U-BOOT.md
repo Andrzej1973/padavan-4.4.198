@@ -21,6 +21,7 @@ runner packages are resolved at build time.
 | Recipe ID | Board | Status |
 | --- | --- | --- |
 | `k2p-a1-a2` | Phicomm K2P A1/A2, 16 MiB SPI NOR | Source build and artifact checks passed in [run 3](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52944362345). Hardware validation is pending. |
+| `wr840n-v4` | TP-Link TL-WR840N v4 retail, 8 MiB SPI NOR | Pinned OEM archive, both `WR840NV4` configuration files and a flash-protection patch. Compiled locally with the compiler version of the workflow. CI compilation and hardware validation are pending. |
 
 K2P run 3 used Builder revision `e68fc1802be1c3acb7e6e24d8c45c927568cae31`
 with GCC 12.4.0, GNU ld 2.42 and `-fgnu89-inline` for the vendor headers.
@@ -34,16 +35,29 @@ flash and DRAM, expected output format, protected ranges and recovery route.
 Use the board's own source config and add a separate build adapter when it needs
 a different toolchain or Makefile interface.
 
+The WR840N v4 recipe verifies the SHA-256 and size of the complete TP-Link GPL
+archive and extracts only the pinned U-Boot subtree. The `.config` and
+`autoconf.h` in that subtree belong to the Archer C50 v3. Make reads the first
+and the C code the second, so the recipe replaces both with the verified
+`WR840NV4_config` and `WR840NV4_autoconf_h`. Replacing only `.config` still
+compiles, but gives C code for the other model.
+
+The [board patch](../.internal/firmware/bootloaders/uboot/wr840n-v4-8mib.patch)
+limits every SPI erase and write to `[0x020000, 0x7c0000)`. Reset recovery
+checks the length, board ID and MD5 of the received file before it erases, and
+compares the flash afterwards. The Builder verifies the hash of the patch,
+applies it without fuzz and refuses a binary that lacks the recovery checks or
+still contains the unchecked recovery command. The loader cannot replace
+itself over this path. The result is an experimental candidate. It does not
+establish safe installation, recovery or flash behavior on a router.
+
 The official [TP-Link TL-WR840N v4 GPL archive](https://static.tp-link.com/resources/gpl/TL-WR840N_V4_GPL.tar.gz)
 (226,711,205 bytes; SHA-256
 `b2542a0e1ac4c10357e924b5b8029d1c38ea3fafb728b747b45f03998cdcf8ba`)
-contains the vendor U-Boot tree and `WR840NV4_config`. This identifies the
-source/config pair; it does not yet make a usable recipe. The config omits the
-8 MiB flash flag and Config/Factory sizes, and the default `erase linux`
-calculation reaches the end of the chip, crossing the retail protected tail.
-The current Builder also expects a pinned Git source/config blob rather than
-this vendor archive. Do not add a recipe until the archive source adapter is
-pinned and the board-specific patch and every flash-write range are reviewed.
+contains the vendor U-Boot tree and the WR840N v4 configuration. Unpatched, the
+configuration omits the 8 MiB flash flag and the Config/Factory sizes, and the
+default `erase linux` calculation reaches the end of the chip, crossing the
+retail protected tail. Do not build this source without the board patch.
 The output must remain a candidate artifact until recovery and hardware checks
 are complete.
 

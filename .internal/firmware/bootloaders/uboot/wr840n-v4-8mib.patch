@@ -1,0 +1,502 @@
+Keep every SPI erase and write of the TL-WR840N v4 loader inside the firmware
+area [0x020000, 0x7c0000), and check a TFTP recovery file before erasing.
+
+For the GPL U-Boot of TP-Link's TL-WR840N_V4_GPL.tar.gz. MD5 is the public
+domain code of U-Boot a59e27997637a2395ae2cc7f809127f24119a167, lib/md5.c.
+Not tested on a router.
+
+diff --git a/drivers/spi_rt6855A_flash.c b/drivers/spi_rt6855A_flash.c
+index fbeda327b1caead4d245c9e761af9c284bbdd60d..2313e87b71dd8c0b97790659acc364ec2269a463 100644
+--- a/drivers/spi_rt6855A_flash.c
++++ b/drivers/spi_rt6855A_flash.c
+@@ -1016,8 +1016,25 @@ unsigned long raspi_init(void)
+ 	return spi_chip_info->sector_size * spi_chip_info->n_sectors;
+ }
+ 
++#ifdef TP_MODEL_WR840NV4
++#define WR840N_START 0x020000U
++#define WR840N_END   0x7c0000U
++
++static int wr840n_firmware_range(unsigned int start, int count)
++{
++    return count > 0 && start >= WR840N_START && start < WR840N_END &&
++           (unsigned int)count <= WR840N_END - start;
++}
++#endif
++
+ int raspi_erase(unsigned int offs, int len)
+ {
++#ifdef TP_MODEL_WR840NV4
++    unsigned int sector = spi_chip_info->sector_size;
++    if (!sector || offs % sector || WR840N_END % sector ||
++        !wr840n_firmware_range(offs, len))
++        return -1;
++#endif
+ 	ra_dbg("%s: offs:%x len:%x\n", __func__, offs, len);
+ 
+ 	/* sanity checks */
+@@ -1168,6 +1185,11 @@ int raspi_write(char *buf, unsigned int to, int len)
+ 	char *wrbuf;
+ #endif
+ 
++#ifdef TP_MODEL_WR840NV4
++    if (!wr840n_firmware_range(to, len))
++        return -1;
++#endif
++
+ 	ra_dbg("%s: to:%x len:%x \n", __func__, to, len);
+ 
+ 	/* sanity checks */
+@@ -1325,6 +1347,12 @@ int raspi_erase_write(char *buf, unsigned int offs, int count)
+ 	int blocksize = spi_chip_info->sector_size;
+ 	int blockmask = blocksize - 1;
+ 
++#ifdef TP_MODEL_WR840NV4
++    if (blocksize <= 0 || WR840N_START % blocksize ||
++        WR840N_END % blocksize || !wr840n_firmware_range(offs, count))
++        return -1;
++#endif
++
+ 	ra_dbg("%s: offs:%x, count:%x\n", __func__, offs, count);
+ 
+ 	if (count > (spi_chip_info->sector_size * spi_chip_info->n_sectors) -
+diff --git b/include/u-boot/md5.h b/include/u-boot/md5.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..08924cce3cf0b520d64f922dcb61953c9fa9f58a
+--- /dev/null
++++ b/include/u-boot/md5.h
+@@ -0,0 +1,31 @@
++/*
++ * This file was transplanted with slight modifications from Linux sources
++ * (fs/cifs/md5.h) into U-Boot by Bartlomiej Sieka <tur@semihalf.com>.
++ */
++
++#ifndef _MD5_H
++#define _MD5_H
++
++#include "compiler.h"
++
++struct MD5Context {
++	__u32 buf[4];
++	__u32 bits[2];
++	unsigned char in[64];
++};
++
++/*
++ * Calculate and store in 'output' the MD5 digest of 'len' bytes at
++ * 'input'. 'output' must have enough space to hold 16 bytes.
++ */
++void md5 (unsigned char *input, int len, unsigned char output[16]);
++
++/*
++ * Calculate and store in 'output' the MD5 digest of 'len' bytes at 'input'.
++ * 'output' must have enough space to hold 16 bytes. If 'chunk' Trigger the
++ * watchdog every 'chunk_sz' bytes of input processed.
++ */
++void md5_wd (unsigned char *input, int len, unsigned char output[16],
++		unsigned int chunk_sz);
++
++#endif /* _MD5_H */
+diff --git a/lib_generic/Makefile b/lib_generic/Makefile
+index 68ded925a293a9e7b49e5b23b56268cd11419044..28dfc4b601e9ee75568ae8c0c5924b6e2a4affa5 100644
+--- a/lib_generic/Makefile
++++ b/lib_generic/Makefile
+@@ -26,6 +26,9 @@ include $(TOPDIR)/config.mk
+ LIB	= libgeneric.a
+ 
+ OBJS	= crc32.o ctype.o display_options.o string.o vsprintf.o
++ifeq ($(TP_MODEL_WR840NV4),y)
++OBJS += wr840n_md5.o
++endif
+ 
+ ifeq ($(CONFIG_GZIP),ON)
+ OBJS   += zlib.o
+diff --git b/lib_generic/wr840n_md5.c b/lib_generic/wr840n_md5.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..81a09e3f904f3226f52c704b63bd7dc6aa28f3f1
+--- /dev/null
++++ b/lib_generic/wr840n_md5.c
+@@ -0,0 +1,314 @@
++/*
++ * This file was transplanted with slight modifications from Linux sources
++ * (fs/cifs/md5.c) into U-Boot by Bartlomiej Sieka <tur@semihalf.com>.
++ */
++
++/*
++ * This code implements the MD5 message-digest algorithm.
++ * The algorithm is due to Ron Rivest.  This code was
++ * written by Colin Plumb in 1993, no copyright is claimed.
++ * This code is in the public domain; do with it what you wish.
++ *
++ * Equivalent code is available from RSA Data Security, Inc.
++ * This code has been tested against that, and is equivalent,
++ * except that you don't need to include two pages of legalese
++ * with every copy.
++ *
++ * To compute the message digest of a chunk of bytes, declare an
++ * MD5Context structure, pass it to MD5Init, call MD5Update as
++ * needed on buffers full of bytes, and then call MD5Final, which
++ * will fill a supplied 16-byte array with the digest.
++ */
++
++/* This code slightly modified to fit into Samba by
++   abartlet@samba.org Jun 2001
++   and to fit the cifs vfs by
++   Steve French sfrench@us.ibm.com */
++
++#include "compiler.h"
++
++#ifndef USE_HOSTCC
++#include <common.h>
++#include <watchdog.h>
++#endif /* USE_HOSTCC */
++#include <u-boot/md5.h>
++
++static void
++MD5Transform(__u32 buf[4], __u32 const in[16]);
++
++/*
++ * Note: this code is harmless on little-endian machines.
++ */
++static void
++byteReverse(unsigned char *buf, unsigned longs)
++{
++	__u32 t;
++	do {
++		t = (__u32) ((unsigned) buf[3] << 8 | buf[2]) << 16 |
++		    ((unsigned) buf[1] << 8 | buf[0]);
++		*(__u32 *) buf = t;
++		buf += 4;
++	} while (--longs);
++}
++
++/*
++ * Start MD5 accumulation.  Set bit count to 0 and buffer to mysterious
++ * initialization constants.
++ */
++static void
++MD5Init(struct MD5Context *ctx)
++{
++	ctx->buf[0] = 0x67452301;
++	ctx->buf[1] = 0xefcdab89;
++	ctx->buf[2] = 0x98badcfe;
++	ctx->buf[3] = 0x10325476;
++
++	ctx->bits[0] = 0;
++	ctx->bits[1] = 0;
++}
++
++/*
++ * Update context to reflect the concatenation of another buffer full
++ * of bytes.
++ */
++static void
++MD5Update(struct MD5Context *ctx, unsigned char const *buf, unsigned len)
++{
++	register __u32 t;
++
++	/* Update bitcount */
++
++	t = ctx->bits[0];
++	if ((ctx->bits[0] = t + ((__u32) len << 3)) < t)
++		ctx->bits[1]++;	/* Carry from low to high */
++	ctx->bits[1] += len >> 29;
++
++	t = (t >> 3) & 0x3f;	/* Bytes already in shsInfo->data */
++
++	/* Handle any leading odd-sized chunks */
++
++	if (t) {
++		unsigned char *p = (unsigned char *) ctx->in + t;
++
++		t = 64 - t;
++		if (len < t) {
++			memmove(p, buf, len);
++			return;
++		}
++		memmove(p, buf, t);
++		byteReverse(ctx->in, 16);
++		MD5Transform(ctx->buf, (__u32 *) ctx->in);
++		buf += t;
++		len -= t;
++	}
++	/* Process data in 64-byte chunks */
++
++	while (len >= 64) {
++		memmove(ctx->in, buf, 64);
++		byteReverse(ctx->in, 16);
++		MD5Transform(ctx->buf, (__u32 *) ctx->in);
++		buf += 64;
++		len -= 64;
++	}
++
++	/* Handle any remaining bytes of data. */
++
++	memmove(ctx->in, buf, len);
++}
++
++/*
++ * Final wrapup - pad to 64-byte boundary with the bit pattern
++ * 1 0* (64-bit count of bits processed, MSB-first)
++ */
++static void
++MD5Final(unsigned char digest[16], struct MD5Context *ctx)
++{
++	unsigned int count;
++	unsigned char *p;
++
++	/* Compute number of bytes mod 64 */
++	count = (ctx->bits[0] >> 3) & 0x3F;
++
++	/* Set the first char of padding to 0x80.  This is safe since there is
++	   always at least one byte free */
++	p = ctx->in + count;
++	*p++ = 0x80;
++
++	/* Bytes of padding needed to make 64 bytes */
++	count = 64 - 1 - count;
++
++	/* Pad out to 56 mod 64 */
++	if (count < 8) {
++		/* Two lots of padding:  Pad the first block to 64 bytes */
++		memset(p, 0, count);
++		byteReverse(ctx->in, 16);
++		MD5Transform(ctx->buf, (__u32 *) ctx->in);
++
++		/* Now fill the next block with 56 bytes */
++		memset(ctx->in, 0, 56);
++	} else {
++		/* Pad block to 56 bytes */
++		memset(p, 0, count - 8);
++	}
++	byteReverse(ctx->in, 14);
++
++	/* Append length in bits and transform */
++	((__u32 *) ctx->in)[14] = ctx->bits[0];
++	((__u32 *) ctx->in)[15] = ctx->bits[1];
++
++	MD5Transform(ctx->buf, (__u32 *) ctx->in);
++	byteReverse((unsigned char *) ctx->buf, 4);
++	memmove(digest, ctx->buf, 16);
++	memset(ctx, 0, sizeof(*ctx));	/* In case it's sensitive */
++}
++
++/* The four core functions - F1 is optimized somewhat */
++
++/* #define F1(x, y, z) (x & y | ~x & z) */
++#define F1(x, y, z) (z ^ (x & (y ^ z)))
++#define F2(x, y, z) F1(z, x, y)
++#define F3(x, y, z) (x ^ y ^ z)
++#define F4(x, y, z) (y ^ (x | ~z))
++
++/* This is the central step in the MD5 algorithm. */
++#define MD5STEP(f, w, x, y, z, data, s) \
++	( w += f(x, y, z) + data,  w = w<<s | w>>(32-s),  w += x )
++
++/*
++ * The core of the MD5 algorithm, this alters an existing MD5 hash to
++ * reflect the addition of 16 longwords of new data.  MD5Update blocks
++ * the data and converts bytes into longwords for this routine.
++ */
++static void
++MD5Transform(__u32 buf[4], __u32 const in[16])
++{
++	register __u32 a, b, c, d;
++
++	a = buf[0];
++	b = buf[1];
++	c = buf[2];
++	d = buf[3];
++
++	MD5STEP(F1, a, b, c, d, in[0] + 0xd76aa478, 7);
++	MD5STEP(F1, d, a, b, c, in[1] + 0xe8c7b756, 12);
++	MD5STEP(F1, c, d, a, b, in[2] + 0x242070db, 17);
++	MD5STEP(F1, b, c, d, a, in[3] + 0xc1bdceee, 22);
++	MD5STEP(F1, a, b, c, d, in[4] + 0xf57c0faf, 7);
++	MD5STEP(F1, d, a, b, c, in[5] + 0x4787c62a, 12);
++	MD5STEP(F1, c, d, a, b, in[6] + 0xa8304613, 17);
++	MD5STEP(F1, b, c, d, a, in[7] + 0xfd469501, 22);
++	MD5STEP(F1, a, b, c, d, in[8] + 0x698098d8, 7);
++	MD5STEP(F1, d, a, b, c, in[9] + 0x8b44f7af, 12);
++	MD5STEP(F1, c, d, a, b, in[10] + 0xffff5bb1, 17);
++	MD5STEP(F1, b, c, d, a, in[11] + 0x895cd7be, 22);
++	MD5STEP(F1, a, b, c, d, in[12] + 0x6b901122, 7);
++	MD5STEP(F1, d, a, b, c, in[13] + 0xfd987193, 12);
++	MD5STEP(F1, c, d, a, b, in[14] + 0xa679438e, 17);
++	MD5STEP(F1, b, c, d, a, in[15] + 0x49b40821, 22);
++
++	MD5STEP(F2, a, b, c, d, in[1] + 0xf61e2562, 5);
++	MD5STEP(F2, d, a, b, c, in[6] + 0xc040b340, 9);
++	MD5STEP(F2, c, d, a, b, in[11] + 0x265e5a51, 14);
++	MD5STEP(F2, b, c, d, a, in[0] + 0xe9b6c7aa, 20);
++	MD5STEP(F2, a, b, c, d, in[5] + 0xd62f105d, 5);
++	MD5STEP(F2, d, a, b, c, in[10] + 0x02441453, 9);
++	MD5STEP(F2, c, d, a, b, in[15] + 0xd8a1e681, 14);
++	MD5STEP(F2, b, c, d, a, in[4] + 0xe7d3fbc8, 20);
++	MD5STEP(F2, a, b, c, d, in[9] + 0x21e1cde6, 5);
++	MD5STEP(F2, d, a, b, c, in[14] + 0xc33707d6, 9);
++	MD5STEP(F2, c, d, a, b, in[3] + 0xf4d50d87, 14);
++	MD5STEP(F2, b, c, d, a, in[8] + 0x455a14ed, 20);
++	MD5STEP(F2, a, b, c, d, in[13] + 0xa9e3e905, 5);
++	MD5STEP(F2, d, a, b, c, in[2] + 0xfcefa3f8, 9);
++	MD5STEP(F2, c, d, a, b, in[7] + 0x676f02d9, 14);
++	MD5STEP(F2, b, c, d, a, in[12] + 0x8d2a4c8a, 20);
++
++	MD5STEP(F3, a, b, c, d, in[5] + 0xfffa3942, 4);
++	MD5STEP(F3, d, a, b, c, in[8] + 0x8771f681, 11);
++	MD5STEP(F3, c, d, a, b, in[11] + 0x6d9d6122, 16);
++	MD5STEP(F3, b, c, d, a, in[14] + 0xfde5380c, 23);
++	MD5STEP(F3, a, b, c, d, in[1] + 0xa4beea44, 4);
++	MD5STEP(F3, d, a, b, c, in[4] + 0x4bdecfa9, 11);
++	MD5STEP(F3, c, d, a, b, in[7] + 0xf6bb4b60, 16);
++	MD5STEP(F3, b, c, d, a, in[10] + 0xbebfbc70, 23);
++	MD5STEP(F3, a, b, c, d, in[13] + 0x289b7ec6, 4);
++	MD5STEP(F3, d, a, b, c, in[0] + 0xeaa127fa, 11);
++	MD5STEP(F3, c, d, a, b, in[3] + 0xd4ef3085, 16);
++	MD5STEP(F3, b, c, d, a, in[6] + 0x04881d05, 23);
++	MD5STEP(F3, a, b, c, d, in[9] + 0xd9d4d039, 4);
++	MD5STEP(F3, d, a, b, c, in[12] + 0xe6db99e5, 11);
++	MD5STEP(F3, c, d, a, b, in[15] + 0x1fa27cf8, 16);
++	MD5STEP(F3, b, c, d, a, in[2] + 0xc4ac5665, 23);
++
++	MD5STEP(F4, a, b, c, d, in[0] + 0xf4292244, 6);
++	MD5STEP(F4, d, a, b, c, in[7] + 0x432aff97, 10);
++	MD5STEP(F4, c, d, a, b, in[14] + 0xab9423a7, 15);
++	MD5STEP(F4, b, c, d, a, in[5] + 0xfc93a039, 21);
++	MD5STEP(F4, a, b, c, d, in[12] + 0x655b59c3, 6);
++	MD5STEP(F4, d, a, b, c, in[3] + 0x8f0ccc92, 10);
++	MD5STEP(F4, c, d, a, b, in[10] + 0xffeff47d, 15);
++	MD5STEP(F4, b, c, d, a, in[1] + 0x85845dd1, 21);
++	MD5STEP(F4, a, b, c, d, in[8] + 0x6fa87e4f, 6);
++	MD5STEP(F4, d, a, b, c, in[15] + 0xfe2ce6e0, 10);
++	MD5STEP(F4, c, d, a, b, in[6] + 0xa3014314, 15);
++	MD5STEP(F4, b, c, d, a, in[13] + 0x4e0811a1, 21);
++	MD5STEP(F4, a, b, c, d, in[4] + 0xf7537e82, 6);
++	MD5STEP(F4, d, a, b, c, in[11] + 0xbd3af235, 10);
++	MD5STEP(F4, c, d, a, b, in[2] + 0x2ad7d2bb, 15);
++	MD5STEP(F4, b, c, d, a, in[9] + 0xeb86d391, 21);
++
++	buf[0] += a;
++	buf[1] += b;
++	buf[2] += c;
++	buf[3] += d;
++}
++
++/*
++ * Calculate and store in 'output' the MD5 digest of 'len' bytes at
++ * 'input'. 'output' must have enough space to hold 16 bytes.
++ */
++void
++md5 (unsigned char *input, int len, unsigned char output[16])
++{
++	struct MD5Context context;
++
++	MD5Init(&context);
++	MD5Update(&context, input, len);
++	MD5Final(output, &context);
++}
++
++
++/*
++ * Calculate and store in 'output' the MD5 digest of 'len' bytes at 'input'.
++ * 'output' must have enough space to hold 16 bytes. If 'chunk' Trigger the
++ * watchdog every 'chunk_sz' bytes of input processed.
++ */
++void
++md5_wd (unsigned char *input, int len, unsigned char output[16],
++	unsigned int chunk_sz)
++{
++	struct MD5Context context;
++#if defined(CONFIG_HW_WATCHDOG) || defined(CONFIG_WATCHDOG)
++	unsigned char *end, *curr;
++	int chunk;
++#endif
++
++	MD5Init(&context);
++
++#if defined(CONFIG_HW_WATCHDOG) || defined(CONFIG_WATCHDOG)
++	curr = input;
++	end = input + len;
++	while (curr < end) {
++		chunk = end - curr;
++		if (chunk > chunk_sz)
++			chunk = chunk_sz;
++		MD5Update(&context, curr, chunk);
++		curr += chunk;
++		WATCHDOG_RESET ();
++	}
++#else
++	MD5Update(&context, input, len);
++#endif
++
++	MD5Final(output, &context);
++}
+diff --git a/lib_mips/board.c b/lib_mips/board.c
+index b72ba11bef3b9b9946cbc28854ea7bed38670d0b..a562795291c93aaf8fbd2f063c1c98e729ee6efd 100644
+--- a/lib_mips/board.c
++++ b/lib_mips/board.c
+@@ -22,6 +22,7 @@
+  */
+ 
+ #include <common.h>
++#include <u-boot/md5.h>
+ #include <command.h>
+ #include <malloc.h>
+ #include <devices.h>
+@@ -2046,7 +2047,56 @@ __attribute__((nomips16)) void board_init_r (gd_t *id, ulong dest_addr)
+ 				qca8337_init();
+ #endif
+ 				run_command("set serverip 192.168.0.66", 0);
++#if defined(TP_MODEL_WR840NV4) && defined(CFG_ENV_IS_IN_SPI)
++				NetBootFileXferSize = 0;
++				if (run_command("tftp 0x80060000 tp_recovery.bin", 0) < 0 ||
++				    had_ctrlc() || NetBootFileXferSize != 0x7c0000) {
++					printf("WR840N recovery: invalid transfer length\n");
++					continue;
++				}
++				{
++					static const uchar salt[16] = {
++						0xdc, 0xd7, 0x3a, 0xa5, 0xc3, 0x95, 0x98, 0xfb,
++						0xdc, 0xf9, 0xe7, 0xf4, 0x0e, 0xae, 0x47, 0x37
++					};
++					uchar *header = (uchar *)0x80080000;
++					uchar expected[16], computed[16];
++					if (memcmp(header, "\x03\0\0\0", 4) ||
++					    memcmp(header + 0x34, "\x08\x40\0\x04", 4) ||
++					    memcmp(header + 0x84, "\0\0\0\0\0\0\0\0", 8)) {
++						printf("WR840N recovery: invalid firmware header\n");
++						continue;
++					}
++					memcpy(expected, header + 0x40, sizeof(expected));
++					memcpy(header + 0x40, salt, sizeof(salt));
++					md5_wd(header, 0x7a0000, computed, 0x10000);
++					memcpy(header + 0x40, expected, sizeof(expected));
++					if (memcmp(expected, computed, sizeof(expected))) {
++						printf("WR840N recovery: invalid payload checksum\n");
++						continue;
++					}
++				}
++				if (raspi_erase_write((char *)0x80080000, 0x20000, 0x7a0000)) {
++					printf("WR840N recovery: SPI update failed\n");
++					continue;
++				}
++				{
++					char readback[512];
++					unsigned int offset;
++					const char *payload = (const char *)0x80080000;
++					for (offset = 0; offset < 0x7a0000; offset += sizeof(readback)) {
++						if (raspi_read(readback, 0x20000 + offset, sizeof(readback)) != sizeof(readback) ||
++						    memcmp(readback, payload + offset, sizeof(readback)))
++							break;
++					}
++					if (offset != 0x7a0000) {
++						printf("WR840N recovery: SPI readback failed at 0x%X\n", 0x20000 + offset);
++						continue;
++					}
++				}
++#else
+ 				run_command("tftp 0x80060000 tp_recovery.bin;erase tplink 0x20000 0x7a0000;cp.b 0x80080000 0x20000 0x7a0000", 0);
++#endif
+ 				udelay(1000);
+ 				run_command("reset", 0);
+ 			}
