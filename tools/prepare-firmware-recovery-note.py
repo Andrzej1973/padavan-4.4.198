@@ -48,6 +48,24 @@ NOTES = {
         'веб-интерфейсе Breed. ' + LINK % (BREED, 'Скачать Breed') + ' (MT7621, r1337).'),
 }
 BOARD_NOTES = {
+    'K2P': {
+        'EN': (
+            'If the upgrade fails, open the serial console of the stock bootloader (57600 8N1), press 2 at '
+            'power-on and load this firmware by TFTP. This recovery has not been tried with this firmware.',
+            'The upgrade takes only the .trx file for K2P A1/A2. The firmware starts at 0xA0000: another '
+            'bootloader has to use the same address.'),
+        'UK': (
+            'Якщо оновлення не вдалося, відкрийте консоль UART заводського завантажувача (57600 8N1), під час '
+            'увімкнення натисніть 2 і завантажте цю прошивку через TFTP. Таке відновлення з цією прошивкою ще '
+            'не перевіряли.',
+            'Для оновлення підходить лише файл .trx для K2P A1/A2. Прошивка починається з адреси 0xA0000: інший '
+            'завантажувач має використовувати ту саму адресу.'),
+        'RU': (
+            'Если обновление не удалось, откройте консоль UART заводского загрузчика (57600 8N1), при включении '
+            'нажмите 2 и загрузите эту прошивку по TFTP. Такое восстановление с этой прошивкой ещё не проверяли.',
+            'Для обновления подходит только файл .trx для K2P A1/A2. Прошивка начинается с адреса 0xA0000: другой '
+            'загрузчик должен использовать тот же адрес.'),
+    },
     'MI-4C': {
         'EN': (
             'If the upgrade fails, restore the saved flash contents with an SPI programmer or '

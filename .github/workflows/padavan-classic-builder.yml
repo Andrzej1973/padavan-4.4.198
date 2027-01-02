@@ -11,8 +11,18 @@ on:
         description: Profile to include in the ZIP
         required: true
         type: choice
-        options: [All, Standard, SQM, IoT]
+        options: [All, Standard, SQM, IoT, Performance]
         default: All
+      config_overrides:
+        description: Optional committed .config selector overrides under .internal/firmware/boards/custom/
+        required: false
+        type: string
+        default: ''
+      expected_sha:
+        description: Optional exact source commit approved by the build controller
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -33,8 +43,13 @@ jobs:
         env:
           MODEL: ${{ inputs.model }}
           PROFILE: ${{ inputs.profile }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
+          if [[ -n "$EXPECTED_SHA" && "$EXPECTED_SHA" != "$GITHUB_SHA" ]]; then
+            echo "::error::The workflow source SHA does not match the SHA explicitly approved by the build controller."
+            exit 1
+          fi
           python3 -B builder/cli/catalog.py validate "$MODEL" "$PROFILE" > selection.json
           product=$(jq -er .product selection.json)
           profile=$(jq -er .profile selection.json)
@@ -46,6 +61,7 @@ jobs:
     uses: ./.github/workflows/build-wr1200js-three-images.yml
     with:
       profile: ${{ needs.select.outputs.profile }}
+      config_overrides: ${{ inputs.config_overrides }}
 
   recipient:
     needs: select
@@ -54,6 +70,7 @@ jobs:
     with:
       board: ${{ needs.select.outputs.product }}
       profile: ${{ needs.select.outputs.profile }}
+      config_overrides: ${{ inputs.config_overrides }}
 
   package:
     needs: [select, wr1200js, recipient]
@@ -77,6 +94,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ format('padavan-classic-builder-{0}-{1}', inputs.model, needs.select.outputs.profile) }}
-          path: output/
+          path: output/*.zip
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: builder-verification
+          path: output/verification/
           if-no-files-found: error
           retention-days: 3

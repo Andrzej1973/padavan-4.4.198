@@ -56,9 +56,11 @@ in place. Reproduce the complete tracked inventory with
 
 The root now contains only six directories (`.agents`, `.github`, `.internal`, `builder`, `docs`, `tools`) and four files (`README.md`, `AGENTS.md`, `.gitignore`, `.gitattributes`). `builder`, `docs` and `tools` remain visible because they are active entry points or stable paths consumed by workflows and documentation; moving them requires a separate complete path-compatibility audit.
 
-Other legacy paths stay in place during this stage. The catalog reads
-the current bundle and recipient registries. It does not duplicate their
-selectors. The root README links directly to the current project status.
+The board manifest is now the sole maintained source for admission, firmware
+product identity, profile selection, build platform and hardware facts. The
+product-keyed `tools/recipient/registry.py` surface is a computed compatibility
+adapter for existing recipe callers; it does not store a second board record.
+The root README links directly to the current project status.
 
 ## Builder workflow
 
@@ -98,18 +100,38 @@ recipes and their output formats remain unchanged.
 
 ## Board catalog adapter
 
-The registry adapter now lives in `.internal/firmware/boards/board_catalog.py`.
-The input admission registry has a versioned contract in
-`builder/schemas/board-registry-v1.schema.json`; the generated `describe`
-record keeps the separate `builder/schemas/board-v1.schema.json`. Required
-Repository checks validate the input registry and reject invalid fixtures.
-The root `.internal/firmware/boards/boards.json` provides admission, configuration paths, bundle
-metadata and recipient recipes. Recipient recipe data lives in the same
-entry as its Builder board ID. The compatibility reader still returns
-product-keyed records for firmware tooling. Public names, firmware
-product keys and image model strings can differ, for example
-`mi-4` / `MI-4` / `Xiaomi 4`. Artifact and recipe replay tests continue
-to check the migration independently of hardware acceptance.
+The canonical input contract is
+`builder/schemas/board-registry-v2.schema.json`. All 16 admitted boards and
+the development-only Archer C20 v4 record now use one layout in
+`.internal/firmware/boards/boards.json`. Firmware product ID, title, Linux
+version, build macro, profiles and platform are first-class board fields.
+Physical facts — exact silicon, board revision, DTS/image model, flash and
+partition limits, radios, ports, provenance and evidence — use the same
+`hardware` object for every board.
+
+There is no nested `recipient` metadata object and no second product-keyed
+board data file. The Builder catalog reads v2 directly. The historical
+`tools/recipient/registry.py` API is generated from the canonical entry at
+runtime so existing preparation and compile scripts can keep their stable
+product-keyed interface. It is an adapter only; it is not an authoritative
+store.
+
+`platform` deliberately separates the shared build-family selector from
+`hardware.soc`. For example, Archer C20 v4 uses the MT7628 platform family
+and retains the exact MT7628AN silicon value under hardware. Builder display
+name, firmware product key and image/DTS model remain distinct identities;
+for example `mi-4`, `MI-4` and `Xiaomi 4`.
+
+The bundle selector normalizes older v1 nested records and v2 canonical
+records to the same recipe-input projection. The schema migration itself is
+not treated as a firmware-input change, so it does not advance board build
+numbers or rebuild unchanged images. Regression checks cover the legacy
+projection, recipient matrix, duplicate/missing product IDs, schema negatives,
+Mi 4C admission and generated README parity.
+
+The generated `describe` record keeps the separate
+`builder/schemas/board-v1.schema.json` output contract. Repository checks
+validate both the canonical input schema and Builder output records.
 
 ## GitHub repository identity
 
@@ -170,13 +192,12 @@ was compared before and after the move and matched byte for byte.
 
 ## Builder architecture verification
 
-The workflow validates the Model ID and profile through the same catalog
-adapter that generates both README tables. The adapter joins build
-admission in `boards.json` with recipient recipe metadata by board ID.
-The config path appears in the root catalog and is derived again by
-the recipient registry. WR1200JS profiles and kernel version are also
-declared in the adapter. These are migration boundaries to reconcile
-against the established recipe inputs before changing their consumers.
+The workflow validates Model ID and profile directly against the
+canonical board catalog that generates both README tables. Every buildable
+record contains its config, firmware product key, Linux version, recipe,
+platform, profiles, hardware facts and bundle metadata in one place. The
+legacy recipient API projects those same fields for recipe callers; it no
+longer joins a second metadata record or supplies hidden WR1200JS defaults.
 
 Every active recipient already pins Linux 4.4.302. The recipient
 registry now rejects a missing kernel version instead of silently
@@ -235,3 +256,11 @@ reported reuse receipts for all 15 boards from run 52472835457 at
 and the workflow uploaded a `router-firmware-bundle` artifact. This covers
 a run that reuses every board package. A run combining rebuilt and reused
 packages still needs separate evidence.
+
+[Bundle run #48](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52553998403)
+completed successfully on main at 1987503fef0f0f12f6f2f4e8d27a628b75b53b3c.
+The downloaded manifest records 16 rebuilt board packages, including the
+first Mi Router 4C bundle package, and 48 files across the board entries.
+GitHub Actions uploaded the shared bundle and its separate manifest.
+Although dispatched with incremental selection, this run rebuilt every
+board. Mixed rebuild-and-reuse coverage and physical acceptance remain open.

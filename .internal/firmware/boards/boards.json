@@ -1,130 +1,6 @@
 {
-  "schema_version": 1,
-  "development_boards": [
-    {
-      "id": "phicomm-k2p",
-      "name": "Phicomm K2P A1/A2",
-      "soc": "MT7621",
-      "kernel": "4.4.302",
-      "documentation": "docs/K2P-PORT.md",
-      "config": ".internal/firmware/boards/profiles/reference/k2p.config",
-      "recipient": {
-        "product": "K2P",
-        "linux": "4.4.302",
-        "title": "Phicomm K2P A1/A2",
-        "macro": "BOARD_K2P",
-        "dts": "k2p",
-        "model": "Phicomm K2P",
-        "soc": "MT7621",
-        "source": "sdk",
-        "firmware_limit": "0xed0000",
-        "flash_type": "spi-nor",
-        "flash_capacity_bytes": 16777216,
-        "hardware_revision": "A1/A2",
-        "nand": false,
-        "usb_ports": 0,
-        "radio_2g": "MT7615D",
-        "radio_5g": "MT7615D",
-        "ports": [
-          4,
-          3,
-          2,
-          1,
-          0
-        ],
-        "profiles": [
-          "Standard"
-        ],
-        "evidence": "docs/K2P-PORT.md",
-        "romfs_only": true
-      }
-    },
-    {
-      "id": "archer-c20-v4",
-      "name": "TP-Link Archer C20 v4",
-      "soc": "MT7628AN",
-      "kernel": "4.4.302",
-      "documentation": "docs/ARCHER-C20-V4-PORT.md",
-      "config": ".internal/firmware/boards/profiles/reference/archer-c20-v4.config",
-      "recipient": {
-        "product": "TL_C20-V4",
-        "title": "TP-Link Archer C20 v4",
-        "linux": "4.4.302",
-        "macro": "BOARD_ARCHER_C20",
-        "soc": "MT7628",
-        "hardware_revision": "v4",
-        "profiles": [
-          "Standard",
-          "Performance"
-        ],
-        "profile_configs": {
-          "Performance": ".internal/firmware/boards/profiles/reference/archer-c20-v4-performance.config"
-        },
-        "reference": "TPLINK/TL_C20-V4",
-        "dts": "mt7628an-archer-c20-v4",
-        "flash_type": "spi-nor",
-        "flash_capacity_bytes": 8388608,
-        "radio_2g": "MT7628AN",
-        "radio_5g": "MT7610E",
-        "model": "TP-Link Archer C20 v4",
-        "source": "reference",
-        "firmware_limit": "0x760000",
-        "image_format": "tplink-v3",
-        "tplink": {
-          "hw_id": "0xc200004",
-          "hw_rev": "0x1",
-          "hw_ver_add": "0x4",
-          "flash_offset": "0x20000",
-          "fw_length": "0x7a0000",
-          "protected_from": "0x7c0000"
-        },
-        "nand": false,
-        "usb_ports": 0,
-        "ports": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ],
-        "kernel": {
-          "CONFIG_MTD_SPLIT_TPLINK_FW": "y"
-        },
-        "excluded": [
-          "AMNEZIAWG",
-          "DDNS_SSL",
-          "DOH",
-          "EAP_PEAP",
-          "FS_TOOLS",
-          "HTTPS",
-          "IFB",
-          "IMQ",
-          "IPERF3",
-          "NDISC6_RDISC6",
-          "OPENSSL_EXE",
-          "PRIVOXY",
-          "QOS",
-          "QRENCODE",
-          "QUIC",
-          "SFE",
-          "SOCAT",
-          "SSLOCAL",
-          "SSREDIR",
-          "STUBBY",
-          "TCPDUMP",
-          "TPROXY",
-          "VENDOR_LOGO",
-          "VLMCSD",
-          "WIREGUARD",
-          "WPAD",
-          "XFRM",
-          "ZEROTIER",
-          "ZRAM"
-        ],
-        "evidence": "docs/ARCHER-C20-V4-PORT.md"
-      }
-    }
-  ],
+  "schema_version": 2,
+  "development_boards": [],
   "boards": [
     {
       "id": "wr1200js",
@@ -142,7 +18,8 @@
         "usb_ports": 1,
         "radio_2g": "MT7603",
         "radio_5g": "MT7612E",
-        "evidence": ".internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS"
+        "evidence": ".internal/firmware/overlay/padavan-4.4/trunk/configs/boards/WR1200JS",
+        "model": "YouHua WR1200JS"
       },
       "bundle": {
         "workflow": ".github/workflows/build-wr1200js-three-images.yml",
@@ -415,9 +292,20 @@
           "tools/check-shared-service-versions.py",
           "tools/verify-wifi-5g-wnm-image.py",
           "tools/prepare-linux-4.4.302.py",
-          "tools/check-kernel-modules.py"
+          "tools/check-kernel-modules.py",
+          "tools/ci/**"
         ]
-      }
+      },
+      "product": "WR1200JS",
+      "title": "YOUHUA WR1200JS",
+      "linux": "4.4.302",
+      "macro": "BOARD_WR1200JS",
+      "profiles": [
+        "Standard",
+        "SQM",
+        "IoT"
+      ],
+      "platform": "MT7621"
     },
     {
       "id": "mi-mini",
@@ -458,16 +346,19 @@
           ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
         ]
       },
-      "recipient": {
-        "product": "MI-MINI",
-        "title": "Xiaomi Mi Mini",
-        "linux": "4.4.302",
-        "macro": "BOARD_MIMINI",
-        "soc": "MT7620",
-        "profiles": [
-          "Standard",
-          "SQM"
-        ],
+      "product": "MI-MINI",
+      "title": "Xiaomi Mi Mini",
+      "linux": "4.4.302",
+      "macro": "BOARD_MIMINI",
+      "profiles": [
+        "Standard",
+        "SQM"
+      ],
+      "firmware": {
+        "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
+      },
+      "platform": "MT7620",
+      "hardware": {
         "reference": "XIAOMI/MI-MINI",
         "dts": "mt7620a-mi-mini",
         "flash_type": "spi-nor",
@@ -484,10 +375,8 @@
           1,
           0
         ],
-        "firmware": {
-          "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
-        },
-        "evidence": "docs/MI-MINI-PORT.md"
+        "evidence": "docs/MI-MINI-PORT.md",
+        "soc": "MT7620"
       }
     },
     {
@@ -525,11 +414,12 @@
           "docs/MI-4-PORT-STATUS.md"
         ]
       },
-      "recipient": {
-        "product": "MI-4",
-        "linux": "4.4.302",
-        "title": "Xiaomi Mi Router 4",
-        "macro": "BOARD_MI_4",
+      "product": "MI-4",
+      "linux": "4.4.302",
+      "title": "Xiaomi Mi Router 4",
+      "macro": "BOARD_MI_4",
+      "platform": "MT7621",
+      "hardware": {
         "dts": "mi-4",
         "flash_type": "nand",
         "flash_capacity_bytes": 134217728,
@@ -545,8 +435,14 @@
           2,
           1
         ],
-        "evidence": "SDK configs/boards/MI-4 and mi-4.dts; OpenWrt mt7621_xiaomi_mi-router-4.dts"
-      }
+        "evidence": "SDK configs/boards/MI-4 and mi-4.dts; OpenWrt mt7621_xiaomi_mi-router-4.dts",
+        "soc": "MT7621"
+      },
+      "profiles": [
+        "Standard",
+        "SQM",
+        "IoT"
+      ]
     },
     {
       "id": "rt-ac1200gu",
@@ -583,18 +479,19 @@
           "docs/RT-AC1200GU-PORT.md"
         ]
       },
-      "recipient": {
-        "product": "RT-AC1200GU",
-        "linux": "4.4.302",
-        "title": "ASUS RT-AC1200GU",
-        "macro": "BOARD_AC1200GU",
+      "product": "RT-AC1200GU",
+      "linux": "4.4.302",
+      "title": "ASUS RT-AC1200GU",
+      "macro": "BOARD_AC1200GU",
+      "stage": "tools/prepare-rt-ac1200gu.py",
+      "platform": "MT7621",
+      "hardware": {
         "dts": "rt-ac1200gu",
         "flash_type": "spi-nor",
         "flash_capacity_bytes": 16777216,
         "radio_2g": "MT7603E",
         "radio_5g": "MT7612E",
         "source": "overlay",
-        "stage": "tools/prepare-rt-ac1200gu.py",
         "nand": false,
         "usb_ports": 1,
         "ports": [
@@ -606,8 +503,14 @@
         ],
         "evidence": "docs/RT-AC1200GU-PORT.md",
         "model": "ASUS RT-AC1200GU",
-        "firmware_limit": "0xf70000"
-      }
+        "firmware_limit": "0xf70000",
+        "soc": "MT7621"
+      },
+      "profiles": [
+        "Standard",
+        "SQM",
+        "IoT"
+      ]
     },
     {
       "id": "snr-me1",
@@ -644,18 +547,19 @@
           "docs/SNR-ME1-PORT.md"
         ]
       },
-      "recipient": {
-        "product": "SNR-ME1",
-        "linux": "4.4.302",
-        "title": "SNR-CPE-ME1",
-        "macro": "BOARD_SNRME1",
+      "product": "SNR-ME1",
+      "linux": "4.4.302",
+      "title": "SNR-CPE-ME1",
+      "macro": "BOARD_SNRME1",
+      "stage": "tools/prepare-snr-me1.py",
+      "platform": "MT7621",
+      "hardware": {
         "dts": "snr-me1",
         "flash_type": "spi-nor",
         "flash_capacity_bytes": 16777216,
         "radio_2g": "MT7603E",
         "model": "SNR-CPE-ME1",
         "source": "overlay",
-        "stage": "tools/prepare-snr-me1.py",
         "radio_5g": "MT7610E",
         "firmware_limit": "0xf70000",
         "nand": false,
@@ -667,8 +571,14 @@
           1,
           0
         ],
-        "evidence": "docs/SNR-ME1-PORT.md"
-      }
+        "evidence": "docs/SNR-ME1-PORT.md",
+        "soc": "MT7621"
+      },
+      "profiles": [
+        "Standard",
+        "SQM",
+        "IoT"
+      ]
     },
     {
       "id": "mi-r3gv2",
@@ -676,7 +586,11 @@
       "config": ".internal/firmware/boards/profiles/mi-r3gv2.config",
       "build_enabled": true,
       "recipe": "recipient",
-      "status": "three-profile-candidate; not-tested-on-hardware",
+      "status": "ci-image-verified; not-tested-on-hardware",
+      "profile_evidence": {
+        "label": "Standard, SQM and IoT CI image and ZIP verification",
+        "url": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642"
+      },
       "bundle": {
         "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
         "artifact": "mi-r3gv2-classic-three-images",
@@ -704,11 +618,13 @@
           "docs/MI-R3GV2-PORT.md"
         ]
       },
-      "recipient": {
-        "product": "MI-R3Gv2",
-        "linux": "4.4.302",
-        "title": "Xiaomi Mi Router 3G v2",
-        "macro": "BOARD_MIR3Gv2",
+      "product": "MI-R3Gv2",
+      "linux": "4.4.302",
+      "title": "Xiaomi Mi Router 3G v2",
+      "macro": "BOARD_MIR3Gv2",
+      "stage": "tools/prepare-mi-r3gv2.py",
+      "platform": "MT7621",
+      "hardware": {
         "dts": "mi-r3gv2",
         "flash_type": "spi-nor",
         "flash_capacity_bytes": 16777216,
@@ -716,7 +632,6 @@
         "radio_5g": "MT7612E",
         "model": "Xiaomi Mi Router 3G v2",
         "source": "overlay",
-        "stage": "tools/prepare-mi-r3gv2.py",
         "firmware_limit": "0xe80000",
         "nand": false,
         "usb_ports": 0,
@@ -725,8 +640,14 @@
           3,
           2
         ],
-        "evidence": "docs/MI-R3GV2-PORT.md"
-      }
+        "evidence": "docs/MI-R3GV2-PORT.md",
+        "soc": "MT7621"
+      },
+      "profiles": [
+        "Standard",
+        "SQM",
+        "IoT"
+      ]
     },
     {
       "id": "mi-r3g",
@@ -762,11 +683,12 @@
           "docs/MI-R3G-PORT.md"
         ]
       },
-      "recipient": {
-        "product": "MI-R3G",
-        "linux": "4.4.302",
-        "title": "Xiaomi Mi Router 3G",
-        "macro": "BOARD_MI_R3G",
+      "product": "MI-R3G",
+      "linux": "4.4.302",
+      "title": "Xiaomi Mi Router 3G",
+      "macro": "BOARD_MI_R3G",
+      "platform": "MT7621",
+      "hardware": {
         "dts": "mi-r3g",
         "flash_type": "nand",
         "flash_capacity_bytes": 134217728,
@@ -782,8 +704,14 @@
           3,
           2
         ],
-        "evidence": "SDK configs/boards/MI-R3G and mi-r3g.dts; OpenWrt mt7621_xiaomi_mi-router-3g.dts"
-      }
+        "evidence": "SDK configs/boards/MI-R3G and mi-r3g.dts; OpenWrt mt7621_xiaomi_mi-router-3g.dts",
+        "soc": "MT7621"
+      },
+      "profiles": [
+        "Standard",
+        "SQM",
+        "IoT"
+      ]
     },
     {
       "id": "newifi",
@@ -819,11 +747,12 @@
           "docs/NEWIFI-D1-PORT.md"
         ]
       },
-      "recipient": {
-        "product": "NEWIFI",
-        "linux": "4.4.302",
-        "title": "Lenovo Newifi D1",
-        "macro": "BOARD_NEWIFI",
+      "product": "NEWIFI",
+      "linux": "4.4.302",
+      "title": "Lenovo Newifi D1",
+      "macro": "BOARD_NEWIFI",
+      "platform": "MT7621",
+      "hardware": {
         "dts": "newifi",
         "flash_type": "spi-nor",
         "flash_capacity_bytes": 33554432,
@@ -841,8 +770,14 @@
           3,
           0
         ],
-        "evidence": "SDK configs/boards/NEWIFI and newifi.dts; OpenWrt mt7621_lenovo_newifi-d1.dts"
-      }
+        "evidence": "SDK configs/boards/NEWIFI and newifi.dts; OpenWrt mt7621_lenovo_newifi-d1.dts",
+        "soc": "MT7621"
+      },
+      "profiles": [
+        "Standard",
+        "SQM",
+        "IoT"
+      ]
     },
     {
       "id": "newifi3",
@@ -878,11 +813,21 @@
           "docs/NEWIFI-D2-PORT.md"
         ]
       },
-      "recipient": {
-        "product": "NEWIFI3",
-        "linux": "4.4.302",
-        "title": "D-Team Newifi D2",
-        "macro": "BOARD_NEWIFI3",
+      "product": "NEWIFI3",
+      "linux": "4.4.302",
+      "title": "D-Team Newifi D2",
+      "macro": "BOARD_NEWIFI3",
+      "kernel": {
+        "CONFIG_MACVLAN": "y",
+        "CONFIG_WIREGUARD": "y",
+        "CONFIG_RT_FIRST_IF_RF_OFFSET": "0x0",
+        "CONFIG_RT_SECOND_IF_RF_OFFSET": "0x8000"
+      },
+      "firmware": {
+        "CONFIG_32M_REBOOT_FIXUP": "y"
+      },
+      "platform": "MT7621",
+      "hardware": {
         "dts": "newifi3",
         "flash_type": "spi-nor",
         "flash_capacity_bytes": 33554432,
@@ -900,17 +845,14 @@
           1,
           0
         ],
-        "kernel": {
-          "CONFIG_MACVLAN": "y",
-          "CONFIG_WIREGUARD": "y",
-          "CONFIG_RT_FIRST_IF_RF_OFFSET": "0x0",
-          "CONFIG_RT_SECOND_IF_RF_OFFSET": "0x8000"
-        },
-        "firmware": {
-          "CONFIG_32M_REBOOT_FIXUP": "y"
-        },
-        "evidence": "SDK configs/boards/NEWIFI3 and newifi3.dts; OpenWrt mt7621_d-team_newifi-d2.dts (radio EEPROM at Factory+0x0 and Factory+0x8000)"
-      }
+        "evidence": "SDK configs/boards/NEWIFI3 and newifi3.dts; OpenWrt mt7621_d-team_newifi-d2.dts (radio EEPROM at Factory+0x0 and Factory+0x8000)",
+        "soc": "MT7621"
+      },
+      "profiles": [
+        "Standard",
+        "SQM",
+        "IoT"
+      ]
     },
     {
       "id": "a3004ns",
@@ -946,11 +888,12 @@
           "docs/A3004NS-PORT.md"
         ]
       },
-      "recipient": {
-        "product": "A3004NS",
-        "linux": "4.4.302",
-        "title": "TOTOLINK A3004NS",
-        "macro": "BOARD_A3004NS",
+      "product": "A3004NS",
+      "linux": "4.4.302",
+      "title": "TOTOLINK A3004NS",
+      "macro": "BOARD_A3004NS",
+      "platform": "MT7621",
+      "hardware": {
         "dts": "a3004ns",
         "flash_type": "spi-nor",
         "flash_capacity_bytes": 16777216,
@@ -968,8 +911,14 @@
           4
         ],
         "evidence": "docs/A3004NS-PORT.md",
-        "model": "TOTOLINK A3004NS"
-      }
+        "model": "TOTOLINK A3004NS",
+        "soc": "MT7621"
+      },
+      "profiles": [
+        "Standard",
+        "SQM",
+        "IoT"
+      ]
     },
     {
       "id": "newifi-mini",
@@ -1010,16 +959,23 @@
           ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
         ]
       },
-      "recipient": {
-        "product": "NEWIFI-MINI",
-        "linux": "4.4.302",
-        "title": "Lenovo Newifi Mini",
-        "macro": "BOARD_NEWIFIMINI",
-        "soc": "MT7620",
-        "profiles": [
-          "Standard",
-          "SQM"
-        ],
+      "product": "NEWIFI-MINI",
+      "linux": "4.4.302",
+      "title": "Lenovo Newifi Mini",
+      "macro": "BOARD_NEWIFIMINI",
+      "profiles": [
+        "Standard",
+        "SQM"
+      ],
+      "kernel": {
+        "CONFIG_RT2860V2_AP_MBSS_NEW_MBSSID_MODE": "n",
+        "CONFIG_RT2860V2_AP_RTMP_INTERNAL_TX_ALC": "y"
+      },
+      "firmware": {
+        "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
+      },
+      "platform": "MT7620",
+      "hardware": {
         "reference": "NEWIFI/NEWIFI-MINI",
         "dts": "mt7620a-newifi-mini",
         "flash_type": "spi-nor",
@@ -1036,14 +992,8 @@
           1,
           0
         ],
-        "kernel": {
-          "CONFIG_RT2860V2_AP_MBSS_NEW_MBSSID_MODE": "n",
-          "CONFIG_RT2860V2_AP_RTMP_INTERNAL_TX_ALC": "y"
-        },
-        "firmware": {
-          "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
-        },
-        "evidence": "docs/NEWIFI-MINI-PORT.md"
+        "evidence": "docs/NEWIFI-MINI-PORT.md",
+        "soc": "MT7620"
       }
     },
     {
@@ -1081,16 +1031,19 @@
           ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
         ]
       },
-      "recipient": {
-        "product": "MI3-SPI",
-        "linux": "4.4.302",
-        "title": "Xiaomi Mi Router 3 with SPI flash",
-        "macro": "BOARD_MI3SPI",
-        "soc": "MT7620",
-        "profiles": [
-          "Standard",
-          "SQM"
-        ],
+      "product": "MI3-SPI",
+      "linux": "4.4.302",
+      "title": "Xiaomi Mi Router 3 with SPI flash",
+      "macro": "BOARD_MI3SPI",
+      "profiles": [
+        "Standard",
+        "SQM"
+      ],
+      "firmware": {
+        "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
+      },
+      "platform": "MT7620",
+      "hardware": {
         "reference": "XIAOMI/MI-3_SPI",
         "dts": "mt7620a-mi3-spi",
         "flash_type": "spi-nor",
@@ -1107,10 +1060,8 @@
           4,
           1
         ],
-        "firmware": {
-          "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
-        },
-        "evidence": "docs/MI-3-SPI-PORT.md"
+        "evidence": "docs/MI-3-SPI-PORT.md",
+        "soc": "MT7620"
       }
     },
     {
@@ -1148,16 +1099,24 @@
           ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI/pt_xiaomi_128m_smalluboot.config"
         ]
       },
-      "recipient": {
-        "product": "MI-3",
-        "linux": "4.4.302",
-        "title": "Xiaomi Mi Router 3",
-        "macro": "BOARD_MI3",
-        "soc": "MT7620",
-        "profiles": [
-          "Standard",
-          "SQM"
-        ],
+      "product": "MI-3",
+      "linux": "4.4.302",
+      "title": "Xiaomi Mi Router 3",
+      "macro": "BOARD_MI3",
+      "profiles": [
+        "Standard",
+        "SQM"
+      ],
+      "kernel": {
+        "CONFIG_MTD_NAND_RALINK": "y",
+        "CONFIG_MTD_UBI": "y",
+        "CONFIG_UBIFS_FS": "y"
+      },
+      "firmware": {
+        "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
+      },
+      "platform": "MT7620",
+      "hardware": {
         "reference": "XIAOMI/MI-3",
         "dts": "mt7620a-mi3",
         "flash_type": "nand",
@@ -1175,15 +1134,8 @@
           4,
           1
         ],
-        "kernel": {
-          "CONFIG_MTD_NAND_RALINK": "y",
-          "CONFIG_MTD_UBI": "y",
-          "CONFIG_UBIFS_FS": "y"
-        },
-        "firmware": {
-          "CONFIG_FIRMWARE_INCLUDE_LPRD": "y"
-        },
-        "evidence": "docs/MI-3-PORT.md"
+        "evidence": "docs/MI-3-PORT.md",
+        "soc": "MT7620"
       }
     },
     {
@@ -1220,20 +1172,44 @@
           ".internal/firmware/reference/boards/asus-rt-n56u/**"
         ]
       },
-      "recipient": {
-        "product": "RT-N56U",
-        "title": "ASUS RT-N56U A1",
-        "linux": "4.4.302",
-        "macro": "BOARD_N56U",
-        "soc": "RT3883",
+      "product": "RT-N56U",
+      "title": "ASUS RT-N56U A1",
+      "linux": "4.4.302",
+      "macro": "BOARD_N56U",
+      "profiles": [
+        "Standard"
+      ],
+      "excluded": [
+        "SFE",
+        "HTTPS",
+        "OPENSSL_EC",
+        "OPENSSL_EXE",
+        "OPENSSL_35",
+        "CURL",
+        "QUIC",
+        "EAP_PEAP",
+        "DDNS_SSL",
+        "STUBBY",
+        "DOH",
+        "SSREDIR",
+        "SSLOCAL",
+        "ZEROTIER",
+        "NTFS_3G",
+        "FS_TOOLS",
+        "TCPDUMP",
+        "SOCAT",
+        "IPERF3",
+        "VLMCSD",
+        "USBIP",
+        "U2EC"
+      ],
+      "platform": "RT3883",
+      "hardware": {
         "radio_2g": "RT3092",
         "radio_5g": "RT3883",
         "hardware_revision": "A1",
         "flash_type": "parallel-nor",
         "flash_capacity_bytes": 8388608,
-        "profiles": [
-          "Standard"
-        ],
         "reference": "ASUS/RT-N56U",
         "dts": "rt3883-rt-n56u",
         "model": "ASUS RT-N56U A1",
@@ -1248,31 +1224,8 @@
           1,
           0
         ],
-        "excluded": [
-          "SFE",
-          "HTTPS",
-          "OPENSSL_EC",
-          "OPENSSL_EXE",
-          "OPENSSL_35",
-          "CURL",
-          "QUIC",
-          "EAP_PEAP",
-          "DDNS_SSL",
-          "STUBBY",
-          "DOH",
-          "SSREDIR",
-          "SSLOCAL",
-          "ZEROTIER",
-          "NTFS_3G",
-          "FS_TOOLS",
-          "TCPDUMP",
-          "SOCAT",
-          "IPERF3",
-          "VLMCSD",
-          "USBIP",
-          "U2EC"
-        ],
-        "evidence": "docs/RT-N56U-A1-PORT.md"
+        "evidence": "docs/RT-N56U-A1-PORT.md",
+        "soc": "RT3883"
       }
     },
     {
@@ -1309,11 +1262,12 @@
           "docs/RT-N56UB1-PORT.md"
         ]
       },
-      "recipient": {
-        "product": "RT-N56UB1",
-        "linux": "4.4.302",
-        "title": "ASUS RT-N56U B1",
-        "macro": "BOARD_N56UB1",
+      "product": "RT-N56UB1",
+      "linux": "4.4.302",
+      "title": "ASUS RT-N56U B1",
+      "macro": "BOARD_N56UB1",
+      "platform": "MT7621",
+      "hardware": {
         "dts": "rt-n56ub1",
         "flash_type": "spi-nor",
         "flash_capacity_bytes": 16777216,
@@ -1331,8 +1285,14 @@
           1,
           0
         ],
-        "evidence": "docs/RT-N56UB1-PORT.md"
-      }
+        "evidence": "docs/RT-N56UB1-PORT.md",
+        "soc": "MT7621"
+      },
+      "profiles": [
+        "Standard",
+        "SQM",
+        "IoT"
+      ]
     },
     {
       "id": "mi-4c",
@@ -1372,16 +1332,23 @@
           ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/XIAOMI-U-Boot/MI-4C/**"
         ]
       },
-      "recipient": {
-        "product": "MI-4C",
-        "title": "Xiaomi Mi Router 4C",
-        "linux": "4.4.302",
-        "macro": "BOARD_MI4C",
-        "soc": "MT7628",
-        "profiles": [
-          "Standard",
-          "SQM"
-        ],
+      "product": "MI-4C",
+      "title": "Xiaomi Mi Router 4C",
+      "linux": "4.4.302",
+      "macro": "BOARD_MI4C",
+      "profiles": [
+        "Standard",
+        "SQM"
+      ],
+      "firmware": {
+        "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "n"
+      },
+      "excluded": [
+        "WR_BAND_STEERING"
+      ],
+      "platform": "MT7628",
+      "hardware": {
+        "image_format": "uimage",
         "reference": "XIAOMI-U-Boot/MI-4C",
         "dts": "mt7628an-mi-4c",
         "flash_type": "spi-nor",
@@ -1398,13 +1365,200 @@
           4,
           2
         ],
-        "firmware": {
-          "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "n"
+        "evidence": "docs/MI-4C-PORT.md",
+        "soc": "MT7628"
+      }
+    },
+    {
+      "id": "archer-c20-v4",
+      "name": "TP-Link Archer C20 v4",
+      "config": ".internal/firmware/boards/profiles/archer-c20-v4.config",
+      "build_enabled": true,
+      "recipe": "recipient",
+      "status": "ci-image-verified; stock-bootloader-only; device-runtime-pending",
+      "profile_evidence": {
+        "label": "Standard and Performance CI image and ZIP verification",
+        "url": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642"
+      },
+      "bundle": {
+        "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
+        "artifact": "archer-c20-v4-classic-two-images",
+        "release_tag_prefix": "archer-c20-v4-classic-build",
+        "build_number_floor": 3,
+        "paths": [
+          ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
+          ".github/workflows/build-padavan-4.4-wr1200js.yml",
+          ".internal/build-engine/prepare/install-wr-toolchain.sh",
+          ".internal/firmware/boards/profiles/archer-c20-v4.config",
+          ".internal/firmware/boards/profiles/archer-c20-v4-performance.config",
+          ".internal/firmware/boards/profiles/wr1200js.config",
+          ".internal/firmware/dependencies/manifests/owned-*.json",
+          ".internal/firmware/dependencies/sources.lock.json",
+          "tools/prepare-miniupnpd.py",
+          "tools/prepare-inadyn.py",
+          "tools/prepare-security-sources.py",
+          ".internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json",
+          ".internal/firmware/dependencies/sources/archives/**",
+          ".internal/firmware/dependencies/sources/licenses/**",
+          ".internal/firmware/overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/setup/**",
+          "docs/ARCHER-C20-V4-PORT.md",
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/TPLINK/TL_C20-V4/**"
+        ]
+      },
+      "product": "TL_C20-V4",
+      "title": "TP-Link Archer C20 v4",
+      "linux": "4.4.302",
+      "macro": "BOARD_ARCHER_C20",
+      "profiles": [
+        "Standard",
+        "Performance"
+      ],
+      "profile_configs": {
+        "Performance": ".internal/firmware/boards/profiles/archer-c20-v4-performance.config"
+      },
+      "excluded": [
+        "AMNEZIAWG",
+        "DDNS_SSL",
+        "DOH",
+        "EAP_PEAP",
+        "FS_TOOLS",
+        "HTTPS",
+        "IFB",
+        "IMQ",
+        "IPERF3",
+        "NDISC6_RDISC6",
+        "OPENSSL_EXE",
+        "PRIVOXY",
+        "QOS",
+        "QRENCODE",
+        "SFE",
+        "SOCAT",
+        "SSLOCAL",
+        "SSREDIR",
+        "STUBBY",
+        "TCPDUMP",
+        "TPROXY",
+        "VENDOR_LOGO",
+        "VLMCSD",
+        "WIREGUARD",
+        "WPAD",
+        "WR_BAND_STEERING",
+        "XFRM",
+        "ZEROTIER",
+        "ZRAM"
+      ],
+      "kernel": {
+        "CONFIG_SWAP": "n",
+        "CONFIG_ZRAM": "n"
+      },
+      "platform": "MT7628",
+      "hardware": {
+        "hardware_revision": "v4",
+        "reference": "TPLINK/TL_C20-V4",
+        "dts": "mt7628an-archer-c20-v4",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 8388608,
+        "radio_2g": "MT7628AN",
+        "radio_5g": "MT7610E",
+        "model": "TP-Link Archer C20 v4",
+        "source": "reference",
+        "firmware_limit": "0x760000",
+        "image_format": "tplink-v3",
+        "tplink": {
+          "hw_id": "0xc200004",
+          "hw_rev": "0x1",
+          "hw_ver_add": "0x4",
+          "flash_offset": "0x20000",
+          "fw_length": "0x7a0000",
+          "protected_from": "0x7c0000"
         },
-        "excluded": [
-          "WR_BAND_STEERING"
+        "nand": false,
+        "usb_ports": 0,
+        "ports": [
+          0,
+          1,
+          2,
+          3,
+          4
         ],
-        "evidence": "docs/MI-4C-PORT.md"
+        "evidence": "docs/ARCHER-C20-V4-PORT.md",
+        "soc": "MT7628AN"
+      }
+    },
+    {
+      "id": "k2p",
+      "name": "Phicomm K2P (A1/A2)",
+      "config": ".internal/firmware/boards/profiles/k2p.config",
+      "build_enabled": true,
+      "recipe": "recipient",
+      "status": "two-profile-candidate; not-tested-on-hardware",
+      "bundle": {
+        "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
+        "artifact": "k2p-classic-two-images",
+        "release_tag_prefix": "k2p-classic-build",
+        "paths": [
+          ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
+          ".github/workflows/build-padavan-4.4-wr1200js.yml",
+          ".internal/build-engine/prepare/install-wr-toolchain.sh",
+          ".internal/firmware/boards/profiles/k2p.config",
+          ".internal/firmware/boards/profiles/wr1200js.config",
+          ".internal/firmware/dependencies/manifests/owned-*.json",
+          ".internal/firmware/dependencies/sources.lock.json",
+          "tools/prepare-miniupnpd.py",
+          "tools/prepare-inadyn.py",
+          "tools/prepare-security-sources.py",
+          ".internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json",
+          ".internal/firmware/dependencies/sources/archives/**",
+          ".internal/firmware/dependencies/sources/licenses/**",
+          ".internal/firmware/overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/setup/**",
+          "docs/K2P-PORT.md"
+        ]
+      },
+      "product": "K2P",
+      "linux": "4.4.302",
+      "title": "Phicomm K2P",
+      "macro": "BOARD_K2P",
+      "stage": "tools/prepare-k2p.py",
+      "profiles": [
+        "Standard",
+        "SQM"
+      ],
+      "firmware": {
+        "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "n"
+      },
+      "excluded": [
+        "WR_BAND_STEERING"
+      ],
+      "platform": "MT7621",
+      "hardware": {
+        "hardware_revision": "A1/A2",
+        "dts": "k2p",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 16777216,
+        "radio_2g": "MT7615D",
+        "radio_5g": "MT7615D",
+        "model": "Phicomm K2P",
+        "source": "sdk",
+        "firmware_limit": "0xed0000",
+        "nand": false,
+        "usb_ports": 0,
+        "ports": [
+          4,
+          3,
+          2,
+          1,
+          0
+        ],
+        "evidence": "docs/K2P-PORT.md",
+        "soc": "MT7621"
       }
     }
   ]

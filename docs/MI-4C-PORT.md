@@ -627,3 +627,38 @@ SPI programmer or UART ready before trying.
   Steering, 5 GHz, printer or storage settings.
 - Do not hold Reset while the router starts: the level at boot counts as
   released.
+
+## First installation from Xiaomi firmware
+
+**Hardware status: unverified for this Padavan image.** The Builder ZIP has a
+Standard or SQM `.trx` for the Xiaomi Mi Router 4C **R4CM** stock flash
+layout. There is no separate Xiaomi factory or recovery image in the package.
+Renaming the TRX to `.bin` or `tp_recovery.bin` does not add a factory header
+or establish compatibility with the Xiaomi updater or recovery mode.
+
+The [upstream R4CM OpenWrt port](https://lists.infradead.org/pipermail/lede-commits/2020-November/008527.html)
+documents first installation of its own image by writing the OEM firmware
+partition `OS1` from the running system. That identifies a candidate target
+for Padavan while retaining Xiaomi U-Boot. It does not validate our TRX or
+the stock bootloader's behavior after that write.
+
+### Before a first-install test
+
+1. Confirm R4CM on the label and record the stock firmware and bootloader
+   versions. Use wired Ethernet. Prepare the recovery method and matching OEM
+   image for that exact revision. Preserve a verified full flash backup and
+   the device-specific Factory/calibration data.
+2. On the stock system, verify from the live partition map and boot log that
+   `OS1` begins at `0x160000`. Confirm that the write and erase footprint
+   preserves everything below that address. The Padavan TRX must be at most
+   `0xe50000` bytes. The last `0x50000` bytes of the stock firmware area are
+   reserved by this port for Padavan settings.
+3. Extract the selected TRX from the Builder ZIP and verify its SHA-256 using
+   the matching build evidence. Keep the vendor bootloader and calibration
+   unchanged. The write procedure and first boot of this exact image still
+   require controlled physical verification, with a working recovery path.
+4. For acceptance, record the image SHA-256, boot log, successful reboot,
+   Ethernet and Wi-Fi, MAC/calibration, and settings persistence. Verify that
+   the documented recovery path restores the known-good OEM firmware.
+
+For Breed, see [the separate compatibility notes](MI-4C-BREED.md).

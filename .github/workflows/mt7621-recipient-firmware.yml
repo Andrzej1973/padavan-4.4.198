@@ -9,12 +9,16 @@ on:
         description: Product ID from boards.json; validated against the canonical registry
         type: string
         required: true
-      romfs_only:
-        description: Stage and verify ROMFS without generating a flashable image
+      r4cm_breed_candidate:
+        description: Build experimental MI-4C Breed images, not tested on hardware
         type: boolean
         default: false
       firmware_build_number:
         description: Build number of all images
+        type: string
+        default: ''
+      config_overrides:
+        description: Optional committed service-selector override under .internal/firmware/boards/custom/
         type: string
         default: ''
   workflow_call:
@@ -28,6 +32,13 @@ on:
       firmware_build_number:
         type: string
         default: ''
+      config_overrides:
+        type: string
+        default: ''
+      evidence_only:
+        description: Compile and verify images on the runner without uploading firmware or build artifacts
+        type: boolean
+        default: false
   push:
     # A branch push checks the preparation of every board. A line
     # "Firmware-Boards: MI-4 NEWIFI" in the head commit also builds images;
@@ -69,8 +80,8 @@ jobs:
         env:
           BOARD: ${{ inputs.board }}
           PROFILE: ${{ inputs.profile }}
+          R4CM_BREED_CANDIDATE: ${{ inputs.r4cm_breed_candidate }}
           MESSAGE: ${{ github.event.head_commit.message }}
-          ROMFS_ONLY: ${{ inputs.romfs_only || 'false' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
@@ -86,8 +97,8 @@ jobs:
           unknown = set(requested) - set(BUILDABLE)
           if unknown:
               raise SystemExit("Unknown recipient boards: " + ", ".join(sorted(unknown)))
-          if os.environ["ROMFS_ONLY"] != "true" and any(board(name)["romfs_only"] for name in requested):
-              raise SystemExit("The selected development board requires romfs_only")
+          if os.environ["R4CM_BREED_CANDIDATE"] == "true" and requested != ["MI-4C"]:
+              raise SystemExit("Select only MI-4C for the Breed candidate")
           alone = os.environ["BOARD"] or re.search(r"^Firmware-Boards-Only:", os.environ["MESSAGE"], re.M)
           prepare = [] if alone else [name for name in BUILDABLE if name not in requested]
           # The last profile of a board is the one with the most source changes.
@@ -99,6 +110,8 @@ jobs:
                                           for name in requested for selected in board(name)["profiles"]
                                           if profile == "All" or selected == profile]))
           PY
+      - name: Test manual Builder configuration validation
+        run: python3 tools/check-manual-config.py
       - name: Test the MT7610E 802.11v BTM frame helpers
         run: |
           gcc -std=gnu99 -O1 -g -Wall -Wextra -Werror -Wstrict-prototypes -fsanitize=address,undefined \
@@ -136,9 +149,10 @@ jobs:
         env:
           BOARD: ${{ matrix.board }}
           PROFILE: ${{ matrix.profile }}
+          CONFIG_OVERRIDES: ${{ inputs.config_overrides }}
           RECIPIENT_PREPARE_ONLY: 'true'
         run: |
-          python3 .internal/build-engine/prepare/recipient_recipe.py prepare --board "$BOARD" --profile "$PROFILE"
+          python3 .internal/build-engine/prepare/recipient_recipe.py prepare --board "$BOARD" --profile "$PROFILE" --config-overrides "$CONFIG_OVERRIDES"
           python3 tools/recipient/bind.py padavan-4.4 --board "$BOARD" --report recipient-binding.json
       - name: Check the bound sources, kernel options and device tree
         env:
@@ -147,7 +161,7 @@ jobs:
           RECIPIENT_PREPARE_ONLY: 'true'
         run: bash .internal/build-engine/compile/recipient.sh "$BOARD" "$PROFILE" recipient-image
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ always() && !inputs.evidence_only }}
         with:
           name: ${{ matrix.board }}-preparation
           path: |
@@ -167,11 +181,12 @@ jobs:
     env:
       BOARD: ${{ matrix.board }}
       PROFILE: ${{ matrix.profile }}
-      RECIPIENT_ROMFS_ONLY: ${{ inputs.romfs_only || 'false' }}
+      CONFIG_OVERRIDES: ${{ inputs.config_overrides }}
+      R4CM_BREED_CANDIDATE: ${{ inputs.r4cm_breed_candidate }}
       CCACHE_DIR: ${{ github.workspace }}/.cache/recipient-ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
-      CCACHE_MAXSIZE: 1500M
+      CCACHE_MAXSIZE: 300M
     steps:
       - uses: actions/checkout@v6
       - name: Install build dependencies
@@ -181,22 +196,35 @@ jobs:
         with:
           path: .cache/owned-build-dependencies
           key: owned-build-deps-${{ runner.os }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-build-dependencies.json') }}
+      # The board's own cache comes first, then one of the same SoC, which has most
+      # of the objects, then any other.
+      - name: Name the compiler cache
+        id: cache
+        run: |
+          soc=$(python3 -B -c 'import sys; sys.path.insert(0, "tools/recipient"); from registry import board; print(board(sys.argv[1])["soc"])' "$BOARD")
+          {
+            echo "family=$RUNNER_OS-$RUNNER_ARCH-board-ccache-v1-$TOOLCHAIN-"
+            echo "soc=$soc-"
+            echo "board=$BOARD-"
+          } >> "$GITHUB_OUTPUT"
+        env:
+          TOOLCHAIN: ${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}
       - name: Restore the board compiler cache
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ steps.cache.outputs.family }}${{ steps.cache.outputs.soc }}${{ steps.cache.outputs.board }}${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-
-            ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-
-            ${{ runner.os }}-${{ runner.arch }}-recipient-
+            ${{ steps.cache.outputs.family }}${{ steps.cache.outputs.soc }}${{ steps.cache.outputs.board }}
+            ${{ steps.cache.outputs.family }}${{ steps.cache.outputs.soc }}
+            ${{ steps.cache.outputs.family }}
       - name: Replay the WR1200JS recipe and bind the board
         run: |
           ccache --max-size "$CCACHE_MAXSIZE"
           ccache --zero-stats
-          python3 .internal/build-engine/prepare/recipient_recipe.py prepare --board "$BOARD" --profile "$PROFILE"
+          python3 .internal/build-engine/prepare/recipient_recipe.py prepare --board "$BOARD" --profile "$PROFILE" --config-overrides "$CONFIG_OVERRIDES"
           python3 tools/recipient/bind.py padavan-4.4 --board "$BOARD" --report recipient-binding.json
-      - name: Build and verify the selected output
+      - name: Build and verify the firmware image
         run: bash .internal/build-engine/compile/recipient.sh "$BOARD" "$PROFILE" recipient-image
       - name: Record compiler cache statistics
         if: ${{ !cancelled() }}
@@ -208,31 +236,47 @@ jobs:
           cp recipient-image/*.log recipient-image/*.json recipient-image/board.decoded.dts \
             recipient-binding.json recipient-evidence/ 2>/dev/null || true
           cp padavan-4.4/trunk/linux-4.4.x/.config recipient-evidence/kernel.effective.config || true
-          cp recipient-image/firmware.effective.config recipient-evidence/ 2>/dev/null || true
           if [ -d padavan-4.4/trunk/romfs/www ]; then
             (cd padavan-4.4/trunk/romfs && find . -type f -printf '%s %p\n' | sort -k2) > recipient-evidence/romfs-files.txt
             tar -C padavan-4.4/trunk/romfs -czf recipient-evidence/www.tar.gz www
           fi
+      # Pull requests see only their own caches and those of main. Only main saves,
+      # one cache per board from its Standard profile, to fit the 10 GB of the repository.
       - name: Save the board compiler cache
-        if: ${{ !cancelled() && hashFiles('recipient-evidence/ccache.tsv') != '' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && matrix.profile == 'Standard' && hashFiles('recipient-evidence/ccache.tsv') != '' }}
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ runner.arch }}-recipient-${{ matrix.board }}-${{ hashFiles('.internal/firmware/dependencies/manifests/owned-ssp-toolchain.json') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ steps.cache.outputs.family }}${{ steps.cache.outputs.soc }}${{ steps.cache.outputs.board }}${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify the lightweight Performance output
+        if: matrix.board == 'TL_C20-V4' && matrix.profile == 'Performance'
+        run: |
+          set -euo pipefail
+          test "${{ matrix.board }}" = TL_C20-V4
+          test "${{ matrix.profile }}" = Performance
+          config=recipient-evidence/kernel.effective.config
+          grep -Fxq 'CONFIG_MTD_SPLIT_TPLINK_FW=y' "$config"
+          grep -Fxq 'CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y' "$config"
+          if grep -Eq '^CONFIG_(SWAP|ZRAM|RT_BAND_STEERING)=[ym]$' "$config"; then
+            echo 'Unexpected swap, ZRAM or Band Steering in the lightweight kernel' >&2
+            exit 1
+          fi
+          (cd recipient-image && sha256sum --check SHA256SUMS)
       - uses: actions/upload-artifact@v7
-        if: ${{ !inputs.romfs_only }}
+        if: ${{ !inputs.evidence_only }}
         with:
-          name: ${{ matrix.board }}-${{ matrix.profile }}-verified-image
+          name: ${{ matrix.board }}-${{ matrix.profile }}-${{ inputs.r4cm_breed_candidate && 'breed-untested' || 'verified-image' }}
           path: |
             recipient-image/*.trx
             recipient-image/*.bin
             recipient-image/*.config
             recipient-image/*.json
             recipient-image/*.txt
+            recipient-image/board.decoded.dts
             recipient-image/SHA256SUMS
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ always() && !inputs.evidence_only }}
         with:
           name: ${{ matrix.board }}-${{ matrix.profile }}-evidence
           path: recipient-evidence/
@@ -241,7 +285,7 @@ jobs:
   # One board per call: a push build only leaves the verified images.
   package:
     needs: [plan, firmware]
-    if: ${{ inputs.board && !inputs.romfs_only && needs.firmware.result == 'success' }}
+    if: ${{ inputs.board && !inputs.r4cm_breed_candidate && !inputs.evidence_only && needs.firmware.result == 'success' }}
     runs-on: ubuntu-24.04
     env:
       BOARD: ${{ inputs.board }}

@@ -1,0 +1,155 @@
+{
+  "collection": "TP-Link WR840N V4/V5 and related router references",
+  "prepared_from": "user-supplied 7z archive 'цікаві файли.7z'",
+  "prepared_date": "2026-12-31",
+  "not_builder_artifacts": true,
+  "excluded": {
+    "xiaomi_mi_mini": "MI-MINI прошивка.7z intentionally omitted at user's request (old-kernel Xiaomi Mi Mini firmware).",
+    "raw_flash_dumps": [
+      "52607_TP-Link-TL-WR84.zip",
+      "dump.zip",
+      "tpl-tl-840v4(dump).zip"
+    ],
+    "reason_raw_flash_dumps": "Static inspection found SSID, Wi-Fi pre-shared keys/WPS DevicePassword fields and MAC/BSSID values in full-flash images; not suitable for public redistribution as-is.",
+    "large_gpl_source": "TL-WR840N_V4_GPL.tar.gz (226711205 bytes compressed; 52330 regular files; 709380758 bytes uncompressed). Root COPYING is GNU GPL v2, but archive bundles third-party components, prebuilt toolchains and 40 apps/private vendor binaries (~2.48 MB); component-level license/provenance review and separate large-file hosting required before redistribution."
+  },
+  "artifacts": [
+    {
+      "path": "TP-Link/TL-WR840N-V4/firmware/stock/TL-WR840Nv4_RU_0.9.1_3.16_up_boot_170407_rel44306.bin",
+      "kind": "stock-firmware",
+      "target": "TP-Link TL-WR840N V4",
+      "description": "Russian stock firmware 0.9.1_3.16, build 2017-04-07, rel44306."
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/firmware/recovery/tp_recovery.bin",
+      "kind": "recovery-image",
+      "target": "TP-Link WR840N family; exact hardware variant must be confirmed",
+      "description": "Recovery image; static strings show Ralink U-Boot 5.0.0.0 dated 2022-08-03."
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/firmware/openwrt/sysupgrade/openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-sysupgrade.bin",
+      "kind": "openwrt-sysupgrade",
+      "target": "TP-Link TL-WR840N V4 / ramips MT76x8"
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/firmware/openwrt/tftp-recovery/openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-tftp-recovery.bin",
+      "kind": "openwrt-tftp-recovery",
+      "target": "TP-Link TL-WR840N V4 / ramips MT76x8"
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/bootloaders/uboot/v6.2-32ram/",
+      "kind": "uboot-family",
+      "target": "WR840N-related; exact PCB variants need confirmation",
+      "description": "Three 64,932-byte variants labelled 4/8/16 MB flash and 32 MB RAM; original MD5 list retained."
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/bootloaders/uboot/modified-v4-v5/",
+      "kind": "modified-uboot-family",
+      "target": "TL-WR840N V4/V5",
+      "description": "Variants for flash-size combinations, original V5 variant included; original MD5 list retained."
+    },
+    {
+      "path": "TP-Link/Archer-C20-V4/legacy-images/Keenetic-City-KN-1510-stable-3.8.7-Breed-r1280-SANITIZED.bin",
+      "kind": "legacy-firmware-image",
+      "target": "TP-Link Archer C20 V4 per supplied filename",
+      "description": "16 MiB Keenetic City image supplied under an Archer C20 V4 filename; embedded Breed 1.1 r1280 dated 2020-01-14. servicetag/sernumb/servicepass replaced with same-length placeholders; modified reference copy, not hardware-validated."
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/tools/keenetic-mesh-service-code-generator/",
+      "kind": "tool",
+      "target": "Keenetic service-data generation for a multi-device mesh workflow",
+      "description": "Python utility randomizes servicetag, sernumb and servicepass in a selected image and writes a new suffixed output file. The reorganized package includes a Windows drag-and-drop launcher, original short usage note and portable Python 3.7 runtime; the original container with the unredacted sample image is not included."
+    },
+    {
+      "path": "legacy-images/identity-mismatch/Xiaomi4C_4.1.7-SANITIZED.bin",
+      "kind": "legacy-image-identity-mismatch",
+      "description": "Source filename suggests Xiaomi 4C, but embedded product ID says TP-LINK WR840N V.4&5 and embeds Breed r1280. Service identifiers replaced with same-length placeholders; identity conflict; research only."
+    },
+    {
+      "path": "docs/Breed-Manual-English-2018-translation.docx",
+      "kind": "manual",
+      "description": "English translation of a general Breed bootloader guide; not a device-specific flashing instruction."
+    },
+    {
+      "path": ".internal/firmware/reference/bootloaders/mi-4c/breed-mt7628-hiwifi-hc5661a.bin",
+      "kind": "existing-duplicate-not-copied",
+      "target": "Xiaomi Mi Router 4C R4CM",
+      "description": "Already archived in repository; SHA-256 matches supplied file."
+    },
+    {
+      "path": ".internal/firmware/reference/bootloaders/mi-4c/breed-mt7628-hiwifi-hc5661a-En.zip",
+      "kind": "existing-duplicate-not-copied",
+      "target": "Xiaomi Mi Router 4C R4CM",
+      "description": "Already archived in repository; SHA-256 matches supplied file."
+    },
+    {
+      "path": "TP-Link/TL-WR840N-V4/tools/keenetic-mesh-service-code-generator/generateMesh.bat",
+      "kind": "windows-launcher",
+      "target": "Keenetic Mesh service-data generator",
+      "description": "Adapted Windows drag-and-drop launcher for generator.py; uses the bundled portable Python 3.7 runtime and creates a new suffixed output file beside the supplied input."
+    },
+    {
+      "path": "docs/Breed-Web-Console-Upgrade-Example.png",
+      "kind": "reference-screenshot",
+      "target": "Generic Breed Web Console UI",
+      "description": "Screenshot of the Breed Web Console upgrade page included in the original generator package; displays a sample mr70x_16mb.bin and does not establish compatibility with any particular router model."
+    },
+    {
+      "file": "mtk_openwrt.zip",
+      "repository_path": ".internal/firmware/reference/router-archives/WR840N-reference-materials/mtk_openwrt.zip",
+      "kind": "community-openwrt-bundle",
+      "source_author": "kolosok_ev",
+      "source_post_date": "2018-07-21",
+      "source_post": "https://4pda.to/forum/index.php?showtopic=786959&st=1580",
+      "source_attachment": "https://4pda.to/forum/dl/post/13396472/mtk_openwrt.zip",
+      "sha256_user_supplied_copy": "623369c1a56a1f830f7aae4f60f65f44457ab1295157c65ffdb23adc4183d3cf",
+      "size_bytes": 18734648,
+      "storage_status": "committed-in-repository",
+      "targets": [
+        "TP-Link TL-WR840N v4",
+        "TP-Link TL-WR841N v13"
+      ],
+      "images": [
+        {
+          "target": "TP-Link TL-WR840N v4",
+          "kind": "openwrt-sysupgrade",
+          "filename": "openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-sysupgrade.bin",
+          "size_bytes": 4718767,
+          "sha256": "a3af1a072eb9d861a3b42b794f0b384bcad153ca1e6d36d4c37d66c443f4f91b"
+        },
+        {
+          "target": "TP-Link TL-WR840N v4",
+          "kind": "openwrt-tftp-recovery",
+          "filename": "openwrt-ramips-mt76x8-tl-wr840n-v4-squashfs-tftp-recovery.bin",
+          "size_bytes": 8126464,
+          "sha256": "ba721ff951ef6bd5df2c9b88f5a5514b0d3f3a72b66c1517c026a96fdba3e540"
+        },
+        {
+          "target": "TP-Link TL-WR841N v13",
+          "kind": "openwrt-sysupgrade",
+          "filename": "openwrt-ramips-mt76x8-tl-wr841n-v13-squashfs-sysupgrade.bin",
+          "size_bytes": 4718768,
+          "sha256": "3a67d0f566ddd7e43561d3d7bcb074aebdac4b155dd077a7be1081048064c31f"
+        },
+        {
+          "target": "TP-Link TL-WR841N v13",
+          "kind": "openwrt-tftp-recovery",
+          "filename": "openwrt-ramips-mt76x8-tl-wr841n-v13-squashfs-tftp-recovery.bin",
+          "size_bytes": 8126464,
+          "sha256": "752a2b9cd9ccfb64abe5a9571d664eef434dc69d2f90bb9daf8a627920896e23"
+        }
+      ],
+      "description": "Historical community builds by kolosok_ev for TL-WR840N v4 and TL-WR841N v13. Post #1592 states that after settings reset radio calibration is loaded from the unit's own factory data; selectable alternatives exist for damaged calibration or update without reset. Proprietary MediaTek driver is a comparison reference, not proven identical to OEM TP-Link. Builder requirement for WR840N v4: same-device Factory/EEPROM only and verified OEM driver lineage. See issue #257. Reference only; not approved firmware.",
+      "calibration_behavior": {
+        "forum_statement": "After settings reset, calibration is loaded from the router's own factory data; selectable alternative calibration sources are described for damaged factory data or update without reset.",
+        "builder_requirement": "Use only calibration from the same device's protected factory/radio region. No donor calibration, bundled defaults or silent fallback.",
+        "evidence": "https://4pda.to/forum/index.php?showtopic=786959&st=1580"
+      },
+      "driver_policy": {
+        "community_driver_role": "comparison reference only until checked against stock OEM module",
+        "production_requirement": "verified TP-Link/OEM driver lineage only",
+        "task": "https://github.com/Andrzej1973/padavan-classic-builder/issues/257"
+      }
+    }
+  ]
+}

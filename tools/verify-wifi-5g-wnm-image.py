@@ -23,6 +23,7 @@ from registry import BOARD_MACROS
 
 # Capability records of the boards with MT7610E.
 MT7610_MODELS = {"SNR-ME1": "snr-me1.json", "TL_C20-V4": "archer-c20-v4.json"}
+MT7615_MODELS = ("K2P",)
 DRIVER = "linux-4.4.x/drivers/net/wireless/mediatek"
 KV_LABEL = "<#WLANConfig11n_80211kv#>"
 V_LABEL = "<th>802.11v</th>"
@@ -74,11 +75,13 @@ def mt7610_capability_manifest_checks(model):
 def audit(tree, nm, model="WR1200JS"):
     trunk = tree / "trunk"
     mt7610 = model in MT7610_MODELS
-    radio = "mt7610_ap" if mt7610 else "mt76x2_ap"
+    mt7615 = model in MT7615_MODELS
+    radio = "mt7610_ap" if mt7610 else "mt_7615e" if mt7615 else "mt76x2_ap"
+    source_folder = "mt7615_ap" if mt7615 else radio
     symbols = MT7610_SYMBOLS if mt7610 else SYMBOLS
-    module = trunk / DRIVER / radio / (radio + ".ko")
+    module = trunk / DRIVER / source_folder / (radio + ".ko")
     checks = {}
-    chip = "MT7610E" if mt7610 else "MT7612E"
+    chip = "MT7610E" if mt7610 else "MT7615D" if mt7615 else "MT7612E"
     result = {"model": model, "scope": f"5 GHz {chip} 802.11v (BTM) compiled driver and ROMFS presence; "
               "BTM frames and client behavior unverified", "runtime_verified": False, "checks": checks,
               "required_symbols": list(symbols), "errors": []}
@@ -91,6 +94,12 @@ def audit(tree, nm, model="WR1200JS"):
         if mt7610:
             checks.update(mt7610_source_checks(trunk / DRIVER))
             checks.update(mt7610_capability_manifest_checks(model))
+        elif mt7615:
+            # The vendor driver has 802.11v and its own kernel option.
+            kernel = (trunk / "linux-4.4.x/.config").read_text().splitlines()
+            checks["wnm_option_selected"] = kernel.count("CONFIG_WNM_SUPPORT=y") == 1
+            wnm = (trunk / DRIVER / "mt7615/embedded/common/wnm.c").read_text()
+            checks["profile_reads_wnmenable"] = wnm.count('RTMPGetKeyParameter("WNMEnable"') == 1
         else:
             makefile = (trunk / DRIVER / "mt76x2_ap/Makefile").read_text()
             checks["wnm_object_selected"] = makefile.count("$(RT_DRV_PATH)/common/wnm.o") == 1

@@ -119,16 +119,78 @@ CATALOG_MIGRATION_BLOBS = {
 }
 
 
+# This adapter is a lossless projection of the previous product-keyed recipe;
+# its output is covered by the adapter/bundle-input regression tests below.
+CANONICAL_CATALOG_MIGRATION_BLOBS = {
+    "tools/recipient/registry.py": (
+        "f19dd7a13162204b9227d6b7a69b89f64cb64ca7",
+        "2ad75d5d64a63b9c0da0fee5ab86cd480cf796a9",
+    ),
+}
+
+
 def catalog_migration_only(previous, head, name):
     expected = CATALOG_MIGRATION_BLOBS.get(name)
-    if expected is None:
-        return False
     result = git("rev-parse", f"{previous}:{name}", f"{head}:{name}")
-    return result.returncode == 0 and tuple(result.stdout.splitlines()) == expected
+    if result.returncode:
+        return False
+    pair = tuple(result.stdout.splitlines())
+    return pair == expected or pair == CANONICAL_CATALOG_MIGRATION_BLOBS.get(name)
+
+
+HARDWARE_FIELDS = {
+    "soc", "hardware_revision", "dts", "flash_type", "flash_capacity_bytes",
+    "firmware_limit", "radio_2g", "radio_5g", "model", "source", "reference",
+    "image_format", "tplink", "nand", "usb_ports", "ports", "partitions", "evidence",
+}
+RECIPE_FIELDS = (
+    "product", "title", "linux", "macro", "profiles", "profile_configs",
+    "firmware", "kernel", "excluded", "stage",
+)
 
 
 def board_build_inputs(board):
-    return {key: board[key] for key in ("config", "recipe", "hardware", "recipient") if key in board}
+    """Normalize current and historical catalog records to their actual recipe inputs.
+
+    This comparison keeps an inventory-only schema migration from causing every
+    published board to rebuild or advancing release numbers.
+    """
+    legacy = dict(board.get("recipient") or {})
+    hardware = dict(board.get("hardware") or {})
+    for key in HARDWARE_FIELDS:
+        if key in legacy:
+            hardware[key] = legacy.pop(key)
+
+    platform = board.get("platform") or legacy.pop("soc", None) or board.get("soc")
+    platform = platform or hardware.get("soc") or "MT7621"
+    if "soc" in board and "hardware" not in board:
+        hardware.setdefault("soc", board["soc"])
+    hardware.setdefault("soc", platform)
+
+    result = {
+        "config": board["config"],
+        "recipe": board["recipe"],
+        "platform": platform,
+        "hardware": hardware,
+    }
+    for key in RECIPE_FIELDS:
+        if key in board:
+            result[key] = board[key]
+        elif key in legacy:
+            result[key] = legacy[key]
+    if board.get("recipe") == "recipient":
+        result.setdefault("profiles", ["Standard", "SQM", "IoT"])
+
+    # WR1200JS used the compact hardware-only record before v2. These defaults
+    # are explicit in the canonical v2 entry and are not new compiler inputs.
+    if board.get("id") == "wr1200js":
+        result.setdefault("product", "WR1200JS")
+        result.setdefault("title", "YOUHUA WR1200JS")
+        result.setdefault("linux", "4.4.302")
+        result.setdefault("macro", "BOARD_WR1200JS")
+        result.setdefault("profiles", ["Standard", "SQM", "IoT"])
+        result["hardware"].setdefault("model", "YouHua WR1200JS")
+    return result
 
 
 def historical_board_inputs(revision):
@@ -136,14 +198,17 @@ def historical_board_inputs(revision):
     if catalog.returncode:
         return {}
     boards = json.loads(catalog.stdout)["boards"]
-    if any(board["recipe"] == "recipient" and "recipient" not in board for board in boards):
+    # Very early catalog snapshots kept recipe data in a separate product-keyed
+    # file. Load it only for those historical revisions; current records are flat.
+    if any(board["recipe"] == "recipient" and not board.get("product")
+           and "recipient" not in board for board in boards):
         legacy = git("show", f"{revision}:tools/recipient/.internal/firmware/boards/boards.json")
         if not legacy.returncode:
             by_id = {entry["id"]: {"product": product, **{k: v for k, v in entry.items() if k != "id"}}
                      for product, entry in json.loads(legacy.stdout).items()}
             for board in boards:
                 if board["id"] in by_id:
-                    board.setdefault("recipient", by_id[board["id"]])
+                    board["recipient"] = by_id[board["id"]]
     return {board["id"]: board_build_inputs(board) for board in boards}
 
 
@@ -281,7 +346,7 @@ def recipient_matrix(boards, rebuild):
             continue
         if board["recipe"] != "recipient":
             raise ValueError("No matrix build recipe for board: " + board["id"])
-        product = (board.get("recipient") or {}).get("product")
+        product = board.get("product")
         if not product:
             raise ValueError("Recipient board has no product ID: " + board["id"])
         rows.append({"id": board["id"], "product": product})

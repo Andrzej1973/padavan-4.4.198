@@ -1,5 +1,26 @@
 # Potential Firmware Recipients
 
+## Active port development — TP-Link TL-WR840N v4
+
+Start with retail v4, 8 MiB SPI NOR and stock TP-Link U-Boot. The retail image
+recipe uses HWID `0x08400004` and extra revision `0x4`; the inspected dump has a
+TP-Link v3 header at `0x20000`. [OpenWrt image recipe](https://github.com/openwrt/openwrt/blob/v24.10.0/target/linux/ramips/image/mt76x8.mk) · [KB-6160 dump record](https://remont-aud.net/dump/planshety_i_ehl_knigi/tp_link/tp_link_wr840n_v4_shassi_main_board_kb_6160/466-1-0-52607)
+
+The Archer C20 v4 reduced service set is the starting point for the
+[Standard (-Os)](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4.config)
+and [Performance (-O2)](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4-performance.config)
+candidates. Both retain Classic HTTP WebUI, Dropbear SSH, Zapret2, IPSet, Lua and
+curl with TLS for list updates. The board recipe and final images must exclude
+USB, 5 GHz and Band Steering. Use `0x760000` (7,733,248 bytes) as the provisional
+Padavan image budget. Confirm the layout and compare both finished images and
+service inventories in Actions before admission. These are reference presets.
+
+Development starts with the stock-loader path on Linux 4.4.302. Use the
+[hardware contract and evidence](TL-WR840N-V4-PORT.md) to verify the OEM
+Wi-Fi source, physical port mapping, factory data preservation and recovery
+before admitting an installable image to Builder. Keep the replacement
+loader path separate and build its own `uboot.bin` from pinned sources.
+
 ## Завершений етап: початкові дев’ять портів — 2026-12-29
 
 Початковий перелік дев’яти моделей — ASUS RT-AC1200GU, Xiaomi Mi Router 3G v2,
@@ -15,11 +36,35 @@ board registry та доступні в Builder. Поточний перелік
 плату перевірено на фізичному обладнанні або що всі завантажувачі приймають
 зібрані образи.
 
+### Two installation image variants
+
+| Bootloader variant | Image contract | Status |
+| --- | --- | --- |
+| Factory TP-Link U-Boot v4 | TP-Link v3 header and TFTP recovery wrapper for the confirmed stock layout. | First implementation target. |
+| Linaro's Padavan U-Boot for TL-WR840N v4 | Dedicated Padavan TRX for the corrected board-specific U-Boot, with its own image offsets and flash boundaries. | Second implementation target; recover and verify the corrected loader and its matching format first. |
+
+Standard (-Os) and Performance (-O2) are optimization presets with identical
+services. They are independent of the two bootloader variants. Verify size and
+image format for every built combination and label outputs by bootloader and
+profile. The firmware package must never overwrite the bootloader as part of a
+normal update.
+
+The owner-provided February 2018 correspondence confirms the corrected port
+assignments in AP mode and a WDS connection on the historical Linaro
+combination. Before enabling the new TRX build, establish the corrected loader's
+provenance and checksum, confirm protected flash ranges and TRX offsets, and
+validate the WAN/LAN map and recovery path.
+
 ## TP-Link Archer C20 V4
 
-Порт у розробці: апаратний контракт, розмітка flash, формат образу, обидва
-профілі та стан перевірок описані в [документі порту](ARCHER-C20-V4-PORT.md).
-
+**Builder-enabled:** `archer-c20-v4`, product `TL_C20-V4`, profiles Standard and
+Performance, shared recipient recipe, and TP-Link v3 `.bin` plus `tp_recovery.bin`
+packaging. The previous image/ZIP verification is recorded in
+[run #52599537655](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599537655).
+This board is no longer in the pending-recipient queue. Physical boot/runtime
+acceptance remains pending; images are only for the stock TP-Link v4 bootloader.
+The separate 16 MiB modified-flash reference is not an admitted hardware variant.
+See the [port notes](ARCHER-C20-V4-PORT.md).
 ## vipshmily/padavan-4.4 porting queue
 
 The owner deferred the technical audit of the 41 additional profiles to the
@@ -31,7 +76,7 @@ contains 46 source profile directories in the preserved donor inventory. Five of
 those upstream profiles are already represented by donor references in Builder;
 the other 41 remain research candidates. These are counts of upstream profile
 directories, not counts of Builder models: the canonical Builder registry now has
-16 enabled IDs, including ports sourced from SDK and other reviewed overlays.
+18 enabled IDs, including ports sourced from SDK and other reviewed overlays.
 Several donor profiles may describe hardware variants that need separate identity
 and flash-layout validation.
 
@@ -58,7 +103,7 @@ applicable profile with the existing image checks and ZIP packager.
 | [JCG-Q20](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Q20) | Queued for hardware and recipe audit |
 | [JCG-Q20-PB](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Q20-PB) | Queued for hardware and recipe audit |
 | [JCG-Y2](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Y2) | Queued for hardware and recipe audit |
-| [K2P](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/K2P) | Queued for hardware and recipe audit |
+| [K2P](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/K2P) | Builder catalog: `k2p` |
 | [K2P-USB](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/K2P-USB) | Queued for hardware and recipe audit |
 | [MI-4](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-4) | Builder catalog: `mi-4` |
 | [MI-R3G](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-R3G) | Builder catalog: `mi-r3g` |

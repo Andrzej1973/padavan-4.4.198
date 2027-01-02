@@ -28,7 +28,7 @@ builder/                          model catalog CLI, public schemas, package ent
   build-engine/                   selection, preparation, compilation and packaging
   engineering-docs/               migration records and engineering audits
   tests/                          Builder and repository regression checks
-.internal/firmware/boards/boards.json                       admission, config paths, bundle metadata and recipient recipes
+.internal/firmware/boards/boards.json                       canonical board, product, profile, platform, hardware and bundle descriptions
 .internal/firmware/boards/profiles/                    requested board configs + donor reference/
 .internal/firmware/dependencies/manifests/ owned dependency manifests
 .internal/firmware/dependencies/sources.lock.json                 provenance, revisions, hashes, owned copies

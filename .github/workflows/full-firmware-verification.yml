@@ -1,0 +1,140 @@
+name: Full firmware verification / all supported boards
+run-name: "Full firmware verification #${{ github.run_number }} · all enabled boards"
+
+# The nightly run fills the compiler caches of main, which all pull requests and
+# Builder runs restore. It skips a commit that passed in the last five days;
+# GitHub drops a cache that nobody used for seven days.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 1 * * *'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: full-firmware-verification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  needed:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.runs.outputs.build }}
+    steps:
+      - name: Look for a recent full verification of this commit
+        id: runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            since=$(date -u -d '5 days ago' +%Y-%m-%dT%H:%M:%SZ)
+            # A scheduled run that skips the builds also ends successfully, so ask for the final job.
+            for run in $(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/full-firmware-verification.yml/runs" \
+                -f head_sha="$GITHUB_SHA" -f status=success -f created=">$since" --jq '.workflow_runs[].id'); do
+              passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
+                --jq '[.jobs[] | select(.name == "Require all firmware platforms" and .conclusion == "success")] | length')
+              if [ "$passed" -gt 0 ]; then build=false; fi
+            done
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  select:
+    needs: needed
+    if: needs.needed.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    outputs:
+      wr1200js: ${{ steps.select.outputs.wr1200js }}
+      wr_profiles: ${{ steps.select.outputs.wr_profiles }}
+      recipients: ${{ steps.select.outputs.recipients }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Select all build-enabled platforms from the canonical catalog
+        id: select
+        run: |
+          python3 -B tools/repository/select-firmware-ci.py \
+            --all --head "$GITHUB_SHA" \
+            --github-output "$GITHUB_OUTPUT" --report full-firmware-selection.json
+          python3 -c "import json; d=json.load(open('full-firmware-selection.json')); assert 0 < d['build_enabled_count'] == len(d['selected_boards']), d"
+
+  build_wr1200js:
+    name: WR1200JS / ${{ matrix.profile }}
+    needs: select
+    if: needs.select.outputs.wr1200js == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.wr_profiles) }}
+    uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
+    with:
+      build_host: ubuntu-24.04
+      toolchain_variant: ssp
+      verification_revision: ${{ github.sha }}
+      linux_update: true
+      sqm_profile: ${{ matrix.profile == 'sqm' && 'profile' || 'excluded' }}
+      evidence_only: true
+      artifact_suffix: -${{ matrix.profile }}
+      upload_artifacts: false
+      iot_profile: ${{ matrix.profile == 'iot' }}
+      run_candidate_checks: ${{ matrix.profile == 'iot' }}
+      candidate_scope: iot
+      iot_package_only: ${{ matrix.profile == 'iot' }}
+      iot_candidate_variant: ${{ matrix.profile == 'iot' && 'peer82' || 'legacy' }}
+
+  build_recipients:
+    name: Recipient / ${{ matrix.id }}
+    needs: select
+    if: needs.select.outputs.recipients != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.recipients) }}
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
+    with:
+      board: ${{ matrix.product }}
+      profile: All
+      evidence_only: true
+
+  summary:
+    name: Require all firmware platforms
+    needs: [needed, select, build_wr1200js, build_recipients]
+    if: always() && needs.needed.outputs.build != 'false'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Enforce complete full-build result
+        env:
+          SELECT_RESULT: ${{ needs.select.result }}
+          WR_RESULT: ${{ needs.build_wr1200js.result }}
+          RECIPIENT_RESULT: ${{ needs.build_recipients.result }}
+          WR_SELECTED: ${{ needs.select.outputs.wr1200js }}
+          WR_PROFILES: ${{ needs.select.outputs.wr_profiles }}
+          RECIPIENTS_SELECTED: ${{ needs.select.outputs.recipients }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$SELECT_RESULT" = success
+          test "$WR_SELECTED" = true
+          test "$WR_RESULT" = success
+          test "$RECIPIENT_RESULT" = success
+          python3 - <<'PY'
+          import json, os
+          profiles = json.loads(os.environ["WR_PROFILES"])
+          recipients = json.loads(os.environ["RECIPIENTS_SELECTED"])
+          if [item['profile'] for item in profiles] != ['standard', 'sqm', 'iot']:
+              raise SystemExit('WR1200JS did not select all three profiles')
+          if not recipients:
+              raise SystemExit('No recipient platform was selected')
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## Full firmware verification passed\n\n")
+              summary.write(f"- Source SHA: {os.environ['GITHUB_SHA']}\n")
+              summary.write(f"- Platforms: {len(recipients) + 1}\n")
+              summary.write("- WR1200JS: Standard, SQM and IoT\n")
+              summary.write(f"- Recipient boards: all {len(recipients)}, all supported profiles\n")
+              summary.write("- Firmware binaries and ZIP artifacts: not uploaded\n")
+          PY

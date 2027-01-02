@@ -23,6 +23,7 @@ USB_EXCEPTIONS = {
     "CONFIG_FIRMWARE_INCLUDE_U2EC",
     "CONFIG_FIRMWARE_INCLUDE_USBIP",
     # File systems and swap of USB drives.
+    "CONFIG_FIRMWARE_INCLUDE_FS_TOOLS",
     "CONFIG_FIRMWARE_ENABLE_FAT",
     "CONFIG_FIRMWARE_ENABLE_EXFAT",
     "CONFIG_FIRMWARE_ENABLE_EXT4",
@@ -53,6 +54,9 @@ def compare(board, candidate):
     allowed = {"CONFIG_FIRMWARE_PRODUCT_ID"}
     if board in SHADOWSOCKS_ADDITIVE:
         allowed.add("CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS")
+    if board == "TL_C20-V4" and actual.get("CONFIG_FIRMWARE_INCLUDE_QUIC") == "y":
+        # The C20 test profile selects the ngtcp2 backend explicitly.
+        allowed.add("CONFIG_FIRMWARE_INCLUDE_QUIC_NGTCP2")
     if board in LPR:
         allowed.add("CONFIG_FIRMWARE_INCLUDE_LPRD")
     if board in USBLESS:

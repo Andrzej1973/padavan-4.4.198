@@ -52,7 +52,8 @@ def verify_board_zip(path):
         names = archive.namelist()
         if len(set(names)) != len(names):
             raise ValueError(f"{path}: duplicate ZIP member")
-        images = {name for name in names if name.endswith(".trx")}
+        images = {name for name in names
+                  if name.endswith((".trx", ".bin")) and PurePosixPath(name).name != "tp_recovery.bin"}
         verified = set()
         for line in archive.read("SHA256SUMS").decode("utf-8").splitlines():
             match = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
@@ -66,10 +67,31 @@ def verify_board_zip(path):
                     raise ValueError(f"{path}: checksum mismatch for {name}")
             verified.add(name)
         if not images or not images <= verified:
-            raise ValueError(f"{path}: missing TRX checksum coverage")
+            raise ValueError(f"{path}: missing firmware image checksum coverage")
         members = set(names)
         for image in sorted(images):
             profile = PurePosixPath(image).parent
+            if image.endswith(".bin"):
+                recovery = (profile / "tp_recovery.bin").as_posix()
+                image_audit = (profile / "image.json").as_posix()
+                tplink_audit = (profile / "tplink-image.json").as_posix()
+                required = {recovery, image_audit, tplink_audit}
+                if not required <= members or not required <= verified:
+                    raise ValueError(f"{path}: TP-Link update is missing recovery/audit checksum coverage")
+                report = json.loads(archive.read(image_audit))
+                tp_report = json.loads(archive.read(tplink_audit))
+                image_digest = hashlib.sha256(archive.read(image)).hexdigest()
+                recovery_digest = hashlib.sha256(archive.read(recovery)).hexdigest()
+                if (report.get("model"), report.get("image_sha256"), report.get("image_bytes"),
+                    report.get("recovery_sha256")) != (
+                    "TL_C20-V4", image_digest, len(archive.read(image)), recovery_digest
+                ):
+                    raise ValueError(f"{path}: TP-Link image audit does not match update/recovery files")
+                if (tp_report.get("board"), tp_report.get("success"), tp_report.get("image_sha256"),
+                    tp_report.get("recovery_sha256"), tp_report.get("hw_id")) != (
+                    "TL_C20-V4", True, image_digest, recovery_digest, "0xc200004"
+                ):
+                    raise ValueError(f"{path}: TP-Link v3 audit does not verify the stock v4 header")
             configs = (
                 PurePosixPath(image).with_suffix(".config"),
                 profile / "firmware.effective.config",

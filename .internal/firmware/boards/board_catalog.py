@@ -1,70 +1,70 @@
-"""Adapt the active build registries to the Builder catalog."""
+"""Project the canonical board descriptions into the versioned Builder API."""
 import json
 from pathlib import Path
-import sys
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "tools/recipient"))
-from registry import BOARDS, board as recipient_board
+
+
+def read_registry():
+    return json.loads(
+        (ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8")
+    )
 
 
 def catalog():
-    source = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
-    by_id = {board["id"]: key for key, board in BOARDS.items()}
-    for entry in source["boards"]:
-        if not entry["build_enabled"]:
+    """Return Builder-selectable boards using fields from their canonical records."""
+    for board in read_registry()["boards"]:
+        if not board["build_enabled"]:
             continue
-        if entry["recipe"] == "wr1200js":
-            product = "WR1200JS"
-            profiles = ["Standard", "SQM", "IoT"]
-            kernel = "4.4.302"
-        else:
-            product = by_id[entry["id"]]
-            recipe = recipient_board(product)
-            profiles = recipe["profiles"]
-            kernel = recipe["linux"]
-        yield dict(id=entry["id"], model=entry["name"], product=product,
-                   profiles=profiles, kernel=kernel, status=entry["status"],
-                   config=entry["config"], profile_evidence=entry.get("profile_evidence"),
-                   release_tag_prefix=entry["bundle"]["release_tag_prefix"])
+        yield {
+            "id": board["id"],
+            "model": board["name"],
+            "product": board["product"],
+            "profiles": list(board["profiles"]),
+            "kernel": board["linux"],
+            "status": board["status"],
+            "config": board["config"],
+            "profile_evidence": board.get("profile_evidence"),
+            "release_tag_prefix": board["bundle"]["release_tag_prefix"],
+            "image_format": "tplink-v3" if board["hardware"].get("image_format") == "tplink-v3" else "trx",
+            **({"recovery": "tp_recovery.bin"} if board["hardware"].get("image_format") == "tplink-v3" else {}),
+        }
 
 
 def describe(entry):
-    """Report board metadata without changing recipe inputs."""
-    source = next(board for board in json.loads(
-        (ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8")
-    )["boards"] if board["id"] == entry["id"])
-    if source["recipe"] == "wr1200js":
-        recipe = source["hardware"]
-        limit = int(recipe["firmware_limit"], 16)
-    else:
-        recipe = recipient_board(entry["product"])
-        limit = recipe["limit"]
-    flash_type = recipe.get("flash_type")
-    if flash_type is None and recipe.get("nand") is True:
+    """Report one board's hardware and image metadata without changing recipe inputs."""
+    source = next(
+        board for board in read_registry()["boards"] if board["id"] == entry["id"]
+    )
+    hardware = source["hardware"]
+    firmware_limit = int(hardware["firmware_limit"], 16)
+    flash_type = hardware.get("flash_type")
+    if flash_type is None and hardware.get("nand") is True:
         flash_type = "nand"
     return {
-        **{key: value for key, value in entry.items() if key != "profile_evidence"},
+        **{key: value for key, value in entry.items()
+           if key not in {"profile_evidence", "image_format", "recovery"}},
         "schema_version": 1,
         "manufacturer": entry["model"].split(maxsplit=1)[0],
-        "hardware_revision": recipe.get("hardware_revision"),
-        "soc": recipe.get("soc"),
+        "hardware_revision": hardware.get("hardware_revision"),
+        "soc": hardware.get("soc") or source["platform"],
         "flash": {
             "type": flash_type,
-            "capacity_bytes": recipe.get("flash_capacity_bytes"),
-            "firmware_limit_bytes": limit,
+            "capacity_bytes": hardware.get("flash_capacity_bytes"),
+            "firmware_limit_bytes": firmware_limit,
         },
-        "dts": recipe.get("dts"),
-        "usb_ports": recipe.get("usb_ports"),
-        "radio_2g": recipe.get("radio_2g"),
-        "radio_5g": recipe.get("radio_5g"),
+        "dts": hardware.get("dts"),
+        "usb_ports": hardware.get("usb_ports"),
+        "radio_2g": hardware.get("radio_2g"),
+        "radio_5g": hardware.get("radio_5g"),
         "config": source["config"],
         "recipe": source["recipe"],
         "workflow": source["bundle"]["workflow"],
         "image": {
-            "format": "trx",
+            "format": entry.get("image_format", "trx"),
             "artifact": source["bundle"]["artifact"],
+            **({"recovery": entry["recovery"]} if entry.get("recovery") else {}),
         },
-        "excluded_services": recipe.get("excluded", []),
-        "hardware_evidence": recipe.get("evidence"),
+        "excluded_services": source.get("excluded", []),
+        "hardware_evidence": hardware.get("evidence"),
     }

@@ -207,7 +207,7 @@ print(f'PASS all {len(active)} active WR1200JS INCLUDE selectors have explicit s
 workflow = Path('.github/workflows/build-padavan-4.4-wr1200js.yml').read_text(encoding='utf-8')
 wpad_step = workflow.find('python3 .internal/firmware/overlay/padavan-4.4/scripts/verify-wpad.py')
 zram_step = workflow.find('python3 tools/verify-zram-image.py padavan-4.4 | tee zram-image-checks.txt')
-busybox_step = workflow.find('python3 tools/check-target-busybox.py padavan-4.4 --output target-busybox-audit.json')
+busybox_step = workflow.find('python3 tools/check-target-busybox.py padavan-4.4 --model WR1200JS \\\n            --config-report firmware-config-validation.json \\\n            --requested-config firmware-requested.config \\\n            --output target-busybox-audit.json')
 if wpad_step < 0 or zram_step < 0 or busybox_step < 0 or max(wpad_step,zram_step) >= busybox_step:
     raise SystemExit('FAIL WPAD and ZRAM exact-image reports must be generated before the BusyBox audit consumes them')
 print('PASS WPAD and ZRAM final-ROMFS verifiers run before the exact-image BusyBox audit')

@@ -13,8 +13,11 @@ legacy_markers = (
     "723466303",
     "723985597",
     "723985599",
+    "723985600",
+    "723985602",
     "de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256",
     "928db92fb2dd2d9f7cc540a40cbadaa2224b582e7b186f46c743d458ad768dc6",
+    "5a9254920f52954b2910ad968086135436e320bfb1360928cf96f4f0bf03870a",
 )
 
 
@@ -23,6 +26,14 @@ def read(path):
 
 
 wr = read(".github/workflows/build-padavan-4.4-wr1200js.yml")
+# The workflow delegates its largest build stages to checked-in CI helpers.
+# Include those bodies in source-policy assertions after extracting them from YAML.
+wr_sources = "\\n".join([
+    wr,
+    read("tools/ci/prepare-wr1200js-board.sh"),
+    read("tools/ci/verify-wr1200js-firmware.sh"),
+    read("tools/ci/verify-wr1200js-image-upload.sh"),
+])
 three = read(".github/workflows/build-wr1200js-three-images.yml")
 multi = read(".github/workflows/build-multiple-boards.yml")
 router_bundle = read(".github/workflows/router-firmware-bundle.yml")
@@ -123,9 +134,15 @@ for board in catalog["boards"]:
         assert board["bundle"]["workflow"] == ".github/workflows/mt7621-recipient-firmware.yml", (
             f"{board['id']}: must take the shared recipe")
 for gate in ("verify-shared-service-versions.py", "mt7612e-wnm.sh", "verify-wifi-5g-wnm-image.py", "prepare-unified-nav.py"):
-    assert gate in wr, f"WR1200JS recipe: {gate} is missing"
-assert 0 <= wr.find("tools/ipset/prepare.py") < wr.find("tools/services-nav/prepare-unified-nav.py"), (
+    assert gate in wr_sources, f"WR1200JS recipe or extracted CI helper: {gate} is missing"
+assert 0 <= wr_sources.find("tools/ipset/prepare.py") < wr_sources.find("tools/services-nav/prepare-unified-nav.py"), (
     "IPSet must be staged before the unified navigation")
+
+cache_restore = wr.split("      - name: Restore compiler cache", 1)[1].split("      - name:", 1)[0]
+assert "wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}${{ inputs.artifact_suffix }}-" in cache_restore
+assert "wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}-" not in cache_restore, (
+    "WR1200JS compiler cache must not fall back across firmware profiles"
+)
 
 profile_selector = wr.split("      - name: Select WR1200JS SQM configuration", 1)
 assert len(profile_selector) == 2, "WR1200JS profile selector step is missing"
@@ -146,18 +163,28 @@ for board in catalog["boards"]:
 recipient_packer = read("tools/package-rt-ac1200gu-three-images.py")
 assert '"SNR-ME1"' in recipient_packer and '"wifi-5g-wnm-image.json"' in recipient_packer
 assert "board 5 GHz 802.11v image gate did not pass" in recipient_packer
-assert "prepare-inadyn.py" in wr, "WR1200JS recipe: pinned Inadyn 2.13.0 preparation is missing"
+assert "prepare-inadyn.py" in wr_sources, "WR1200JS recipe or extracted CI helper: pinned Inadyn 2.13.0 preparation is missing"
 registry = json.loads(read(".internal/firmware/dependencies/sources.lock.json"))
 records = {item.get("id"): item for item in registry["sources"]}
 current = records["mipsel-linux-uclibc-ssp-toolchain"]
 assert current["owned_asset_api"].endswith("/916707571")
 assert current["download_url"].endswith("/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz")
 assert current["sha256"] == "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
-for old_id in ("mipsel-linux-uclibc-toolchain", "mipsel-linux-uclibc-control-toolchain", "wr1200js-source-candidate-toolchain"):
-    old = records[old_id]
-    assert old["preservation_status"] == "retired-superseded-by-mipsel-linux-uclibc-ssp-toolchain"
-    assert old["superseded_by_release"].endswith("/" + ssp_release)
-    assert "owned_copy" not in old and "owned_asset_api" not in old
+retired_source_ids = (
+    "mipsel-linux-uclibc-toolchain",
+    "mipsel-linux-uclibc-control-toolchain",
+    "wr1200js-source-candidate-toolchain",
+)
+assert not (set(records) & set(retired_source_ids)), "Retired toolchains must not re-enter the active source lock"
+# These recipe inputs are not retired binaries: the source-build workflow
+# still copies them to produce a future SSP candidate.
+candidate_builder = read("tools/toolchain/build.sh")
+for recipe_path in (
+    ".internal/firmware/toolchains/wr1200js/sources.json",
+    ".internal/firmware/toolchains/wr1200js/crosstool.config",
+):
+    assert (root / recipe_path).is_file(), f"Required SSP candidate recipe input missing: {recipe_path}"
+    assert f'"$repo/{recipe_path}"' in candidate_builder, f"Candidate builder no longer consumes {recipe_path}"
 assert "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f" not in fetcher
 
 for path in (

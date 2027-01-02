@@ -11,9 +11,16 @@
 	/delete-node/ partition@60000;
 	/delete-node/ partition@160000;
 
+	/* Partition descriptors extracted from the historical 33fe741 kernel. */
 	partition@0 {
-		label = "reserved-prefix";
-		reg = <0x0 0x40000>;
+		label = "Bootloader";
+		reg = <0x0 0x30000>;
+		read-only;
+	};
+
+	partition@30000 {
+		label = "Config";
+		reg = <0x30000 0x10000>;
 		read-only;
 	};
 
@@ -25,7 +32,13 @@
 
 	partition@50000 {
 		label = "firmware";
-		reg = <0x50000 0xfb0000>;
+		reg = <0x50000 0xf70000>;
+		read-only;
+	};
+
+	partition@fc0000 {
+		label = "Storage";
+		reg = <0xfc0000 0x40000>;
 		read-only;
 	};
 };

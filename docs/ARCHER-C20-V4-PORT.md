@@ -3,9 +3,10 @@
 Port of Padavan Classic on Linux 4.4.302 to TP-Link Archer C20 v4: MT7628AN,
 MT7610EN, 64 MiB DDR2, 8 MiB SPI NOR, five 100 Mbit/s sockets, no USB.
 
-**NOT TESTED ON HARDWARE.** The board is in development: it is not in the
-Builder catalogue, and its images are kept as Actions artifacts only. They are
-made for the stock TP-Link bootloader.
+**NOT TESTED ON HARDWARE.** Archer C20 v4 is admitted to Builder with the
+Standard and Performance profiles and the shared recipient recipe. Builder
+selection and packaging do not establish device/runtime acceptance. Images target
+the stock TP-Link bootloader only; there is no Breed image.
 
 ## Which image for which bootloader
 
@@ -103,6 +104,16 @@ part of the original task and is dropped: its
 the general file for this SoC starts firmware neither at `0x20000` nor with a
 TP-Link header of version 3.
 
+### Reference for a future 16 MiB hardware variant
+
+A [4PDA report and attachment](https://4pda.to/forum/index.php?showtopic=715256&st=4400#entry129643880) describe a separate Archer C20 v4 fitted with a Winbond W25Q128 SPI NOR. The attachment is a full 16,777,216-byte flash dump with Breed and Keenetic KN-1510 3.8.7. The report mentions device-specific MAC, serial and service fields. Use it as provenance for investigating the modification. Independently establish the flash map and preserve the target device's own data before designing an image.
+
+- Forum archive: `archer+c20v4_KN-1510_stable_3.8.7.keenetik+city_breed_new.bin.zip`
+- Archive SHA-256: `81c5cf5c39a636a5cc2b15ba98f668d0680de92571293844097fd364a158b5f6`
+- Loader reference: [official Breed downloads](https://breed.hackpascal.net/). The supplied `breed_manual-en.docx` is a general English Breed manual from 2018. Its SHA-256 is `3f54f842e71c5c62aadc078cef33e3a2dea7ebcda886a74bb0ae5b516fc53768`.
+
+The Padavan Classic images documented here still target stock TP-Link U-Boot on the 8 MiB board. Compatibility with the 16 MiB modification and Breed has not been evaluated.
+
 ## How the image is built
 
 The board takes the WR1200JS recipe with the reduced services of
@@ -118,17 +129,16 @@ and the same MediaTek 2.4 GHz driver 4.1.0.0. New for this board:
 
 | Profile | Configuration | Compiled |
 | --- | --- | --- |
-| Standard | [archer-c20-v4.config](../.internal/firmware/boards/profiles/reference/archer-c20-v4.config) | for size, `-Os` |
-| Performance | [archer-c20-v4-performance.config](../.internal/firmware/boards/profiles/reference/archer-c20-v4-performance.config) | for speed, `-O2` |
+| Standard | [archer-c20-v4.config](../.internal/firmware/boards/profiles/archer-c20-v4.config) | for size, `-Os` |
+| Performance | [archer-c20-v4-performance.config](../.internal/firmware/boards/profiles/archer-c20-v4-performance.config) | for speed, `-O2` |
 
 Both have the same services, chosen for Zapret2: Zapret2, IPSet, curl with
 OpenSSL 3.5 for downloads over HTTPS, SSH access, Lua, DNS filters with regular
 expressions, and English, Ukrainian and Russian pages. Ukrainian was added to
 the set of pull request 184, because the shared page checks need its dictionary.
 
-Left out by the choice of the owner: the web page over HTTPS, the `openssl`
-program that makes its certificate, and QUIC in curl. The web page opens over
-HTTP only. Zapret2 handles the QUIC traffic of the clients without the last one.
+The current test configuration enables HTTP/3 in curl with ngtcp2.
+The WebUI uses HTTP. Swap, ZRAM and Band Steering are disabled.
 
 Left out because of the flash: VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy,
 QoS and CAKE, DDNS over HTTPS, zram, tcpdump, socat, iperf3 and vlmcsd. Not
@@ -151,9 +161,9 @@ changes; none of them removes one of the services above:
 For a first test **Standard** is the better choice: more free space, and a crash
 log that can be read directly.
 
-## Band Steering
+## Historical Band Steering implementation
 
-Band Steering is in both profiles and is off until the user turns it on. Both
+Earlier profiles included Band Steering with factory default off. Both
 bands need the same name and password. Only the main network takes part; guest
 networks do not.
 
@@ -200,16 +210,34 @@ It does not show whether a strategy works against the blocking of a provider.
 
 | Level | Result |
 | --- | --- |
+| Standard and Performance images, image checks, board ZIP and full 17-board bundle | passed, [run 52954617642](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642), source SHA `e36a656d34a761ccee587c2c5d20187de38d68c2` |
 | Standard and Performance images, image checks, ZIP | passed, [run 52599537655](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599537655) |
 | Preparation of all recipient boards with the shared changes | passed, [run 52599538613](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599538613) |
 | `nfqws2` of the packaged images with all five built-in strategies, QEMU | passed |
 | Start, Ethernet, Wi-Fi, Band Steering, Zapret2 and settings on a router | not tested |
 
-Both runs used revision `d7d8200e7767f02cb3ca5a9cd2f4ddbcf6a61eac`, Linux 4.4.302 and
+Run 52954617642 includes [PR #238](https://github.com/Andrzej1973/padavan-classic-builder/pull/238).
+Both packaged kernel configurations contain `CONFIG_MTD_SPLIT_TPLINK_FW=y`.
+All 49 entries in the board ZIP's `SHA256SUMS` match. The board ZIP SHA-256,
+`3790d1f77f2e19ecaf2f382e0fac57ec6e9fca4b4aa839b7dbb8ff5dea69bccc`,
+matches the shared bundle manifest.
+
+| Profile | Web update, bytes | Free in the Padavan firmware window, bytes | TFTP recovery, bytes |
+| --- | ---: | ---: | ---: |
+| Standard | 6,715,635 | 1,017,613 | 8,126,464 |
+| Performance | 7,083,823 | 649,425 | 8,126,464 |
+
+Both web updates identify hardware `0x0c200004`. The two recovery files
+start the matching update at `0x20000`, with a recovery-specific digest
+and padding up to the stock Config boundary at `0x7c0000`.
+
+The two earlier runs used revision `d7d8200e7767f02cb3ca5a9cd2f4ddbcf6a61eac`, Linux 4.4.302 and
 the pinned SSP toolchain. The package is the artifact `archer-c20-v4-classic-two-images`, kept
 until 2027-01-01. It holds `TL_C20-V4-Classic-build3-untested.zip`, SHA-256
 `5fed9053082fde4a48b819f800f00aa1123faa8322f8a7ccc5cc1089dd396caa`.
 The artifacts of the single profiles are kept until 2027-03-29.
+
+The full-bundle run #54 also produced `TL_C20-V4-Classic-build4-untested.zip` (27,955,431 bytes, SHA-256 `3790d1f77f2e19ecaf2f382e0fac57ec6e9fca4b4aa839b7dbb8ff5dea69bccc`) inside the board artifact; the Actions artifact is retained until 2027-01-03.
 
 | Profile | File | Bytes | Free of 7,733,248 | SHA-256 |
 | --- | --- | ---: | ---: | --- |
@@ -265,6 +293,5 @@ before trying.
   image for v4 is needed.
 - The largest accepted image is `0x760000` (7 733 248) bytes.
 - The router has no USB port, so Classic has no printer or storage settings.
-  IoT is not included. Band Steering is on the page of the advanced 2.4 GHz
-  settings and is off at first.
+  IoT and Band Steering are absent from the current test configuration.
 - Do not hold Reset while Padavan starts: the level at boot counts as released.

@@ -21,9 +21,9 @@ with tempfile.TemporaryDirectory(prefix='wr-phase1-profile-check-') as d:
  write(original);boards=load(out)
  recipients=[b for b in original['boards'] if b['recipe']=='recipient']
  for message, change in (
-  ('Duplicate recipient product',lambda b:b['recipient'].update(product=recipients[1]['recipient']['product'])),
-  ('Recipient record does not match recipe',lambda b:b.pop('recipient')),
-  ('Missing recipient product',lambda b:b['recipient'].pop('product')),
+  ('Duplicate firmware product ID',lambda b:b.update(product=recipients[1]['product'])),
+  ('Missing firmware product',lambda b:b.pop('product')),
+  ('canonical hardware record',lambda b:b.update(recipient={'product':b['product']})),
  ):
   variant=copy.deepcopy(original)
   change(next(b for b in variant['boards'] if b['id']==recipients[0]['id']))
@@ -170,7 +170,7 @@ recipient_matrix = selector['recipient_matrix']
 context = select_bundle.__globals__
 
 expected_matrix = [
-    {"id": board["id"], "product": board["recipient"]["product"]}
+    {"id": board["id"], "product": board["product"]}
     for board in original["boards"] if board["recipe"] == "recipient"
 ]
 assert recipient_matrix(original["boards"], [board["id"] for board in original["boards"]]) == expected_matrix
@@ -208,30 +208,38 @@ for changed, available, force, expected in (
     result = select_bundle(original['boards'], 'next', previous, force, 'example/repo')
     assert result['numbers'] == expected, result
     assert all(entry['build'] == '105' for entry in result['reuse'].values())
-for change_kind in ("description", "recipient", "legacy layout"):
+for change_kind in ("description", "hardware", "legacy layout"):
     old = copy.deepcopy(original)
-    recipes = {}
     if change_kind == "description":
         old["boards"][1]["name"] = "Old display name"
-    elif change_kind == "recipient":
-        old["boards"][1]["recipient"]["firmware_limit"] = "0x10000"
+    elif change_kind == "hardware":
+        old["boards"][1]["hardware"]["firmware_limit"] = "0x10000"
     else:
+        # Reconstruct the v1 nested recipient format to prove old bundle manifests
+        # can still be compared with v2 canonical records without false rebuilds.
         for record in old["boards"]:
-            if "recipient" in record:
-                recipe = record.pop("recipient")
-                product = recipe.pop("product")
-                recipes[product] = {"id": record["id"], **recipe}
+            if record["recipe"] != "recipient":
+                continue
+            hardware = record.pop("hardware")
+            recipe = {}
+            for key in ("product", "title", "linux", "macro", "profiles",
+                        "profile_configs", "firmware", "kernel", "excluded", "stage"):
+                if key in record:
+                    recipe[key] = record.pop(key)
+            recipe["soc"] = record.pop("platform")
+            recipe.update(hardware)
+            record["recipient"] = recipe
 
     def catalog_git(*args):
         if args[0] == "show":
-            data = recipes if args[-1].endswith("tools/recipient/.internal/firmware/boards/boards.json") else old
-            return SimpleNamespace(returncode=0, stdout=json.dumps(data))
+            return SimpleNamespace(returncode=0, stdout=json.dumps(old))
         return SimpleNamespace(returncode=0, stdout=".internal/firmware/boards/boards.json" if args[0] == "diff" else "")
 
     context["git"] = catalog_git
     context["artifact_available"] = lambda *_: True
     result = select_bundle(original["boards"], "next", previous, False, "example/repo")
-    expected = {"mi-mini": "106"} if change_kind == "recipient" else {}
+    expected = ({"mi-mini": "106"} if change_kind == "hardware" else
+                {"archer-c20-v4": "106"} if change_kind == "legacy layout" else {})
     assert result["numbers"] == expected, (change_kind, result)
 migration_file, expected_blobs = next(iter(context["CATALOG_MIGRATION_BLOBS"].items()))
 for head_blob, expected in ((expected_blobs[1], False), ("different", True)):
@@ -242,6 +250,20 @@ for head_blob, expected in ((expected_blobs[1], False), ("different", True)):
     context["git"] = migration_git
     result = select_bundle(original["boards"], "next", previous, False, "example/repo")
     assert bool(result["numbers"]) == expected, result
+# The canonical adapter migration changes no recipient recipe/build inputs.
+canonical_migration = context["CANONICAL_CATALOG_MIGRATION_BLOBS"]
+canonical_path, canonical_pair = next(iter(canonical_migration.items()))
+context["git"] = lambda *args: SimpleNamespace(
+    returncode=0,
+    stdout=f"{canonical_pair[0]}\n{canonical_pair[1]}\n" if args[0] == "rev-parse" else "",
+)
+assert context["catalog_migration_only"]("previous", "head", canonical_path)
+context["git"] = lambda *args: SimpleNamespace(
+    returncode=0,
+    stdout=f"{canonical_pair[0]}\ndifferent\n" if args[0] == "rev-parse" else "",
+)
+assert not context["catalog_migration_only"]("previous", "head", canonical_path)
+
 print('PASS independent board numbering and stable numbers for unchanged firmware')
 
 for dependency_input in (
@@ -359,3 +381,46 @@ with tempfile.TemporaryDirectory(prefix='dependency-license-audit-') as d:
         copy.deepcopy(valid_source), copy.deepcopy(valid_source)
     ]))
 print('PASS dependency license inventory schema, evidence, pending/excluded handling and missing-status regression checks')
+
+
+# The active SSP toolchain is an asset set, not just its installed compiler.
+# Keep build-source and package-source release assets represented in the lock,
+# and do not collapse kernel/userspace or restricted radio donors into one SPDX.
+license_lock = json.loads((root/'.internal/firmware/dependencies/sources.lock.json').read_text())
+license_by_id = {item['id']: item for item in license_lock['sources']}
+for source_id in (
+    'padavan-kernel-userspace-base',
+    'mipsel-linux-uclibc-ssp-toolchain',
+    'mipsel-linux-uclibc-ssp-build-sources',
+    'mipsel-linux-uclibc-ssp-package-sources',
+    'tp-link-wr840n-v4-gpl',
+):
+    record = license_by_id[source_id]
+    assert record['license_review']['status'] == 'partial'
+    assert record['license_review'].get('spdx_expression') is None
+    assert record['license_review']['evidence']
+retired_toolchain_ids = {
+    'mipsel-linux-uclibc-toolchain',
+    'mipsel-linux-uclibc-control-toolchain',
+    'wr1200js-source-candidate-toolchain',
+}
+assert not (set(license_by_id) & retired_toolchain_ids), "Retired toolchains must not return to the active source lock"
+for source_id in (
+    'nilabsent-package-and-mt7620-radio-donor',
+    'mt7628-vendor-radio-donor',
+    'vlmcsd-svn1113-build-archive',
+):
+    record = license_by_id[source_id]
+    assert record['license_review']['status'] == 'excluded'
+    assert record['license_review'].get('spdx_expression') is None
+for source_id, digest, size in (
+    ('mipsel-linux-uclibc-ssp-build-sources',
+     'aa61d9249855ac10359fde16714ffa5019b26905bc88f1590c9963e8f4f94c7d', 110257280),
+    ('mipsel-linux-uclibc-ssp-package-sources',
+     'e5ae36a80ba83f4ad36bbbf5e6dde1c1067ea257658f7da4c6c58f2f2324b027', 135189936),
+):
+    record = license_by_id[source_id]
+    assert record['sha256'] == digest and record['size_bytes'] == size
+    assert record['owned_copy'] and record['owned_asset_api']
+    assert record['license_review']['status'] == 'partial'
+print('PASS deep dependency license scope: current SSP asset set pinned, kernel/userspace baseline scoped, retired/restricted sources excluded without SPDX claims')

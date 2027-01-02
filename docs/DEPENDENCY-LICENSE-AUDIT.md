@@ -1,6 +1,6 @@
 # Dependency license audit
 
-**Review date:** 2026-12-29
+**Review date:** 2026-12-31
 
 **Registry:** [`sources.lock.json`](../.internal/firmware/dependencies/sources.lock.json)
 
@@ -11,11 +11,11 @@ The source lock contains **41** source records:
 | Disposition | Count | Meaning |
 | --- | ---: | --- |
 | Identified | 22 | A project-level SPDX expression was identified from pinned source notices or upstream project evidence. This is not a legal-compliance certification. |
-| Partial | 10 | The main project license is identified, but the archive contains separately licensed or bundled components still requiring component-level review. |
-| Pending | 8 | No safe package-level expression is assigned; the source tree or toolchain needs a deeper file/package inventory. |
-| Excluded | 1 | Inventory omitted at repository-owner direction; this does not imply redistribution permission. |
+| Partial | 15 | A baseline or selected component licenses are identified, but package/tree closure or notice-to-binary mapping still requires review. |
+| Pending | 1 | No reliable license scope has yet been established for the imported historical project tree. |
+| Excluded | 3 | Explicitly restricted or owner-excluded sources are outside this active review. Exclusion does not imply redistribution permission or clearance. |
 
-Preserving a `COPYING`, `LICENSE` or `NOTICE` file proves that a notice was retained, not that every file in an archive has been inventoried or that firmware distribution satisfies every license obligation.
+Preserving a `COPYING`, `LICENSE` or `NOTICE` file proves that a notice was retained, not that every file in an archive has been inventoried or that firmware distribution satisfies every license obligation. The active SSP source build publishes three separately pinned assets (the compiler candidate plus build-source and package-source archives); the latter two were missing from the first source-lock inventory and are now tracked independently.
 
 ## Source-by-source disposition
 
@@ -24,10 +24,9 @@ Preserving a `COPYING`, `LICENSE` or `NOTICE` file proves that a notice was reta
 | `usb-modeswitch` | identified | `GPL-2.0-or-later` | Upstream program license is GPL-2.0-or-later; retain COPYING in source and binary redistributions. |
 | `usb-modeswitch-data` | identified | `GPL-2.0-or-later` | The data package is published under GPL-2.0-or-later; its pinned COPYING file is retained. |
 | `project-history` | pending | `not assigned` | Historical repository import; recursively inventory the licenses of the imported source tree and copied components before treating it as distributable. |
-| `padavan-kernel-userspace-base` | pending | `not assigned` | Large pinned kernel/userspace tree with mixed upstream and vendor-origin files; file/component-level scanning is required before assigning a tree-wide expression. |
-| `nilabsent-package-and-mt7620-radio-donor` | pending | `not assigned` | Donor repository and selected radio subtree are not fully inventoried; determine exact copied files and their notices before assigning a package-level expression. |
-| `mt7628-vendor-radio-donor` | pending | `not assigned` | Vendor radio source subtree needs file-level copyright and license review; retained vendor notices alone do not establish complete redistribution obligations. |
-| `mipsel-linux-uclibc-toolchain` | pending | `not assigned` | Retired toolchain archive; compiler, binutils, libc, headers and runtime components need per-package license inventory. It is not the current selected toolchain. |
+| `padavan-kernel-userspace-base` | partial | `not assigned` | The pinned Linux 4.4.x COPYING confirms a GPL-2.0-only kernel baseline; the broader Padavan record also contains userspace, libraries and vendor additions, so no tree-wide SPDX expression is safe. |
+| `nilabsent-package-and-mt7620-radio-donor` | excluded | `not assigned` | Excluded from active clearance after the pinned Ralink RT2860/RT_WIFI source header was found to describe unpublished/confidential trade-secret code and require prior written consent for alteration. No redistribution permission was verified; exclusion is not clearance. |
+| `mt7628-vendor-radio-donor` | excluded | `not assigned` | Excluded from active clearance after the pinned MediaTek MT7628 source header was found to describe unpublished/confidential trade-secret code and require prior written consent for alteration. No redistribution permission was verified; exclusion is not clearance. |
 | `pcre2` | partial | `not assigned` | PCRE2 main library uses BSD-3-Clause WITH PCRE2-exception; optional JIT compiler is separately BSD-2-Clause. Record both scopes for archive/binary redistribution. |
 | `c-ares-security-update` | identified | `MIT` | Pinned c-ares source identifies the MIT license; retain LICENSE.md with source and binary redistributions. |
 | `ntfs-3g-security-update` | partial | `not assigned` | NTFS tools/driver and fuse-lite library have different GPL/LGPL notices. Preserve COPYING and COPYING.LIB; verify exact LGPL version and which components are shipped in the firmware before recording a combined SPDX expression. |
@@ -36,13 +35,13 @@ Preserving a `COPYING`, `LICENSE` or `NOTICE` file proves that a notice was reta
 | `pcre2-wr1200js-candidate` | partial | `not assigned` | PCRE2 main library uses BSD-3-Clause WITH PCRE2-exception; optional JIT compiler is separately BSD-2-Clause. Record both scopes for archive/binary redistribution. |
 | `https-dns-proxy-wr1200js-candidate` | identified | `MIT` | The upstream LICENSE is MIT and is preserved in the archive and repository license evidence directory. |
 | `https-dns-proxy-donor-archive` | identified | `MIT` | The preserved donor archive is accompanied by the same upstream MIT notice retained at sources/licenses/https-dns-proxy-LICENSE. |
-| `mipsel-linux-uclibc-control-toolchain` | pending | `not assigned` | Retired historical toolchain; compiler, libc, binutils, headers and runtime package licenses have not been independently inventoried. |
 | `mbedtls` | identified | `Apache-2.0 OR GPL-2.0-or-later` | Mbed TLS 2.28.8 is dual-licensed; preserve the complete LICENSE and make the selected license path explicit for downstream distributions. |
 | `libqrencode` | identified | `LGPL-2.1-or-later` | Pinned libqrencode source states LGPL-2.1-or-later; preserve COPYING and comply with the applicable library relinking/source obligations. |
 | `wireguard-tools-build-archive` | identified | `GPL-2.0-only` | WireGuard tools upstream states GPLv2; preserve COPYING with source and binary distributions. |
 | `amneziawg-tools-build-archive` | identified | `GPL-2.0-only` | The pinned AmneziaWG tools fork includes GPL version 2 COPYING; retain the upstream notice. |
-| `wr1200js-source-candidate-toolchain` | pending | `not assigned` | Retired generated toolchain bundle. Installed notices and source archives are preserved, but per-component/package attribution and distribution obligations remain unfinished. |
-| `mipsel-linux-uclibc-ssp-toolchain` | pending | `not assigned` | Current owned toolchain source release contains multiple packages (GCC, uClibc, binutils, kernel headers and associated components); no single SPDX expression is safe until the archive package and notice inventory is complete. |
+| `mipsel-linux-uclibc-ssp-toolchain` | partial | `not assigned` | The active SSP build log identifies crosstool-NG 1.26.0, GCC 10.5.0, uClibc-ng 1.0.48, binutils 2.40, GDB 13.2 and support packages. Some component licenses are identified and notices are staged under `share/licenses`, but notice-to-package/binary mapping is incomplete; no umbrella SPDX expression is safe. |
+| `mipsel-linux-uclibc-ssp-build-sources` | partial | `not assigned` | SHA-pinned source bundle for crosstool-NG 1.26.0, uClibc-ng 1.0.48, Linux 4.4.198 input and the build recipe; exact sources are retained, but full per-component notice review remains open. |
+| `mipsel-linux-uclibc-ssp-package-sources` | partial | `not assigned` | SHA-pinned package-source cache contains GMP 6.2.1, MPFR 4.2.1, MPC 1.2.1, Expat 2.5.0, ncurses 6.4, binutils 2.40, GCC 10.5.0 and GDB 13.2; multiple notice scopes remain to be mapped per package. |
 | `vlmcsd-svn1113-build-archive` | excluded | `not assigned` | License inventory intentionally omitted at repository-owner direction. This is an administrative exclusion, not a finding that redistribution is permitted. |
 | `eudev-evidence-build-archive` | partial | `not assigned` | The upstream eudev project declares GPL-2.0; the archive's embedded/shared-library and compatibility components still need component-level review before declaring the complete source bundle cleared. |
 | `dropbear-build-source` | partial | `not assigned` | Dropbear's root notice is MIT-style, but the archive also contains LibTomCrypt, LibTomMath, OpenSSH, PuTTY and TweetNaCl-derived code with distinct notices. Do not assign one SPDX expression to the complete archive. |
@@ -62,6 +61,107 @@ Preserving a `COPYING`, `LICENSE` or `NOTICE` file proves that a notice was reta
 | `privoxy-build-source` | partial | `not assigned` | Privoxy core is GPL-licensed; the archive also carries LICENSE.GPLv3 and a separate docbook2man COPYING notice. Confirm exactly which helper content is redistributed or built before assigning a package-wide SPDX expression. |
 | `ndisc6-build-source` | identified | `GPL-2.0-only` | The ndisc6 1.0.8 source identifies GPL version 2; retain COPYING. |
 | `zerotier-one-build-source` | partial | `not assigned` | The main ZeroTier agent tree is MPL-2.0, but LICENSE.txt excludes ext/ and nonfree/. Those subtrees retain separate terms; confirm that the build and redistribution scope excludes or separately clears them. |
+| `tp-link-wr840n-v4-gpl` | partial | `not assigned` | Registered OEM reference with separate SDK and U-Boot notices. RT2860v2 alteration terms and correspondence to the retail radio module remain unresolved. |
+
+## Source-to-firmware cross-reference
+
+Join the source IDs below to [the source lock](../.internal/firmware/dependencies/sources.lock.json) for the upstream URL, exact version or Git revision, SHA-256 where recorded, archive or release asset locator, and registered notice paths. The disposition table above supplies the scoped SPDX result; an unassigned expression remains open. Git revisions identify source trees, while archive SHA-256 values identify the stored archive bytes.
+
+The path counts come from listing the embedded SquashFS of all 43 images in [bundle run 52954617642](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642), revision `e36a656d34a761ccee587c2c5d20187de38d68c2`. Board ZIPs were checked against the aggregate manifest before inspecting their TRX or TP-Link update images. The recovery wrapper was excluded because it carries the same firmware payload. A path count records presence and can include a symlink. Exact source attribution also requires the preparation recipe, version evidence or a link record. A dash means no standalone path was counted.
+
+| Source ID | Role | Observed ROMFS path and image count | Attribution and remaining component review |
+| --- | --- | --- | --- |
+| `usb-modeswitch` | Target tool | `/bin/usb_modeswitch` (33/43) | Check the modem recipe and any downstream changes against the corresponding source. |
+| `usb-modeswitch-data` | Target data | `/etc_ro/usb_modeswitch.d` (33/43) | Data is installed, not compiled. Preserve provenance for locally added modem entries. |
+| `project-history` | Historical import | — | No separate build/ROMFS attribution established for the historical import. |
+| `padavan-kernel-userspace-base` | Target SDK | `/bin/busybox` (43/43) | The Linux kernel is outside SquashFS; BusyBox is only one output. Enumerate and audit enabled base packages independently. |
+| `nilabsent-package-and-mt7620-radio-donor` | Conditional donor | — | MT7620 radio attribution requires the per-board preparation and module evidence. Archive exclusion remains in force. |
+| `mt7628-vendor-radio-donor` | Conditional donor | `/lib/modules/4.4.302/kernel/drivers/net/wireless/mediatek/mt7628_ap/mt7628_ap.ko` (4/43) | Match the module to the pinned MT7628 preparation recipe. Vendor terms remain unresolved. |
+| `pcre2` | Older preserved input | — | Do not attribute current PCRE2 SONAMEs to 10.49 without a recipe or build receipt. |
+| `c-ares-security-update` | Target library | `/lib/libcares.so.2.19.8` (40/43) | The preparation recipe stages 1.34.9 and disables c-ares tools. |
+| `ntfs-3g-security-update` | Target tool | `/sbin/ntfs-3g` (32/43) | Review the linkage and corresponding source of fuse-lite separately from the top-level program. |
+| `miniupnpd-update` | Target daemon | `/usr/bin/miniupnpd` (43/43) | The preparation recipe stages 2.3.14. |
+| `inadyn-wr1200js-candidate` | Target daemon | `/bin/inadyn` (43/43) | The preparation recipe selects 2.13.0. |
+| `pcre2-wr1200js-candidate` | Target libraries | `/lib/libpcre2-8.so.0.17.0` (41/43) | Also check libpcre2-posix and the effective JIT setting before assigning notice coverage. |
+| `https-dns-proxy-wr1200js-candidate` | Target daemon | `/usr/sbin/https_dns_proxy` (40/43) | An image path alone cannot distinguish the two pinned source snapshots. |
+| `https-dns-proxy-donor-archive` | Preserved donor | — | Inspect staged-source receipt to disambiguate from the candidate snapshot. |
+| `mbedtls` | Target libraries | `/lib/libmbedtls.so.2.28.8` (40/43) | Also maps to libmbedcrypto and libmbedx509 at the same version; audit the selected dual-license option. |
+| `libqrencode` | Target tool | `/usr/bin/qrencode` (41/43) | Audit linkage and LGPL relinking obligations for the library. |
+| `wireguard-tools-build-archive` | Target tools and linked sources | `/usr/libexec/wrvpn/wg` (41/43) | The [profile build](../tools/vpn-profiles/Makefile) also compiles upstream sources into `validate-wg` and `readback-wg`. |
+| `amneziawg-tools-build-archive` | Target tools and linked sources | `/usr/libexec/wrvpn/awg` (41/43) | The [profile build](../tools/vpn-profiles/Makefile) also compiles upstream sources into `validate-awg` and `readback-awg`. The kernel module has separate provenance. |
+| `mipsel-linux-uclibc-ssp-toolchain` | Build host and target runtime | `/lib/libuClibc-1.0.48.so` (43/43) | Host compiler stays out of ROMFS; target loader and libgcc_s also ship. Complete per-library notices and exceptions. |
+| `mipsel-linux-uclibc-ssp-build-sources` | Preserved toolchain source | — | Used to reconstruct the toolchain; distinguish source inputs and runtime copied from the installed toolchain. |
+| `mipsel-linux-uclibc-ssp-package-sources` | Preserved toolchain source | — | Per-package audit must separate host tools from GCC target runtime. |
+| `vlmcsd-svn1113-build-archive` | Target daemon | `/usr/bin/vlmcsd` (40/43) | Administrative exclusion does not clear the observed binary for redistribution. |
+| `eudev-evidence-build-archive` | Target library candidate | `/lib/libudev.so.1.6.3` (32/43) | The path alone does not establish exact archive attribution or which compatibility code is linked. |
+| `dropbear-build-source` | Older preserved input | — | Keep 2024.85 and 2026.95 attribution separate. |
+| `dropbear-wr1200js-candidate` | Target SSH suite | `/usr/bin/dropbearmulti` (43/43) | Also inspect applet links and code from LibTomCrypt, LibTomMath, OpenSSH, PuTTY and TweetNaCl. |
+| `openssl35-wr1200js-candidate` | Target libraries and build helper | `/lib/libssl.so.3` (42/43) | libcrypto.so.3 shares this source; Text-Template notice is separate from target-library attribution. |
+| `curl-wr1200js-candidate` | Target tool and library | `/lib/libcurl.so.4.8.0` (42/43) | Check /usr/bin/curl separately for profiles that only install libcurl. |
+| `nghttp2-wr1200js-candidate` | Target static library | — | WR1200JS CI records creation of `libnghttp2.a` from 1.71.0. Final libcurl link-map coverage remains open. |
+| `ngtcp2-wr1200js-candidate` | Target static library | — | WR1200JS CI records creation of `libngtcp2.a` from 1.27.0. Final libcurl link-map coverage remains open. |
+| `nghttp3-wr1200js-candidate` | Target static library | — | WR1200JS CI records creation of `libnghttp3.a` from 1.20.0. Final libcurl link-map coverage remains open. |
+| `tcpdump-wr1200js-candidate` | Target tool | `/usr/sbin/tcpdump` (40/43) | Keep libpcap provenance separate; filename alone does not identify tcpdump version. |
+| `tcpdump-build-source` | Older preserved input | — | Do not infer 4.99.4 from the filename of the compiled binary. |
+| `dosfstools-build-source` | Target tools | `/sbin/dosfsck` (32/43) | Record aliases separately from real binaries. |
+| `inadyn-build-source` | Older preserved input | — | Current preparation explicitly selects 2.13.0 instead of this 2.12.0 record. |
+| `miniupnpd-build-source` | Older preserved input | — | Current preparation explicitly selects 2.3.14 instead of this 2.3.6 record. |
+| `getdns-build-source` | Target daemon and link inputs | `/usr/sbin/stubby` (40/43) | The pinned build links getdns statically. Its object list compiles jsmn and yxml; final object retention remains open. |
+| `libyaml-build-source` | Target static library | `/usr/sbin/stubby` (40/43) | The recipe requires `libyaml.a`, and the Stubby target links LibYAML. All observed binaries carry YAML parser identifiers without a dynamic LibYAML dependency. |
+| `privoxy-build-source` | Target daemon and data | `/usr/sbin/privoxy` (41/43) | Separate the daemon and shipped templates from the docbook2man documentation helper. |
+| `ndisc6-build-source` | Target tools | `/usr/bin/ndisc6` (41/43) | Also audit /usr/bin/rdisc6 and any applet aliases. |
+| `zerotier-one-build-source` | Target daemon and tools | `/usr/bin/zerotier-one` (40/43) | Also check CLI links and identify which ext/ and nonfree/ objects actually enter the executable. |
+| `tp-link-wr840n-v4-gpl` | Pinned external reference | — | No Builder workflow consumes this archive. Review the SDK, U-Boot and radio scopes separately. |
+
+### Evidence boundaries
+
+- [Pinned c-ares and NTFS-3G staging](../tools/prepare-security-sources.py), [MiniUPnPd staging](../tools/prepare-miniupnpd.py) and [Inadyn staging](../tools/prepare-inadyn.py) identify the source archives used by the recipient recipe. [Shared service version checks](../tools/check-shared-service-versions.py) provide additional binary evidence for selected dependency versions.
+- The source lock covers pinned inputs, including archives kept only for preservation. It does not enumerate every leaf of the SDK or toolchain source bundles. The separate [nested-archive manifest](../.internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json) contains additional archive and notice evidence.
+- Static linkage, the kernel payload, built-in drivers and host-only build tools cannot be established from a SquashFS pathname list. Keep their attribution open until the build or linker evidence identifies the relevant objects and notices.
+- A top-level notice only covers its documented scope. An observed binary associated with a partial or excluded source still needs component-level review before any redistribution decision.
+
+### Compiled components and notice scope
+
+The [bundle №54 artifacts](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642) include generated HTTP library build metadata for Standard, SQM and IoT on WR1200JS. They contain cross-archiver commands for the three static HTTP libraries. The 43 per-image shared-service reports record the HTTP/3 marker in 40 profiles. Across all 42 images containing `libcurl.so.4.8.0`, ELF dynamic dependencies list OpenSSL, zlib and libc. This verifies absence of separate dynamic nghttp2, ngtcp2 and nghttp3 dependencies. The archived curl Makefile sample does not contain the final linker invocation, so these checks cannot identify the exact archive members retained in each libcurl.
+
+The [Stubby recipe](../.internal/firmware/overlay/padavan-4.4/ports/stubby/Makefile) pins getdns 1.7.3 with Stubby 0.4.3. The archive's root `CMakeLists.txt` compiles the JSON and XML parsers into the getdns object target. The Stubby CMake target links getdns and LibYAML. All 40 observed Stubby ELFs have getdns and YAML parser identifiers and list OpenSSL and libc in `DT_NEEDED`. The table records the notice scope for these inputs separately.
+
+| Component | Source evidence within the pinned archive | Scoped SPDX | Output and remaining check |
+| --- | --- | --- | --- |
+| getdns 1.7.3 | `getdns-1.7.3/LICENSE` | `BSD-3-Clause` | Linked into `/usr/sbin/stubby`; retain the getdns attribution and disclaimer. |
+| Stubby 0.4.3 | `getdns-1.7.3/stubby/COPYING` | `BSD-3-Clause` | `/usr/sbin/stubby`; retain the separate Stubby attribution and disclaimer. |
+| jsmn | `getdns-1.7.3/src/jsmn/LICENSE` | `MIT` | `src/jsmn/jsmn.c` compiles into getdns objects. Use the final link map to verify retention and preserve the notice in source. |
+| yxml | `getdns-1.7.3/src/yxml/COPYING` | `MIT` | `src/yxml/yxml.c` compiles into getdns objects. Use the final link map to verify retention and preserve the notice in source. |
+| LibYAML 0.2.5 | `yaml-0.2.5/License` | `MIT` | Target static library linked into Stubby; retain the copyright and permission notice. |
+| NTFS-3G 2026.11.30 daemon source | `ntfs-3g-2026.11.30/src/ntfs-3g.c`, `COPYING` | `GPL-2.0-or-later` for the cited translation unit | `/sbin/ntfs-3g` in 32 images; verify exact linkage and retain corresponding source and notices. |
+| fuse-lite within NTFS-3G | `ntfs-3g-2026.11.30/libfuse-lite/fuse.c`, `COPYING.LIB` | `LGPL-2.0-only` for the cited translation unit | The cited file refers to LGPL v2. Check the remaining translation units and the effective link before assigning a library-wide expression or closing relinking obligations. |
+
+## Deeper review: active SSP toolchain and kernel/userspace
+
+The active release is [toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1), built from generator revision `b029270fd2c2e0eb00b770d34b4237ab76037cc4` (source run [50747389422](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422)). The pinned build log identifies these downloaded source packages:
+
+- crosstool-NG 1.26.0; GCC 10.5.0; binutils 2.40; GDB 13.2;
+- uClibc-ng 1.0.48; Linux 4.4.198 source/header input;
+- GMP 6.2.1, MPFR 4.2.1, MPC 1.2.1, Expat 2.5.0 and ncurses 6.4.
+
+The release publishes three separately hashed artifacts: the compiler candidate (`96aef96e…`, 28,502,524 bytes), the build-source bundle (`aa61d924…`, 110,257,280 bytes) and the package-source bundle (`e5ae36a8…`, 135,189,936 bytes). The source bundles contain the exact generator/libc/kernel input and fetched package tarballs. The build log says crosstool-NG collected license files into `out/share/licenses`. This is meaningful preservation evidence, but it does not yet prove that each installed file or firmware-bundled runtime component is mapped to the correct notice.
+
+Component-level evidence currently confirms:
+- uClibc-ng 1.0.48 is declared `LGPL-2.1+` by exact-version Buildroot package metadata;
+- GCC 10.5.0 is packaged as `GPL-3.0-or-later WITH GCC-exception-3.1`;
+- MPFR 4.2.1 is `LGPL-3.0-or-later`;
+- Expat 2.5.0 uses the MIT/X Consortium license;
+- binutils 2.40 and ncurses 6.4 contain more than one notice/license scope in their source trees.
+
+GMP, MPC, crosstool-NG's own source tree, GDB and the full binutils/ncurses file-level notice closure still need exact-archive extraction and mapping. The active toolchain therefore remains `partial`; do not place a single SPDX expression on the toolchain bundle.
+
+### Kernel and userspace boundary
+
+The exact Padavan revision `c25283e915a2a00a763774dd255b14aff997285e` contains `trunk/linux-4.4.x/COPYING`, which states GPL version 2 only as the Linux kernel baseline. The same Padavan source record also spans userspace, libraries, tools, firmware and vendor additions. Individual kernel files and UAPI headers can have specific compatible licenses/exceptions. The correct result is a **partial tree-level inventory**, not a whole-tree `GPL-2.0-only` claim. A release-grade manifest still needs to separate the configured kernel build closure, target userspace packages and non-built source baggage.
+
+### Excluded source scope
+
+The two pinned radio donor snapshots are excluded from this active SPDX review because their inspected vendor source headers explicitly describe unpublished/confidential trade-secret material and require prior written consent for alteration. No public redistribution license or written permission was verified here. The records remain **not cleared**; exclusion does not mean the code is redistributable. Three superseded toolchain registrations have been removed from the current source lock because firmware workflows now consume the owned SSP release. Their historical checksum/build evidence remains under `docs/evidence/`; it is not a current build input or redistribution approval. The candidate-builder recipe (`.internal/firmware/toolchains/wr1200js/crosstool.config` and `sources.json`) is intentionally retained because `tools/toolchain/build.sh` copies both files when generating future SSP candidates. This cleanup removes stale inventory rows only: it does not delete historical remote release assets or Actions run evidence.
 
 ## Important component-level findings
 
@@ -71,7 +171,10 @@ Preserving a `COPYING`, `LICENSE` or `NOTICE` file proves that a notice was reta
 - **OpenSSL:** the main project is Apache-2.0, while the source bundle also carries a license for the bundled Text-Template Perl component.
 - **getdns:** the archive includes Stubby, jsmn and yxml with their own license files; each needs attribution at component scope.
 - **ZeroTier:** the main agent tree is MPL-2.0, but upstream LICENSE.txt excludes ext/ and nonfree/. Those directories retain separate terms; confirm that the build and redistribution scope excludes or separately clears them.
-- **Toolchains and Padavan/vendor donor trees:** no umbrella SPDX identifier is assigned. GCC, uClibc, binutils, Linux headers, vendor radio code and copied donor components require an inventory tied to the exact selected archive/commit.
+- **Active SSP toolchain:** the compiler, build-source and package-source release assets are now separate source-lock records. Component evidence identifies uClibc-ng, GCC, MPFR and Expat, while multiple package trees and the notice-to-installed-file mapping remain incomplete.
+- **Padavan kernel/userspace:** Linux 4.4.x has a GPL-2.0-only baseline notice, but the 77,448-file pinned source snapshot combines kernel, userspace, libraries and vendor additions. Do not copy the kernel baseline onto the whole snapshot.
+- **Vendor radio donors:** the inspected Ralink RT2860 and MediaTek MT7628 source files carry unpublished/confidential trade-secret notices. They are excluded from this active license pass and are not redistribution-cleared.
+- **Retired toolchains:** their three obsolete source-lock rows are removed from the active inventory. Historical build/hash evidence stays under `docs/evidence/`; the SSP candidate-builder recipe remains active.
 
 ## CI enforcement
 

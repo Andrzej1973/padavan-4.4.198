@@ -31,18 +31,65 @@
     "image": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["format", "artifact"],
+      "required": [
+        "format",
+        "artifact"
+      ],
       "properties": {
-        "format": {"const": "trx"},
-        "artifact": {"type": "string", "minLength": 1}
-      }
+        "format": {
+          "enum": [
+            "trx",
+            "tplink-v3"
+          ]
+        },
+        "artifact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "format": {
+                "const": "tplink-v3"
+              }
+            },
+            "required": [
+              "format"
+            ]
+          },
+          "then": {
+            "required": [
+              "recovery"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "recovery"
+              ]
+            }
+          }
+        }
+      ]
     },
     "excluded_services": {
       "type": "array",
       "uniqueItems": true,
-      "items": {"type": "string", "minLength": 1}
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     },
-    "release_tag_prefix": {"type": "string", "minLength": 1},
+    "release_tag_prefix": {
+      "type": "string",
+      "minLength": 1
+    },
     "id": {
       "type": "string",
       "minLength": 1

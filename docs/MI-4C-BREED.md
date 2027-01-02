@@ -1,11 +1,63 @@
-# Xiaomi Mi Router 4C (R4CM) — preparation for Breed
+# Xiaomi Mi Router 4C (R4CM) — stock images and Breed research
 
-This guide records the proposed installation route for Padavan Classic on
-Linux 4.4.302. The bootloader binaries, flash layout and final image
-combination have not been verified on hardware. Stop before writing flash
-until the checks below are complete.
+**Use the stock Xiaomi bootloader for the current Padavan Classic Standard
+and SQM images. There is no Breed installation image for R4CM.** The current
+images use the stock layout with firmware at `0x160000`.
 
-## Stock to Breed
+| Reference | Identity and intended use |
+| --- | --- |
+| `xiaomi_4c_breed_en.bin` | Despite its filename, the embedded About page identifies an R4AC (Mi Router 4A) Keenetic repack dated 2020-10-07. Archived for identification only. Do not install on R4CM. The internal label does not validate installation on any 4A revision. |
+| `breed-mt7688-reset38.bin` | Generic upstream Breed and a historical 4C reference in irisvn's project. The current R4CM bootloader and firmware combination has not been validated. |
+| `breed-mt7628-hiwifi-hc5661a*.bin` | HiWiFi HC5661A reference files. |
+| English Breed manual | General documentation for the interface. |
+
+The rest of this page records research and prerequisites. Hardware acceptance
+of the stock images and of any Breed combination is still pending.
+
+## R1338 candidate for issue #178
+
+The archived Chinese `breed-mt7628-hiwifi-hc5661a.bin` contains the version
+string `Version 1.1 (r1338)`. It is 90,078 bytes and its SHA-256 matches
+the repository manifest. The same filename currently served by the
+[official Breed catalogue](https://breed.hackpascal.net/) identifies itself
+as r1337, is 90,055 bytes, and has SHA-256
+`8068a7d0bf8b86beab3ea2c77af8a30774d29f9543d44b25a9245e2359053711`.
+Treat these as separate inputs. The official download does not authenticate
+the archived r1338 bytes.
+
+The [4PDA report #5869](https://4pda.to/forum/index.php?showtopic=979276&st=5860)
+describes the author's test of the English translation on their own Mi Router
+4C. The binary extracted from the archived English ZIP has SHA-256
+`b4dc2d95d88612229212ce7053db71868443e960949731b580ab442679baf897`.
+That report is community evidence for testing the candidate. It supplies
+neither this project's hardware acceptance nor the write and erase bounds
+for that exact binary.
+
+The read-only DTS candidate now follows the five-region map extracted
+from the historical `33fe741` kernel below. It remains a software
+validation target. Its layout does not establish the erase behavior of the
+loader installed on a particular unit.
+
+### Earlier verified coarse probe artifact
+
+The candidate DTB from [kernel probe run 52531118518](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52531118518)
+at revision `aca44623d35a655ee5c5bca4ed3a22f89cc798f2` is 3,751 bytes.
+Its SHA-256 matches the run manifest:
+`bedf529364fd59e160b9cacf0ff88c57ec54a736fb153e632b97dc9833a0e8e2`.
+Reading the compiled tree confirms these three contiguous, read-only regions.
+
+| Region | Start | End (exclusive) |
+| --- | --- | --- |
+| Reserved prefix | `0x000000` | `0x040000` |
+| Factory | `0x040000` | `0x050000` |
+| Diagnostic firmware window | `0x050000` | `0x1000000` |
+
+The disabled WMAC node references Factory at offset zero. This confirms
+the probe's Device Tree encoding. The actual loader write and erase bounds,
+settings reservation, radio calibration on the test unit and an installable
+image remain separate deliverables.
+
+## Prerequisites for a future Breed port
 
 1. Confirm the label says Xiaomi Mi Router 4C and verify MT7628AN, 16 MiB
    SPI NOR, board revision, stock firmware version and the live partition
@@ -30,12 +82,130 @@ The irisvn README documents an older stock-to-Breed sequence using
 evidence for the sequence. Its Linux 3.4 tree and image are outside the
 Linux 4.4.302 build inputs. [Historical source](https://github.com/irisvn/Xiaomi-Padavan/blob/a314b98661f34341df54af5f9ac4fa92db1525d3/README.md#how-to-install-padavan-from-stock)
 
-## Flash layout and installing our image
+## Direct installation through Breed using the irisvn route
+
+The [irisvn release](https://github.com/irisvn/Xiaomi-Padavan/releases/tag/v3.4.3.9)
+is a historical baseline for the exact loader and firmware pair. Static inspection
+of its files identified:
+
+| Release asset | Size | SHA-256 |
+| --- | ---: | --- |
+| `breed-mt7688-reset38.bin` | 91,141 | `50afe4e830be9fdc79c907e835415c6eb4772cd45bf1b198e3ef8fa4363460e8` |
+| `MI-4C_3.4.3.9-099.trx` | 8,526,624 | `04b977b6e9a7f2a1ba54ded24270b26d40dfcbbd974a579764ed12063122d1e6` |
+
+The historical TRX starts with uImage magic `0x27051956`. This identifies
+the header family, not the flash offset or the erase window.
+
+The planned first-install route is stock Xiaomi firmware → verified Breed →
+our R4CM Breed image. Use the irisvn procedure as historical evidence for
+installing its exact loader. Once Breed starts on R4CM, confirm the loader
+version, selected flash layout and recovery access. Then use **Breed's
+firmware upload** to install the matching Padavan Classic Linux 4.4.302
+image directly. Installing the old irisvn TRX in between is optional and
+serves only as a control test.
+
+Before documenting this route as usable, verify the actual MTD map, loader
+boot and write offsets, erase bounds and Wi-Fi calibration location. Build
+a distinct image for that exact layout with explicit settings boundaries,
+verify the image format and size, and test a firmware-only update that
+preserves the loader and the device's own Factory data. The existing
+read-only DTB probe provides starting offsets for investigation. The
+current stock-layout Standard and SQM images cannot be used for this route.
+
+The historical Padavan WebUI is a separate upgrade path. Enable it as a
+documented route only after checking how its validator accepts the new
+container and how its updater resolves the target MTD partition and
+write length. The historical instructions use Breed's WebUI.
+
+### Historical 33fe741 Breed image
+
+In [4PDA post #2240](https://4pda.to/forum/index.php?showtopic=979276&st=2220#entry116181518)
+Mr_yoshi identifies `MI-4C_3.4.3.9L-101-33fe741.zip` as a Breed build for
+Mi Router 4C and links the [Hadzhioglu Padavan tree](https://gitlab.com/hadzhioglu/padavan-ng).
+The [follow-up](https://4pda.to/forum/index.php?showtopic=979276&st=3160#entry122052450)
+advises saving EEPROM and a full flash backup in Breed before using the image.
+
+Static inspection of the supplied ZIP (SHA-256
+`3a8e7a5a42e285790995ec89e663ab160b947c190374669bbd38bcd62a7704d7`)
+found just `mi-4c.config` and the 7,394,211-byte TRX. The TRX SHA-256 is
+`76de795b8d35d1a4304b4fe99f80347fcd011bd4f7e0c86d39db886838ac3ff4`.
+It has uImage magic `0x27051956`, product ID `MI-4C` and valid header
+and payload CRCs. The LZMA kernel reports Linux 3.4.113. SquashFS starts at
+`0xeed90` **within the TRX**. The build config selects MT7628 and enables
+WireGuard, OpenVPN, DNSCrypt, Stubby and DoH.
+
+This provides a concrete historical Breed image for comparing the header
+and internal payload layout with the Linux 4.4.302 Builder output. The ZIP
+contains no bootloader or flash map, and the internal SquashFS offset does
+not identify Breed's SPI flash write address or erase limits.
+
+The decompressed kernel contains a contiguous partition descriptor table at
+kernel offset `0x24e800`. The table's virtual name pointers resolve to
+the five names below. Its ranges match the preserved Hadzhioglu
+`XIAOMI/MI-4C` recipe's `pt_ralink_16m.config`.
+
+| Region | SPI offset | Size |
+| --- | --- | --- |
+| Bootloader | `0x000000` | `0x030000` |
+| Config | `0x030000` | `0x010000` |
+| Factory | `0x040000` | `0x010000` |
+| Firmware | `0x050000` | `0xf70000` |
+| Storage | `0xfc0000` | `0x040000` |
+
+The updated Linux 4.4.302 candidate DTS mirrors the five boundaries and
+keeps every region read-only for the probe. The `0xf70000` limit
+reserves Storage explicitly. The source of that limit is the historical
+firmware table, not a measured Breed erase boundary.
+
+### Independent historical 183f22ed5 Breed image
+
+In [4PDA post #3653](https://4pda.to/forum/index.php?showtopic=979276&st=3640#entry126323486)
+wtu-2 reports installing this build through Breed on their Mi Router 4C.
+The supplied ZIP (SHA-256
+`646303c66a73e1007ca9b1fc5cd07c9a072d208e2ce70b5c6abf49f43bc403ee`)
+contains one 6,147,795-byte TRX and no configuration or bootloader.
+The TRX SHA-256 is
+`381f315889408e24adc5f2ce52259c2541613f1a71253437318ae1868443dde4`.
+It has uImage magic `0x27051956`, product ID `MI-4C`, valid header and
+payload CRCs, and an LZMA-compressed Linux 3.4.113 kernel. Its internal
+SquashFS begins at `0xf06a0`, compared with `0xeed90` in `33fe741`.
+
+The partition descriptors at decompressed kernel offset `0x252f70`
+match all five names, offsets and sizes in the `33fe741` table above.
+The two samples support the same historical layout despite different
+internal payload offsets. Neither establishes the erase behavior of the
+Breed revision selected for the new Linux 4.4.302 image.
+
+### Breed WebUI screenshots for the historical image
+
+[4PDA post #3165](https://4pda.to/forum/index.php?showtopic=979276&st=3160#entry122052450)
+shows separate EEPROM and full-flash backups before updating the historical
+`33fe741` image. The firmware upload screenshots show the firmware file
+field, a separate EEPROM field and the selected layout `公版 (0x50000)`
+(Reference). The displayed offset matches the Firmware start found in
+both historical kernels and used in the Builder candidate. The screenshots
+document the historical workflow; they do not measure erase boundaries
+or validate the new Linux 4.4.302 firmware on hardware.
+
+### Linux 4.4.302 CI candidate
+
+Run [Recipient board firmware](../.github/workflows/mt7621-recipient-firmware.yml)
+with `board=MI-4C` and `r4cm_breed_candidate=true` to build the Standard
+and SQM Breed candidates. The mode checks the complete compiled Device Tree
+layout and applies the `0xf70000` image limit. The regular stock workflow
+continues to use its original Device Tree, limits and packaging.
+
+The workflow uploads a separate ZIP artifact for each profile containing
+a `Breed-…-untested.trx`, its configuration, notes and checksums. These
+are **NOT TESTED ON HARDWARE**. The build is for software validation and
+does not use the stock package or release path.
+
+## Stock layout and Breed probe layout
 
 | Layout | Start of Factory | Start of firmware | Firmware window on 16 MiB SPI NOR |
 | --- | ---: | ---: | ---: |
 | Stock layout, used by our full image | `0x30000` | `0x160000` | `0xe50000` bytes; the last `0x50000` hold the Padavan settings |
-| Alternative Padavan layout, candidate for Breed validation | `0x40000` | `0x50000` | At most `0xfb0000` bytes before checking reserved regions |
+| Alternative Padavan layout, candidate for Breed validation | `0x40000` | `0x50000` | `0xf70000` bytes in the historical image map, with Storage reserved |
 
 The alternative offsets are recorded in the existing port notes. The
 specific Breed binary's effective layout remains unverified. Confirm its
@@ -52,18 +222,9 @@ separate recovery-tested migration using this unit's own data. Verify
 serial boot, LAN, MAC addresses, Wi-Fi calibration and recovery access
 before marking the procedure usable.
 
-## Downloads
+## Reference links
 
-| File | Download |
-| --- | --- |
-| English Breed manual (ZIP with DOCX) | [Download manual](https://raw.githubusercontent.com/Andrzej1973/padavan-classic-builder/39b6265ab7b045925a4030f227a1e6575f1074ce/reference/bootloaders/mi-4c/Breed%2BManual%2B%5B2022%5D%2BEn.zip) |
-| English Breed candidate labeled Xiaomi 4C | [Download ZIP](https://raw.githubusercontent.com/Andrzej1973/padavan-classic-builder/39b6265ab7b045925a4030f227a1e6575f1074ce/reference/bootloaders/mi-4c/xiaomi_4c_breed_en.zip) |
-| English Breed labeled HiWiFi HC5661A | [Download ZIP](https://raw.githubusercontent.com/Andrzej1973/padavan-classic-builder/39b6265ab7b045925a4030f227a1e6575f1074ce/reference/bootloaders/mi-4c/breed-mt7628-hiwifi-hc5661a-En.zip) |
-| Breed binary labeled HiWiFi HC5661A | [Download BIN](https://raw.githubusercontent.com/Andrzej1973/padavan-classic-builder/39b6265ab7b045925a4030f227a1e6575f1074ce/reference/bootloaders/mi-4c/breed-mt7628-hiwifi-hc5661a.bin) |
-| SHA-256 checksums | [Download SHA256SUMS](https://raw.githubusercontent.com/Andrzej1973/padavan-classic-builder/39b6265ab7b045925a4030f227a1e6575f1074ce/reference/bootloaders/mi-4c/SHA256SUMS) |
-
-The manual covers Breed in general. Follow the Xiaomi 4C checks above for
-this board. The HiWiFi downloads are reference files for a different model.
+See the [official Breed catalogue](https://breed.hackpascal.net/) for upstream files. The archive index below preserves the original filenames and checksums for provenance.
 
 ## Inventory of supplied files
 
@@ -79,10 +240,7 @@ contents. Upstream authenticity and hardware compatibility remain unverified.
 | `Breed+Manual+[2022]+En.zip` | `Breed Manual [2022] En.docx` | `7790b20b1b8c7cf67def345c17e467cf343483566014350b10b38aa677840549` |
 | `xiaomi_4c_breed_en.zip` | `xiaomi_4c_breed_en.bin` | `19317d0230607ef8b4996e2a316da90e9ef4739fa9cd6ea7bda82c7d1e9ad190` |
 
-The HiWiFi files identify another board by name. The Xiaomi-named file is
-a candidate for identification. The supplied manual describes generic
-Breed behavior. None establishes that its layout matches the irisvn
-binary or our Linux 4.4.302 image.
+The Xiaomi-named archive retains its original filename for checksum comparison. Its board identity is established by the embedded page described below.
 
 ### Static contents of the Xiaomi-named file
 
@@ -149,16 +307,25 @@ Our image is built for the stock layout. It must not be written to `0x50000`:
 the built-in device tree reads the calibration at `0x30000` and keeps its
 settings at `0xfb0000`.
 
-## Optional English Breed interface
+### Reference files and the Builder package
 
-An English-language Breed build may be installed later as a separate
-bootloader update. First verify the replacement binary for the exact
-Xiaomi Mi Router 4C revision, flash chip, reset behavior and existing
-flash layout. Match the bootloader write region and preserve the original
-flash and Factory backups. In Breed, use only its bootloader update
-option once those checks pass. After reboot, confirm that recovery opens,
-the layout is unchanged and the installed firmware still boots.
+The [board catalogue](../.internal/firmware/boards/boards.json) selects the
+stock R4CM recipe for `mi-4c`. The loader archive directory is preserved
+as reference material. It has no matching build or packaging reference in
+the workflow, tools, build engine or dependency lock at this revision.
+The catalogue download and forum report establish separate provenance
+for the compared files. Redistribution terms for the archived loader
+variants have not been established by this inspection.
 
-The English label describes the interface language. Compatibility of the
-supplied Xiaomi-named English binary remains unverified. Keep the current
-working Breed installation until the replacement is validated.
+In [bundle run №54](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642),
+`MI-4C-Classic-build2-untested.zip` matches the bundle manifest SHA-256
+`539a8525209084d4ab55467741801910402a4ab91f5eec75edad057f043a944b`.
+Its only image members are the Standard and SQM stock TRX files. There
+is no separate loader archive, Breed DTB or Breed firmware image in the ZIP.
+Neither TRX contains an exact byte sequence matching the archived loader
+binaries or ZIPs. This establishes the reference/package boundary for
+that build; it supplies no evidence about Breed's physical write behavior.
+
+## English interface
+
+An English interface is a localization preference. Any future English R4CM loader needs independent hardware and layout verification before it can be documented as an installation option.

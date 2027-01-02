@@ -80,6 +80,7 @@ for name in "${modules[@]}"; do
 done
 dtb="$kernel/arch/mips/boot/dts/ralink/$(get dts).dtb"
 python3 - "$repo" "$board" "$dtb" <<'PY' || failed=1
+import os
 import subprocess
 import sys
 
@@ -94,7 +95,7 @@ def get(*arguments):
     return subprocess.run(["fdtget", *arguments], check=True, capture_output=True, text=True).stdout.split()
 
 
-end, writable, problems = 0, {}, []
+end, writable, partitions, problems = 0, {}, {}, []
 for node in sorted((name for name in get("-l", dtb, flash) if name.startswith("partition@")),
                    key=lambda name: int(name.split("@")[1], 16)):
     start, size = (int(value, 16) for value in get("-t", "x", dtb, f"{flash}/{node}", "reg"))
@@ -102,6 +103,7 @@ for node in sorted((name for name in get("-l", dtb, flash) if name.startswith("p
     if start != end:
         problems.append(f"{label} starts at {start:#x}, not at {end:#x}")
     end = start + size
+    partitions[label] = (start, size)
     if "read-only" not in get("-p", dtb, f"{flash}/{node}"):
         writable[label] = (start, size)
 if end != target["flash_capacity_bytes"]:
@@ -112,6 +114,12 @@ elif writable["firmware"][1] != target["limit"]:
     problems.append("the firmware partition differs from the registry")
 if target["image_format"] == "tplink-v3" and writable.get("firmware", (0,))[0] != int(target["tplink"]["flash_offset"], 16):
     problems.append("the firmware partition does not start where the bootloader looks for it")
+if os.environ.get("R4CM_BREED_CANDIDATE") == "true":
+    expected = {"Bootloader": (0, 0x30000), "Config": (0x30000, 0x10000),
+                "Factory": (0x40000, 0x10000), "firmware": (0x50000, 0xf70000),
+                "Storage": (0xfc0000, 0x40000)}
+    if partitions != expected:
+        problems.append("the Breed partitions differ from the historical R4CM map")
 if problems:
     raise SystemExit("MT7628 image: flash layout: " + "; ".join(problems))
 print("PASS the device tree covers the flash; only firmware, Config and Storage are writable")
@@ -169,7 +177,11 @@ if has CURL; then
   curl=$(timeout 15s qemu-mipsel-static -L "$romfs" "$romfs/usr/bin/curl" --version) || true
   grep -Eq '^Protocols:.* https( |$)' <<< "$curl" || fail 'curl does not support HTTPS'
   tar tzf "$romfs/etc_ro/certs.tgz" | grep -x certs/ca-certificates.crt > /dev/null || fail 'curl has no root certificates'
-  if ! has QUIC && grep -q HTTP3 <<< "$curl"; then fail 'curl was built with QUIC'; fi
+  if has QUIC; then
+    grep -Eq '^Features:.*[[:space:]]HTTP3([[:space:]]|$)' <<< "$curl" || fail 'curl has no HTTP/3 support'
+  elif grep -q HTTP3 <<< "$curl"; then
+    fail 'curl was built with QUIC'
+  fi
 fi
 options='USB|MT76X2_AP|MT76X3_AP' radios=1,\ 1
 if has WR_BAND_STEERING; then

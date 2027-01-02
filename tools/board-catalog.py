@@ -10,4 +10,4 @@ value=json.dumps({'include':[{'board':b['id']} for b in selected]},separators=('
 print(value)
 if os.environ.get('GITHUB_OUTPUT'):
  with open(os.environ['GITHUB_OUTPUT'],'a') as output:output.write('matrix='+value+'\n')
-Path('selected-.internal/firmware/boards/boards.json').write_text(json.dumps(selected,indent=2)+'\n')
+Path('selected-boards.json').write_text(json.dumps(selected,indent=2)+'\n')

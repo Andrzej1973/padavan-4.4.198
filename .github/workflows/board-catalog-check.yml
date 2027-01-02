@@ -5,10 +5,19 @@ on:
     paths:
       - .internal/firmware/boards/boards.json
       - '.internal/firmware/boards/profiles/**'
+      - 'builder/schemas/**'
+      - 'builder/cli/catalog.py'
+      - 'tools/recipient/registry.py'
+      - '.internal/firmware/boards/board_catalog.py'
+      - '.internal/build-engine/assemble/**'
+      - '.internal/tests/check-builder-board-schema.py'
       - 'tools/repository/**'
       - 'tools/package-*.py'
+      - 'tools/chatgpt_build_control.py'
+      - 'tools/test_chatgpt_build_control.py'
       - 'tools/check-package-notices.py'
       - '.github/workflows/**'
+      - 'tools/ci/**'
   workflow_dispatch:
 
 permissions:
@@ -19,7 +28,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
+      - name: Check extracted WR1200JS shell helper syntax
+        run: |
+          bash -n tools/ci/prepare-wr1200js-board.sh
+          bash -n tools/ci/verify-wr1200js-firmware.sh
+          bash -n tools/ci/verify-wr1200js-image-upload.sh
+      - name: Test affected-platform firmware CI selection
+        run: python3 -B tools/repository/check-firmware-ci.py
       - name: Check board admission and bundle selection
         run: python3 -B tools/repository/check-audit.py
+      - name: Test ChatGPT build-control confirmation policy
+        run: python3 -B tools/test_chatgpt_build_control.py
       - name: Check firmware ZIP notices
         run: python3 -B tools/check-package-notices.py

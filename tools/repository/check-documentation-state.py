@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -10,8 +11,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / ".internal/firmware/boards/boards.json"
 ARCHITECTURE = ROOT / "docs/BOARD-PROFILE-ARCHITECTURE.md"
+PROJECT_STATUS = ROOT / "docs/PROJECT-STATUS.md"
 KERNEL_NOTES = ROOT / ".internal/firmware/overlay/padavan-4.4/ports/linux-4.4.302/README.md"
 EXPECTED_KERNEL = "4.4.302"
+STATUS_START = "<!-- BEGIN GENERATED BOARD REGISTRY SUMMARY -->"
+STATUS_END = "<!-- END GENERATED BOARD REGISTRY SUMMARY -->"
 
 
 def read(path: Path) -> str:
@@ -32,14 +36,59 @@ def table_rows(text: str) -> list[list[str]]:
 
 
 def find_board_row(rows: list[list[str]], board_id: str) -> list[str] | None:
-    marker = f"`{board_id}`"
+    marker = chr(96) + board_id + chr(96)
     matches = [row for row in rows if marker in row]
     if len(matches) > 1:
         raise SystemExit(f"Documentation contains duplicate rows for {board_id}")
     return matches[0] if matches else None
 
 
+def render_project_status_summary(registry: dict) -> str:
+    boards = registry.get("boards", [])
+    development = registry.get("development_boards", [])
+    enabled = sum(board.get("build_enabled") is True for board in boards)
+    disabled = len(boards) - enabled
+    return "\n".join([
+        f"**Registry snapshot:** {len(boards)} registered; {enabled} build-enabled; "
+        f"{disabled} not build-enabled; {len(development)} in development.",
+        "",
+        "Detailed models, profiles and exact status values are shown in the "
+        "[Builder board table](../README.md). The machine-readable source is "
+        "[boards.json](../.internal/firmware/boards/boards.json).",
+    ])
+
+
+def sync_project_status(registry: dict, write: bool) -> None:
+    text = read(PROJECT_STATUS)
+    if text.count(STATUS_START) != 1 or text.count(STATUS_END) != 1:
+        raise SystemExit("PROJECT-STATUS.md must contain exactly one generated board summary block")
+    start = text.index(STATUS_START)
+    end = text.index(STATUS_END)
+    if start >= end:
+        raise SystemExit("PROJECT-STATUS.md has invalid generated board summary markers")
+    current = text[start + len(STATUS_START):end].strip("\n")
+    expected = render_project_status_summary(registry)
+    if current == expected:
+        return
+    if not write:
+        raise SystemExit(
+            "PROJECT-STATUS.md board registry summary is stale; "
+            "run python3 -B tools/repository/check-documentation-state.py --write"
+        )
+    updated = text[:start + len(STATUS_START)] + "\n" + expected + "\n" + text[end:]
+    PROJECT_STATUS.write_text(updated, encoding="utf-8")
+    print("UPDATED: docs/PROJECT-STATUS.md board registry summary")
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--write",
+        action="store_true",
+        help="regenerate the board registry summary in docs/PROJECT-STATUS.md",
+    )
+    args = parser.parse_args()
+
     try:
         registry = json.loads(read(REGISTRY))
     except json.JSONDecodeError as exc:
@@ -52,6 +101,10 @@ def main() -> int:
     if not enabled:
         raise SystemExit("Board registry has no build-enabled boards")
 
+    # The current count/status snapshot in the project status document is
+    # generated from this registry; the registry remains the source of truth.
+    sync_project_status(registry, args.write)
+
     architecture_rows = table_rows(read(ARCHITECTURE))
     kernel_rows = table_rows(read(KERNEL_NOTES))
 
@@ -63,8 +116,7 @@ def main() -> int:
 
     for board in enabled:
         board_id = board["id"]
-        recipient = board.get("recipient") or {}
-        selected_kernel = recipient.get("linux", EXPECTED_KERNEL)
+        selected_kernel = board.get("linux", EXPECTED_KERNEL)
         if selected_kernel != EXPECTED_KERNEL:
             raise SystemExit(
                 f"{board_id} selects {selected_kernel}, but the shared "
@@ -87,6 +139,7 @@ def main() -> int:
         f"PASS: both documentation tables cover all {len(enabled)} "
         f"build-enabled IDs and select Linux {EXPECTED_KERNEL}"
     )
+    print("PASS: PROJECT-STATUS registry summary matches boards.json")
     return 0
 
 

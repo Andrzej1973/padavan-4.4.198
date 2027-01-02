@@ -75,7 +75,7 @@
       "revision": "c25283e915a2a00a763774dd255b14aff997285e",
       "preservation_status": "exact-local-git-archive-verified; owned-source-copy-pending",
       "owned_copy": null,
-      "license_inventory_status": "pending-component-inventory",
+      "license_inventory_status": "kernel baseline identified; Padavan userspace and vendor additions remain component-scoped",
       "local_snapshot": {
         "archive": "firmware-source-backup/padavan-4.4-c25283e-git-exact.tar",
         "sha256": "d209008e97e3a50b6b02054578546df17c5e90f87116a793b739f94e18bf5008",
@@ -87,10 +87,13 @@
         "offline_build_verified": false
       },
       "license_review": {
-        "status": "pending",
-        "scope_note": "Large pinned kernel/userspace tree with mixed upstream and vendor-origin files; file/component-level scanning is required before assigning a tree-wide expression.",
+        "status": "partial",
+        "scope_note": "The exact pinned Linux 4.4.x subtree carries its upstream COPYING file, which states GNU GPL version 2 only for the kernel baseline. The broader Padavan record includes userspace, libraries, firmware/tools and vendor-origin additions; individual kernel files and UAPI headers can have specific compatible licenses/exceptions. No tree-wide SPDX expression is safe. Keep the kernel COPYING notice, split kernel/userspace/package scopes, and complete configured build-closure plus per-file exception inventory before redistribution.",
         "reviewed_on": "2026-12-29",
-        "evidence": []
+        "evidence": [
+          "url:https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/linux-4.4.x/COPYING",
+          "url:https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/linux-4.4.x/README"
+        ]
       }
     },
     {
@@ -102,12 +105,15 @@
       "local_verified_radio_source": "../config-normalization/mi-mini-driver-full",
       "preservation_status": "radio-source-local; full-donor-pending",
       "owned_copy": null,
-      "license_inventory_status": "pending-component-inventory",
+      "license_inventory_status": "distribution-restricted; excluded from current license clearance; written authorization not verified",
       "license_review": {
-        "status": "pending",
-        "scope_note": "Donor repository and selected radio subtree are not fully inventoried; determine exact copied files and their notices before assigning a package-level expression.",
+        "status": "excluded",
+        "scope_note": "Excluded from the active SPDX/redistribution review at the repository owner's direction after inspecting the exact pinned radio subtree. A source header in the Ralink RT2860/RT_WIFI tree describes the code as unpublished and confidential trade-secret material and says alteration requires prior written consent. No public redistribution license or written permission was verified in this pass. This exclusion is a scope restriction, not a license grant, permission finding or redistribution clearance; do not treat this donor as cleared.",
         "reviewed_on": "2026-12-29",
-        "evidence": []
+        "evidence": [
+          "url:https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2/common/rtmp_init.c",
+          "url:https://github.com/nilabsent/padavan-ng/blob/d2c5846299949c57a4e867284069900b561dd2a4/trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2/README_STA_pci"
+        ]
       }
     },
     {
@@ -121,30 +127,15 @@
       },
       "preservation_status": "fetched-by-commit-and-tree-sha; owned-source-copy-pending",
       "owned_copy": null,
-      "license_inventory_status": "vendor-source-notices-retained; component-review-pending",
+      "license_inventory_status": "distribution-restricted; excluded from current license clearance; written authorization not verified",
       "license_review": {
-        "status": "pending",
-        "scope_note": "Vendor radio source subtree needs file-level copyright and license review; retained vendor notices alone do not establish complete redistribution obligations.",
+        "status": "excluded",
+        "scope_note": "Excluded from the active SPDX/redistribution review at the repository owner's direction after inspecting the exact pinned MediaTek MT7628 source. The pinned mt7628.c header labels the code unpublished and confidential trade-secret material and prohibits alteration absent prior written consent. No public redistribution license or written permission was verified in this pass. This exclusion is a scope restriction, not a license grant, permission finding or redistribution clearance; do not treat this donor as cleared.",
         "reviewed_on": "2026-12-29",
-        "evidence": []
-      }
-    },
-    {
-      "id": "mipsel-linux-uclibc-toolchain",
-      "kind": "archive",
-      "origin": "https://github.com/vipshmily/padavan-4.4/releases/download/toolchain/mipsel-linux-uclibc.tar.xz",
-      "sha256": "de412846a5d057faf132b2463aa29c24f77c79c744f4181c1a287bbeaf1d7256",
-      "preservation_status": "retired-superseded-by-mipsel-linux-uclibc-ssp-toolchain",
-      "license_inventory_status": "pending-component-inventory",
-      "size_bytes": 28358192,
-      "local_backup_relative_path": ".internal/firmware/dependencies/sources/archives/mipsel-linux-uclibc.tar.xz",
-      "checksum_evidence": "Successful run 37133812785, job 111234099261; independently matched local download on 2026-10-03; owned GitHub release round-trip verification 2026-11-08",
-      "superseded_by_release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
-      "license_review": {
-        "status": "pending",
-        "scope_note": "Retired toolchain archive; compiler, binutils, libc, headers and runtime components need per-package license inventory. It is not the current selected toolchain.",
-        "reviewed_on": "2026-12-29",
-        "evidence": []
+        "evidence": [
+          "url:https://github.com/Plumbum-13/padavan-4.4-tplink/blob/d2e524049fa4c41f5c445d17eefc1d27ce65c6a1/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt7628/chips/mt7628.c",
+          "url:https://github.com/Plumbum-13/padavan-4.4-tplink/tree/d2e524049fa4c41f5c445d17eefc1d27ce65c6a1/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt7628"
+        ]
       }
     },
     {
@@ -203,24 +194,24 @@
     {
       "id": "ntfs-3g-security-update",
       "kind": "archive",
-      "origin": "https://tuxera.com/opensource/ntfs-3g_ntfsprogs-2026.11.30.tgz",
-      "revision": "2026.11.30",
-      "sha256": "ef7162b8a94dc1a718d6e1e035345ae5ab96e8fa662b08ffccf06dd46baded43",
-      "repository_archive": ".internal/firmware/dependencies/sources/archives/ntfs-3g_ntfsprogs-2026.11.30.tgz",
-      "size_bytes": 1351629,
+      "origin": "https://tuxera.com/opensource/ntfs-3g_ntfsprogs-2026.12.17.tgz",
+      "revision": "2026.12.17",
+      "sha256": "dc40c20fbfc559629155980c58e71e3565a127775129715e765e6ec940f5b774",
+      "repository_archive": ".internal/firmware/dependencies/sources/archives/ntfs-3g_ntfsprogs-2026.12.17.tgz",
+      "size_bytes": 1360013,
       "preservation_status": "repository-archive-verified",
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
-        "ntfs-3g-2026.11.30/COPYING",
-        "ntfs-3g-2026.11.30/COPYING.LIB"
+        "ntfs-3g-2026.12.17/COPYING",
+        "ntfs-3g-2026.12.17/COPYING.LIB"
       ],
       "license_review": {
         "status": "partial",
         "scope_note": "NTFS tools/driver and fuse-lite library have different GPL/LGPL notices. Preserve COPYING and COPYING.LIB; verify exact LGPL version and which components are shipped in the firmware before recording a combined SPDX expression.",
         "reviewed_on": "2026-12-29",
         "evidence": [
-          "archive:ntfs-3g-2026.11.30/COPYING",
-          "archive:ntfs-3g-2026.11.30/COPYING.LIB",
+          "archive:ntfs-3g-2026.12.17/COPYING",
+          "archive:ntfs-3g-2026.12.17/COPYING.LIB",
           "url:https://github.com/tuxera/ntfs-3g"
         ]
       }
@@ -344,23 +335,6 @@
       }
     },
     {
-      "id": "mipsel-linux-uclibc-control-toolchain",
-      "kind": "archive",
-      "origin": "https://github.com/hanwckf/padavan-toolchain/releases/download/linux-4.4-v1.0/mipsel-linux-uclibc.tar.xz",
-      "sha256": "928db92fb2dd2d9f7cc540a40cbadaa2224b582e7b186f46c743d458ad768dc6",
-      "size_bytes": 13925308,
-      "preservation_status": "retired-superseded-by-mipsel-linux-uclibc-ssp-toolchain",
-      "license_inventory_status": "pending-component-inventory",
-      "checksum_evidence": "Original upstream asset37588740 and owned release round-trip SHA256 verified 2026-11-08",
-      "superseded_by_release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
-      "license_review": {
-        "status": "pending",
-        "scope_note": "Retired historical toolchain; compiler, libc, binutils, headers and runtime package licenses have not been independently inventoried.",
-        "reviewed_on": "2026-12-29",
-        "evidence": []
-      }
-    },
-    {
       "id": "mbedtls",
       "kind": "archive",
       "origin": "https://codeload.github.com/Mbed-TLS/mbedtls/tar.gz/refs/tags/v2.28.8",
@@ -458,29 +432,6 @@
       }
     },
     {
-      "id": "wr1200js-source-candidate-toolchain",
-      "kind": "archive",
-      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/42467546674",
-      "generator_revision": "5ef6a8577ae24be27d8d81b3fe44a587d8491a16",
-      "sha256": "5a9254920f52954b2910ad968086135436e320bfb1360928cf96f4f0bf03870a",
-      "size_bytes": 28505088,
-      "preservation_status": "retired-superseded-by-mipsel-linux-uclibc-ssp-toolchain",
-      "license_inventory_status": "installed-license-files-and-source-archives-preserved; component-distribution-review-separate",
-      "checksum_evidence": "Preservation run42483890602; all3 GitHub asset digests/sizes matched original reviewed reports; exact main candidate installed/linked in A/B runs",
-      "source_archives": [
-        "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/723985602",
-        "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/723985600"
-      ],
-      "selection": "retired; firmware workflows use toolchain-source-ssp-v1",
-      "superseded_by_release": "https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
-      "license_review": {
-        "status": "pending",
-        "scope_note": "Retired generated toolchain bundle. Installed notices and source archives are preserved, but per-component/package attribution and distribution obligations remain unfinished.",
-        "reviewed_on": "2026-12-29",
-        "evidence": []
-      }
-    },
-    {
       "id": "mipsel-linux-uclibc-ssp-toolchain",
       "kind": "archive",
       "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
@@ -498,12 +449,135 @@
       "linux_headers": "4.4.198",
       "stack_protection_runtime_verified": true,
       "preservation_status": "current-owned-SSP-release-pinned",
-      "license_inventory_status": "toolchain and package source archives published; component review remains separate",
+      "license_inventory_status": "active SSP package source set and selected component licenses identified; per-package notice mapping remains incomplete",
       "license_review": {
-        "status": "pending",
-        "scope_note": "Current owned toolchain source release contains multiple packages (GCC, uClibc, binutils, kernel headers and associated components); no single SPDX expression is safe until the archive package and notice inventory is complete.",
+        "status": "partial",
+        "scope_note": "Partial package inventory for the active owned SSP toolchain. The pinned build log identifies crosstool-NG 1.26.0, GMP 6.2.1, MPFR 4.2.1, MPC 1.2.1, Expat 2.5.0, ncurses 6.4, binutils 2.40, GCC 10.5.0, GDB 13.2, uClibc-ng 1.0.48 and Linux 4.4.198 headers. Upstream/package evidence identifies uClibc-ng as LGPL-2.1-or-later, GCC as GPL-3.0-or-later WITH GCC-exception-3.1, MPFR as LGPL-3.0-or-later and Expat as MIT; binutils, ncurses and other package trees contain multiple notice scopes. The build log confirms crosstool-NG collected license files into out/share/licenses, and the published build/package source bundles retain exact source archives. However, the notice-to-package-to-installed-file mapping and full component/license closure have not yet been independently verified. Do not assign one SPDX expression to the complete toolchain.",
         "reviewed_on": "2026-12-29",
-        "evidence": []
+        "evidence": [
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422",
+          "url:https://lists.busybox.net/pipermail/buildroot/2024-May/375453.html",
+          "url:https://github.com/Homebrew/homebrew-core/blob/main/Formula/g/gcc@10.rb",
+          "url:https://www.mpfr.org/mpfr-4.2.1/mpfr.html",
+          "url:https://components.espressif.com/components/espressif/expat/versions/2.5.0/readme?language=en",
+          "url:https://sources.debian.org/src/binutils/2.40-2/COPYING",
+          "url:https://sources.debian.org/copyright/license/ncurses/6.4-4/"
+        ]
+      }
+    },
+    {
+      "id": "mipsel-linux-uclibc-ssp-build-sources",
+      "kind": "archive",
+      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/toolchain-build-sources.tar.xz",
+      "revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
+      "sha256": "aa61d9249855ac10359fde16714ffa5019b26905bc88f1590c9963e8f4f94c7d",
+      "size_bytes": 110257280,
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/toolchain-build-sources.tar.xz",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/916707569",
+      "preservation_status": "current-owned-SSP-build-source-bundle-pinned",
+      "license_inventory_status": "current SSP generator/libc/kernel source bundle retained; component-level review partial",
+      "package_components": [
+        {
+          "id": "crosstool-ng",
+          "version": "1.26.0",
+          "role": "toolchain generator"
+        },
+        {
+          "id": "uClibc-ng",
+          "version": "1.0.48",
+          "role": "target C library"
+        },
+        {
+          "id": "linux",
+          "version": "4.4.198",
+          "role": "kernel headers/source input"
+        },
+        {
+          "id": "toolchain-recipe",
+          "version": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
+          "role": "reproducible build recipe and configuration"
+        }
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "The SHA-pinned build-source bundle contains the exact crosstool-NG 1.26.0 source, uClibc-ng 1.0.48 source, Linux 4.4.198 input tree, effective/requested configs, sources.json and the build recipe. The uClibc-ng metadata identifies LGPL-2.1-or-later; the kernel source carries its GPL-2.0-only baseline notice. crosstool-NG and the complete kernel subtree require notice-to-component review; this archive has no safe single SPDX expression.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422",
+          "url:https://lists.busybox.net/pipermail/buildroot/2024-May/375453.html",
+          "url:https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/linux-4.4.x/COPYING",
+          "url:https://crosstool-ng.github.io/download/"
+        ]
+      }
+    },
+    {
+      "id": "mipsel-linux-uclibc-ssp-package-sources",
+      "kind": "archive",
+      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/toolchain-package-sources.tar.xz",
+      "revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
+      "sha256": "e5ae36a80ba83f4ad36bbbf5e6dde1c1067ea257658f7da4c6c58f2f2324b027",
+      "size_bytes": 135189936,
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/toolchain-package-sources.tar.xz",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/916707575",
+      "preservation_status": "current-owned-SSP-package-source-cache-pinned",
+      "license_inventory_status": "exact downloaded package source archives retained; per-package notice mapping partial",
+      "package_components": [
+        {
+          "id": "gmp",
+          "version": "6.2.1",
+          "role": "compiler arithmetic dependency"
+        },
+        {
+          "id": "mpfr",
+          "version": "4.2.1",
+          "role": "compiler floating-point dependency"
+        },
+        {
+          "id": "mpc",
+          "version": "1.2.1",
+          "role": "compiler complex arithmetic dependency"
+        },
+        {
+          "id": "expat",
+          "version": "2.5.0",
+          "role": "XML parser build dependency"
+        },
+        {
+          "id": "ncurses",
+          "version": "6.4",
+          "role": "terminal UI build dependency"
+        },
+        {
+          "id": "binutils",
+          "version": "2.40",
+          "role": "assembler/linker/binary tools"
+        },
+        {
+          "id": "gcc",
+          "version": "10.5.0",
+          "role": "target compiler"
+        },
+        {
+          "id": "gdb",
+          "version": "13.2",
+          "role": "target debugger"
+        }
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "The SHA-pinned package-source bundle is the exact downloaded crosstool-NG cache from the active SSP build. The build log identifies GMP 6.2.1, MPFR 4.2.1, MPC 1.2.1, Expat 2.5.0, ncurses 6.4, binutils 2.40, GCC 10.5.0 and GDB 13.2. Available evidence identifies MPFR as LGPL-3.0-or-later, Expat as MIT, and GCC as GPL-3.0-or-later WITH GCC-exception-3.1; the ncurses and binutils trees contain multiple notice scopes. GMP/MPC and complete package notices still require exact archive extraction and file-level verification. Do not assign one SPDX expression to this source bundle.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422",
+          "url:https://www.mpfr.org/mpfr-4.2.1/mpfr.html",
+          "url:https://components.espressif.com/components/espressif/expat/versions/2.5.0/readme?language=en",
+          "url:https://github.com/Homebrew/homebrew-core/blob/main/Formula/g/gcc@10.rb",
+          "url:https://sources.debian.org/src/binutils/2.40-2/COPYING",
+          "url:https://sources.debian.org/copyright/license/ncurses/6.4-4/"
+        ]
       }
     },
     {
@@ -663,22 +737,22 @@
     {
       "id": "nghttp2-wr1200js-candidate",
       "kind": "archive",
-      "origin": "https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.xz",
-      "revision": "1.71.0",
-      "sha256": "c0f55121d88650e4b9227aec28cebaf664d2417ca60fe70be0f8d38829f52116",
-      "repository_archive": ".internal/firmware/dependencies/sources/archives/nghttp2-1.71.0.tar.xz",
-      "size_bytes": 1995680,
+      "origin": "https://github.com/nghttp2/nghttp2/releases/download/v1.72.0/nghttp2-1.72.0.tar.xz",
+      "revision": "1.72.0",
+      "sha256": "19c0d906518f5bdd83d15a682380c5feada51af719ba80060d0d8b770ee7ef6e",
+      "repository_archive": ".internal/firmware/dependencies/sources/archives/nghttp2-1.72.0.tar.xz",
+      "size_bytes": 2774392,
       "preservation_status": "repository-archive-verified",
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
-        "nghttp2-1.71.0/COPYING"
+        "nghttp2-1.72.0/COPYING"
       ],
       "license_review": {
         "status": "identified",
         "scope_note": "nghttp2 is MIT-licensed; retain COPYING.",
         "reviewed_on": "2026-12-29",
         "evidence": [
-          "archive:nghttp2-1.71.0/COPYING",
+          "archive:nghttp2-1.72.0/COPYING",
           "url:https://github.com/nghttp2/nghttp2"
         ],
         "spdx_expression": "MIT"
@@ -687,22 +761,22 @@
     {
       "id": "ngtcp2-wr1200js-candidate",
       "kind": "archive",
-      "origin": "https://github.com/ngtcp2/ngtcp2/releases/download/v1.27.0/ngtcp2-1.27.0.tar.xz",
-      "revision": "1.27.0",
-      "sha256": "47a45831928b84f6829834326820b25ecc5728a4971dd1b0cbd7dd4aed99c4d7",
-      "repository_archive": ".internal/firmware/dependencies/sources/archives/ngtcp2-1.27.0.tar.xz",
-      "size_bytes": 744868,
+      "origin": "https://github.com/ngtcp2/ngtcp2/releases/download/v1.27.1/ngtcp2-1.27.1.tar.xz",
+      "revision": "1.27.1",
+      "sha256": "efca0b48921a3228f09d902680779654e3b0f96d8bd171f3d38107936d6067b4",
+      "repository_archive": ".internal/firmware/dependencies/sources/archives/ngtcp2-1.27.1.tar.xz",
+      "size_bytes": 737152,
       "preservation_status": "repository-archive-verified",
       "license_inventory_status": "archive-license-files-retained; component-review-pending",
       "archive_license_files": [
-        "ngtcp2-1.27.0/COPYING"
+        "ngtcp2-1.27.1/COPYING"
       ],
       "license_review": {
         "status": "identified",
         "scope_note": "ngtcp2 is MIT-licensed; retain COPYING.",
         "reviewed_on": "2026-12-29",
         "evidence": [
-          "archive:ngtcp2-1.27.0/COPYING",
+          "archive:ngtcp2-1.27.1/COPYING",
           "url:https://github.com/ngtcp2/ngtcp2"
         ],
         "spdx_expression": "MIT"
@@ -990,6 +1064,105 @@
           "url:https://github.com/zerotier/ZeroTierOne/blob/1.16.2/LICENSE.txt",
           "url:https://github.com/zerotier/ZeroTierOne/blob/1.16.2/LICENSE-MPL.txt"
         ]
+      }
+    },
+    {
+      "id": "tp-link-wr840n-v4-gpl",
+      "kind": "archive",
+      "origin": "https://static.tp-link.com/resources/gpl/TL-WR840N_V4_GPL.tar.gz",
+      "revision": "TL-WR840N V4 GPL archive; TP-Link server Last-Modified 2017-01-22",
+      "sha256": "b2542a0e1ac4c10357e924b5b8029d1c38ea3fafb728b747b45f03998cdcf8ba",
+      "size_bytes": 226711205,
+      "preservation_status": "official-download-pinned; not archived in repository or consumed by a build workflow",
+      "license_inventory_status": "top-level and U-Boot COPYING files present; component review partial; OEM radio alteration notice and source-to-binary mapping unresolved",
+      "archive_license_files": [
+        "TL-WR840N_V4_GPL/COPYING",
+        "TL-WR840N_V4_GPL/mtk_ApSoC_4320/Uboot/COPYING",
+        "TL-WR840N_V4_GPL/mtk_ApSoC_4320/linux-2.6.36.x/drivers/net/wireless/rt2860v2/include/chip/chip_id.h"
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "The archive contains several component source trees and license files; no single SPDX expression is assigned to the complete package. Its RT2860v2 source carries a prior-written-consent notice for alterations, and exact correspondence to the retail mt_wifi.ko is unverified. Keep all notices and do not import or alter the radio source until the source match and applicable permission are established.",
+        "reviewed_on": "2026-12-31",
+        "evidence": [
+          "url:https://www.tp-link.com/nordic/support/download/tl-wr840n/v4/",
+          "archive:TL-WR840N_V4_GPL/COPYING",
+          "archive:TL-WR840N_V4_GPL/mtk_ApSoC_4320/Uboot/COPYING",
+          "archive:TL-WR840N_V4_GPL/mtk_ApSoC_4320/linux-2.6.36.x/drivers/net/wireless/rt2860v2/include/chip/chip_id.h"
+        ]
+      }
+    },
+    {
+      "id": "ntfs-3g-security-update-historical-2026.11.30",
+      "kind": "archive",
+      "origin": "https://tuxera.com/opensource/ntfs-3g_ntfsprogs-2026.11.30.tgz",
+      "revision": "2026.11.30",
+      "sha256": "ef7162b8a94dc1a718d6e1e035345ae5ab96e8fa662b08ffccf06dd46baded43",
+      "repository_archive": ".internal/firmware/dependencies/sources/archives/ntfs-3g_ntfsprogs-2026.11.30.tgz",
+      "size_bytes": 1351629,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "ntfs-3g-2026.11.30/COPYING",
+        "ntfs-3g-2026.11.30/COPYING.LIB"
+      ],
+      "license_review": {
+        "status": "partial",
+        "scope_note": "NTFS tools/driver and fuse-lite library have different GPL/LGPL notices. Preserve COPYING and COPYING.LIB; verify exact LGPL version and which components are shipped in the firmware before recording a combined SPDX expression.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:ntfs-3g-2026.11.30/COPYING",
+          "archive:ntfs-3g-2026.11.30/COPYING.LIB",
+          "url:https://github.com/tuxera/ntfs-3g"
+        ]
+      }
+    },
+    {
+      "id": "nghttp2-wr1200js-candidate-historical-1.71.0",
+      "kind": "archive",
+      "origin": "https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.xz",
+      "revision": "1.71.0",
+      "sha256": "c0f55121d88650e4b9227aec28cebaf664d2417ca60fe70be0f8d38829f52116",
+      "repository_archive": ".internal/firmware/dependencies/sources/archives/nghttp2-1.71.0.tar.xz",
+      "size_bytes": 1995680,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "nghttp2-1.71.0/COPYING"
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "nghttp2 is MIT-licensed; retain COPYING.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:nghttp2-1.71.0/COPYING",
+          "url:https://github.com/nghttp2/nghttp2"
+        ],
+        "spdx_expression": "MIT"
+      }
+    },
+    {
+      "id": "ngtcp2-wr1200js-candidate-historical-1.27.0",
+      "kind": "archive",
+      "origin": "https://github.com/ngtcp2/ngtcp2/releases/download/v1.27.0/ngtcp2-1.27.0.tar.xz",
+      "revision": "1.27.0",
+      "sha256": "47a45831928b84f6829834326820b25ecc5728a4971dd1b0cbd7dd4aed99c4d7",
+      "repository_archive": ".internal/firmware/dependencies/sources/archives/ngtcp2-1.27.0.tar.xz",
+      "size_bytes": 744868,
+      "preservation_status": "repository-archive-verified",
+      "license_inventory_status": "archive-license-files-retained; component-review-pending",
+      "archive_license_files": [
+        "ngtcp2-1.27.0/COPYING"
+      ],
+      "license_review": {
+        "status": "identified",
+        "scope_note": "ngtcp2 is MIT-licensed; retain COPYING.",
+        "reviewed_on": "2026-12-29",
+        "evidence": [
+          "archive:ngtcp2-1.27.0/COPYING",
+          "url:https://github.com/ngtcp2/ngtcp2"
+        ],
+        "spdx_expression": "MIT"
       }
     }
   ]

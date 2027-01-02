@@ -14,7 +14,7 @@ EXPECTED = {
     "tcpdump": ("4.99.7", ("usr/sbin/tcpdump",), (b"version 4.99.7",)),
     "miniupnpd": ("2.3.14", ("usr/bin/miniupnpd",), (b"2.3.14",)),
     "c-ares": ("1.34.9", ("lib/libcares.so.2",), (b"1.34.9",)),
-    "ntfs-3g": ("2026.11.30", ("sbin/ntfs-3g",), (b"2026.11.30",)),
+    "ntfs-3g": ("2026.12.17", ("sbin/ntfs-3g",), (b"2026.12.17",)),
 }
 
 

@@ -84,6 +84,25 @@ def verify_toolchain(folder, inputs, profile):
     return receipt
 
 
+def verify_manual_config(profile, revision, requested_path, effective_path, validation, config_checks, audit):
+    if (validation.get("status"), validation.get("source_sha"), validation.get("product"),
+            validation.get("profile")) != ("validated", revision, "WR1200JS", profile):
+        raise ValueError(f"{profile}: manual config report differs from the selected WR1200JS revision/profile")
+    requested = requested_path.read_bytes()
+    effective = effective_path.read_bytes()
+    if hashlib.sha256(requested).hexdigest() != validation.get("requested_config_sha256"):
+        raise ValueError(f"{profile}: manual requested config hash differs from its report")
+    if (config_checks.get("product"), config_checks.get("passed"),
+            config_checks.get("requested_config_sha256"), config_checks.get("effective_config_sha256")) != (
+            "WR1200JS", True, validation.get("requested_config_sha256"),
+            hashlib.sha256(effective).hexdigest()):
+        raise ValueError(f"{profile}: effective config differs from the Kconfig validation report")
+    if (audit.get("image_identity", {}).get("model"), audit.get("success"),
+            audit.get("checks", {}).get("manual_config_propagation")) != (
+            "WR1200JS", True, True):
+        raise ValueError(f"{profile}: target image/manual config audit failed")
+
+
 def collect(staging, revision, profiles=PROFILES):
     """Return per-profile TRX bytes, .config bytes and setup text, all verified."""
     builds, epochs, result = set(), set(), {}
@@ -98,6 +117,16 @@ def collect(staging, revision, profiles=PROFILES):
         inputs = json.loads(inputs_path.read_text(encoding="utf-8"))
         services_path = one(folder, "shared-service-versions.json")
         services = json.loads(services_path.read_text(encoding="utf-8"))
+        requested_config = one(folder, "firmware-requested.config")
+        validation_path = one(folder, "firmware-config-validation.json")
+        checks_path = one(folder, "firmware-config-checks.json")
+        audit_path = one(folder, "target-busybox-audit.json")
+        validation = json.loads(validation_path.read_text(encoding="utf-8"))
+        config_checks = json.loads(checks_path.read_text(encoding="utf-8"))
+        busybox_audit = json.loads(audit_path.read_text(encoding="utf-8"))
+        effective_config_path = one(folder, "firmware-effective.config")
+        verify_manual_config(profile, revision, requested_config, effective_config_path,
+                             validation, config_checks, busybox_audit)
         if services.get("board") != "WR1200JS" or services.get("success") is not True:
             raise ValueError(f"{profile}: shared service version gate did not pass for WR1200JS")
         if (sha256(data), len(data)) != (report["sha256"], report["bytes"]):
@@ -111,7 +140,11 @@ def collect(staging, revision, profiles=PROFILES):
         result[profile] = {"trx": data, "config": one(folder, "firmware-effective.config").read_bytes(),
                            "setup": one(folder, "SETUP_WR1200JS.md").read_text(encoding="utf-8"),
                            "build_inputs": inputs_path.read_bytes(), "toolchain_receipt": toolchain_receipt,
-                           "service_versions": services_path.read_bytes()}
+                           "service_versions": services_path.read_bytes(),
+                           "requested_config": requested_config.read_bytes(),
+                           "config_validation": validation_path.read_bytes(),
+                           "config_checks": checks_path.read_bytes(),
+                           "target_busybox_audit": audit_path.read_bytes()}
     if "IoT" in profiles:
         iot = staging / "iot"
         image = one(iot, "*.trx")
@@ -124,6 +157,16 @@ def collect(staging, revision, profiles=PROFILES):
         iot_inputs = json.loads(iot_inputs_path.read_text(encoding="utf-8"))
         iot_services_path = one(iot, "shared-service-versions.json")
         iot_services = json.loads(iot_services_path.read_text(encoding="utf-8"))
+        iot_requested_config = one(iot, "firmware-requested.config")
+        iot_validation_path = one(iot, "firmware-config-validation.json")
+        iot_checks_path = one(iot, "firmware-config-checks.json")
+        iot_audit_path = one(iot, "target-busybox-audit.json")
+        iot_validation = json.loads(iot_validation_path.read_text(encoding="utf-8"))
+        iot_config_checks = json.loads(iot_checks_path.read_text(encoding="utf-8"))
+        iot_busybox_audit = json.loads(iot_audit_path.read_text(encoding="utf-8"))
+        iot_effective_config_path = one(iot, "firmware-effective.config")
+        verify_manual_config("IoT", revision, iot_requested_config, iot_effective_config_path,
+                             iot_validation, iot_config_checks, iot_busybox_audit)
         if iot_services.get("board") != "WR1200JS" or iot_services.get("success") is not True:
             raise ValueError("IoT: shared service version gate did not pass for WR1200JS")
         # The build inputs describe the base image; the isolated TRX was checked above.
@@ -141,7 +184,11 @@ def collect(staging, revision, profiles=PROFILES):
         setup = base["setup"] if base else one(iot, "SETUP_WR1200JS.md").read_text(encoding="utf-8")
         result["IoT"] = {"trx": data, "config": config, "setup": setup,
                          "build_inputs": iot_inputs_path.read_bytes(), "toolchain_receipt": iot_receipt,
-                         "service_versions": iot_services_path.read_bytes()}
+                         "service_versions": iot_services_path.read_bytes(),
+                         "requested_config": iot_requested_config.read_bytes(),
+                         "config_validation": iot_validation_path.read_bytes(),
+                         "config_checks": iot_checks_path.read_bytes(),
+                         "target_busybox_audit": iot_audit_path.read_bytes()}
     if len(builds) != 1 or not re.fullmatch(r"[0-9]+", next(iter(builds))):
         raise ValueError(f"Standard and SQM must share one build number; found {sorted(builds)}")
     # One reproducible timestamp for every archive entry.
@@ -186,9 +233,9 @@ def dependency_notices(root, reports):
          {"inadyn-2.13.0/COPYING": "inadyn-2.13.0-COPYING"}),
         ("c-ares", "1.34.9", "c-ares-1.34.9.tar.gz",
          {"c-ares-1.34.9/LICENSE.md": "c-ares-1.34.9-LICENSE.md"}),
-        ("ntfs-3g", "2026.11.30", "ntfs-3g_ntfsprogs-2026.11.30.tgz",
-         {"ntfs-3g-2026.11.30/COPYING": "ntfs-3g-2026.11.30-COPYING",
-          "ntfs-3g-2026.11.30/COPYING.LIB": "ntfs-3g-2026.11.30-COPYING.LIB"}),
+        ("ntfs-3g", "2026.12.17", "ntfs-3g_ntfsprogs-2026.12.17.tgz",
+         {"ntfs-3g-2026.12.17/COPYING": "ntfs-3g-2026.12.17-COPYING",
+          "ntfs-3g-2026.12.17/COPYING.LIB": "ntfs-3g-2026.12.17-COPYING.LIB"}),
         ("tcpdump", "4.99.7", "tcpdump-4.99.7.tar.gz",
          {"tcpdump-4.99.7/LICENSE": "tcpdump-4.99.7-LICENSE"}),
         ("miniupnpd", "2.3.14", "miniupnpd-2.3.14.tar.gz",
@@ -252,6 +299,10 @@ def package(staging, output_dir, revision, profile="All"):
         files[f"{profile}/wr1200js-build-inputs.json"] = image["build_inputs"]
         files[f"{profile}/toolchain-sha256.txt"] = image["toolchain_receipt"]
         files[f"{profile}/shared-service-versions.json"] = image["service_versions"]
+        files[f"{profile}/firmware-requested.config"] = image["requested_config"]
+        files[f"{profile}/firmware-config-validation.json"] = image["config_validation"]
+        files[f"{profile}/firmware-config-checks.json"] = image["config_checks"]
+        files[f"{profile}/target-busybox-audit.json"] = image["target_busybox_audit"]
         text = HEADER.format(profile=profile, build=build, revision=revision, trx=f"{base}.trx",
                              sha256=digest, repo=REPO_URL) + image["setup"]
         if profile == "IoT":
@@ -311,7 +362,7 @@ The kernel is still Linux {KERNEL}. [What was wrong with Zapret2]({REPO_URL}/blo
 - USB port with FAT, exFAT, ext4 and FUSE; main and guest Wi-Fi; 5 GHz 802.11v; CAKE starts switched off; isolated ra2 in the IoT profile.
 - MiniUPnPd 2.3.14: port mapping has not been tried on a router.
 
-The ZIP contains these profile folders: {", ".join(profiles)}. Each folder includes the profile-named `.trx` image, its build `.config`, build-input report, toolchain receipt and instructions. The IoT folder includes Ukrainian and English ra2 guides. `SHA256SUMS` covers every ZIP payload file. Outer ZIP SHA-256: `{archive_sha}`.
+The ZIP contains these profile folders: {", ".join(profiles)}. Each folder includes the profile-named `.trx` image, its build `.config`, requested manual config, validation and effective-config reports, exact-image BusyBox audit, build-input report, toolchain receipt and instructions. The IoT folder includes Ukrainian and English ra2 guides. `SHA256SUMS` covers every ZIP payload file. Outer ZIP SHA-256: `{archive_sha}`.
 
 | Profile | TRX SHA-256 |
 |---|---|

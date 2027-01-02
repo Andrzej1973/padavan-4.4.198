@@ -81,6 +81,10 @@ int wr_device_collect_radio(struct wr_device_snapshot *networkmap)
         nvram_wlan_get_int(0, "stream_rx"), wr_device_radio_ioctl, NULL, &two)) return 0;
     if (!five_disabled && !wr_radio_query(IFNAME_5G_MAIN,
         nvram_wlan_get_int(1, "stream_rx"), wr_device_radio_ioctl, NULL, &five)) return 0;
+#if defined(BOARD_MT7615_DBDC)
+    wr_radio_keep_band(&two, 2);   /* rax0, rax1 */
+    wr_radio_keep_band(&five, 0);  /* ra0, ra1 */
+#endif
     if (!wr_device_radio_merge(networkmap, &two, &five, &joined)) return 0;
     *networkmap = joined.networkmap;
     return 1;

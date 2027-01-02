@@ -18,11 +18,17 @@ from target_busybox_service_map import (
 )
 import shutil
 import subprocess
+import sys
 import tempfile
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('tree',type=Path)
 p.add_argument('--output',type=Path,required=True)
+p.add_argument('--model',default='WR1200JS',help='Firmware product ID embedded in the image')
+p.add_argument('--config-report',type=Path,help='Validated manual Builder config report')
+p.add_argument('--requested-config',type=Path,default=Path('firmware-requested.config'))
+p.add_argument('--wpad-report',type=Path,default=Path('wpad-image-checks.json'))
+p.add_argument('--zram-report',type=Path,default=Path('zram-image-checks.txt'))
 a=p.parse_args();trunk=a.tree/'trunk';root=(trunk/'romfs').resolve()
 binary=root/'bin/busybox';config=trunk/'user/busybox/busybox-1.24.x/.config'
 qemu=shutil.which('qemu-mipsel-static') or shutil.which('qemu-mipsel')
@@ -37,9 +43,9 @@ source_revision=source.stdout.strip() if source.returncode==0 else None
 effective_busybox_config=[line for line in config.read_text().splitlines()
     if line.startswith('CONFIG_') or line.startswith('# CONFIG_')]
 effective_firmware_config=[line for line in (trunk/'.config').read_text().splitlines()
-    if line.startswith('CONFIG_FIRMWARE_INCLUDE_') or line.startswith('# CONFIG_FIRMWARE_INCLUDE_')]
+    if line.startswith(('CONFIG_FIRMWARE_INCLUDE_','CONFIG_FIRMWARE_ENABLE_')) or line.startswith(('# CONFIG_FIRMWARE_INCLUDE_','# CONFIG_FIRMWARE_ENABLE_'))]
 report={'schema':2,'runtime_verified':False,'whole_service_audit_complete':False,
-        'image_identity':{'model':'WR1200JS','firmware_source_revision':source_revision,
+        'image_identity':{'model':a.model,'firmware_source_revision':source_revision,
             'build_commit':os.environ.get('GITHUB_SHA'),'run_id':os.environ.get('GITHUB_RUN_ID'),
             'run_attempt':os.environ.get('GITHUB_RUN_ATTEMPT'),'run_number':os.environ.get('GITHUB_RUN_NUMBER')},
         'busybox_sha256':digest(binary),'config_sha256':digest(config),
@@ -226,7 +232,7 @@ if qos_enabled and not qos_gate['passed']:
         'reason':'selected image lacks QoS dependencies/core config, or /bin/tc ELF/target version probe failed'})
 zram_enabled='CONFIG_FIRMWARE_INCLUDE_ZRAM=y' in effective_config
 if zram_enabled:
-    zram_report_path=Path('zram-image-checks.txt')
+    zram_report_path=a.zram_report
     zram_expected='PASS zram dependencies, rc command and image BusyBox priority/discard help under QEMU; activation unverified'
     try:
         zram_pass=zram_report_path.read_text(encoding='utf-8').strip()==zram_expected
@@ -244,7 +250,7 @@ else:
     report['checks']['zram_exact_romfs_busybox_gate']=True
 wpad_enabled='CONFIG_FIRMWARE_INCLUDE_WPAD=y' in effective_config
 if wpad_enabled:
-    wpad_report_path=Path('wpad-image-checks.json')
+    wpad_report_path=a.wpad_report
     try:
         wpad_report=json.loads(wpad_report_path.read_text(encoding='utf-8'))
         wpad_checks=wpad_report.get('checks',{})
@@ -292,12 +298,16 @@ selector_classes={
     'CONFIG_FIRMWARE_INCLUDE_ZEROTIER':('service','zerotier'),
     'CONFIG_FIRMWARE_INCLUDE_USBIP':('service','usbip'),
     'CONFIG_FIRMWARE_INCLUDE_VLMCSD':('service','vlmcsd'),
+    'CONFIG_FIRMWARE_INCLUDE_SSSERVER':('service','shadowsocks_server'),
+    'CONFIG_FIRMWARE_INCLUDE_EOIP':('service','eoip'),
+    'CONFIG_FIRMWARE_INCLUDE_TTYD':('service','ttyd'),
     'CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING':('service','wr_band_steering'),
     'CONFIG_FIRMWARE_INCLUDE_ZRAM':('runtime_feature','zram'),
     'CONFIG_FIRMWARE_INCLUDE_QOS':('runtime_feature','qos'),
     'CONFIG_FIRMWARE_INCLUDE_SQM':('service','sqm'),
     'CONFIG_FIRMWARE_INCLUDE_SFE':('runtime_feature','sfe'),
     'CONFIG_FIRMWARE_INCLUDE_U2EC':('service','u2ec'),
+    'CONFIG_FIRMWARE_INCLUDE_LPRD':('service','lprd'),
     'CONFIG_FIRMWARE_INCLUDE_WPAD':('web_feature','wpad'),
     'CONFIG_FIRMWARE_INCLUDE_FS_TOOLS':('component','filesystem_tools'),
     'CONFIG_FIRMWARE_INCLUDE_HID':('component','usb_hid'),
@@ -352,7 +362,11 @@ service_entrypoints=(
         ('usr/libexec/wr-usbip/device-action.sh','usr/libexec/wr-usbip/device-policy.sh',
          'usr/libexec/wr-usbip/firewall-policy.sh','usr/libexec/wr-usbip/restore.sh','usr/sbin/wr-usbip')),
     ('vlmcsd',('CONFIG_FIRMWARE_INCLUDE_VLMCSD',),('usr/bin/vlmcsd','usr/bin/vlmcsd.sh')),
+    ('shadowsocks_server',('CONFIG_FIRMWARE_INCLUDE_SSSERVER',),('usr/bin/ss-server',)),
+    ('eoip',('CONFIG_FIRMWARE_INCLUDE_EOIP',),('usr/bin/eoip-ctl','usr/bin/eoip-service','usr/bin/wr-eoip-boot')),
+    ('ttyd',('CONFIG_FIRMWARE_INCLUDE_TTYD',),('usr/bin/ttyd','usr/bin/ttyd.sh')),
     ('u2ec',('CONFIG_FIRMWARE_INCLUDE_U2EC',),('usr/sbin/u2ec',)),
+    ('lprd',('CONFIG_FIRMWARE_INCLUDE_LPRD',),('usr/sbin/lpd',)),
     ('sqm',('CONFIG_FIRMWARE_INCLUDE_SQM',),
         ('usr/lib/sqm/run.sh','bin/tc','bin/ip','sbin/rc','www/Advanced_SQM.asp')),
     ('wr_band_steering',('CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING',),
@@ -472,6 +486,21 @@ with tempfile.TemporaryDirectory(prefix='target-busybox-') as tmp:
         fcntl.flock(held,fcntl.LOCK_UN)
         probe=run(['flock','-x','-n',str(held.fileno())],pass_fds=(held.fileno(),))
         report['checks']['flock_descriptor_options']=probe.returncode==0
+# Every selected image must preserve all manually requested selectors.
+if a.config_report:
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'.internal/build-engine/configuration'))
+    from manual_config import verify_override_propagation
+    try:
+        manual_result=verify_override_propagation(
+            a.config_report,a.requested_config,trunk/'.config',a.model)
+        report['manual_config']=manual_result
+        report['checks']['manual_config_propagation']=manual_result['passed']
+    except (OSError,ValueError) as error:
+        report['manual_config']={'passed':False,'error':str(error)}
+        report['checks']['manual_config_propagation']=False
+else:
+    report['manual_config']={'status':'not supplied'}
+    report['checks']['manual_config_propagation']=True
 report['success']=all(report['checks'].values())
 a.output.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
 print(('PASS' if report['success'] else 'FAIL')+' target BusyBox audit gate; full service/runtime audit remains open')

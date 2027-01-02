@@ -100,7 +100,7 @@ def check_readme_catalog_update_preserves_wrapper(entries, development_boards):
 
 
 def check_registry_schema():
-    schema = json.loads((ROOT / "builder/schemas/board-registry-v1.schema.json").read_text())
+    schema = json.loads((ROOT / "builder/schemas/board-registry-v2.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
     registry = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
@@ -110,7 +110,7 @@ def check_registry_schema():
 
     invalid_registries = []
     candidate = copy.deepcopy(registry)
-    candidate["schema_version"] = 2
+    candidate["schema_version"] = 3
     invalid_registries.append(candidate)
 
     candidate = copy.deepcopy(registry)
@@ -136,9 +136,18 @@ def check_registry_schema():
     # A port in development must not carry build admission data.
     candidate = copy.deepcopy(registry)
     candidate["development_boards"] = [{
-        "id": "fixture", "name": "Fixture", "soc": "MT7628AN", "kernel": "4.4.302",
-        "documentation": "docs/FIXTURE.md", "build_enabled": True,
+        "id": "fixture", "name": "Fixture", "product": "FIXTURE", "platform": "MT7628",
+        "linux": "4.4.302", "documentation": "docs/FIXTURE.md", "config": ".internal/firmware/boards/profiles/archer-c20-v4.config",
+        "hardware": {"soc": "MT7628AN"}, "build_enabled": True,
     }]
+    invalid_registries.append(candidate)
+
+    candidate = copy.deepcopy(registry)
+    candidate["boards"][1]["recipient"] = {"product": candidate["boards"][1]["product"]}
+    invalid_registries.append(candidate)
+
+    candidate = copy.deepcopy(registry)
+    candidate["boards"][1].pop("product")
     invalid_registries.append(candidate)
 
     for candidate in invalid_registries:
@@ -149,6 +158,7 @@ def check_registry_schema():
     pending["boards"][0]["build_enabled"] = False
     pending["boards"][0]["recipe"] = None
     pending["boards"][0].pop("bundle")
+    pending["boards"][0].pop("product")
     if not validator.is_valid(pending):
         raise SystemExit("Board admission schema rejected a pending board without a recipe")
 
@@ -163,7 +173,7 @@ def check_mi4c_status(registry, entries):
     )
     if board.get("status") != expected_status:
         raise SystemExit("Mi Router 4C admission status must keep CI, loader and device states separate")
-    if board["recipient"].get("profiles") != ["Standard", "SQM"]:
+    if board.get("profiles") != ["Standard", "SQM"]:
         raise SystemExit("Mi Router 4C must expose only Standard and SQM")
     expected_run = "https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969"
     if board.get("profile_evidence", {}).get("url") != expected_run:
@@ -176,6 +186,53 @@ def check_mi4c_status(registry, entries):
             raise SystemExit(f"Mi Router 4C port notes are missing acceptance boundary: {marker}")
 
 
+def check_archer_c20_status(registry, entries):
+    board = next((item for item in registry["boards"] if item["id"] == "archer-c20-v4"), None)
+    if board is None or board.get("build_enabled") is not True or board.get("recipe") != "recipient":
+        raise SystemExit("Archer C20 v4 must be Builder-enabled with the recipient recipe")
+    if any(item.get("id") == "archer-c20-v4" for item in registry.get("development_boards", [])):
+        raise SystemExit("Archer C20 v4 must not remain in development_boards")
+    if board.get("profiles") != ["Standard", "Performance"]:
+        raise SystemExit("Archer C20 v4 must expose Standard and Performance only")
+    bundle = board.get("bundle", {})
+    if (bundle.get("workflow"), bundle.get("artifact"), bundle.get("release_tag_prefix")) != (
+        ".github/workflows/mt7621-recipient-firmware.yml",
+        "archer-c20-v4-classic-two-images",
+        "archer-c20-v4-classic-build",
+    ):
+        raise SystemExit("Archer C20 v4 bundle must use its verified two-image recipient artifact")
+    hardware = board.get("hardware", {})
+    expected_tplink = {
+        "hw_id": "0xc200004", "hw_rev": "0x1", "hw_ver_add": "0x4",
+        "flash_offset": "0x20000", "fw_length": "0x7a0000",
+        "protected_from": "0x7c0000",
+    }
+    if hardware.get("image_format") != "tplink-v3" or hardware.get("tplink") != expected_tplink:
+        raise SystemExit("Archer C20 v4 must retain the stock TP-Link v3 hardware header contract")
+    if hardware.get("firmware_limit") != "0x760000" or hardware.get("radio_5g") != "MT7610E":
+        raise SystemExit("Archer C20 v4 flash limit or MT7610E radio metadata changed")
+    evidence_url = board.get("profile_evidence", {}).get("url", "")
+    if not re.fullmatch(
+        r"https://github\.com/Andrzej1973/padavan-classic-builder/actions/runs/[1-9][0-9]*",
+        evidence_url,
+    ):
+        raise SystemExit("Archer C20 v4 must link to an image/ZIP CI evidence run")
+    entry = next((item for item in entries if item["id"] == "archer-c20-v4"), None)
+    if entry is None:
+        raise SystemExit("Archer C20 v4 is absent from the generated Builder catalogue")
+    record = describe(entry)
+    if record.get("image") != {
+        "format": "tplink-v3", "artifact": "archer-c20-v4-classic-two-images",
+        "recovery": "tp_recovery.bin",
+    }:
+        raise SystemExit("Archer C20 v4 Builder schema must expose update and recovery image formats")
+    if record.get("profiles") != ["Standard", "Performance"]:
+        raise SystemExit("Archer C20 v4 Builder entry lost a selectable profile")
+    port_notes = (ROOT / "docs/ARCHER-C20-V4-PORT.md").read_text(encoding="utf-8")
+    for marker in ("NOT TESTED ON HARDWARE", "stock TP-Link bootloader", "tp_recovery.bin"):
+        if marker not in port_notes:
+            raise SystemExit(f"Archer C20 v4 port notes are missing acceptance boundary: {marker}")
+
 def main():
     schema = json.loads((ROOT / "builder/schemas/board-v1.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
@@ -185,6 +242,7 @@ def main():
     registry = json.loads((ROOT / ".internal/firmware/boards/boards.json").read_text(encoding="utf-8"))
     check_readme_catalog_update_preserves_wrapper(entries, registry.get("development_boards", []))
     check_mi4c_status(registry, entries)
+    check_archer_c20_status(registry, entries)
     recipient_models = runpy.run_path(
         str(ROOT / "tools/package-rt-ac1200gu-three-images.py")
     )["MODELS"]
@@ -232,7 +290,7 @@ def main():
         if validator.is_valid(broken):
             raise SystemExit("Builder schema accepted an invalid board record")
 
-    print(f"PASS: {len(entries)} board records, schema negatives, Mi 4C status contract and README wrapper regeneration")
+    print(f"PASS: {len(entries)} board records, schema negatives, Mi 4C/Archer admission contracts and README wrapper regeneration")
 
 
 if __name__ == "__main__":

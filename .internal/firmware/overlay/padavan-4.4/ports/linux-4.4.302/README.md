@@ -4,7 +4,7 @@ The Builder registry selects Linux 4.4.302 for every enabled board. WR1200JS
 uses `linux_update: true` in the three-image workflow; recipient boards declare
 `"linux": "4.4.302"` in the canonical
 [board registry](../../../../boards/boards.json). The table below is a review
-snapshot of all 16 enabled Builder IDs and their recipe inputs.
+snapshot of all 17 enabled Builder IDs and their recipe inputs.
 
 The image header stores each version number in one byte, so 302 appears there as
 46. The upgrade page compares the model, size and checksums, not this number.
@@ -23,7 +23,7 @@ driver are unchanged by the merge.
 
 ## Recipient validation
 
-The table records recipe inputs. The TRX ceiling is in bytes. Actual size,
+The table records recipe inputs. The firmware image ceiling is in bytes. Actual size,
 SHA-256 and module vermagic must come from each candidate build.
 
 | Builder ID | Product | SoC | Flash | USB ports | Firmware ceiling (bytes) | Kernel |
@@ -44,16 +44,18 @@ SHA-256 and module vermagic must come from each candidate build.
 | `rt-n56u` | RT-N56U | RT3883 | parallel NOR, 8 MiB | 2 | 7,929,856 | 4.4.302 |
 | `rt-n56ub1` | RT-N56UB1 | MT7621 | SPI NOR, 16 MiB | 2 | 16,187,392 | 4.4.302 |
 | `mi-4c` | MI-4C | MT7628 | SPI NOR, 16 MiB | 0 | 15,007,744 | 4.4.302 |
+| `archer-c20-v4` | TL_C20-V4 | MT7628 | SPI NOR, 8 MiB | 0 | 7,733,248 | 4.4.302 |
+| `k2p` | K2P | MT7621 | SPI NOR, 16 MiB | 0 | 15,532,032 | 4.4.302 |
 
 Check the DTB model, active storage controller and partition layout.
 Compare the effective kernel configuration and module vermagic, and
 verify USB host and power configuration where the board has USB.
 For NAND, also check image alignment and the board-specific NAND driver.
 For SNR-ME1, retain the MT7610E WNM image check in every profile.
-Record the TRX size and SHA-256 for each profile before promotion.
+Record the delivered image size and SHA-256 for each profile before promotion. TP-Link v3 boards deliver an update `.bin` and a separately checksummed `tp_recovery.bin`.
 
 The original staged rollout sequence is historical. The current Builder
-registry has 16 enabled board IDs and selects Linux 4.4.302 for all of them.
+registry has 18 enabled board IDs and selects Linux 4.4.302 for all of them.
 The table above records recipe inputs, not hardware acceptance. Check each
 board's [port notes](../../../../../../docs/BOARD-PROFILE-ARCHITECTURE.md) and
 [project status](../../../../../../docs/PROJECT-STATUS.md) for image and device

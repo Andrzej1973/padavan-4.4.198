@@ -8,12 +8,6 @@ output=$(realpath -m "${3:?Output directory is required}")
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
 cd "$repo"
 get() { python3 tools/recipient/registry.py --get "$board" "$1"; }
-if [ "$(get romfs_only)" = True ] &&
-   [ "${RECIPIENT_ROMFS_ONLY:-false}" != true ] &&
-   [ "${RECIPIENT_PREPARE_ONLY:-false}" != true ]; then
-  echo "$board is only eligible for a ROMFS probe" >&2
-  exit 1
-fi
 sdk="$repo/padavan-4.4"
 trunk="$sdk/trunk"
 romfs="$trunk/romfs"
@@ -39,6 +33,9 @@ if ! grep -Fxq '# Classic USB media policy' "$trunk/configure"; then
 fi
 # The IoT source guards read the effective kernel configuration.
 make -C "$trunk" config
+python3 tools/verify-manual-config.py --board "$board" --requested firmware-requested.config \
+  --effective "$trunk/.config" --report firmware-config-validation.json \
+  --output "$output/firmware-config-checks.json"
 make -C "$kernel" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
 
 if [ "$profile" = IoT ]; then
@@ -112,6 +109,7 @@ elif [ "$soc" = RT3883 ]; then
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done
 else
+  if [ "$board" = K2P ]; then python3 tools/prepare-k2p.py "$dtb" --verify-dtb; fi
   python3 tools/recipient/check-kernel.py "$sdk" --board "$board" --profile "$profile" \
     --output "$output/kernel-parity.json"
 fi
@@ -138,15 +136,7 @@ if [ "$soc" = MT7620 ]; then
 elif [ "$soc" = MT7628 ]; then
   bash tools/mt7628/image.sh install "$board" "$sdk" "$cross"
 fi
-if [ "${RECIPIENT_ROMFS_ONLY:-false}" = true ]; then
-  if [ "$board" = K2P ]; then
-    probe_images=$(mktemp -d)
-    make_options+=(IMAGEDIR="$probe_images")
-  fi
-  make -C "$trunk" "${make_options[@]}" romfs.post 2>&1 | tee "$output/romfs.log"
-else
-  make -C "$trunk" "${make_options[@]}" romfs.post image 2>&1 | tee "$output/image.log"
-fi
+make -C "$trunk" "${make_options[@]}" romfs.post image 2>&1 | tee "$output/image.log"
 
 if [ "$(get linux)" = 4.4.302 ]; then
   python3 tools/check-kernel-modules.py "$trunk" 4.4.302 --report "$output/kernel-modules.json"
@@ -167,37 +157,6 @@ for media in 'UVC USB_VIDEO_CLASS uvcvideo.ko' 'AUDIO SND_USB_AUDIO snd-usb-audi
   fi
 done
 
-if [ "${RECIPIENT_ROMFS_ONLY:-false}" = true ]; then
-  test -x "$romfs/sbin/rc"
-  test -x "$romfs/usr/sbin/httpd"
-  test -s "$romfs/www/index.asp"
-  if [ "$(get radio_5g)" = MT7615D ]; then
-    for path in l1profile.dat SingleSKU_mt7615e-sku.dat SingleSKU_mt7615e-sku-bf.dat; do
-      cmp -- "$trunk/configs/boards/$board/$path" "$romfs/etc_ro/Wireless/$path"
-    done
-    module=$(find "$romfs/lib/modules" -type f -name mt_7615e.ko -print -quit)
-    test -s "$module"
-  fi
-  if [ "$board" = K2P ]; then
-    # Measure the SDK-compressed candidate in CI. The development DTB
-    # still uses the donor layout, so export evidence only, never the TRX.
-    make -C "$trunk" "${make_options[@]}" image \
-      2>&1 | tee "$output/size-probe.log"
-    shopt -s nullglob
-    candidate_images=("$probe_images/K2P_"*.trx)
-    test "${#candidate_images[@]}" -eq 1
-    image_bytes=$(stat -c %s -- "${candidate_images[0]}")
-    limit_bytes=$((0xed0000))
-    printf '{\n  "candidate_bytes": %d,\n  "provisional_limit_bytes": %d,\n  "remaining_bytes": %d\n}\n' \
-      "$image_bytes" "$limit_bytes" "$((limit_bytes - image_bytes))" > "$output/size-probe.json"
-    test "$image_bytes" -le "$limit_bytes"
-  fi
-  cp "$trunk/.config" "$output/firmware.effective.config"
-  printf '%s %s: ROMFS staging and module checks passed
-' "$board" "$profile"
-  exit 0
-fi
-
 # The same image checks that WR1200JS passes, bound to this board.
 TOOLCHAIN_VARIANT=ssp python3 .internal/build-engine/prepare/recipient_recipe.py verify --board "$board" --profile "$profile"
 if [ "$soc" = MT7620 ]; then
@@ -211,12 +170,19 @@ fi
 shopt -s nullglob
 images=("$trunk/images/${board}"_*.trx)
 test "${#images[@]}" -eq 1
+if [ "$(get radio_5g)" = MT7615D ]; then
+  # The module of both bands with the radio profile and power tables of the board.
+  test "$(find "$romfs/lib/modules" -type f -name mt_7615e.ko | wc -l)" -eq 1
+  for file in l1profile.dat SingleSKU_mt7615e-sku.dat SingleSKU_mt7615e-sku-bf.dat; do
+    cmp -- "$trunk/configs/boards/$board/$file" "$romfs/etc_ro/Wireless/$file"
+  done
+fi
 python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model "$board" \
   --unsquashfs "$trunk/tools/mksquashfs_xz/unsquashfs" > "$output/image.json"
 python3 .internal/firmware/overlay/padavan-4.4/ports/iperf3/verify-image.py "$trunk" "$output/iperf3-image-checks.json" \
-  --requested "$(get config)"
+  --requested firmware-requested.config
 python3 tools/wan-port/verify-web-image.py "$romfs/www" --output "$output/wan-web-image.json"
-if [[ "$(get excluded)" != *"'WPAD'"* ]]; then
+if grep -Fxq 'CONFIG_FIRMWARE_INCLUDE_WPAD=y' "$trunk/.config"; then
   python3 .internal/firmware/overlay/padavan-4.4/scripts/verify-wpad.py "$trunk" "$output/wpad-image.json"
 fi
 if [ "$(get radio_5g)" = MT7610E ]; then
@@ -231,6 +197,14 @@ if [[ "$(get excluded)" != *"'WR_BAND_STEERING'"* ]]; then cp firmware-steering-
 if [ "$soc" != RT3883 ] && [ "$(get radio_5g)" != none ]; then cp wifi-5g-wnm-image.json "$output/"; fi
 if [ "$soc" = MT7621 ]; then cp wifi-kvr-image.json "$output/"; fi
 cp "$sdk/shared-service-versions.json" "$output/"
+python3 tools/verify-zram-image.py "$sdk" | tee "$output/zram-image-checks.txt"
+python3 tools/check-target-busybox.py "$sdk" --model "$board" \
+  --config-report firmware-config-validation.json \
+  --requested-config firmware-requested.config \
+  --wpad-report "$output/wpad-image.json" \
+  --zram-report "$output/zram-image-checks.txt" \
+  --output "$output/target-busybox-audit.json"
+cp firmware-requested.config firmware-config-validation.json "$output/"
 if [ "$profile" = SQM ]; then
   cp cake-image-checks.json "$output/cake-image.json"
 fi
@@ -248,12 +222,24 @@ if [ "$(get image_format)" = tplink-v3 ]; then
     --audit "$output/image.json" --output "$output/tplink-image.json"
 else
   firmware=("$(basename "${images[0]}")")
-  cp "${images[0]}" "$output/"
+  if [ "${R4CM_BREED_CANDIDATE:-false}" = true ]; then
+    firmware=("MI-4C-Breed-${profile}-${GITHUB_SHA:0:8}-untested.trx")
+    printf '%s\n' 'Xiaomi Mi Router 4C (R4CM) — Breed candidate' \
+      'NOT TESTED ON HARDWARE. Candidate layout: Factory 0x40000, firmware 0x50000, limit 0xf70000.' \
+      'For technical validation only. The stock Xiaomi updater requires the separate stock image.' \
+      > "$output/Breed-NOT-TESTED-ON-HARDWARE.txt"
+  fi
+  cp "${images[0]}" "$output/${firmware[0]}"
 fi
 printf 'revision=%s\nboard=%s\nprofile=%s\nsdk=%s\ndonor=%s\n' "$GITHUB_SHA" "$board" "$profile" \
   "$(git -C "$sdk" rev-parse HEAD)" "$(git -C amnezia-source rev-parse HEAD)" > "$output/build.txt"
+if [ "${R4CM_BREED_CANDIDATE:-false}" = true ]; then
+  printf '%s\n' 'bootloader=breed' 'hardware_status=untested' >> "$output/build.txt"
+fi
 (
   cd "$output"
-  sha256sum -- "${firmware[@]}" firmware.effective.config kernel.effective.config > SHA256SUMS
+  sha256sum -- "${firmware[@]}" firmware.effective.config kernel.effective.config \
+    firmware-requested.config firmware-config-validation.json firmware-config-checks.json \
+    target-busybox-audit.json > SHA256SUMS
   sha256sum -c SHA256SUMS
 )

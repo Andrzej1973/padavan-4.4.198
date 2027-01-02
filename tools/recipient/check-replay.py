@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Bind and syntax-check the active image checks for every recipient."""
+import re
 import subprocess
 import sys
 import tempfile
@@ -20,17 +21,82 @@ for product in BUILDABLE:
             continue
         step = bind_checks(named(recipe, name), target)
         if not target["usb_ports"] and name == "Verify compiled WR1200JS firmware":
-            assert "for utility in e2fsck mke2fs dosfsck;" in step["run"], product
-            assert "test ! -e \"trunk/romfs/sbin/$utility\"" in step["run"], product
+            source_script = named(recipe, name)["run"]
+            assert "if grep -Eq '^CONFIG_FIRMWARE_ENABLE_USB=(y|m)$' trunk/.config; then" in step["run"], product
+            assert not any(
+                line.strip() == "grep -q '^CONFIG_FIRMWARE_ENABLE_USB=y$' trunk/.config"
+                for line in step["run"].splitlines()
+            ), product
+            usb_guards = [
+                line.strip() for line in source_script.splitlines()
+                if line.strip().startswith("if ci_grep")
+                and "CONFIG_FIRMWARE_ENABLE_USB=y" in line
+            ]
+            assert usb_guards, product
+            for guard in usb_guards:
+                assert step["run"].count(guard) == source_script.count(guard), (product, guard)
+            for check in (
+                "grep -q '^CONFIG_USB_STORAGE=m$' trunk/linux-4.4.x/.config",
+                "grep -q '^CONFIG_USB_XHCI_MTK=m$' trunk/linux-4.4.x/.config",
+                "grep -q '^CONFIG_EXT4_FS=m$' trunk/linux-4.4.x/.config",
+                "grep -q '^CONFIG_VFAT_FS=m$' trunk/linux-4.4.x/.config",
+                "grep -q '^CONFIG_EXFAT_FS=m$' trunk/linux-4.4.x/.config",
+            ):
+                assert step["run"].count(check) == source_script.count(check) > 0, (product, check)
         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
 
-# Profile selection changes SQM without restoring unrelated service defaults.
+# Exercise the compiled-image USB gates against the effective R3Gv2 profiles.
+target = board("MI-R3Gv2")
+compiled = named(recipe, "Verify compiled WR1200JS firmware")
+bound = bind_checks(compiled, target)["run"]
+reject_usb = re.search(
+    r"^(?P<indent> *)if grep -Eq '\^CONFIG_FIRMWARE_ENABLE_USB=\(y\|m\)\$'.*?\n(?P=indent)fi$",
+    bound, re.MULTILINE | re.DOTALL,
+)
+storage_gate = re.search(
+    r"^(?P<indent> *)if ci_grep -qx 'CONFIG_FIRMWARE_ENABLE_USB=y' trunk/\.config; then\n"
+    r" +grep -q '\^CONFIG_USB_STORAGE=m\$'.*?\n(?P=indent)fi$",
+    bound, re.MULTILINE | re.DOTALL,
+)
+assert reject_usb and storage_gate, "Missing R3Gv2 USB gates"
+
 with tempfile.TemporaryDirectory() as work:
+    trunk = Path(work) / "trunk"
+    trunk.mkdir()
+    config = trunk / ".config"
+    gates = f"ci_grep() {{ grep \"$@\"; }}\n{reject_usb[0]}\n{storage_gate[0]}\n"
+    for profile in ("Standard", "SQM", "IoT"):
+        config.write_text(profile_config(target, profile), encoding="utf-8")
+        # There is deliberately no USB kernel configuration or module tree.
+        subprocess.run(["bash", "-e"], input=gates, text=True, cwd=work, check=True)
+    for value in ("y", "m"):
+        config.write_text(f"CONFIG_FIRMWARE_ENABLE_USB={value}\n", encoding="utf-8")
+        result = subprocess.run(
+            ["bash", "-e"], input=gates, text=True, cwd=work, capture_output=True,
+        )
+        assert result.returncode == 1 and "Board has no USB ports" in result.stderr, result
+    config.write_text("CONFIG_FIRMWARE_ENABLE_USB=y\n", encoding="utf-8")
+    result = subprocess.run(
+        ["bash", "-e"], input=f"ci_grep() {{ grep \"$@\"; }}\n{storage_gate[0]}\n",
+        text=True, cwd=work, capture_output=True,
+    )
+    assert result.returncode != 0 and "linux-4.4.x/.config" in result.stderr, result
+
+# One MT7615D module replaces both donor radios in the image checks.
+target = board("K2P")
+bound = bind_checks(compiled, target)["run"]
+assert "for radio in; do" in bound and "verify-wifi-kvr-image.py . --model K2P" in bound
+capacity = bind_checks(named(recipe, "Verify station capacities from compiled radio flags"), target)["run"]
+assert "--first-radio mt7615 --second-radio none" in capacity
+
+# Profile selection changes SQM without restoring unrelated service defaults.
+with tempfile.TemporaryDirectory(dir=ROOT / ".internal/firmware/boards/custom") as work:
     config = Path(work) / "firmware.config"
     target = {**board("MI-MINI"), "config": config, "profiles": ["Standard", "SQM", "IoT"]}
     original = ('CONFIG_FIRMWARE_PRODUCT_ID="MI-MINI"\n'
                 'CONFIG_FIRMWARE_ENABLE_USB=y\nCONFIG_FIRMWARE_INCLUDE_SQM=y\n'
-                'CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n')
+                'CONFIG_FIRMWARE_INCLUDE_QOS=y\nCONFIG_FIRMWARE_INCLUDE_IMQ=y\n'
+                'CONFIG_FIRMWARE_INCLUDE_IFB=y\nCONFIG_FIRMWARE_INCLUDE_IPERF3=n\n')
     config.write_text(original, encoding="utf-8")
     for profile, value in (("Standard", "n"), ("SQM", "y"), ("IoT", "n")):
         result = profile_config(target, profile)
@@ -39,11 +105,11 @@ with tempfile.TemporaryDirectory() as work:
         assert config.read_text(encoding="utf-8") == original
     for text, profile, diagnostic in (
         (original + "CONFIG_FIRMWARE_INCLUDE_SQM=n\n", "Standard", "CONFIG_FIRMWARE_INCLUDE_SQM"),
-        (original.replace('="MI-MINI"', '="OTHER"'), "Standard", "product ID"),
+        (original.replace('="MI-MINI"', '="OTHER"'), "Standard", "CONFIG_FIRMWARE_PRODUCT_ID"),
         (original.replace("ENABLE_USB=y", "ENABLE_USB=n"), "Standard", "CONFIG_FIRMWARE_ENABLE_USB"),
-        (original + "CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n", "Standard", "duplicate CONFIG_FIRMWARE_INCLUDE_IPERF3"),
+        (original + "CONFIG_FIRMWARE_INCLUDE_IPERF3=n\n", "Standard", "duplicate selector CONFIG_FIRMWARE_INCLUDE_IPERF3"),
         (original.replace("IPERF3=n", "IPERF3=off"), "Standard", "CONFIG_FIRMWARE_INCLUDE_IPERF3 requires y or n"),
-        (original, "Unsupported", "does not support Unsupported"),
+        (original, "Unsupported", "does not support profile Unsupported"),
     ):
         config.write_text(text, encoding="utf-8")
         try:

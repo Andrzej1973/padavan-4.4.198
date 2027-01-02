@@ -62,8 +62,23 @@ MIPS і модулі MT7603E та MT7612E. Зібраний разом із яд
 звірку моделі, розмітки Xiaomi U-Boot та захисту розділів від запису.
 [Запуск CI та контрольні суми](https://github.com/Andrzej1973/padavan-4.4.198/actions/runs/51076271758)
 
-Наступний етап — інтеграція Band Steering для обох радіо та перевірка
-готових образів Standard, SQM та IoT. Фізичне обладнання не тестували.
+У [спільній збірці №54](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642)
+на `e36a656d34a761ccee587c2c5d20187de38d68c2` пройшли Standard, SQM та IoT
+після [PR #235](https://github.com/Andrzej1973/padavan-classic-builder/pull/235).
+Ефективні конфігурації ядра в ZIP не вмикають USB, USB Mass Storage
+чи MediaTek xHCI. Фізичне обладнання не тестували.
+
+| Профіль | Розмір TRX, байти |
+| --- | ---: |
+| Standard | 12 007 700 |
+| SQM | 12 048 250 |
+| IoT | 12 400 970 |
+
+У всіх трьох образів розмір у межах `0xe80000`. Для
+`MI-R3Gv2-Classic-build4-untested.zip` звірено всі 68 записів
+`SHA256SUMS`. SHA-256 ZIP
+`eca74d03412fb37cda097dcab4ff15de6cc8bfc227356f5799330c5daad6759a`
+збігається із записом `mi-r3gv2` у маніфесті спільного пакета.
 
 
 ## Using the Classic profiles

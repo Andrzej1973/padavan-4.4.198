@@ -35,6 +35,47 @@ def verify_toolchain(folder, inputs, profile):
     return receipt
 
 
+MANUAL_CONFIG_FILES = (
+    "firmware-requested.config",
+    "firmware-config-validation.json",
+    "firmware-config-checks.json",
+    "target-busybox-audit.json",
+)
+
+
+def exactly_one(folder, name):
+    matches = list(folder.rglob(name))
+    if len(matches) != 1:
+        raise ValueError(f"Expected exactly one {name} in {folder}; found {len(matches)}")
+    return matches[0]
+
+
+def verify_manual_config(folder, profile, revision):
+    requested, validation_path, checks_path, audit_path = (
+        exactly_one(folder, name) for name in MANUAL_CONFIG_FILES
+    )
+    validation = json.loads(validation_path.read_text(encoding="utf-8"))
+    checks = json.loads(checks_path.read_text(encoding="utf-8"))
+    audit = json.loads(audit_path.read_text(encoding="utf-8"))
+    requested_bytes = requested.read_bytes()
+    if (validation.get("status"), validation.get("source_sha"), validation.get("product"),
+            validation.get("profile"), validation.get("requested_config_sha256")) != (
+            "validated", revision, "WR1200JS", profile, hashlib.sha256(requested_bytes).hexdigest()):
+        raise ValueError(f"{profile}: manual config report differs from the selected WR1200JS revision/profile")
+    effective_config_path = exactly_one(folder, "firmware-effective.config")
+    effective_config = effective_config_path.read_bytes()
+    if (checks.get("product"), checks.get("passed"),
+            checks.get("requested_config_sha256"), checks.get("effective_config_sha256")) != (
+            "WR1200JS", True, validation.get("requested_config_sha256"),
+            hashlib.sha256(effective_config).hexdigest()):
+        raise ValueError(f"{profile}: effective config differs from the Kconfig validation report")
+    if (audit.get("image_identity", {}).get("model"), audit.get("success"),
+            audit.get("checks", {}).get("manual_config_propagation")) != (
+            "WR1200JS", True, True):
+        raise ValueError(f"{profile}: target image/manual config audit failed")
+    return (requested, effective_config_path, validation_path, checks_path, audit_path)
+
+
 def verify_iot_build_inputs(inputs, revision, base_image_report):
     """Validate IoT build provenance independently from the isolated TRX digest."""
     if (inputs.get("source_sha") != revision or inputs.get("sqm_profile") != "excluded"
@@ -81,6 +122,10 @@ with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
             receipt = verify_toolchain(folder, inputs, profile)
             archive.write(inputs_path, f"{profile}/{inputs_path.name}")
             archive.write(receipt, f"{profile}/toolchain-sha256.txt")
+        manual_profile = {"standard": "Standard", "sqm": "SQM", "iot": "IoT"}[profile]
+        for evidence in verify_manual_config(folder, manual_profile, revision):
+            archive.write(evidence, f"{profile}/{evidence.name}")
+            checksums.append(f"{hashlib.sha256(evidence.read_bytes()).hexdigest()}  {profile}/{evidence.name}")
         target = f"{profile}/{image.name}"
         archive.write(image, target)
         archive.write(report_path, f"{profile}/{report_path.name}")
