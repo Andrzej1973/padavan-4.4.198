@@ -47,6 +47,7 @@ jobs:
         if: always()
         with:
           name: ssp-host-reproducibility-result
+          retention-days: 14
           path: |
             comparison.json
           if-no-files-found: error

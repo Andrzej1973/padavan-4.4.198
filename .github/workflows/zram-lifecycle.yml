@@ -269,4 +269,5 @@ jobs:
         if: always()
         with:
           name: zram-lifecycle-check
+          retention-days: 14
           path: checks/*.c

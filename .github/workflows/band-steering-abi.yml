@@ -226,6 +226,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wr1200js-client-diagnostics
+          retention-days: 14
           path: |
             abi-results/wr-networkmap-diagnostic
             abi-results/wr-radio-diagnostic
@@ -1918,5 +1919,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: band-steering-mips-abi
+          retention-days: 14
           path: abi-results/
           if-no-files-found: warn
