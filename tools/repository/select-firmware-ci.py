@@ -21,6 +21,7 @@ from board_catalog import load
 
 CATALOG = ".internal/firmware/boards/boards.json"
 PACKAGE_COORDINATOR = ".github/workflows/router-firmware-bundle.yml"
+ABI_CHECKS = "tools/abi-checks/"
 
 
 def buildable(boards):
@@ -32,6 +33,9 @@ def relevant_paths(changed_paths):
     result = set()
     for name in changed_paths:
         if name.startswith("docs/") or name.startswith("tools/repository/"):
+            continue
+        # Only the ABI workflow runs these; check-firmware-ci.py enforces it.
+        if name.startswith(ABI_CHECKS):
             continue
         if name == PACKAGE_COORDINATOR:
             continue

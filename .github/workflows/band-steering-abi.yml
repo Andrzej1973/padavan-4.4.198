@@ -1388,7 +1388,7 @@ jobs:
             -c tools/iot/check-control-record.c -o abi-results/iot-control-record-mips.o
 
       - name: Check private IoT request mailbox
-        run: bash tools/iot/ci/ci-check-control-mailbox.sh
+        run: bash tools/abi-checks/control-mailbox.sh
       - name: Check dedicated IoT HTTP source candidate
         shell: bash
         run: |

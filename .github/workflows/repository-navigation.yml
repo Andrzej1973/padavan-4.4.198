@@ -103,7 +103,7 @@ jobs:
       - name: Check negative CI predicates
         run: bash tools/check-ci-negative-checks.sh
       - name: Check failure handling of extracted workflow scripts
-        run: bash tools/iot/ci/test-check-control-mailbox.sh
+        run: bash tools/abi-checks/test-control-mailbox.sh
       - name: Check Python and shell syntax
         run: python3 -B tools/repository/check-source-syntax.py
       - name: Test changed-platform firmware selection

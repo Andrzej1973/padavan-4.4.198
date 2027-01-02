@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Run ci-check-control-mailbox.sh with stub tools. A failed compiler, host
+# Run control-mailbox.sh with stub tools. A failed compiler, host
 # check or MIPS compilation must stop it with the original exit code.
 set -euo pipefail
-script=$(cd "$(dirname "$0")" && pwd)/ci-check-control-mailbox.sh
+script=$(cd "$(dirname "$0")" && pwd)/control-mailbox.sh
 fixture=$(mktemp -d)
 trap 'rm -r -- "$fixture"' EXIT
 mkdir -p "$fixture"/{bin,toolchain,source/trunk/user/rc}

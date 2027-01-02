@@ -21,7 +21,7 @@ workflows would mostly add indirection. Scripts are the better target.
 One block per pull request. Each script belongs to one subject; there is no
 common "do everything" script.
 
-1. IoT request mailbox checks: `tools/iot/ci/ci-check-control-mailbox.sh`.
+1. IoT request mailbox checks: `tools/abi-checks/control-mailbox.sh`.
 2. `Prepare pinned RC IoT bridge and owned radio-stop hook` (149 lines).
 3. `Check bounded passive connected-device source parser` (117 lines).
 4. `Verify current IoT recovery successor on host and MIPS` (77 lines).
@@ -31,6 +31,10 @@ common "do everything" script.
 
 ## Rules for each block
 
+- Scripts that only `band-steering-abi.yml` runs go to `tools/abi-checks/`.
+  The build selector ignores this directory, so changes there do not start
+  firmware builds. `check-firmware-ci.py` fails if any other file uses
+  the directory.
 - Before the move, record the commands of the old step with stub tools. The
   script must produce the same commands, files and exit codes.
 - Keep a regression test that fails when an error is lost, for example without
