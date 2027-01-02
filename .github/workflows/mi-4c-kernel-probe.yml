@@ -155,6 +155,7 @@ jobs:
           retention-days: 3
           path: ${{ runner.temp }}/mi-4c-classic-rc/
       - name: Verify the MT7628 radio firmware inputs
+        if: ${{ !inputs.wr840n_kernel_probe }}
         run: |
           curl -fsSL --retry 3 "https://codeload.github.com/openwrt/mt76/tar.gz/$MT76_RADIO_REFERENCE" \
             -o "$RUNNER_TEMP/mi-4c-mt76.tar.gz"
