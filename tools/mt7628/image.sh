@@ -80,7 +80,6 @@ for name in "${modules[@]}"; do
 done
 dtb="$kernel/arch/mips/boot/dts/ralink/$(get dts).dtb"
 python3 - "$repo" "$board" "$dtb" <<'PY' || failed=1
-import os
 import subprocess
 import sys
 
@@ -114,12 +113,12 @@ elif writable["firmware"][1] != target["limit"]:
     problems.append("the firmware partition differs from the registry")
 if target["image_format"] == "tplink-v3" and writable.get("firmware", (0,))[0] != int(target["tplink"]["flash_offset"], 16):
     problems.append("the firmware partition does not start where the bootloader looks for it")
-if os.environ.get("R4CM_BREED_CANDIDATE") == "true":
+if target.get("layout_override") == "mi-4c-breed-layout.dtsi":
     expected = {"Bootloader": (0, 0x30000), "Config": (0x30000, 0x10000),
                 "Factory": (0x40000, 0x10000), "firmware": (0x50000, 0xf70000),
                 "Storage": (0xfc0000, 0x40000)}
     if partitions != expected:
-        problems.append("the Breed partitions differ from the historical R4CM map")
+        problems.append("the Breed partitions differ from the Reference layout of Breed")
 if problems:
     raise SystemExit("MT7628 image: flash layout: " + "; ".join(problems))
 print("PASS the device tree covers the flash; only firmware, Config and Storage are writable")

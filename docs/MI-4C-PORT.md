@@ -624,7 +624,7 @@ SPI programmer or UART ready before trying.
   `0x0–0x15ffff`. The largest accepted image is `0xe50000` (15 007 744) bytes;
   the area behind it holds the Padavan settings.
 - The image is not for Breed or other loaders that start the firmware from
-  `0x50000`.
+  `0x50000`. For Breed the Builder has the separate board `mi-4c-breed`.
 - Standard provides the main and guest 2.4 GHz networks.
 - SQM adds CAKE, which starts disabled by default.
 - The router has no 5 GHz radio and no USB port, so Classic has no Band

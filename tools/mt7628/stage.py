@@ -156,6 +156,8 @@ def board_files(tree, target):
         fail("board.mk USB ports differ from the registry")
     (folder / "board.mk").write_text(makefile.rstrip("\n") + "\n" + BOARD_MK.format(radio_5g=int(target["radio_5g"] != "none")), encoding="utf-8", newline="\n")
     header = (reference / "board.h").read_text(encoding="utf-8")
+    # Two bootloaders of one router share the reference, but the update page must tell their images apart.
+    header = re.sub(rf'(?m)^(#define BOARD_PID\s+)"{re.escape(reference.name)}"$', rf'\g<1>"{target["product"]}"', header)
     if f'"{target["product"]}"' not in header:
         fail("board.h product ID differs from the registry")
     # Padavan 3.4 shows every PHY of the SoC; the pages here show the sockets.

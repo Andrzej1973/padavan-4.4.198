@@ -1,8 +1,9 @@
-# Xiaomi Mi Router 4C (R4CM) — stock images and Breed research
+# Xiaomi Mi Router 4C (R4CM) — Breed research
 
-**Use the stock Xiaomi bootloader for the current Padavan Classic Standard
-and SQM images. There is no Breed installation image for R4CM.** The current
-images use the stock layout with firmware at `0x160000`.
+The Builder has a separate board for each bootloader, as Padavan 3.4 does:
+`mi-4c` for the stock Xiaomi bootloader, with firmware at `0x160000`, and
+[`mi-4c-breed`](MI-4C-BREED-INSTALL.md) for Breed, with firmware at `0x50000`.
+**No image of either board has been confirmed on a router.**
 
 | Reference | Identity and intended use |
 | --- | --- |
@@ -189,16 +190,10 @@ or validate the new Linux 4.4.302 firmware on hardware.
 
 ### Linux 4.4.302 CI candidate
 
-Run [Recipient board firmware](../.github/workflows/mt7621-recipient-firmware.yml)
-with `board=MI-4C` and `r4cm_breed_candidate=true` to build the Standard
-and SQM Breed candidates. The mode checks the complete compiled Device Tree
-layout and applies the `0xf70000` image limit. The regular stock workflow
-continues to use its original Device Tree, limits and packaging.
-
-The workflow uploads a separate ZIP artifact for each profile containing
-a `Breed-…-untested.trx`, its configuration, notes and checksums. These
-are **NOT TESTED ON HARDWARE**. The build is for software validation and
-does not use the stock package or release path.
+The first candidates came from a switch of the technical workflow. They are
+now the Builder board `mi-4c-breed`, with profiles Standard and SQM. Its build
+checks the complete compiled Device Tree layout and the `0xf70000` image limit.
+The images are **NOT TESTED ON HARDWARE**.
 
 ### First hardware report, 2027-01-02
 
@@ -332,9 +327,9 @@ What follows for Xiaomi Mi Router 4C:
   Reset of either file on a 4C are not confirmed. This is what blocks a Breed
   image: one tested loader for R4CM is needed first.
 
-Our image is built for the stock layout. It must not be written to `0x50000`:
-the built-in device tree reads the calibration at `0x30000` and keeps its
-settings at `0xfb0000`.
+The `mi-4c` image is built for the stock layout. It must not be written to
+`0x50000`: the built-in device tree reads the calibration at `0x30000` and keeps
+its settings at `0xfb0000`.
 
 ### Reference files and the Builder package
 

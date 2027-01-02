@@ -83,6 +83,9 @@ MODELS = {
     "MI-4C": ("Xiaomi Mi Router 4C", "MI-4C-PORT.md",
               (*CONFIG_EVIDENCE_REPORTS, "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json", "recipient-binding.json"),
               "mi-4c-classic-build", None),
+    "MI-4C-BREED": ("Xiaomi Mi Router 4C (Breed)", "MI-4C-BREED-INSTALL.md",
+                    (*CONFIG_EVIDENCE_REPORTS, "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json", "recipient-binding.json"),
+                    "mi-4c-breed-classic-build", None),
     "TL_C20-V4": ("TP-Link Archer C20 v4", "ARCHER-C20-V4-PORT.md",
                   (*RECIPIENT_REPORTS, "tplink-image.json"), "archer-c20-v4-classic-build", None),
     "RT-N56U": ("ASUS RT-N56U A1", "RT-N56U-A1-PORT.md",
@@ -110,6 +113,11 @@ BOARD_RELEASE_NOTES = {
         "First build, for testing. 16 MiB SPI layout with the stock bootloader: firmware at 0x160000 with a limit of 0xe50000 bytes, one WAN and two LAN sockets and the 2.4 GHz radio of the MT7628AN with the MediaTek driver 4.1.0.0.",
         "The board has no 5 GHz radio and no USB port, so Band Steering, 5 GHz settings, USB/IP, printers and storage are not in the image. The radio driver has 802.11k and 802.11r, but no 802.11v; the switch has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping.",
         "No IoT profile: it needs an MT7603E radio.",
+    ),
+    "MI-4C-BREED": (
+        "For testing, only with the Breed bootloader and its Reference layout: firmware at 0x50000 with a limit of 0xf70000 bytes and calibration at 0x40000. Use the MI-4C images with the stock bootloader.",
+        "An earlier candidate did not start on a tester's router. This build accepts SPI flash chips that the kernel does not list.",
+        "The board has no 5 GHz radio and no USB port, so Band Steering, 5 GHz settings, USB/IP, printers and storage are not in the image. No IoT profile: it needs an MT7603E radio.",
     ),
     "TL_C20-V4": (
         "First build, for testing. Only for hardware v4 (HWID 0x0c200004) with the stock TP-Link bootloader, not for v5. 8 MiB flash with firmware at 0x20000 and a limit of 0x760000 bytes, one WAN and four LAN sockets, the 2.4 GHz radio of the MT7628AN with the MediaTek driver 4.1.0.0 and MT7610E 5 GHz.",

@@ -169,7 +169,7 @@ def check_mi4c_status(registry, entries):
         raise SystemExit("Mi Router 4C must remain Builder-enabled after image verification")
     expected_status = (
         "ci-image-verified; stock-bootloader-only; "
-        "device-runtime-pending; breed-image-pending"
+        "device-runtime-pending"
     )
     if board.get("status") != expected_status:
         raise SystemExit("Mi Router 4C admission status must keep CI, loader and device states separate")
@@ -184,6 +184,20 @@ def check_mi4c_status(registry, entries):
     for marker in ("NOT TESTED ON HARDWARE", "stock Xiaomi bootloader", "No installable image"):
         if marker not in port_notes:
             raise SystemExit(f"Mi Router 4C port notes are missing acceptance boundary: {marker}")
+    # One router, two bootloaders: only the flash layout, the names and the records may differ.
+    breed = next((item for item in registry["boards"] if item["id"] == "mi-4c-breed"), None)
+    if breed is None or breed["product"] == board["product"]:
+        raise SystemExit("Mi Router 4C with Breed needs its own board and product ID")
+    for key in ("platform", "linux", "macro", "profiles", "firmware", "excluded", "recipe", "build_enabled"):
+        if breed[key] != board[key]:
+            raise SystemExit(f"The two Mi Router 4C boards differ in {key}")
+    layout = ("reference", "firmware_limit", "evidence", "layout_override")
+    if ({key: value for key, value in breed["hardware"].items() if key not in layout}
+            != {key: value for key, value in board["hardware"].items() if key not in layout}):
+        raise SystemExit("The two Mi Router 4C boards differ in hardware")
+    selectors = [(ROOT / item["config"]).read_text(encoding="utf-8").splitlines()[1:] for item in (board, breed)]
+    if [line.replace(f'"{board["product"]}"', f'"{breed["product"]}"') for line in selectors[0]] != selectors[1]:
+        raise SystemExit("The two Mi Router 4C boards differ in the service selection")
 
 
 def check_archer_c20_status(registry, entries):
