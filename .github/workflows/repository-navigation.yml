@@ -39,15 +39,24 @@ on:
       - docs/BUILD-SYSTEM.md
       - docs/BOARD-PROFILE-ARCHITECTURE.md
       - .github/workflows/repository-navigation.yml
+      - tools/**
+      - .internal/build-engine/**
+      - .internal/firmware/overlay/**
+      - .github/workflows/**
   pull_request:
     branches: [main]
 
 permissions:
   contents: read
+  actions: read
+
+concurrency:
+  group: repository-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  navigation:
-    name: Repository checks
+  fast:
+    name: Fast CI
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -93,6 +102,10 @@ jobs:
           python3 -B tools/check-router-guide.py "$RUNNER_TEMP/wr1200js-guide.md" "$RUNNER_TEMP/wr1200js-guide.txt"
       - name: Check negative CI predicates
         run: bash tools/check-ci-negative-checks.sh
+      - name: Check Python and shell syntax
+        run: python3 -B tools/repository/check-source-syntax.py
+      - name: Test changed-platform firmware selection
+        run: python3 -B tools/repository/check-firmware-ci.py
       - name: Check firmware bundle archive integrity
         run: python3 -B tools/repository/check-bundle-archive.py
       - name: Check Archer C20 v4 optimization variants
@@ -109,3 +122,117 @@ jobs:
         run: python3 -B tools/recipient/check-replay.py
       - name: Check Classic legacy VPN kernel policy
         run: python3 -B tools/check-legacy-vpn-kernel.py
+
+  select:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    outputs:
+      wr1200js: ${{ steps.select.outputs.wr1200js }}
+      wr_profiles: ${{ steps.select.outputs.wr_profiles }}
+      recipients: ${{ steps.select.outputs.recipients }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Select affected firmware platforms from the canonical board catalog
+        id: select
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          python3 -B tools/repository/select-firmware-ci.py \
+            --base "$BASE_SHA" --head "$HEAD_SHA" \
+            --github-output "$GITHUB_OUTPUT" --report firmware-ci-selection.json
+
+  build_wr1200js:
+    name: WR1200JS / ${{ matrix.profile }}
+    needs: select
+    if: needs.select.outputs.wr1200js == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.wr_profiles) }}
+    uses: ./.github/workflows/build-padavan-4.4-wr1200js.yml
+    with:
+      build_host: ubuntu-24.04
+      toolchain_variant: ssp
+      verification_revision: ${{ github.sha }}
+      linux_update: true
+      sqm_profile: ${{ matrix.profile == 'sqm' && 'profile' || 'excluded' }}
+      evidence_only: true
+      upload_artifacts: false
+      iot_profile: ${{ matrix.profile == 'iot' }}
+      run_candidate_checks: ${{ matrix.profile == 'iot' }}
+      candidate_scope: iot
+      iot_package_only: ${{ matrix.profile == 'iot' }}
+      iot_candidate_variant: ${{ matrix.profile == 'iot' && 'peer82' || 'legacy' }}
+
+  build_recipients:
+    name: Recipient / ${{ matrix.id }}
+    needs: select
+    if: needs.select.outputs.recipients != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.recipients) }}
+    uses: ./.github/workflows/mt7621-recipient-firmware.yml
+    with:
+      board: ${{ matrix.product }}
+      profile: All
+      evidence_only: true
+
+  navigation:
+    name: Repository checks
+    needs: [fast, select, build_wr1200js, build_recipients]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require fast CI and every selected platform build
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FAST_RESULT: ${{ needs.fast.result }}
+          SELECT_RESULT: ${{ needs.select.result }}
+          WR_RESULT: ${{ needs.build_wr1200js.result }}
+          RECIPIENT_RESULT: ${{ needs.build_recipients.result }}
+          WR_SELECTED: ${{ needs.select.outputs.wr1200js }}
+          RECIPIENTS_SELECTED: ${{ needs.select.outputs.recipients }}
+        run: |
+          set -euo pipefail
+          test "$FAST_RESULT" = success || {
+            echo "Fast CI did not pass: $FAST_RESULT" >&2
+            exit 1
+          }
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            test "$SELECT_RESULT" = success || {
+              echo "Firmware platform selection failed: $SELECT_RESULT" >&2
+              exit 1
+            }
+            if [[ "$WR_SELECTED" == true ]]; then
+              test "$WR_RESULT" = success || {
+                echo "WR1200JS build did not pass: $WR_RESULT" >&2
+                exit 1
+              }
+            else
+              test "$WR_RESULT" = skipped || {
+                echo "Unexpected WR1200JS build result: $WR_RESULT" >&2
+                exit 1
+              }
+            fi
+            if [[ "$RECIPIENTS_SELECTED" != '[]' ]]; then
+              test "$RECIPIENT_RESULT" = success || {
+                echo "Recipient build matrix did not pass: $RECIPIENT_RESULT" >&2
+                exit 1
+              }
+            else
+              test "$RECIPIENT_RESULT" = skipped || {
+                echo "Unexpected recipient build result: $RECIPIENT_RESULT" >&2
+                exit 1
+              }
+            fi
+          else
+            test "$SELECT_RESULT" = skipped
+            test "$WR_RESULT" = skipped
+            test "$RECIPIENT_RESULT" = skipped
+          fi
+          echo "PASS: fast CI and all selected platform builds completed successfully."
