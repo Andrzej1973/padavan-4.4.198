@@ -1,7 +1,7 @@
 # Wi-Fi and IoT monitor visual reference
 
 The owner supplied the finished drawing on 2026-11-12 after the monitor brief.
-Preserved reference is `docs/design/reference/iot-wifi-monitor-uk.png`.
+Preserved reference is [`iot-wifi-monitor-uk.png`](https://github.com/Andrzej1973/padavan-classic-builder/releases/download/design-references-v1/iot-wifi-monitor-uk.png).
 Original filename is `a_detailed_ui_mockup_collage_of_a_router_web_inter.png`.
 SHA256 is `a0e5688cf409e987c2fa33a7cecf65be36408937158b62988d75fea7adc5bb66`.
 

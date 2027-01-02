@@ -540,7 +540,8 @@ a proprietary Wi-Fi driver, can select calibration from the unit's own
 `factory` partition after resetting settings, and include USB support for
 routers that have been physically modified to add USB.
 
-**Repository status:** the exact ZIP is committed at
+**Repository status:** the exact ZIP is in the private archive and in Git
+history up to commit `2963eceb`, at
 `.internal/firmware/reference/router-archives/WR840N-reference-materials/mtk_openwrt.zip`.
 Its size is 18,734,648 bytes and its SHA-256 is recorded above. The archive
 remains a historical community reference, not a Builder image or proof of

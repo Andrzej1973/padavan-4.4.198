@@ -25,8 +25,9 @@ Wi-Fi. Classic та виробнича мережева логіка не змі
 макета, а не підтвердження готовності усіх показаних функцій.
 
 Повний набір наданих власником Wi-Fi-референсів тепер збережено в
-`docs/design/reference/`: спільні, розділені, загальні 2,4 ГГц і міст/WDS
-2,4 ГГц. `python tools/webui-preview/check_references.py` перевіряє точний
+Release [design-references-v1](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/design-references-v1): спільні, розділені,
+загальні 2,4 ГГц і міст/WDS 2,4 ГГц. Після розпакування `design-references.zip`
+у корені репозиторію `python tools/webui-preview/check_references.py` перевіряє точний
 перелік, розміри, PNG-заголовки та SHA256. Наявність макета не є доказом
 підтримки показаних параметрів конкретним драйвером або пристроєм.
 
