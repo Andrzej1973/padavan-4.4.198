@@ -147,6 +147,8 @@ the set of pull request 184, because the shared page checks need its dictionary.
 
 The current test configuration enables HTTP/3 in curl with ngtcp2.
 The WebUI uses HTTP. Swap, ZRAM and Band Steering are disabled.
+The `openssl` program is included at the request of a tester, for use over SSH;
+Zapret2 does not need it.
 
 Left out because of the flash: VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy,
 QoS and CAKE, DDNS over HTTPS, zram, tcpdump, socat, iperf3 and vlmcsd. Not
