@@ -66,7 +66,7 @@ import zipfile
 
 root = Path(sys.argv[1])
 sys.path.insert(0, str(root / "tools/mt7628"))
-from tplink_image import digest, MD5_OFFSET
+from tplink_image import digest, header, MD5_OFFSET
 
 start, length, config_start = (int(value, 16) for value in sys.argv[2:])
 archive = root / ".internal/firmware/reference/router-archives/WR840N-reference-materials/mtk_openwrt.zip"
@@ -81,11 +81,11 @@ def is_firmware_only_recovery(data):
         return False
     if data[start:start + 4] != bytes.fromhex("03000000"):
         return False
-    hardware_id, = struct.unpack_from(">I", data, start + 0x34)
-    boot_offset, boot_length = struct.unpack_from(">2I", data, start + 0x84)
-    if hardware_id != 0x08400004 or boot_offset != 0 or boot_length != 0:
-        return False
     payload = data[start:]
+    fields = header(payload)
+    if (fields["hw_id"] != 0x08400004 or fields["fw_length"] != length
+            or fields["boot_ofs"] != 0 or fields["boot_len"] != 0):
+        return False
     return payload[MD5_OFFSET:MD5_OFFSET + 16] == digest(payload)
 
 
@@ -102,6 +102,7 @@ if is_firmware_only_recovery(stock):
 # Isolate the header guard from the wrapper-size and padding checks.
 with_bootloader = bytearray(image)
 struct.pack_into(">2I", with_bootloader, start + 0x84, 0, 0x18224)
+with_bootloader[start + MD5_OFFSET:start + MD5_OFFSET + 16] = digest(with_bootloader[start:])
 if is_firmware_only_recovery(with_bootloader):
     raise SystemExit("A bootloader-bearing header was accepted inside the recovery wrapper")
 corrupted = bytearray(image)
