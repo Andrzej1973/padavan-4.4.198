@@ -10,13 +10,9 @@ tracked = subprocess.run(
     check=True, capture_output=True,
 ).stdout.split(b"\0")
 
-python_roots = (
-    "builder/", "tools/", ".internal/build-engine/", ".internal/tests/",
-)
-shell_roots = (
-    "tools/", ".internal/build-engine/", ".internal/tests/",
-    ".internal/firmware/overlay/padavan-4.4/",
-)
+# .internal contains the maintained build engine, firmware overlays and tests.
+python_roots = ("builder/", "tools/", ".internal/")
+shell_roots = ("tools/", ".internal/")
 python_files = []
 shell_files = []
 for raw in tracked:
