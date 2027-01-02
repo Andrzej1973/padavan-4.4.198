@@ -26,6 +26,14 @@ def read(path):
 
 
 wr = read(".github/workflows/build-padavan-4.4-wr1200js.yml")
+# The workflow delegates its largest build stages to checked-in CI helpers.
+# Include those bodies in source-policy assertions after extracting them from YAML.
+wr_sources = "\\n".join([
+    wr,
+    read("tools/ci/prepare-wr1200js-board.sh"),
+    read("tools/ci/verify-wr1200js-firmware.sh"),
+    read("tools/ci/verify-wr1200js-image-upload.sh"),
+])
 three = read(".github/workflows/build-wr1200js-three-images.yml")
 multi = read(".github/workflows/build-multiple-boards.yml")
 router_bundle = read(".github/workflows/router-firmware-bundle.yml")
@@ -126,8 +134,8 @@ for board in catalog["boards"]:
         assert board["bundle"]["workflow"] == ".github/workflows/mt7621-recipient-firmware.yml", (
             f"{board['id']}: must take the shared recipe")
 for gate in ("verify-shared-service-versions.py", "mt7612e-wnm.sh", "verify-wifi-5g-wnm-image.py", "prepare-unified-nav.py"):
-    assert gate in wr, f"WR1200JS recipe: {gate} is missing"
-assert 0 <= wr.find("tools/ipset/prepare.py") < wr.find("tools/services-nav/prepare-unified-nav.py"), (
+    assert gate in wr_sources, f"WR1200JS recipe or extracted CI helper: {gate} is missing"
+assert 0 <= wr_sources.find("tools/ipset/prepare.py") < wr_sources.find("tools/services-nav/prepare-unified-nav.py"), (
     "IPSet must be staged before the unified navigation")
 
 profile_selector = wr.split("      - name: Select WR1200JS SQM configuration", 1)
