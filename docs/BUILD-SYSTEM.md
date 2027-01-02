@@ -29,6 +29,17 @@ verified ZIP locally after the manual run. A complete local cross-toolchain
 build procedure is not currently provided; do not describe the Actions build
 as a local compilation.
 
+## CI validation levels
+
+Pull requests targeting main use three levels of firmware validation:
+
+1. **Fast CI — every pull request.** The required Repository checks status waits for Python and Bash syntax, board/profile/configuration checks, repository structure, source checksums and licensing metadata.
+2. **Affected-platform compilation — automatically selected.** The selector compares changed files with each enabled board's canonical bundle.paths in the board catalog. It compiles every supported profile for each affected platform: Standard/SQM/IoT where available, Performance on Archer C20 v4, and the three WR1200JS profiles. Documentation-only and repository-audit-only changes do not trigger firmware compilation. Changes to shared recipe, overlay or dependency inputs intentionally select every affected board.
+3. **Full firmware verification — manual before important releases.** Run Full firmware verification / all supported boards from main. It compiles all 17 build-enabled platforms and every profile without uploading firmware binaries or ZIP artifacts. Keep the successful Actions run URL and source SHA with the release record.
+
+The branch ruleset continues to require the existing Repository checks context. That job is now the final gate: it succeeds only when Fast CI and all selected platform builds succeed. The expensive platform builds run in parallel with Fast CI. A skipped platform build is accepted only when the selector reports no changed inputs for that recipe.
+
+Pull-request and full-verification builds are evidence-only. The runner compiles and verifies the images locally, but the workflow suppresses firmware, package and diagnostic artifact uploads. This keeps local-only components out of public Actions artifacts. The manually dispatched Router firmware package bundle remains the separate packaging workflow; it is not a substitute for the evidence-only full verification run.
 ## Ubuntu build-host packages
 
 The WR1200JS CI workflow installs these Ubuntu host packages. They provide
