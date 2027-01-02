@@ -291,7 +291,6 @@ jobs:
           key: wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}${{ inputs.artifact_suffix }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}${{ inputs.artifact_suffix }}-
-            wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}-
 
       - name: Configure compiler cache
         if: ${{ !inputs.disable_compiler_cache }}
