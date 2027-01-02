@@ -138,6 +138,12 @@ for gate in ("verify-shared-service-versions.py", "mt7612e-wnm.sh", "verify-wifi
 assert 0 <= wr_sources.find("tools/ipset/prepare.py") < wr_sources.find("tools/services-nav/prepare-unified-nav.py"), (
     "IPSet must be staged before the unified navigation")
 
+cache_restore = wr.split("      - name: Restore compiler cache", 1)[1].split("      - name:", 1)[0]
+assert "wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}${{ inputs.artifact_suffix }}-" in cache_restore
+assert "wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}-" not in cache_restore, (
+    "WR1200JS compiler cache must not fall back across firmware profiles"
+)
+
 profile_selector = wr.split("      - name: Select WR1200JS SQM configuration", 1)
 assert len(profile_selector) == 2, "WR1200JS profile selector step is missing"
 assert "check-owned-toolchains.py" in profile_selector[0], (
