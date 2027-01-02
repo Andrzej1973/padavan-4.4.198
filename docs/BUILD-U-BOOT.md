@@ -21,6 +21,7 @@ runner packages are resolved at build time.
 | Recipe ID | Board | Status |
 | --- | --- | --- |
 | `k2p-a1-a2` | Phicomm K2P A1/A2, 16 MiB SPI NOR | Source build and artifact checks passed in [run 3](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52944362345). Hardware validation is pending. |
+| `wr840n-v4` | TP-Link TL-WR840N v4 retail, 8 MiB SPI NOR | Pinned OEM archive and `WR840NV4_config` are staged as an experimental source-build recipe. CI compilation and hardware validation are pending. |
 
 K2P run 3 used Builder revision `e68fc1802be1c3acb7e6e24d8c45c927568cae31`
 with GCC 12.4.0, GNU ld 2.42 and `-fgnu89-inline` for the vendor headers.
@@ -33,6 +34,12 @@ Add a recipe only after verifying the exact board revision, source and license,
 flash and DRAM, expected output format, protected ranges and recovery route.
 Use the board's own source config and add a separate build adapter when it needs
 a different toolchain or Makefile interface.
+
+The WR840N v4 source adapter verifies the complete TP-Link GPL archive SHA-256
+and size, extracts only the pinned U-Boot subtree, and verifies the hash of
+`WR840NV4_config` before building. The resulting artifact is an experimental
+bootloader candidate; it does not establish safe installation, recovery, or
+flash-boundary behavior.
 
 The official [TP-Link TL-WR840N v4 GPL archive](https://static.tp-link.com/resources/gpl/TL-WR840N_V4_GPL.tar.gz)
 (226,711,205 bytes; SHA-256
