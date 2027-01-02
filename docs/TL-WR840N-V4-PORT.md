@@ -895,6 +895,16 @@ visible in assertion strings. Together with the AP version string it
 supports a common source family. The differing MCU payloads and
 the absence of matching OEM source prevent an exact revision match.
 
+### Inventory of the OEM GPL archive
+
+The two supplied TP-Link GPL archive copies have the same SHA-256 as
+the pinned archive. The archive listing contains no entries under
+`mt_wifi_ap/`. It contains six files under `rt2860v2_ap/`, none ending
+in `.c`, and 164 C files under `rt2860v2/`. No ZIP or compressed tar
+archive was found under the kernel wireless directory. The `rt2860v2/`
+source still needs a source-to-binary match before it can be used as
+the basis for the retail 170407 driver.
+
 ### OEM wired PHY initialization
 
 The 170407 rootfs script `sbin/config-mii.sh` (SHA-256
