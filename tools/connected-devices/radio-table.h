@@ -61,6 +61,19 @@ static inline int wr_radio_decode_entries(unsigned long count,
     *output = candidate;
     return 1;
 }
+/* The MT7615 DBDC driver returns the stations of both bands to every query and
+ * numbers the networks across them. Keep two networks from first on, as 0 and 1. */
+static inline void wr_radio_keep_band(struct wr_radio_snapshot *table, unsigned int first)
+{
+    size_t i, kept = 0;
+    for (i = 0; i < table->count; i++) {
+        struct wr_radio_client client = table->clients[i];
+        if (client.ap_index < first || client.ap_index > first + 1) continue;
+        client.ap_index = (unsigned char)(client.ap_index - first);
+        table->clients[kept++] = client;
+    }
+    table->count = kept;
+}
 static inline int wr_radio_decode(const RT_802_11_MAC_TABLE *table,
                                  size_t length, int streams,
                                  struct wr_radio_snapshot *output)

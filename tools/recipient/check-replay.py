@@ -82,6 +82,21 @@ with tempfile.TemporaryDirectory() as work:
     )
     assert result.returncode != 0 and "linux-4.4.x/.config" in result.stderr, result
 
+# One MT7615D module replaces both donor radios in the image checks.
+target = board("K2P")
+bound = bind_checks(compiled, target)["run"]
+assert "for radio in; do" in bound and "verify-wifi-kvr-image.py . --model K2P" in bound
+capacity = bind_checks(named(recipe, "Verify station capacities from compiled radio flags"), target)["run"]
+assert "--first-radio mt7615 --second-radio none" in capacity
+
+# An MT7620N board has neither the MT7612E module nor its checks.
+target = board("RT-N14U")
+bound = bind_checks(compiled, target)["run"]
+assert "for radio in; do" in bound and "verify-wifi-5g-wnm-image.py" not in bound
+assert "verify-ui-image.py trunk/romfs --single-radio" in bound
+capacity = bind_checks(named(recipe, "Verify station capacities from compiled radio flags"), target)["run"]
+assert "--first-radio mi-mini --second-radio none" in capacity
+
 # Profile selection changes SQM without restoring unrelated service defaults.
 with tempfile.TemporaryDirectory(dir=ROOT / ".internal/firmware/boards/custom") as work:
     config = Path(work) / "firmware.config"

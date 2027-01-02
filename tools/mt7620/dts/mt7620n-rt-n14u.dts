@@ -1,0 +1,81 @@
+/include/ "mt7620a-padavan.dtsi"
+
+/* Pins: Padavan 3.4 RT-N14U board.h, the same as OpenWrt mt7620n_asus_rt-n14u.
+ * "padavan,mt7620a" selects the shared Padavan code of the Ethernet driver. */
+/ {
+	model = "ASUS RT-N14U";
+	compatible = "asus,rt-n14u", "padavan,mt7620a", "ralink,mt7620n-soc";
+
+	pinctrl {
+		/* Four LEDs use the pins of the switch LEDs, and the buttons use the I2C pins. */
+		ephy {
+			ephy-mux {
+				mtk,group = "ephy", "wled";
+				mtk,function = "gpio";
+			};
+		};
+	};
+
+	/* Labels are the names that rc looks up. 1 = active low. */
+	leds {
+		compatible = "gpio-leds";
+
+		wan {
+			label = "wan";
+			gpios = <&gpio2 0 1>;
+		};
+
+		lan {
+			label = "lan";
+			gpios = <&gpio2 1 1>;
+		};
+
+		usb {
+			label = "usb";
+			gpios = <&gpio2 2 1>;
+		};
+
+		power {
+			label = "power";
+			gpios = <&gpio2 3 1>;
+		};
+
+		wifi {
+			label = "wifi";
+			gpios = <&gpio3 0 1>;
+		};
+	};
+
+	gpio-keys-polled {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			gpios = <&gpio0 1 1>;
+			linux,code = <408>;
+		};
+
+		wps {
+			label = "wps";
+			gpios = <&gpio0 2 1>;
+			linux,code = <529>;
+		};
+	};
+
+	/* This board keeps its only wired MAC address at another offset. */
+	ethernet@10100000 {
+		mediatek,portmap = "wllll";
+		mtd-mac-address = <&factory 0x18e>;
+	};
+
+	/* Switch ports of the WAN and LAN1 to LAN4 sockets. */
+	gsw@10110000 {
+		padavan,ports = <0 1 2 3 4>;
+	};
+
+	/* MT7620N has no PCIe. */
+	pcie@10140000 {
+		status = "disabled";
+	};
+};

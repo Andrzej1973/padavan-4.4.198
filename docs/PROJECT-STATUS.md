@@ -44,7 +44,7 @@
 Фактична кількість плат, їхня доступність у Builder і машинозчитуваний статус підтримки визначаються **виключно** канонічним [реєстром boards.json](../.internal/firmware/boards/boards.json). Поле build_enabled визначає доступність у Builder; поле status описує поточний рівень доказів. Збірка в CI не дорівнює фізичному прийманню пристрою.
 
 <!-- BEGIN GENERATED BOARD REGISTRY SUMMARY -->
-**Registry snapshot:** 17 registered; 17 build-enabled; 0 not build-enabled; 0 in development.
+**Registry snapshot:** 19 registered; 19 build-enabled; 0 not build-enabled; 0 in development.
 
 Detailed models, profiles and exact status values are shown in the [Builder board table](../README.md). The machine-readable source is [boards.json](../.internal/firmware/boards/boards.json).
 <!-- END GENERATED BOARD REGISTRY SUMMARY -->
@@ -165,6 +165,12 @@ Standard і SQM у CI. Фізичне тестування цих портів �
 - **Xiaomi Mi Router 4C (MT7628AN) — CI image-verified для Standard і SQM, stock Xiaomi bootloader only.** Плату включено до Builder після повної збірки та image/ZIP-перевірок у run [#52545444969](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52545444969) на `5413eecab45525369f69fff84aa14cd730d1433c`. Розміри TRX: Standard — 11 227 162 байти; SQM — 11 262 104 байти; ліміт — 15 007 744. **На фізичному роутері не тестовано. Breed-сумісного образу немає**: збережений DTB-кандидат не є образом для прошивання, а наданий Breed-файл має зсуви Mi Router 4A. До окремої перевірки R4CM bootloader використовувати лише штатний Xiaomi bootloader; не записувати ці образи через Breed. [Порт і докази](MI-4C-PORT.md) · [Breed](MI-4C-BREED.md) · [Issue #178](https://github.com/Andrzej1973/padavan-classic-builder/issues/178).
 
 - **TP-Link Archer C20 v4 (MT7628AN) — допущено до Builder, фізичне приймання очікується.** Builder ID `archer-c20-v4`, продукт `TL_C20-V4`, recipe `recipient`, профілі Standard (`-Os`) і Performance (`-O2`). Обидва образи та пакет повторно пройшли перевірки у повній [збірці №54](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52954617642) на `e36a656d34a761ccee587c2c5d20187de38d68c2`. В артефакті плати перевірено `TL_C20-V4-Classic-build4-untested.zip` (27 955 431 байт, SHA-256 `3790d1f77f2e19ecaf2f382e0fac57ec6e9fca4b4aa839b7dbb8ff5dea69bccc`). Попередній детальний аудит розмірів і вмісту `tp_recovery.bin` зафіксовано в [run №52599537655](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/52599537655). Служби в обох профілях однакові, Band Steering включено й типово вимкнено. **На фізичному роутері не тестовано**; образи призначені лише для заводського завантажувача TP-Link v4, образу для Breed немає. [Порт і докази](ARCHER-C20-V4-PORT.md) · [Issue #185](https://github.com/Andrzej1973/padavan-classic-builder/issues/185).
+
+- **ASUS RT-N14U (MT7620N, лише 2,4 ГГц) — порт підготовлено, на роутері не тестовано.** Builder ID `rt-n14u`, профілі Standard і SQM. [Порт і докази](RT-N14U-PORT.md).
+
+- **MAC-адреси портів перевірено для всіх плат.** У Newifi D1 LAN і WAN мали однакову адресу з Factory `0xE006`; LAN тепер читається з `0xE000`. Підготовка кожної плати перевіряє ці адреси (`tools/recipient/check-mac.py`).
+
+- **Phicomm K2P A1/A2 (MT7621, MT7615D) — порт підготовлено, на роутері не тестовано.** Builder ID `k2p`, профілі Standard і SQM, лише для карти flash заводського завантажувача (прошивка з `0xA0000`). Порядок гнізд LAN і встановлення через заводський завантажувач не підтверджені. [Порт і докази](K2P-PORT.md).
 
 - **TP-Link TL-WR840N v4 — дослідження, без збірки в Builder.** Перевірено офіційний GPL-архів TP-Link (226 711 205 байтів, SHA-256 `b2542a0e1ac4c10357e924b5b8029d1c38ea3fafb728b747b45f03998cdcf8ba`): у ньому є OEM `rt2860v2` для Linux 2.6.36 і vendor U-Boot із `WR840NV4_config`. Відповідність Wi-Fi дерева модулю `mt_wifi.ko` не встановлена; джерело містить notice про попередню письмову згоду на зміни. Конфіг U-Boot не задає розмір 8 MiB та захищені ділянки Config/Factory; аналіз `erase linux` показує можливе стирання до кінця SPI, якщо використати його як є. Тому рецепт U-Boot не доданий, образу й CI-збірки немає. [Технічний стан порту](TL-WR840N-V4-PORT.md) · [U-Boot Builder](BUILD-U-BOOT.md).
 

@@ -76,7 +76,7 @@ contains 46 source profile directories in the preserved donor inventory. Five of
 those upstream profiles are already represented by donor references in Builder;
 the other 41 remain research candidates. These are counts of upstream profile
 directories, not counts of Builder models: the canonical Builder registry now has
-17 enabled IDs, including ports sourced from SDK and other reviewed overlays.
+19 enabled IDs, including ports sourced from SDK and other reviewed overlays.
 Several donor profiles may describe hardware variants that need separate identity
 and flash-layout validation.
 
@@ -103,7 +103,7 @@ applicable profile with the existing image checks and ZIP packager.
 | [JCG-Q20](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Q20) | Queued for hardware and recipe audit |
 | [JCG-Q20-PB](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Q20-PB) | Queued for hardware and recipe audit |
 | [JCG-Y2](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/JCG-Y2) | Queued for hardware and recipe audit |
-| [K2P](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/K2P) | Queued for hardware and recipe audit |
+| [K2P](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/K2P) | Builder catalog: `k2p` |
 | [K2P-USB](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/K2P-USB) | Queued for hardware and recipe audit |
 | [MI-4](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-4) | Builder catalog: `mi-4` |
 | [MI-R3G](../.internal/firmware/reference/boards/vipshmily-padavan-4.4/trunk/configs/boards/MI-R3G) | Builder catalog: `mi-r3g` |

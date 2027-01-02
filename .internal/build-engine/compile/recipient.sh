@@ -82,8 +82,9 @@ if [ "$soc" = MT7620 ]; then
     --board "$board" --profile "$profile" --output "$output/kernel-parity.json"
   flash=spi@b00
   if [ "$(get nand)" = True ]; then flash=nand@810; fi
-  for node in "palmbus@10000000/$flash" ethernet@10100000 gsw@10110000 wmac@10180000 pcie@10140000 \
-    usb@101c0000 usb@101c1000; do
+  nodes=("palmbus@10000000/$flash" ethernet@10100000 gsw@10110000 wmac@10180000 usb@101c0000 usb@101c1000)
+  if [ "$(get radio_5g)" != none ]; then nodes+=(pcie@10140000); fi
+  for node in "${nodes[@]}"; do
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done
 elif [ "$soc" = MT7628 ]; then
@@ -109,6 +110,7 @@ elif [ "$soc" = RT3883 ]; then
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done
 else
+  if [ "$board" = K2P ]; then python3 tools/prepare-k2p.py "$dtb" --verify-dtb; fi
   python3 tools/recipient/check-kernel.py "$sdk" --board "$board" --profile "$profile" \
     --output "$output/kernel-parity.json"
 fi
@@ -169,6 +171,13 @@ fi
 shopt -s nullglob
 images=("$trunk/images/${board}"_*.trx)
 test "${#images[@]}" -eq 1
+if [ "$(get radio_5g)" = MT7615D ]; then
+  # The module of both bands with the radio profile and power tables of the board.
+  test "$(find "$romfs/lib/modules" -type f -name mt_7615e.ko | wc -l)" -eq 1
+  for file in l1profile.dat SingleSKU_mt7615e-sku.dat SingleSKU_mt7615e-sku-bf.dat; do
+    cmp -- "$trunk/configs/boards/$board/$file" "$romfs/etc_ro/Wireless/$file"
+  done
+fi
 python3 tools/verify-rt-ac1200gu-image.py "${images[0]}" "$romfs" --model "$board" \
   --unsquashfs "$trunk/tools/mksquashfs_xz/unsquashfs" > "$output/image.json"
 python3 .internal/firmware/overlay/padavan-4.4/ports/iperf3/verify-image.py "$trunk" "$output/iperf3-image-checks.json" \

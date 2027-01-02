@@ -21,6 +21,12 @@ def transform(text):
     # Both DBDC format strings require two arguments, one per BSS.
     first = first.replace('"FtSupport=%d;%d\\n",i_val);',
                           '"FtSupport=%d;%d\\n",i_val,i_val);')
+    # MT7615 DBDC also joins the values of both bands, so each band has to name its two networks.
+    # With one value, 802.11r of 2.4 GHz would go to the 5 GHz guest network.
+    condition = "#if defined (BOARD_MT7915_DBDC)\n"
+    if first.count(condition) != 1:
+        raise ValueError("Pinned DBDC condition of FtSupport changed")
+    first = first.replace(condition, "#if defined (BOARD_MT7915_DBDC) || defined (BOARD_MT7615_DBDC)\n")
     first = first.replace("//802.11KVR", "/* WR_KVR_SINGLE_RECORD: one authoritative value per key. */", 1)
     text = text[:start] + first + text[end:]
     for key in ("RRMEnable", "WNMEnable"):

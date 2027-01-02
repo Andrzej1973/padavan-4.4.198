@@ -171,9 +171,16 @@ def bind_checks(step, target):
         if target["radio_5g"] == "MT7610E" and target["soc"] == "MT7621":
             # The MT7610E driver has no RSSI thresholds, so it has no RSSI observer either.
             script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in mt76x3; do")
+        if target["radio_5g"] == "MT7615D":
+            # One MT7615D serves both bands. Its driver has RSSI thresholds, but no RSSI observer.
+            script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in; do")
+            script = replace(script, "verify-wifi-kvr-image.py .", f"verify-wifi-kvr-image.py . --model {product}")
         if target["soc"] == "MT7620":
             # 2.4 GHz is rt2860v2 in vmlinux; tools/mt7620/image.sh checks it.
-            script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in mt76x2; do")
+            single = target["radio_5g"] == "none"
+            script = replace(script, "for radio in mt76x2 mt76x3; do", f"for radio in{'' if single else ' mt76x2'}; do")
+            if single:
+                script = drop(script, "verify-wifi-5g-wnm-image.py")
             # No USB 3.0 host and no hardware NAT either.
             script = drop(script, "verify-wifi-kvr-image.py", "'CONFIG_MT7603E_BAND_STEERING_7603=y'",
                           "'Enabled module, requested offload [WAN]<->[LAN]'",
@@ -227,12 +234,16 @@ def bind_checks(step, target):
         second = {"MT7610E": "mt7610", "none": "none"}[target["radio_5g"]]
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
                          f"check-built-radio-capacity.py padavan-4.4 --first-radio mt7628 --second-radio {second}")
+    elif name == "Verify station capacities from compiled radio flags" and target["radio_5g"] == "MT7615D":
+        script = replace(script, "check-built-radio-capacity.py padavan-4.4",
+                         "check-built-radio-capacity.py padavan-4.4 --first-radio mt7615 --second-radio none")
     elif name == "Verify station capacities from compiled radio flags" and target["radio_5g"] == "MT7610E":
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
                          "check-built-radio-capacity.py padavan-4.4 --second-radio mt7610")
     elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7620":
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
-                         "check-built-radio-capacity.py padavan-4.4 --first-radio mi-mini")
+                         "check-built-radio-capacity.py padavan-4.4 --first-radio mi-mini"
+                         + (" --second-radio none" if target["radio_5g"] == "none" else ""))
     elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "RT3883":
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
                          "check-built-radio-capacity.py padavan-4.4 --first-radio rt3883/rt2860v2 "

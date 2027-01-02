@@ -44,11 +44,18 @@ RADIO = {
     "RT_ATE": "n", "RT_VIDEO_TURBINE": "n", "RA_HW_NAT_WIFI": "n",
     "RT_DOT11K_RRM": "y", "RT_DOT11R_FT": "y", "RT_BAND_STEERING": "y",
 }
+# MT7620N boards have neither PCIe nor a second radio.
+# stage.py declares the last three, because only the Kconfig of the MT7612E driver has them.
+SINGLE_RADIO = {"SECOND_IF_NONE": "y", "RT_SECOND_IF_MT7612E": "n", "RT_BAND_STEERING": "n", "PCI": "n",
+                "RT_MAX_CLIENTS": "64", "RT_READ_MAC_FROM_MTD": "y", "RT_80211N_DRAFT3": "y"}
+# Options of the MT7612E driver and of the PCIe bus.
+DUAL_ONLY = {"RT_DOT11K_RRM", "RT_DOT11R_FT", "RT_VIDEO_TURBINE", "RT_ATE"}
 # Printing works before any module loads.
 SERVICES = {"USB_PRINTER": "y"}
 # Must survive Kconfig: drivers that depend on the choices above.
 REQUIRED = ("BUILTIN_DTB PCI GPIO_SYSFS NETFILTER VLAN_8021Q BRIDGE NET_MEDIATEK_GSW_MT7620 "
             "RT2860V2_AP MT76X2_AP MT76X2_AP_APCLI MTD_SPLIT_UIMAGE_FW").split()
+SECOND_RADIO = {"PCI", "MT76X2_AP", "MT76X2_AP_APCLI"}
 PROFILE_OPTIONS = {"NET_SCH_CAKE", "SHORTCUT_FE"}
 # Differences from WR1200JS that the MT7620 hardware explains. Anything else fails the check.
 EXPLAINED = {
@@ -71,6 +78,13 @@ EXPLAINED = {
         "RALINK_BUILTIN_DTB_NAME FIRST_IF_MT7603E MT76X3_AP RT_FIRST_CARD RT_FIRST_IF_RF_OFFSET"),
     "a host path that Kconfig does not store": "DEFCONFIG_LIST",
 }
+EXPLAINED_SINGLE_RADIO = {
+    "the board has one radio and no MediaTek radio module": (
+        "RT_SECOND_CARD RT_SECOND_IF_RF_OFFSET RT_SINGLE_SKU"),
+    "the SoC has no PCIe": (
+        "DEVPORT PCI_DOMAINS PCI_QUIRKS PCI_DISABLE_COMMON_QUIRKS OF_ADDRESS_PCI OF_PCI OF_PCI_IRQ "
+        "GENERIC_PCI_IOMAP NO_GENERIC_PCI_IOPORT_MAP USB_EHCI_PCI USB_OHCI_PCI"),
+}
 
 
 def options(text):
@@ -88,7 +102,10 @@ def set_options(text, values):
 
 def choices(target):
     """Every option that the hardware of this board sets."""
-    return {**HARDWARE, **RADIO, **SERVICES, **{key[7:]: value for key, value in target.get("kernel", {}).items()}}
+    radio = RADIO
+    if target["radio_5g"] == "none":
+        radio = {key: value for key, value in RADIO.items() if key not in DUAL_ONLY} | SINGLE_RADIO
+    return {**HARDWARE, **radio, **SERVICES, **{key[7:]: value for key, value in target.get("kernel", {}).items()}}
 
 
 def bind(text, target):
@@ -96,11 +113,18 @@ def bind(text, target):
     return set_options(text, {**choices(target), "RALINK_BUILTIN_DTB_NAME": f'"{target["dts"]}"'})
 
 
+def explanations(target):
+    return {**EXPLAINED, **(EXPLAINED_SINGLE_RADIO if target["radio_5g"] == "none" else {})}
+
+
 def check(expected, actual, target, profile):
-    explained = {key for keys in EXPLAINED.values() for key in keys.split()}
+    single = target["radio_5g"] == "none"
+    explained = {key for keys in explanations(target).values() for key in keys.split()}
     lost = {}
     for key, value in expected.items():
         if key in PROFILE_OPTIONS or key in HARDWARE or key in RADIO or key in explained or key.startswith("MT7603E_") or value == "n":
+            continue
+        if single and (key in SINGLE_RADIO or key.startswith("MT76X2_AP")):
             continue
         present = actual.get(key, "n")
         if present == "n" or (value not in ("y", "m") and present != value):
@@ -110,7 +134,7 @@ def check(expected, actual, target, profile):
                          "\n".join(f"  {key}: {value}" for key, value in sorted(lost.items())))
     wanted = choices(target)
     wrong = {key for key, value in wanted.items() if actual.get(key, "n") != value}
-    wrong |= {key for key in REQUIRED if actual.get(key, "n") == "n"}
+    wrong |= {key for key in REQUIRED if actual.get(key, "n") == "n" and not (single and key in SECOND_RADIO)}
     # The SDK sets these from the firmware profile.
     if (actual.get("NET_SCH_CAKE", "n") == "m") != (profile == "SQM"):
         wrong.add("NET_SCH_CAKE")
@@ -132,7 +156,7 @@ def main():
     check(*(options(path.read_text(encoding="utf-8")) for path in (args.donor, args.effective)),
           board(args.board), args.profile)
     args.output.write_text(json.dumps({"board": args.board, "profile": args.profile, "success": True,
-                                       "explained_by_hardware": EXPLAINED}, indent=2) + "\n", encoding="utf-8")
+                                       "explained_by_hardware": explanations(board(args.board))}, indent=2) + "\n", encoding="utf-8")
     print("PASS: every WR1200JS kernel option is present or explained by the MT7620 hardware")
 
 

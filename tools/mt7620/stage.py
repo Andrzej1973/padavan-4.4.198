@@ -27,13 +27,37 @@ RADIO = "trunk/proprietary/rt_wifi/rtsoc/2.7.X.X/rt2860v2"
 WIRELESS = "drivers/net/wireless/mediatek"
 NAND = "trunk/linux-3.4.x/drivers/mtd/ralink"
 BOARD_MK = """
-# The SoC radio serves 2.4 GHz and a PCIe MT7612E serves 5 GHz.
+# The SoC radio serves 2.4 GHz. {second_radio}
 override BOARD_2G_IN_SOC=1
 override BOARD_5G_IN_SOC=0
 override BOARD_HAS_2G_RADIO=1
-override BOARD_HAS_5G_RADIO=1
-CFLAGS += -DUSE_WID_2G=7620 -DUSE_WID_5G=7612
+override BOARD_HAS_5G_RADIO={radio_5g}
+CFLAGS += -DUSE_WID_2G=7620{wid_5g}
 CFLAGS += -DCONFIG_RALINK_MT7620 -DUSE_MTK_ESW -DUSE_SINGLE_MAC -DAP_MODE_LAN_TAGGED
+"""
+
+
+def board_mk(target):
+    if target["radio_5g"] == "none":
+        text = BOARD_MK.format(second_radio="There is no 5 GHz radio.", radio_5g=0, wid_5g="")
+    else:
+        text = BOARD_MK.format(second_radio="A PCIe MT7612E serves 5 GHz.", radio_5g=1, wid_5g=" -DUSE_WID_5G=7612")
+    # User space sizes its buffers and logs for 128 MB unless the board says otherwise.
+    return text + (f"CONFIG_BOARD_RAM_SIZE={target['ram_mb']}\n" if "ram_mb" in target else "")
+
+
+# The built-in radio also uses these options, but only the Kconfig of the MT7612E driver declares them.
+SHARED_RADIO_OPTIONS = """
+if MI_MINI_RADIO
+config RT_MAX_CLIENTS
+	int "Maximum number of Wi-Fi clients"
+	default 64
+config RT_READ_MAC_FROM_MTD
+	bool "Read the radio MAC address from Factory"
+	default y
+config RT_80211N_DRAFT3
+	bool "20/40 MHz coexistence"
+endif
 """
 
 
@@ -117,14 +141,14 @@ def board_files(tree, target):
     folder.mkdir()
     reference = REFERENCE / target["reference"]
     makefile = (reference / "board.mk").read_text(encoding="utf-8")
-    if len(re.findall(rf"^CFLAGS \+= -D{target['macro']}$", makefile, re.M)) != 1:
+    if len(re.findall(rf"^CFLAGS \+=(?: -D\w+)*? -D{target['macro']}(?= |$)", makefile, re.M)) != 1:
         fail("board.mk does not define " + target["macro"])
     if re.search(r"USE_MTK_ESW|USE_WID_|CONFIG_RALINK_MT7620|BOARD_HAS_2G_RADIO", makefile):
         fail("board.mk already selects the radios or the switch")
     ports = re.findall(r"^BOARD_NUM_USB_PORTS=(\d+)$", makefile, re.M)
     if ports != [str(target["usb_ports"])]:
         fail("board.mk USB ports differ from the registry")
-    (folder / "board.mk").write_text(makefile.rstrip("\n") + "\n" + BOARD_MK, encoding="utf-8", newline="\n")
+    (folder / "board.mk").write_text(makefile.rstrip("\n") + "\n" + board_mk(target), encoding="utf-8", newline="\n")
     header = (reference / "board.h").read_text(encoding="utf-8")
     if f'"{target["product"]}"' not in header:
         fail("board.h product ID differs from the registry")
@@ -156,6 +180,18 @@ def stage(tree, target, donor):
         work = Path(temporary)
         ethernet(kernel, work)
         radio(kernel, work)
+        if target["radio_5g"] == "none":
+            with (kernel / WIRELESS / "mi-mini/Kconfig").open("a", encoding="utf-8", newline="\n") as options:
+                options.write(SHARED_RADIO_OPTIONS)
+            # The PCI helper of the vendor drivers does not compile without PCI, as on MT7628.
+            makefile = kernel / "drivers/net/wireless/wifi_utility/Makefile"
+            source = makefile.read_text(encoding="utf-8")
+            objects = "wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o"
+            if source.count(objects) != 1:
+                fail("unexpected wifi_utility objects")
+            makefile.write_text(source.replace(
+                objects, "wifi_utility-y := mt_wifi_mtd.o\nwifi_utility-$(CONFIG_PCI) += pci_mediatek_rbus.o"),
+                encoding="utf-8", newline="\n")
         if target["nand"]:
             nand(kernel, work)
     before = (tree / f"trunk/configs/boards/{donor}/kernel-4.4.x.config").read_text(encoding="utf-8")

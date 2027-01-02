@@ -24,7 +24,7 @@ recipients = {entry["id"] for entry in boards
 def selected(*paths):
     return set(select_affected(boards, paths))
 
-assert len(enabled) == 17, f"Expected 17 enabled platforms, found {len(enabled)}"
+assert len(enabled) == 19, f"Expected 19 enabled platforms, found {len(enabled)}"
 assert selected("docs/BUILD-SYSTEM.md", "README.md") == set()
 assert selected("tools/repository/audit.py") == set()
 assert selected(".github/workflows/router-firmware-bundle.yml") == set()
