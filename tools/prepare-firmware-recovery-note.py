@@ -88,6 +88,8 @@ BOARD_NOTES = {
             'остаётся на месте.'),
     },
 }
+# The same stock bootloader and recovery.
+BOARD_NOTES['TL_WR840N-V4'] = BOARD_NOTES['TL_C20-V4']
 SOURCES = {'EN': 'EN.footer', 'UK': 'UK.dict', 'RU': 'RU.dict'}
 PAGE_OLD = '                                            <li><#FW_n2#></li>\n'
 PAGE_NEW = PAGE_OLD + '                                            <li><#FW_n3#></li>\n'

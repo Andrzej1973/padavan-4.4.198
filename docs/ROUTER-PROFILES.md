@@ -379,3 +379,23 @@ Dropbear SSH, IPSet, QUIC, Zapret2, curl.
 **Shared enabled feature and service selectors**
 
 `ENABLE_DNSMASQ_REGEX`, `ENABLE_IPV6`, `INCLUDE_CURL`, `INCLUDE_DROPBEAR`, `INCLUDE_DROPBEAR_FAST_CODE`, `INCLUDE_IPSET`, `INCLUDE_LANG_RU`, `INCLUDE_LANG_UK`, `INCLUDE_LUA`, `INCLUDE_OPENSSL_35`, `INCLUDE_OPENSSL_EC`, `INCLUDE_QUIC`, `INCLUDE_QUIC_NGTCP2`, `INCLUDE_ZAPRET2`.
+
+## TP-Link TL-WR840N v4
+
+[Base build configuration](../.internal/firmware/boards/profiles/tl-wr840n-v4.config) · Linux 4.4.302
+
+### tl-wr840n-v4-standard
+
+Classic baseline with the board's configured features.
+
+### tl-wr840n-v4-performance
+
+The services of Standard, compiled for speed instead of size.
+
+**Selected services and features**
+
+Dropbear SSH, IPSet, Zapret2, curl.
+
+**Shared enabled feature and service selectors**
+
+`ENABLE_DNSMASQ_REGEX`, `ENABLE_IPV6`, `INCLUDE_CURL`, `INCLUDE_DROPBEAR`, `INCLUDE_DROPBEAR_FAST_CODE`, `INCLUDE_IPSET`, `INCLUDE_LANG_RU`, `INCLUDE_LANG_UK`, `INCLUDE_LUA`, `INCLUDE_OPENSSL_35`, `INCLUDE_OPENSSL_EC`, `INCLUDE_ZAPRET2`.

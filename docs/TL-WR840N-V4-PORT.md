@@ -2,9 +2,43 @@
 
 The first target is retail TL-WR840N v4 with 8 MiB SPI NOR and stock TP-Link
 U-Boot. The historical Linaro replacement loader remains a separate
-installation path. The existing [size preset](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4.config)
-and [speed preset](../.internal/firmware/boards/profiles/reference/tl-wr840n-v4-performance.config)
-are preparation inputs. No image is available for this port.
+installation path.
+
+**NOT TESTED ON HARDWARE.** No image of this port has started on a router.
+
+## Builder recipe
+
+Builder ID `tl-wr840n-v4`, product `TL_WR840N-V4`, for the stock TP-Link bootloader
+only. [Standard](../.internal/firmware/boards/profiles/tl-wr840n-v4.config) is
+compiled for size and
+[Performance](../.internal/firmware/boards/profiles/tl-wr840n-v4-performance.config)
+for speed; both have the same services. The recipe is the one of
+[Archer C20 v4](ARCHER-C20-V4-PORT.md), which has the same SoC, flash layout and
+bootloader, without the 5 GHz radio.
+
+| Item | Value in the recipe |
+| --- | --- |
+| [Device tree](../tools/mt7628/dts/mt7628an-tl-wr840n-v4.dts) | firmware `0x20000` + `0x760000`, Storage `0x780000` + `0x40000`, Config `0x7c0000`. Bootloader, Romfile, Rom and Factory are read-only. |
+| MAC address | Romfile `0xf100`, read by the Ethernet driver and by rc. LAN and Wi-Fi use it as it is, WAN adds 1, as in OpenWrt. |
+| Calibration | Factory `0x0`, read-only: without valid data the radio stays off. |
+| Sockets | Switch port 0 is WAN, ports 1 to 4 are LAN1 to LAN4, port 5 is off. This is the logical map of OpenWrt and Padavan 3.4. The labels on the case are not confirmed; a historical port needed a WAN/LAN4 correction. |
+| LEDs and button | Power 36, LAN 41, WAN 43, Wi-Fi 44, Reset 38. The WPS LED (GPIO 37) is not used. |
+| Radio | The MT7628 driver of the [Mi Router 4C port](MI-4C-PORT.md). |
+| Image header | TP-Link v3: HWID `0x08400004`, HWREV `0x1`, HWREVADD `0x4`, as in Padavan 3.4 and OpenWrt. Retail images have HWREV `0x283`; images with `0x1` were accepted by the recovery of the stock bootloader according to the OpenWrt port. |
+| Files | An update `.bin` for the web page of Padavan and `tp_recovery.bin` for the TFTP recovery. |
+
+`tp_recovery.bin` starts with 128 KiB of zero bytes, as the historical recovery file
+does, and replaces the whole stock firmware area: it erases the Storage of Padavan.
+Do not use the update `.bin` in the stock web page; that page changes bytes of the
+file (see the historical evidence below).
+
+[check-wr840n-v4-write-boundaries.py](../tools/mt7628/check-wr840n-v4-write-boundaries.py)
+runs the recovery command of the archived stock loader on a model of the flash, with
+the historical file and with the largest file that the recipe allows. Bootloader,
+Config, Romfile, Rom and Factory stay unchanged.
+
+Each unit has its own MAC address and calibration. Make a full backup of the flash
+before the first installation.
 
 ## Retail hardware contract
 
@@ -33,8 +67,8 @@ describes the retail build 170407. Its examined archive SHA-256 is
 | Stock config | 0x7c0000 | 0x7d0000 |
 | Factory data including MAC and radio EEPROM | 0x7d0000 | 0x800000 |
 
-The proposed Padavan layout reserves the last 0x40000 bytes of the stock
-firmware region for Storage, leaving a provisional package limit of
+The Padavan layout reserves the last 0x40000 bytes of the stock
+firmware region for Storage, leaving an image limit of
 0x760000 bytes. Establish loader erase behavior before claiming Storage
 persistence. Boot and factory data must remain protected.
 
@@ -218,6 +252,32 @@ that extracts a replacement U-Boot and uses ASUS Firmware Restoration
 is a different installation route. Do not mix its TRX with the
 stock-loader recipe.
 
+### Padavan 3.4.3.9L-102 stock-loader format reference
+
+The owner-supplied historical Padavan archive contains a 6,160,388-byte
+update BIN and `build.config`. The BIN begins with a TP-Link v3 header
+and records HWID `0x08400004`, HWREV `0x1`, HWREVADD `0x4` and zero
+bootloader offset/length. BIN SHA-256:
+`3da177b379e7a7702f186b929387b41ee0ed8079b005af60d7cade57b460e318`.
+The header fields match the pinned Prometheus board recipe. The archive
+has no separate TFTP image, and its contents alone do not establish
+acceptance by the OEM web updater or authorship by Linaro.
+
+Use the historical BIN as a format fixture for the Padavan update path.
+For first installation under stock U-Boot, use the separate historical
+TFTP fixture and its 128 KiB prefix and `0x7a0000` payload window. Compare
+both formats independently before enabling the Linux 4.4.302 package.
+The Linaro replacement-loader route below has its own recovery contract.
+
+The existing TP-Link v3 parser confirms a valid salted header checksum
+for both fixtures, a declared firmware window of `0x7a0000`, kernel
+payload offset `0x200` and load address `0x80000000`. The Padavan update
+uses entry `0x80248260` and rootfs offset `0xf3b00`. The historical
+OpenWrt TFTP payload uses entry `0x80000000` and rootfs offset `0x17a488`.
+The recovery wrapper's leading 128 KiB are all zero. The board record sets
+`recovery_prefix_byte` to `0x0`, so the Builder writes the same prefix; other
+boards keep `0xff`. The Builder uses the entry address of its own kernel.
+
 ## Linaro U-Boot and ASUS Firmware Restoration variant
 
 Track this as a separate 8 MiB board variant for a future Linux 4.4.302
@@ -260,6 +320,16 @@ locally; CI build and artifact checks are pending. The project-built
 loader's flash contract, recovery route and hardware validation are still
 required before any installation use.
 
+## Wired kernel probe CI
+
+[Run 53286398077](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53286398077)
+passed for `efe7e5192fafd01d9ce7f5cf308cf9a6f4b232a9` with
+`wr840n_kernel_probe=true`. The job compiled the kernel, verified the
+embedded read-only DTB and historical recovery bounds, and checked that
+the size and speed presets select the same packages. The mt76 radio
+firmware step was skipped. This run establishes compile and static
+checks. A packaged Linux 4.4.302 image and physical boot remain pending.
+
 ## Next validation
 
 The OEM Wi-Fi source tree is present in the pinned GPL archive, but the
@@ -282,9 +352,13 @@ ranges, and check that Config/Factory and the bootloader remain protected.
 In parallel, complete the stock-loader contract from pinned source and
 independent image/recovery evidence: verify header checks, erase/write ranges,
 and preservation of Config and Factory data for the exact retail v4 revision.
-Only after those gates pass, add an isolated Linux 4.4.302 board probe, verify
-switch mapping, and build the two presets with the same service inventory in
-CI. Keep the stock TP-Link recovery wrapper and any future Linaro TRX as
+The isolated read-only kernel probe can be verified before admitting a
+flashable image. [CI run 53173079701](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53173079701)
+at revision `78ba0c95af4534103356f9ab6c9fb0cbf71f6890` linked Linux
+4.4.302 with the WR840N v4 DTB, verified the disabled WMAC and read-only
+partition map, and checked that both profile presets select the same
+services. Physical switch mapping and the size and speed of the two
+full firmware profiles still require verification. Keep the stock TP-Link recovery wrapper and any future Linaro TRX as
 distinct outputs.
 
 ## OEM radio source and loader evidence
@@ -547,3 +621,454 @@ remains a historical community reference, not a Builder image or proof of
 hardware acceptance. Do not flash an image for the other model or replace a
 unit's own Factory/EEPROM calibration; preserve a full backup and verify
 hardware revision, flash layout and recovery path first.
+
+
+### Community module inspection
+
+For the TL-WR840N v4 sysupgrade image above, the first SquashFS
+superblock starts at byte 1549448 (`0x17a488`). Extract the WR840N v4
+sysupgrade member with `unzip -p`, then use
+`unsquashfs -o 1549448 -cat IMAGE lib/modules/4.14.54/mt7628.ko`
+to recover the module for hashing and ELF inspection.
+
+The image contains `lib/modules/4.14.54/mt7628.ko`, an ELF32
+little-endian MIPS relocatable object with SHA-256
+`251cfa8ff0dc0c50bb94198977c7f95a551414e7e67796395ad73d34f2691501`.
+The opkg record identifies package `mt7628`, version 1, and source
+path `feeds/mtk/drivers/mt7628`. The module has an
+`rtmp_eeprom_of_platform` symbol name in its strings. Its inspected
+`.modinfo` contains parameter types and an empty dependency field.
+The image includes `lib/firmware/mt7628.eeprom_my.bin`.
+These observations identify the community payload and distinguish
+its packaging from the retail Linux 2.6.36 `mt_wifi.ko`. They do not
+establish source equivalence, the EEPROM selection call path or when
+the bundled file is used. Those require separate evidence.
+
+The archived SquashFS registers both one-shot scripts through
+`etc/rc.d`. The filenames use the spelling `facrory`:
+
+| Boot order | Script | Input and effect |
+| --- | --- | --- |
+| S40 | `set_facrory_my` | Copies the bundled `mt7628.eeprom_my.bin` to `/lib/firmware/mt7628.eeprom.bin`. |
+| S45 | `set_facrory_default` | Reads `/dev/mtd6`, takes 512 bytes at relative offset `0x20000` and replaces the same firmware file. |
+
+Both scripts remove their own startup link and cycle `ra0`. Neither
+script writes to MTD. On a boot where both links are present, S45 runs
+after S40. The scripts do not check the read result or validate the
+calibration bytes before replacing the file. The hardcoded MTD
+index and relative offset describe this OpenWrt image only. They
+require an independent partition mapping before comparison with the
+retail absolute EEPROM offset. The Builder must exclude both scripts
+and the bundled calibration.
+
+The appended DTB from the same sysupgrade image identifies itself as
+`TP-Link TL-WR840N v4`. Decode the LZMA-Alone kernel at image offset
+`0x200` and extract the FDT at decoded offset `0x410`, using its
+header totalsize. The DTB SHA-256 is
+`4881b3d1cd1c14677f54c20ff5a15bc69f3948f2b1d38a548fb62c3eaa73e990`.
+
+| DT partition | SPI range (end exclusive) | DT access |
+| --- | --- | --- |
+| boot | `[0x0, 0x20000)` | read-only |
+| firmware | `[0x20000, 0x7c0000)` | writable |
+| config | `[0x7c0000, 0x7d0000)` | read-only |
+| factory | `[0x7d0000, 0x800000)` | read-only |
+
+The WMAC node declares `mediatek,mtd-eeprom = <0x12 0x20000>`.
+Applying that relative offset to the declared Factory base gives
+`0x7f0000`, consistent with the retail OEM evidence. This verifies
+the address arithmetic for the historical layout. The community
+script copies `0x200` bytes, while the retail evidence specifies
+`0x400`. Preserve the retail window in the Builder contract.
+The DTB does not prove runtime numbering of `/dev/mtd6`.
+
+Phandle `0x12` resolves to the read-only Factory partition shown above.
+The window `[0x7f0000, 0x7f0400)` fits inside that partition.
+The WR840N v4 recovery member from the same ZIP is exactly `0x7c0000`
+bytes. Its entire `0x20000`-byte prefix is zero, and the TP-Link v3
+header at file offset `0x20000` identifies hardware `0x08400004`.
+Under the documented stock loader skip-and-copy contract, the remaining
+`0x7a0000` bytes occupy `[0x20000, 0x7c0000)` in SPI. This leaves
+both Config and Factory outside the copy interval. Runtime erase and
+write behavior of a Builder candidate remains to be validated.
+
+### Direct comparison with the retail 170407 module
+
+The stock update itself contains the same `mt_wifi.ko` previously
+identified in the retail dump. Extract it with `unsquashfs -o 1442304
+-cat IMAGE lib/modules/kmdir/kernel/drivers/net/wireless/mt_wifi_ap/mt_wifi.ko`.
+Its SHA-256 matches the dump module. Use `readelf -sW` to resolve
+each firmware symbol's section, value and size, then hash the ELF
+bytes at the section file offset plus the symbol value.
+
+| Module | MCU object | Bytes | Embedded build timestamp | SHA-256 |
+| --- | --- | ---: | --- | --- |
+| Community | `MT7628_e2_FirmwareImage` | 63888 | `20151201183641` | `09d62db432e6ed9b6a5ce295c7a279df4020f9e88120c62728dafc56ed7770b6` |
+| Community | `MT7628_FirmwareImage` | 61920 | `20141110094707` | `5a98fa66fd772cd260cc9ac8d170feaa372c3b8ed43c1c2241e99c61b3b73636` |
+| Retail OEM | Both objects | 64560 each | `20161213152835` | `886131e7d8f3e1d575343ca1db1885ecc8dd6e9738472d2a83614a3930bdb82d` |
+
+The community `rtmp_eeprom_of_platform` is an 8-byte MIPS return
+stub (`jr $ra` followed by `nop`). In the OEM module the corresponding
+function occupies 172 bytes. The stub means the historical DT property's
+presence alone does not demonstrate a calibration read through that
+function. The community E2 timestamp and size agree with the older
+fastcoding reference, but neither establishes that reference's complete
+source lineage. The different MCU object hashes and platform-helper bodies
+exclude the community module as a match for the retail build.
+
+### Public OEM GPL archive comparison
+
+The SHA-256-verified TP-Link v4 GPL archive declares `rt2860v2_ap.o`
+as the Kbuild target under `CONFIG_RT2860V2_AP`. The shipped RU 170407
+rootfs instead contains `mt_wifi_ap/mt_wifi.ko`. The archive contains
+no entries named `mt_wifi` or `mt_wifi_ap`. The module target and
+archive contents do not establish that the published tree builds the
+shipped object.
+
+The archive also contains a 512-byte reference EEPROM,
+`MT7628_AP_2T2R-4L_V15.BIN`, with SHA-256
+`2d55257a64dfc542164b2359e5a6db09abcd711eb92385c8839709c48f2bd8ea`.
+This differs from the 512-byte OEM rootfs EEPROM hash above. It is
+neither the running unit's calibration nor the 64,560-byte MCU
+firmware embedded in the OEM module. Keep it out of the Builder
+calibration path.
+
+### OEM U-Boot SPI command coverage
+
+The archived OEM `drivers/spi_flash.c` implements `erase linux`
+separately from the arbitrary-range erase and copy commands. Adjusting
+`CFG_CONFIG_SIZE` and `CFG_FACTORY_SIZE` protects the computed end
+for `erase linux`, but does not constrain those other commands.
+The `cp.linux` branch calls `raspi_write` directly, bypassing the
+length check in `raspi_erase_write`. In addition, the latter checks
+the payload length without checking its destination against the
+firmware interval, and its partial-block path erases and rewrites
+a full sector.
+
+A project-built loader needs to enforce the WR840N v4 firmware
+interval on the actual erase and program operations used by recovery.
+Check the whole sector range for a partial-block operation, and
+validate the destination independently of the payload length.
+Factory, Config and Bootloader should remain protected from
+firmware recovery even if a command accepts a different destination.
+These findings describe the pinned GPL source. The stock binary's
+encoded recovery sequence is separate evidence.
+
+### Historical Ethernet switch roles
+
+The WR840N v4 sysupgrade rootfs in `mtk_openwrt.zip` contains an
+`etc/board.d/02_network` rule for `tl-wr840n-v4`. Its userspace
+switch configuration assigns logical port 0 to WAN, ports 1–4 to
+LAN and port 6 to the CPU link on `eth0`. The LAN entries carry
+no individual jack indices. The DTB's `llllw` string is historical
+driver input. Use the userspace rule as evidence of the final logical
+WAN/LAN roles rather than interpreting the string as socket order.
+
+The logical role assignment is a candidate for the Builder switch
+configuration. Individual LAN1–LAN4 labels and cable detection still
+require an independent check before enabling board-specific socket
+reporting.
+
+### TP-Link v3 header comparison
+
+Reading the big-endian v3 fields directly from the archived binaries
+gives the following values. The offset columns show the raw fields in each header.
+
+| Header | HWREV | Declared length | Kernel offset | Rootfs offset | Bootloader length |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OEM 170407 updater, outer | `0x283` | `0x7c0200` | `0x20400` | `0x140000` | `0x18224` |
+| OEM 170407 updater, inner at `0x20200` | `0x283` | `0x7a0000` | `0x200` | `0x140000` | `0x0` |
+| Historical OpenWrt TFTP payload at `0x20000` | `0x1` | `0x7a0000` | `0x200` | `0x17a488` | `0x0` |
+
+All three declare HWID `0x08400004` and HWREVADD `0x4`.
+The historical recovery and Prometheus share HWREV `0x1`, while
+both OEM header layers use `0x283`. The difference is therefore
+between the published image recipes, rather than a consequence of
+choosing the outer versus inner OEM header. Loader acceptance of a
+new candidate still needs independent evidence.
+
+The [follow-up kernel run 53208965877](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53208965877)
+passed at revision `51f3e65539b7c18231ea9a5b88cf9ef665dbd3ad`. It
+linked the Romfile MAC reader and confirmed that the effective kernel
+configuration excludes the inherited Wi-Fi drivers. The workflow
+verified that the compiled read-only DTB is embedded in `vmlinux`
+and verified the checksums of the kernel build outputs. The run did
+not boot a router or exercise Ethernet at runtime.
+
+### OEM loader configuration coupling
+
+In the pinned U-Boot source, the ordinary `rt2880.h` branch adds
+`CFG_CONFIG_SIZE` and `CFG_FACTORY_SIZE` to `CFG_KERN_ADDR`.
+The `ENV_IS_EMBEDDED` branch instead starts the kernel immediately
+after the bootloader, and sets `CFG_ENV_SIZE` to zero. A WR840N v4
+candidate must prove its effective kernel start and environment
+behavior in addition to reserving the protected tail. Setting the
+two sizes alone can change the kernel address in the ordinary branch.
+
+The generic TFTP-to-flash menu branch in `lib_mips/board.c` is
+compiled out with `#if 0`. It cannot establish the behavior of the
+retail reset-triggered recovery command. Optional serial and USB
+upgrade branches have separate SPI calls. Any project-built loader
+must verify the actual enabled call paths for its own configuration.
+
+The archived `WR840NV4_config` and `WR840NV4_autoconf_h` select
+SPI, a 512-Mbit DRAM component on a 16-bit bus, and
+`TEXT_BASE=0xBC000000`. Their SHA-256 values are
+`b673e405c5c4f735b28235f6b1ac7b7a6ce3e5230697a8578c53f4f17f64cc4d`
+and `fc61dd520a64421ffaa08a6fa6ef8dbe6ebc3db2e77da3d7a0056446db654e79`,
+respectively. `config.mk` selects `CFG_ENV_IS_IN_SPI` for that
+configuration. In `common/env_spi.c`, the non-embedded `saveenv`
+erases and rewrites SPI at the computed environment address. That
+address is immediately after the loader in the inspected header.
+The replacement-loader design must keep environment writes away
+from the firmware header and protected stock partitions. Confirm the
+compiled environment mode separately from the SPI device selection.
+
+### Local OEM loader compile baseline
+
+Building the hash-verified OEM U-Boot subtree with `WR840NV4_config`
+as `.config` and `WR840NV4_autoconf_h` as `autoconf.h` reached the
+linker with the Builder SSP MIPS compiler. The first link failed on
+multiple definitions from legacy `extern inline` headers. A clean
+retry with `-fgnu89-inline` appended to target CFLAGS, as in the
+existing K2P U-Boot recipe, linked the `u-boot` ELF. The ELF is
+little-endian MIPS32 with entry point `0xbc000000` and SHA-256
+`9581e013286af0aed84ebd3f0686ff9ccedb065f65e2e818a02400a2fc356076`.
+This is a local compile baseline with the original flash policy.
+It provides no evidence of safe erase, write, or hardware boot.
+
+### Local SPI protection prototype and recovery call path
+
+The OEM MT7628 make rules select `drivers/spi_rt6855A_flash.c`.
+The local prototype put the range checks into that driver and verified
+their presence in the linked MIPS ELF (SHA-256
+`bc9a7e38b4a7a1b25522aa3567c30ad1c85a7283314790e512c6a2bad1fde35b`).
+The host test of the range function accepted the full firmware window
+and its last byte. It rejected writes before or across the window,
+inside Config or Factory, and nonpositive or overflowing lengths.
+
+The pinned source declares an embedded environment for SPI in
+`include/environment.h`. Its Reset-triggered recovery path in
+`lib_mips/board.c` chains TFTP, erase and copy in one command string.
+The transfer, image bounds and header must be validated before any
+erase or program operation, and each operation result must be checked
+before proceeding. The compiled SPI range checks alone do not verify
+these recovery prerequisites.
+
+The local follow-up prototype separates the WR840N Reset recovery
+download from SPI programming. It rejects a failed or interrupted
+transfer, an unexpected length, a wrong TP-Link v3 version or board
+ID, and a header with bootloader fields. The guarded SPI operation
+must succeed before the reboot command is reached. The local binary
+built with the SSP compiler is 91,472 bytes within the 131,072-byte
+bootloader partition. Its SHA-256 is
+`f55b7ec4797a211ffb51917cbf78cdbf744e6839abbd4ac72fc1eacfad9a43eb`.
+The binary, modified sources and build logs are local-only. This
+evidence covers compilation and size. It does not cover content
+integrity validation or recovery execution on a physical router.
+
+The subsequent local prototype checks the complete TP-Link v3
+payload before entering SPI recovery. It uses the public-domain
+MD5 implementation preserved in U-Boot revision
+[`a59e27997637a2395ae2cc7f809127f24119a167`](https://github.com/u-boot/u-boot/tree/a59e27997637a2395ae2cc7f809127f24119a167).
+The upstream `lib/md5.c` and `include/u-boot/md5.h` SHA-256 values
+are `d16f6403e6797795149ab75b6ac12c8ffa743aeab0870ef640acc7146b2545ca`
+and `02152b6e2908644bdf7baecb7a486895e321e7402a01e67e5c4a6d1396604170`.
+A host build of the same checksum implementation matched the
+historical recovery checksum and rejected a one-byte modification.
+The target ELF links the checksum function and yields a 95,748-byte
+local `uboot.bin` with SHA-256
+`0216dde7311f644f3912544715fe05c1d031503a78f27b815b7b254c878b3bd6`.
+This is a payload corruption check. Recovery execution and post-write
+verification are still pending on the target.
+
+The local follow-up adds SPI readback before reset. After a successful
+program operation, the loader reads the firmware window in 512-byte
+blocks and compares each block against the received payload. A short
+read or byte mismatch reports the SPI offset and skips reset.
+The SSP build produces a 95,908-byte `uboot.bin` with SHA-256
+`e57f3fec9034e31ce2f2f75d87119dc1466b06fc4abfcb875e41485115e1a58e`.
+The linked build contains the readback failure path. A host test of the
+same loop with mocked SPI accepted the full matching payload, rejected
+a changed byte in the last block and rejected a short read at the
+reported SPI offset. Its behavior on real SPI hardware is still
+unverified.
+
+The OEM kernel's wireless Makefile explicitly has separate build
+paths. `CONFIG_RT2860V2_AP` selects `rt2860v2_ap/`, while
+`CONFIG_MT_AP_SUPPORT` selects `mt_wifi_ap/`. The latter directory
+is absent from the pinned GPL archive. The board-level
+`INCLUDE_WLAN_MTK_AC=y` setting adds a build preprocessor flag in
+`build/Makefile`; the flag alone does not provide the missing
+kernel driver tree. This narrows the source request to the
+`mt_wifi_ap` implementation, its effective kernel configuration,
+and its matching MCU firmware for RU 170407.
+
+### OEM Wi-Fi startup and Ethernet module dependency
+
+The RU 170407 rootfs `etc/init.d/rcS` loads `rt_rdm.ko` and
+`raeth.ko`, runs `config-mii.sh`, then starts `cos`. This script
+does not directly load `mt_wifi.ko`. Its Wi-Fi profile and
+regulatory data include `etc/RT2860AP.dat` and `etc/SingleSKU_CE.dat`.
+The same v4 image contains the Wi-Fi insertion command and the
+`oal_wlan_ra_loadDriver` identifier in `lib/libcmm.so` (SHA-256
+`572ff0029228095ae228af5af30a6a5f76deafab1764bd716ea6a951b238f46b`).
+A [separate v5 UART log](https://gist.github.com/robimarko/fee92c5f5b452bc77c909630431a2dbd)
+shows that function issuing the command at runtime on v5. This
+identifies the userspace library to trace for v4. The v4 call order
+and timing remain unverified.
+
+The extracted OEM `raeth.ko` is 49,140 bytes with SHA-256
+`06fbd8b94fb985f62131b370287f800d9a0f39014c181002e26605a5e540c4f9`.
+Comparing `mt_wifi.ko` undefined symbols against the Ethernet
+module's `__ksymtab_strings` shows one direct import from that
+module, `procRegDir`. This identifies the procfs dependency behind
+the declared `raeth` dependency. The 4.4.302 port needs to resolve
+its ownership and lifetime with the Builder Ethernet stack.
+The separate OEM MTD imports require independent Factory safety
+review.
+
+The relocation in OEM `raeth.ko:debug_proc_init` resolves the
+directory passed to `proc_mkdir` to `mt7628`, with a null parent
+(`/proc/mt7628`). The stock Wi-Fi `wl_proc_init` only creates a
+directory when the imported pointer is null. Its own relocation
+resolves to `rt2880` (`/proc/rt2880`), and the function stores the
+result in the same imported pointer. Thus the original driver can
+reuse the Ethernet-created directory, but its fallback uses a
+different name. A 4.4.302 adaptation must explicitly own its
+procfs nodes or use an intentional shared provider with defined
+initialization and teardown order. Neither directory name proves
+that the radio has initialized.
+
+### Comparison with the Builder's pinned MT7628 driver
+
+The stock RU 170407 module contains the AP driver version string
+`4.1.0.0`. The two MT7628 MCU arrays in the lock-pinned
+[Plumbum-13 donor](https://github.com/Plumbum-13/padavan-4.4-tplink/tree/d2e524049fa4c41f5c445d17eefc1d27ce65c6a1/trunk/linux-4.4.x/drivers/net/wireless/mediatek/mt7628/embedded/include/mcu)
+were decoded from their C initializers. The E2 array is 63,888 bytes
+and the other array is 61,920 bytes. Both SHA-256 values match the
+corresponding community OpenWrt objects in the table above.
+Neither matches the 64,560-byte OEM RU 170407 object.
+The shared AP version string is a lineage lead. It does not identify
+the exact OEM source revision or justify substituting the donor.
+
+### OEM RF configuration files
+
+The 170407 rootfs ships `etc/RT2860AP.dat` (SHA-256
+`115174971d8ae5d55ac9f96a09f2327dc83347bfa0d2004103c6fa481c214c01`)
+and `etc/SingleSKU_CE.dat` (SHA-256
+`6175ff9d3e0ba89765c683ad3be8dbf52da59a01456de66c5f8b4e17b3dadacf`).
+The archived AP profile has an empty CountryCode and Channel 64,
+which is outside this board's 2.4 GHz band. This file therefore
+cannot establish the effective country, channel or transmit limits.
+For hardware acceptance, verify the runtime channel plan, regulatory
+limits and factory calibration together before enabling the radio.
+
+The embedded OEM assertion messages identify 38 distinct normalized C
+source paths under the inspected `mt_wifi` layout. All 38 paths are
+present in the Builder donor's pinned Git tree
+`f16a2bbf38ce52544b6535b417c50f7c4e820f58`. The match is for paths
+visible in assertion strings. Together with the AP version string it
+supports a common source family. The differing MCU payloads and
+the absence of matching OEM source prevent an exact revision match.
+
+### Inventory of the OEM GPL archive
+
+The two supplied TP-Link GPL archive copies have the same SHA-256 as
+the pinned archive. The archive listing contains no entries under
+`mt_wifi_ap/`. It contains six files under `rt2860v2_ap/`, none ending
+in `.c`, and 164 C files under `rt2860v2/`. No ZIP or compressed tar
+archive was found under the kernel wireless directory. The `rt2860v2/`
+source still needs a source-to-binary match before it can be used as
+the basis for the retail 170407 driver.
+
+The [Archer C50 v3 GPL mirror at `c15cdaba`](https://github.com/teslamint/GPL_ArcherC50v3/tree/c15cdaba9a32b0677a1d24af055ff369dfda9270/mtk_ApSoC_4320/linux-2.6.36.x/drivers/net/wireless/mt_wifi_ap)
+provides a separate comparison point. Its complete Git tree lists only two
+Kconfig files and two Makefiles under `mt_wifi_ap/`. No C source appears
+in that directory, and no path in the tree names WR840N. These files
+show how the SDK refers to the AP driver. They do not establish the
+source revision for the WR840N v4 retail 170407 module.
+
+The same SDK's [`build/Makefile`](https://github.com/teslamint/GPL_ArcherC50v3/blob/c15cdaba9a32b0677a1d24af055ff369dfda9270/build/Makefile#L278-L305)
+sets `MT7628_DIR` to `drivers/net/wireless/mt_wifi` for Linux 2.6.36.
+Its [packaging rule](https://github.com/teslamint/GPL_ArcherC50v3/blob/c15cdaba9a32b0677a1d24af055ff369dfda9270/build/Makefile#L1450-L1453)
+names `WR840NV4` alongside `C50V3` and copies radio assets from that directory.
+The [GPL export recipe removes](https://github.com/teslamint/GPL_ArcherC50v3/blob/c15cdaba9a32b0677a1d24af055ff369dfda9270/build/Makefile#L2974-L2986)
+both `mt_wifi` and `mt_wifi_ap` from its export staging tree. This
+identifies the expected source path and explains why an export from
+this recipe cannot establish a source match to the retail 170407 module.
+The packaged EEPROM file is historical evidence only. The port must
+read calibration from the physical unit's own protected Factory data.
+
+### Automated write-boundary check
+
+[`check-wr840n-v4-write-boundaries.py`](../tools/mt7628/check-wr840n-v4-write-boundaries.py)
+runs in the board catalogue workflow. It reads the recovery command from
+the hash-verified stock loader and runs its erase and copy on a model of
+the 8 MiB flash, with the partitions of the probe DTS. Every byte of
+Bootloader, Config, Romfile, Rom and Factory has to stay the same,
+including the MAC at `0x7df100` and the calibration window
+`[0x7f0000, 0x7f0400)`. The inputs are the historical recovery file and
+the file that the shared Builder packager writes for the largest candidate
+image (`0x760000` bytes, zero-filled prefix).
+
+The check has to refuse, each for its own reason: a writable Factory or an
+enlarged firmware partition, a recipe that reaches Config, an erase length
+that rounds up into Config, a cut recovery file, and a web update renamed
+to `tp_recovery.bin`. It also refuses the recovery commands of the archived
+v4 16 MiB, v5 8 MiB and v5 16 MiB loaders on this flash map.
+
+Two properties of the stock recovery matter for packaging. Its `cp.b` has a
+fixed length of `0x7a0000` bytes, so a recovery file must have exactly
+`0x7c0000` bytes: behind a shorter file the loader would program whatever
+the RAM holds. It also clears the proposed Padavan Storage area.
+
+This is a model of the encoded addresses. It does not execute the loader
+and does not replace a test on a router.
+
+### Invalid-calibration path of the pinned driver
+
+The pinned MT7628 donor driver, the one that the Builder compiles for other
+MT7628 boards, does not meet the calibration requirement of this port:
+
+- `rtmp_ee_flash_init` answers an EEPROM without the chip ID `0x7628` with
+  the file `/etc_ro/Wireless/MT7628_EEPROM.bin` or a calibration built into
+  the driver, randomizes one byte of the MAC and calls the flash write.
+- `rtmp_nv_init` ignores a failed flash read, which then takes the same path.
+- `NICReadEEPROMParameters` ignores the result of the EEPROM initialization,
+  and its caller ignores the result of that function. Returning an error
+  from the EEPROM code alone would not keep the radio off.
+- Private driver commands can also load the default calibration or write
+  the EEPROM buffer to flash.
+
+A read-only Factory partition makes the kernel refuse the write, but the
+radio still starts with calibration that is not from this unit. Before this
+driver family can serve WR840N v4, all of these paths have to fail visibly.
+
+A local-only change does so in `ee_flash.c`, `eeprom.c` and
+`rtmp_init_inf.c`. In a host test of `ee_flash.c`, the original accepted a
+blank, foreign or unreadable Factory with the default calibration and
+called the flash write. The changed code refused all three, started with
+the unit's own valid calibration and made no write.
+The whole changed driver also compiled as a module object for Linux 4.4.302
+with the Builder's MIPS toolchain. `ee_flash.o` no longer refers to a flash
+write function, and the effective `CONFIG_RT_FIRST_IF_RF_OFFSET` is `0x0`,
+which is `0x7f0000` with the Factory partition of the probe DTS. The final
+module link, loading and radio operation were not tested.
+
+The vendor source, the change and the objects stay outside this repository.
+The link between this donor and the retail 170407 module is still open, so
+this does not select the production driver.
+
+### OEM wired PHY initialization
+
+The 170407 rootfs script `sbin/config-mii.sh` (SHA-256
+`b65603d28a6f12c96cb3dc7360f29f580e6cb09987377b1579ec4d1a64a91bcd`)
+is called by `rcS`. It changes the MII Basic Mode Control Register
+of PHYs 0 through 4, first applying `0x3900` and then `0x3300`.
+The sequence isolates those PHYs and then clears isolation and
+restarts auto-negotiation. It does not configure VLAN membership
+or identify the labels of the individual sockets. The first
+wired runtime test should verify carrier and negotiation on all
+five sockets before using those observations to validate the
+logical WAN/LAN map.

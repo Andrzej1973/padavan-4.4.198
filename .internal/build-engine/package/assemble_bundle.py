@@ -23,6 +23,8 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[3]
+# The hardware IDs that the stock TP-Link bootloaders ask for.
+TPLINK_BOARDS = {"TL_C20-V4": "0xc200004", "TL_WR840N-V4": "0x8400004"}
 
 
 def gh(*args):
@@ -82,14 +84,17 @@ def verify_board_zip(path):
                 tp_report = json.loads(archive.read(tplink_audit))
                 image_digest = hashlib.sha256(archive.read(image)).hexdigest()
                 recovery_digest = hashlib.sha256(archive.read(recovery)).hexdigest()
-                if (report.get("model"), report.get("image_sha256"), report.get("image_bytes"),
+                product = report.get("model")
+                if product not in TPLINK_BOARDS or not PurePosixPath(image).name.startswith(product + "-"):
+                    raise ValueError(f"{path}: TP-Link update is for an unknown or another board")
+                if (report.get("image_sha256"), report.get("image_bytes"),
                     report.get("recovery_sha256")) != (
-                    "TL_C20-V4", image_digest, len(archive.read(image)), recovery_digest
+                    image_digest, len(archive.read(image)), recovery_digest
                 ):
                     raise ValueError(f"{path}: TP-Link image audit does not match update/recovery files")
                 if (tp_report.get("board"), tp_report.get("success"), tp_report.get("image_sha256"),
                     tp_report.get("recovery_sha256"), tp_report.get("hw_id")) != (
-                    "TL_C20-V4", True, image_digest, recovery_digest, "0xc200004"
+                    product, True, image_digest, recovery_digest, TPLINK_BOARDS[product]
                 ):
                     raise ValueError(f"{path}: TP-Link v3 audit does not verify the stock v4 header")
             configs = (
