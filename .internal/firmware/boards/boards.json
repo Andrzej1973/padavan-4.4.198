@@ -12,6 +12,10 @@
       "hardware": {
         "soc": "MT7628",
         "hardware_revision": "v4",
+        "dts": "mt7628an-tl-wr840n-v4-probe",
+        "model": "TP-Link TL-WR840N v4",
+        "source": "reference",
+        "evidence": "docs/TL-WR840N-V4-PORT.md",
         "flash_type": "spi-nor",
         "flash_capacity_bytes": 8388608,
         "radio_2g": "MT7628",
