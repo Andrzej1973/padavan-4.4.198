@@ -26,7 +26,7 @@ Builder admission therefore means that the stock-layout images passed the reposi
 | Item | Value | Source |
 | --- | --- | --- |
 | Radio | one, 2.4 GHz, inside the SoC; EEPROM and calibration at Factory `0x0` | OpenWrt, Padavan 3.4 board profile |
-| MAC addresses | LAN at Factory `0x28`; `rc` checks WAN at `0x22` and falls back to the LAN address; radio at `0x4` | OpenWrt, SDK `rc` |
+| MAC addresses | LAN at Factory `0x28`; `rc` checks WAN at `0x22` and falls back to the LAN address; radio at `0x4`. Without a valid LAN address Ethernet starts with a random one | OpenWrt, SDK `rc` |
 | Switch | 5 PHY inside the SoC; WAN on port 1, LAN1 on 4, LAN2 on 2, CPU on 6; ports 0 and 3 unused | OpenWrt, Padavan 3.4 board profile |
 | Reset | GPIO 38, active low | both |
 | LEDs | GPIO 44 yellow and GPIO 11 blue, active low | both |
