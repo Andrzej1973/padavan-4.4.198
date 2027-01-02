@@ -894,3 +894,16 @@ present in the Builder donor's pinned Git tree
 visible in assertion strings. Together with the AP version string it
 supports a common source family. The differing MCU payloads and
 the absence of matching OEM source prevent an exact revision match.
+
+### OEM wired PHY initialization
+
+The 170407 rootfs script `sbin/config-mii.sh` (SHA-256
+`b65603d28a6f12c96cb3dc7360f29f580e6cb09987377b1579ec4d1a64a91bcd`)
+is called by `rcS`. It changes the MII Basic Mode Control Register
+of PHYs 0 through 4, first applying `0x3900` and then `0x3300`.
+The sequence isolates those PHYs and then clears isolation and
+restarts auto-negotiation. It does not configure VLAN membership
+or identify the labels of the individual sockets. The first
+wired runtime test should verify carrier and negotiation on all
+five sockets before using those observations to validate the
+logical WAN/LAN map.
