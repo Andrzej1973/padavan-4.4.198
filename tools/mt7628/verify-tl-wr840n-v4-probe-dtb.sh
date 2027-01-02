@@ -73,11 +73,30 @@ with zipfile.ZipFile(archive) as source:
 
 if hashlib.sha256(image).hexdigest() != "ba721ff951ef6bd5df2c9b88f5a5514b0d3f3a72b66c1517c026a96fdba3e540":
     raise SystemExit("Unexpected historical recovery image")
-if len(image) != start + length or len(image) > config_start or any(image[:start]):
-    raise SystemExit("Historical recovery image does not fit the stock firmware window")
-if image[start:start + 4] != bytes.fromhex("03000000"):
-    raise SystemExit("Historical recovery payload has no TP-Link v3 header")
-if struct.unpack_from(">I", image, start + 0x34)[0] != 0x08400004:
-    raise SystemExit("Historical recovery payload is for another board")
-print("PASS: verified the historical recovery payload fits the compiled WR840N firmware window")
+def is_firmware_only_recovery(data):
+    if len(data) != start + length or len(data) > config_start or any(data[:start]):
+        return False
+    if data[start:start + 4] != bytes.fromhex("03000000"):
+        return False
+    hardware_id, = struct.unpack_from(">I", data, start + 0x34)
+    boot_offset, boot_length = struct.unpack_from(">2I", data, start + 0x84)
+    return hardware_id == 0x08400004 and boot_offset == boot_length == 0
+
+
+if not is_firmware_only_recovery(image):
+    raise SystemExit("Historical recovery is outside the tested WR840N firmware-only format")
+
+stock = (archive.parent / "TP-Link/TL-WR840N-V4/firmware/stock"
+         / "TL-WR840Nv4_RU_0.9.1_3.16_up_boot_170407_rel44306.bin").read_bytes()
+if struct.unpack_from(">I", stock, 0x88)[0] == 0:
+    raise SystemExit("The OEM update fixture no longer contains a bootloader")
+if is_firmware_only_recovery(stock):
+    raise SystemExit("OEM update containing a bootloader was accepted as firmware-only recovery")
+
+# Isolate the header guard from the wrapper-size and padding checks.
+with_bootloader = bytearray(image)
+struct.pack_into(">2I", with_bootloader, start + 0x84, 0, 0x18224)
+if is_firmware_only_recovery(with_bootloader):
+    raise SystemExit("A bootloader-bearing header was accepted inside the recovery wrapper")
+print("PASS: verified the historical recovery window and rejected bootloader-bearing updates")
 PYRECOVERY
