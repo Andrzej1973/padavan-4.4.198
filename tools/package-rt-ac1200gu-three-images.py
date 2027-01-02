@@ -50,7 +50,7 @@ BOARD_CHANGES = {
     ),
 }
 NOTICE = "NOT TESTED ON HARDWARE — NOT VERIFIED ON A PHYSICAL DEVICE"
-TOOLCHAIN_SHA256 = "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f"
+TOOLCHAIN_SHA256 = "380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44"
 CONFIG_EVIDENCE_REPORTS = (
     "firmware-requested.config",
     "firmware-config-validation.json",
@@ -356,13 +356,13 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
             f"**{NOTICE}**",
             "",
             f"Build revision {revision}.",
-            "Toolchain release toolchain-source-ssp-v1.",
+            "Toolchain release toolchain-source-ssp-v2.",
             f"Toolchain archive SHA-256 {TOOLCHAIN_SHA256}.",
             "",
             changes,
-            ("The selected profile was built from this revision with toolchain-source-ssp-v1."
+            ("The selected profile was built from this revision with toolchain-source-ssp-v2."
              if len(profiles) == 1 else
-             f"All {COUNTS[len(profiles)]} profiles were rebuilt from this main revision with toolchain-source-ssp-v1."),
+             f"All {COUNTS[len(profiles)]} profiles were rebuilt from this main revision with toolchain-source-ssp-v2."),
             *BOARD_CHANGES.get(model, SHARED_CHANGES),
             *([] if "DOH" in excluded else ["The DoH package is linked with the stack-protection runtime from the SSP toolchain."]),
             "Every profile ZIP contains its service-version report generated from the final ROMFS.",
@@ -396,7 +396,7 @@ def package(root, output, revision, model='RT-AC1200GU', release_directory=None,
         metadata = {
             "build": build_number, "revision": revision, "archive": output.name,
             "archive_sha256": archive_sha, "trx_sha256": checksums,
-            "toolchain_release": "toolchain-source-ssp-v1", "toolchain_archive_sha256": TOOLCHAIN_SHA256,
+            "toolchain_release": "toolchain-source-ssp-v2", "toolchain_archive_sha256": TOOLCHAIN_SHA256,
             "hardware_tested": False, "prerelease": False,
             "tag": release_tag_prefix + build_number,
             "title": f"{title} Padavan Classic build {build_number} (NOT TESTED ON HARDWARE)",

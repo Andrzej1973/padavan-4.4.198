@@ -434,42 +434,42 @@
     {
       "id": "mipsel-linux-uclibc-ssp-toolchain",
       "kind": "archive",
-      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
-      "sha256": "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f",
-      "size_bytes": 28502524,
-      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/916707571",
-      "download_url": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/mipsel-linux-uclibc-source-candidate.tar.xz",
-      "result_json_sha256": "06cfc5ba00ad0e6aaabb80713999c1b84ba360c366bc70ff33e4d3008711c323",
+      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/mipsel-linux-uclibc-source-candidate.tar.xz",
+      "sha256": "380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44",
+      "size_bytes": 28535792,
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/mipsel-linux-uclibc-source-candidate.tar.xz",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/991891702",
+      "download_url": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/mipsel-linux-uclibc-source-candidate.tar.xz",
+      "result_json_sha256": "dd5acaa94ac51fdce2427a36c74cbad34c06ae245b039e42f93e467c3267e8e3",
       "result_json_bytes": 3369,
-      "source_run": 50747389422,
-      "generator_revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
+      "source_run": 53348899136,
+      "generator_revision": "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67",
       "gcc": "10.5.0",
       "libc": "1.0.48",
       "linux_headers": "4.4.198",
       "stack_protection_runtime_verified": true,
       "preservation_status": "current-owned-SSP-release-pinned",
-      "license_inventory_status": "file-level component licenses identified; notice gaps and build-machine libraries remain open",
+      "license_inventory_status": "file-level component licenses identified; notices added in v2; source of build-machine libraries remains open",
       "license_review": {
         "status": "partial",
-        "scope_note": "All named components have file-level license results from the pinned archives. The installed notices omit zlib, libbacktrace, gprof, termcap and most uClibc-ng file notices. 42 of 43 host programs statically include Ubuntu 22.04 glibc, whose exact revision, source and notices are not in the release. uClibc-ng is not uniformly LGPL-2.1-or-later. Do not assign one SPDX expression to the complete toolchain.",
+        "scope_note": "All named components have file-level license results from the pinned archives. Release v2 adds the notices that exist only in source files of binutils, GCC, GDB, ncurses and uClibc-ng. 42 of 43 host programs statically include Ubuntu 22.04 glibc; v2 records its revision and notices, but not its source. uClibc-ng is not uniformly LGPL-2.1-or-later. Do not assign one SPDX expression to the complete toolchain.",
         "reviewed_on": "2027-01-02",
         "evidence": [
           "local:docs/evidence/SSP-TOOLCHAIN-LICENSES-2027-01-02.md",
-          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
-          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422"
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53348899136"
         ]
       }
     },
     {
       "id": "mipsel-linux-uclibc-ssp-build-sources",
       "kind": "archive",
-      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/toolchain-build-sources.tar.xz",
-      "revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
-      "sha256": "aa61d9249855ac10359fde16714ffa5019b26905bc88f1590c9963e8f4f94c7d",
-      "size_bytes": 110257280,
-      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/toolchain-build-sources.tar.xz",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/916707569",
+      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/toolchain-build-sources.tar.xz",
+      "revision": "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67",
+      "sha256": "e7f8e5e6f27805827a672904fb4453592ead427f704011db3010e36c475b80f6",
+      "size_bytes": 110239736,
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/toolchain-build-sources.tar.xz",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/991891700",
       "preservation_status": "current-owned-SSP-build-source-bundle-pinned",
       "license_inventory_status": "file-level generator and C library licenses identified; kernel tree reviewed only for installed headers",
       "package_components": [
@@ -493,7 +493,7 @@
         },
         {
           "id": "toolchain-recipe",
-          "version": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
+          "version": "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67",
           "role": "reproducible build recipe and configuration",
           "license_scope": "Project files; no separate license statement"
         }
@@ -504,8 +504,8 @@
         "reviewed_on": "2027-01-02",
         "evidence": [
           "local:docs/evidence/SSP-TOOLCHAIN-LICENSES-2027-01-02.md",
-          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
-          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53348899136",
           "url:https://github.com/vipshmily/padavan-4.4/blob/c25283e915a2a00a763774dd255b14aff997285e/trunk/linux-4.4.x/COPYING"
         ]
       }
@@ -513,12 +513,12 @@
     {
       "id": "mipsel-linux-uclibc-ssp-package-sources",
       "kind": "archive",
-      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/toolchain-package-sources.tar.xz",
-      "revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
-      "sha256": "e5ae36a80ba83f4ad36bbbf5e6dde1c1067ea257658f7da4c6c58f2f2324b027",
-      "size_bytes": 135189936,
-      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/toolchain-package-sources.tar.xz",
-      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/916707575",
+      "origin": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/toolchain-package-sources.tar.xz",
+      "revision": "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67",
+      "sha256": "0ce36f80d938d85d855b9f5e408dddda7ecadcd7e25b552572acd50af7e28401",
+      "size_bytes": 135189940,
+      "owned_copy": "https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/toolchain-package-sources.tar.xz",
+      "owned_asset_api": "https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/991891704",
       "preservation_status": "current-owned-SSP-package-source-cache-pinned",
       "license_inventory_status": "file-level licenses of built files identified for all eight packages",
       "package_components": [
@@ -577,8 +577,8 @@
         "reviewed_on": "2027-01-02",
         "evidence": [
           "local:docs/evidence/SSP-TOOLCHAIN-LICENSES-2027-01-02.md",
-          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1",
-          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422"
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2",
+          "url:https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53348899136"
         ]
       }
     },

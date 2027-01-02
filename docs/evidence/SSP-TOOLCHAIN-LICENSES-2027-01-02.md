@@ -134,16 +134,27 @@ source bundles of the same release, except for the Ubuntu libraries.
 
 `tools/toolchain/embedded-notices.py` now collects these notices during a
 toolchain build. It also adds the Ubuntu copyright files and package versions.
-The published `toolchain-source-ssp-v1` archive is unchanged, so the gap closes
-only when firmware builds move to a new toolchain release.
+The published `toolchain-source-ssp-v1` archive is unchanged.
+
+[toolchain-source-ssp-v2](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2)
+was built with this script in
+[run 53348899136](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53348899136).
+A comparison of the two unpacked compiler archives gave:
+
+- 2,237 files and links are byte-for-byte the same;
+- 11 license files were added: five `NOTICES-FROM-SOURCE.txt` and six files in
+  `share/licenses/build-host/`;
+- only `build.log.bz2` differs.
+
+The package source bundles have the same content. In the build source bundle
+only the recipe scripts differ.
 
 ## Result
 
 Every named component has a file-level license result. All three records stay
 `partial`, and no single SPDX expression applies to an asset. Open items:
 
-1. Build and adopt a toolchain release with the added notices, and check that
-   firmware images carry the uClibc-ng ones.
+1. Check that firmware images carry the uClibc-ng notices.
 2. Keep the source of the Ubuntu libraries, or build the host libraries from
    pinned source.
 3. Decide how to treat the `LGPL-2.0-only` and `LGPL-2.1-only` files that are

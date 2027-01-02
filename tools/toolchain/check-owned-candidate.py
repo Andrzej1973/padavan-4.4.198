@@ -8,9 +8,9 @@ spec=importlib.util.spec_from_file_location('candidate_fetch',here/'fetch-owned-
 archive='mipsel-linux-uclibc-source-candidate.tar.xz'
 def fixture():
  data={archive:b'candidate fixture'}
- report={'project_revision':'b029270fd2c2e0eb00b770d34b4237ab76037cc4','relocation_tested':True,'qemu_user_verified':True,'production_promoted':False,'gcc':'10.5.0','libc':'1.0.48','linux_headers':'4.4.198','stack_protection':{'mips_runtime_linked':True,'qemu_user_verified':True},'archives':{archive:{'sha256':hashlib.sha256(data[archive]).hexdigest(),'bytes':len(data[archive])}}}
+ report={'project_revision':'eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67','relocation_tested':True,'qemu_user_verified':True,'production_promoted':False,'gcc':'10.5.0','libc':'1.0.48','linux_headers':'4.4.198','stack_protection':{'mips_runtime_linked':True,'qemu_user_verified':True},'archives':{archive:{'sha256':hashlib.sha256(data[archive]).hexdigest(),'bytes':len(data[archive])}}}
  data['result.json']=json.dumps(report).encode()
- manifest={'schema':1,'release':'https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1','generator_revision':report['project_revision'],'source_run':50747389422,'files':[{'filename':name,'url':'https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/'+str(i+1),'download_url':'https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v1/'+name,'sha256':hashlib.sha256(value).hexdigest(),'bytes':len(value)} for i,(name,value) in enumerate(data.items())]}
+ manifest={'schema':1,'release':'https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2','generator_revision':report['project_revision'],'source_run':53348899136,'files':[{'filename':name,'url':'https://api.github.com/repos/Andrzej1973/padavan-classic-builder/releases/assets/'+str(i+1),'download_url':'https://github.com/Andrzej1973/padavan-classic-builder/releases/download/toolchain-source-ssp-v2/'+name,'sha256':hashlib.sha256(value).hexdigest(),'bytes':len(value)} for i,(name,value) in enumerate(data.items())]}
  return data,manifest
 with tempfile.TemporaryDirectory(prefix='wr-owned-candidate-') as d:
  root=Path(d);data,manifest=fixture();calls=[]

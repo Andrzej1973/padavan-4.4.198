@@ -19,8 +19,8 @@ function = next(node for node in tree.body
                 if isinstance(node, ast.FunctionDef) and node.name == "verify_iot_build_inputs")
 module = ast.Module(body=[function], type_ignores=[])
 namespace = {
-    "expected_archive_sha": "96aef96e44acadb0e84a11acdbd164f4a5b2f3803310a70431642d31f2850b1f",
-    "expected_toolchain_revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
+    "expected_archive_sha": "380c54685f82c7956d076712dac716885cbe7ceb1ab48b6d55c8d80e088e9f44",
+    "expected_toolchain_revision": "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67",
 }
 exec(compile(module, str(path), "exec"), namespace)
 

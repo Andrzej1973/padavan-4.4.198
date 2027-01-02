@@ -183,7 +183,7 @@ linked kernel's checksum.
 
 Use a scratch extraction of the SDK at
 `c25283e915a2a00a763774dd255b14aff997285e` and the repository's pinned
-`toolchain-source-ssp-v1` compiler. From the repository root:
+`toolchain-source-ssp-v2` compiler. From the repository root:
 
 ```sh
 python3 tools/prepare-linux-4.4.302.py path/to/sdk

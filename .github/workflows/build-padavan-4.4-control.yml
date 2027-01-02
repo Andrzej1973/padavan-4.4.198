@@ -40,7 +40,7 @@ jobs:
           bash tools/toolchain/fetch-ssp-candidate.sh .cache/ssp-toolchain
           mkdir -p padavan-4.4/toolchain-mipsel/toolchain-4.4.x
           python3 tools/toolchain/install-candidate.py .cache/ssp-toolchain \
-            "$PWD/padavan-4.4/toolchain-mipsel/toolchain-4.4.x" --ssp-revision b029270fd2c2e0eb00b770d34b4237ab76037cc4
+            "$PWD/padavan-4.4/toolchain-mipsel/toolchain-4.4.x" --ssp-revision eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67
           mv -- toolchain-sha256.txt padavan-4.4/toolchain-mipsel/toolchain-sha256.txt
 
       - name: Build upstream K2P control image

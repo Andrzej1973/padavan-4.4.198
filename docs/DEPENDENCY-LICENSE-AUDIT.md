@@ -138,13 +138,13 @@ The [Stubby recipe](../.internal/firmware/overlay/padavan-4.4/ports/stubby/Makef
 
 ## Deeper review: active SSP toolchain and kernel/userspace
 
-The active release is [toolchain-source-ssp-v1](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v1), built from generator revision `b029270fd2c2e0eb00b770d34b4237ab76037cc4` (source run [50747389422](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/50747389422)). The pinned build log identifies these downloaded source packages:
+The active release is [toolchain-source-ssp-v2](https://github.com/Andrzej1973/padavan-classic-builder/releases/tag/toolchain-source-ssp-v2), built from generator revision `eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67` (source run [53348899136](https://github.com/Andrzej1973/padavan-classic-builder/actions/runs/53348899136)). Its compiler and libraries are byte-for-byte those of v1. The pinned build log identifies these downloaded source packages:
 
 - crosstool-NG 1.26.0; GCC 10.5.0; binutils 2.40; GDB 13.2;
 - uClibc-ng 1.0.48; Linux 4.4.198 source/header input;
 - GMP 6.2.1, MPFR 4.2.1, MPC 1.2.1, Expat 2.5.0 and ncurses 6.4.
 
-The release publishes three separately hashed artifacts: the compiler candidate (`96aef96e…`, 28,502,524 bytes), the build-source bundle (`aa61d924…`, 110,257,280 bytes) and the package-source bundle (`e5ae36a8…`, 135,189,936 bytes). The source bundles contain the exact generator/libc/kernel input and fetched package tarballs.
+The release publishes three separately hashed artifacts: the compiler candidate (`380c5468…`, 28,535,792 bytes), the build-source bundle (`e7f8e5e6…`, 110,239,736 bytes) and the package-source bundle (`0ce36f80…`, 135,189,940 bytes). The source bundles contain the exact generator/libc/kernel input and fetched package tarballs.
 
 The archives were unpacked and the notices of the built files were read. The [file-level evidence](evidence/SSP-TOOLCHAIN-LICENSES-2027-01-02.md) lists archive hashes, method and limits. In short:
 
@@ -154,7 +154,7 @@ The archives were unpacked and the notices of the built files were read. The [fi
 - crosstool-NG 1.26.0 is `GPL-2.0-only` by default.
 - uClibc-ng 1.0.48 is **not** uniformly `LGPL-2.1-or-later`, as recorded earlier. About half of its built files state LGPL 2.1 without "or later", and others use BSD, SunPro, Inner Net, RSA-MD and similar notices.
 
-Two gaps keep the toolchain `partial`. `share/licenses` omits notices that exist only inside source files. The static host programs also include Ubuntu 22.04 glibc, whose revision, source and notices are not in the release. The build script now adds these notices and the package versions; the published archive does not have them yet.
+One gap keeps the toolchain `partial`. The static host programs include Ubuntu 22.04 glibc, whose source is not in the release. Release v2 added its package version and notices, and the notices that exist only inside source files.
 
 ### Kernel and userspace boundary
 

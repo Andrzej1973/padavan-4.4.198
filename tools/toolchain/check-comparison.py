@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory(prefix="wr-ssp-toolchain-compare-check-") as te
     archive = Path(temporary) / "mipsel-linux-uclibc-source-candidate.tar.xz"
     archive.write_bytes(b"fixture")
     report = {
-        "project_revision": "b029270fd2c2e0eb00b770d34b4237ab76037cc4",
+        "project_revision": "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67",
         "relocation_tested": True,
         "qemu_user_verified": True,
         "production_promoted": False,
@@ -61,12 +61,12 @@ with tempfile.TemporaryDirectory(prefix="wr-ssp-toolchain-compare-check-") as te
         "stack_protection": {"mips_runtime_linked": True, "qemu_user_verified": True},
         "archives": {archive.name: {"sha256": hashlib.sha256(archive.read_bytes()).hexdigest(), "bytes": archive.stat().st_size}},
     }
-    installer.validate(report, archive, "b029270fd2c2e0eb00b770d34b4237ab76037cc4")
+    installer.validate(report, archive, "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67")
     for key, value in (("qemu_user_verified", False), ("production_promoted", True), ("project_revision", "bad")):
         bad = copy.deepcopy(report)
         bad[key] = value
         try:
-            installer.validate(bad, archive, "b029270fd2c2e0eb00b770d34b4237ab76037cc4")
+            installer.validate(bad, archive, "eea8c55bac381eb0b8a8ddbf61e8830f5c7d6c67")
         except ValueError:
             pass
         else:
