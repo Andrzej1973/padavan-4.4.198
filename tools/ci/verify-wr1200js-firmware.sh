@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify the compiled WR1200JS ROMFS, binaries, configuration and kernel modules.
+# Verify the compiled ROMFS, binaries, configuration and kernel modules.
 # Keep GitHub Actions' default Bash failure behavior when invoked as a script.
 set -e -o pipefail
 
