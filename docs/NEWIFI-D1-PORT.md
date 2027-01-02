@@ -54,3 +54,10 @@ any image.
 verified Standard, SQM and IoT from revision `163efc2bc20573f88d733cab46722d0f0d8f1fa5`.
 The board ZIP and all entries in SHA256SUMS were verified locally.
 The ZIP SHA-256 is `3df8f98ccd50b8c8f41057790c631394349bd131818505707747f8fb1178ddfd`.
+
+## MAC addresses
+
+The SDK read both the LAN and the WAN address from Factory `0xE006`, so both
+interfaces had the same one. The port now reads LAN from `0xE000`, as
+[OpenWrt](https://github.com/openwrt/openwrt/blob/3ea6125c501e3adc81227cc69fb9e28eec69f2b8/target/linux/ramips/dts/mt7621_lenovo_newifi-d1.dts)
+does. After the upgrade the LAN address of the router changes. Not tested on hardware.

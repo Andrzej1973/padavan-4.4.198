@@ -137,6 +137,15 @@ def stage_board(tree, target):
             "\treturn is_wan ? 0x0004 : 0x8004;\n#elif "
         )
         ralink.write_text(code.replace(anchor, replacement), encoding="utf-8")
+    if target["product"] == "NEWIFI":
+        # The SDK gives LAN the WAN address. The LAN address is at 0xe000
+        # (OpenWrt mt7621_lenovo_newifi-d1.dts), the default offset of MT7621.
+        ralink = tree / "trunk/user/rc/ralink.c"
+        code = ralink.read_text(encoding="utf-8")
+        anchor = "#elif defined (BOARD_RM2100) || defined (BOARD_NEWIFI) \n\treturn 0xe006;"
+        if code.count(anchor) != 1:
+            fail("unexpected SDK wired MAC selector")
+        ralink.write_text(code.replace(anchor, anchor.replace(" || defined (BOARD_NEWIFI) ", "")), encoding="utf-8")
     return folder
 
 
@@ -280,6 +289,8 @@ def main():
     bind_ports(tree, target)
     if family:
         subprocess.run([sys.executable, "-B", str(family / "prepare-user.py"), str(tree), target["product"]], check=True)
+    subprocess.run([sys.executable, "-B", str(ROOT / "tools/recipient/check-mac.py"), str(tree),
+                    "--board", target["product"]], check=True)
     subprocess.run([sys.executable, "-B", str(ROOT / "tools/prepare-firmware-recovery-note.py"), str(tree),
                     "--board", target["product"]], check=True)
     steering.update(product=target["product"], prepared_from=DONOR)
