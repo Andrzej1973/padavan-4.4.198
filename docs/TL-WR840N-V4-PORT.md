@@ -230,7 +230,13 @@ was accompanied by a checksum. The author linked the
 which currently returns HTTP 404. See [the author's report](https://4pda.to/forum/index.php?showtopic=786959&st=1100)
 and [the reported profile path and port check](https://4pda.to/forum/index.php?showtopic=786959&st=1160).
 
-Before enabling a recipe or producing an installable artifact:
+The U-Boot Builder now has an experimental `wr840n-v4` / 8 MiB source-build
+recipe using the pinned TP-Link GPL archive, both retail `WR840NV4`
+configuration files and the [flash-protection patch](BUILD-U-BOOT.md).
+This makes a candidate source build selectable in the U-Boot workflow. It does
+not enable a flashable firmware or first-install package.
+
+Before producing an installable artifact:
 
 1. Build our own WR840N v4 loader from pinned sources with the
    [U-Boot Builder](BUILD-U-BOOT.md). Use the corrected Linaro loader
@@ -249,9 +255,10 @@ Before enabling a recipe or producing an installable artifact:
    available. Record boot, Ethernet and calibration preservation before
    offering an installation procedure.
 
-Status: historical reference and pending validation. The project-built
-loader and its verified flash contract are required before this variant
-becomes selectable.
+Status: source, configuration and protection patch are pinned and compile
+locally; CI build and artifact checks are pending. The project-built
+loader's flash contract, recovery route and hardware validation are still
+required before any installation use.
 
 ## Next validation
 

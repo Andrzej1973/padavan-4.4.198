@@ -1,0 +1,33 @@
+{
+  "board": "TP-Link TL-WR840N v4 (retail)",
+  "status": "experimental-source-build",
+  "source_type": "archive",
+  "hardware_revision": "retail v4",
+  "license": "GPL-2.0-or-later",
+  "archive_url": "https://static.tp-link.com/resources/gpl/TL-WR840N_V4_GPL.tar.gz",
+  "archive_sha256": "b2542a0e1ac4c10357e924b5b8029d1c38ea3fafb728b747b45f03998cdcf8ba",
+  "archive_bytes": 226711205,
+  "directory": "TL-WR840N_V4_GPL/mtk_ApSoC_4320/Uboot",
+  "config_files": {
+    ".config": {
+      "source": "WR840NV4_config",
+      "sha256": "b673e405c5c4f735b28235f6b1ac7b7a6ce3e5230697a8578c53f4f17f64cc4d"
+    },
+    "autoconf.h": {
+      "source": "WR840NV4_autoconf_h",
+      "sha256": "fc61dd520a64421ffaa08a6fa6ef8dbe6ebc3db2e77da3d7a0056446db654e79"
+    }
+  },
+  "patch": "wr840n-v4-8mib.patch",
+  "patch_sha256": "b95edcd614d2915749f93c0c26e4ffc2db99b6dd36f23e6254a94047f1bfa097",
+  "required_strings": [
+    "WR840N recovery: invalid payload checksum",
+    "WR840N recovery: SPI readback failed"
+  ],
+  "forbidden_strings": [
+    "erase tplink 0x20000"
+  ],
+  "license_file": "COPYING",
+  "flash_bytes": 8388608,
+  "max_loader_bytes": 131072
+}
