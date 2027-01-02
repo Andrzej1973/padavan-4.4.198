@@ -218,6 +218,23 @@ that extracts a replacement U-Boot and uses ASUS Firmware Restoration
 is a different installation route. Do not mix its TRX with the
 stock-loader recipe.
 
+### Padavan 3.4.3.9L-102 stock-loader format reference
+
+The owner-supplied historical Padavan archive contains a 6,160,388-byte
+update BIN and `build.config`. The BIN begins with a TP-Link v3 header
+and records HWID `0x08400004`, HWREV `0x1`, HWREVADD `0x4` and zero
+bootloader offset/length. BIN SHA-256:
+`3da177b379e7a7702f186b929387b41ee0ed8079b005af60d7cade57b460e318`.
+The header fields match the pinned Prometheus board recipe. The archive
+has no separate TFTP image, and its contents alone do not establish
+acceptance by the OEM web updater or authorship by Linaro.
+
+Use the historical BIN as a format fixture for the Padavan update path.
+For first installation under stock U-Boot, use the separate historical
+TFTP fixture and its 128 KiB prefix and `0x7a0000` payload window. Compare
+both formats independently before enabling the Linux 4.4.302 package.
+The Linaro replacement-loader route below has its own recovery contract.
+
 ## Linaro U-Boot and ASUS Firmware Restoration variant
 
 Track this as a separate 8 MiB board variant for a future Linux 4.4.302
