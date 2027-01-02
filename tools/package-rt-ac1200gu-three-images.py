@@ -83,6 +83,16 @@ MODELS = {
     "MI-4C": ("Xiaomi Mi Router 4C", "MI-4C-PORT.md",
               (*CONFIG_EVIDENCE_REPORTS, "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json", "recipient-binding.json"),
               "mi-4c-classic-build", None),
+    # One 2.4 GHz radio: no Band Steering and no 802.11v of a 5 GHz driver.
+    "RT-N14U": ("ASUS RT-N14U", "RT-N14U-PORT.md",
+                tuple(name for name in USB_RECIPIENT_REPORTS
+                      if name not in ("steering-status.json", "wifi-5g-wnm-image.json")),
+                "rt-n14u-classic-build", None),
+    # One MT7615D for both bands: there is no Band Steering service.
+    "K2P": ("Phicomm K2P (A1/A2)", "K2P-PORT.md",
+            (*CONFIG_EVIDENCE_REPORTS, "wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json",
+             "wifi-kvr-image.json", "kernel-parity.json", "recipient-binding.json"),
+            "k2p-classic-build", None),
     "TL_C20-V4": ("TP-Link Archer C20 v4", "ARCHER-C20-V4-PORT.md",
                   (*RECIPIENT_REPORTS, "tplink-image.json"), "archer-c20-v4-classic-build", None),
     "RT-N56U": ("ASUS RT-N56U A1", "RT-N56U-A1-PORT.md",
@@ -116,6 +126,11 @@ BOARD_RELEASE_NOTES = {
         "Every profile folder has the update for the web page and tp_recovery.bin for the TFTP recovery of the stock bootloader.",
         "The board has no USB port. Because of the 8 MiB flash there are no VPN, Shadowsocks, ZeroTier, Stubby, DoH, Privoxy, QoS and CAKE, tcpdump, socat and iperf3. The set is chosen for Zapret2: Zapret2, IPSet, SSH and curl with HTTPS downloads are included; the web page opens only over HTTP. Zapret2 is off by default and needs a strategy and a domain list.",
         "The MT7628 and MT7610E driver pair has been software-tested. The switch has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping. No IoT profile: it needs an MT7603E radio.",
+    ),
+    "K2P": (
+        "First build, for testing. Only for hardware A1/A2 with MT7615D and the stock bootloader, not for B1 and not for a K2P with a USB port. 16 MiB SPI flash with firmware at 0xa0000 and a limit of 0xed0000 bytes, one WAN and four LAN sockets.",
+        "One MT7615D radio serves 2.4 GHz and 5 GHz with the MediaTek driver, 802.11k/v/r and signal thresholds. The board has no USB port.",
+        "No Band Steering and no IoT profile: both need an MT7603E radio. An upgrade through the stock bootloader can erase the settings at the end of the flash.",
     ),
     "MI-R3Gv2": (
         "Xiaomi U-Boot SPI layout with Factory at 0x50000, Firmware at 0x180000 and the board-specific WAN/LAN PHY mapping.",
@@ -152,6 +167,13 @@ BOARD_RELEASE_NOTES = {
     "NEWIFI-MINI": (
         "First build. 16 MiB Padavan layout with firmware at 0x50000, one WAN and two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",
         *MT7620_NOTES,
+    ),
+    "RT-N14U": (
+        "First build, for testing. 16 MiB Padavan layout with firmware at 0x50000 and a limit of 0xf70000 bytes, one WAN and four LAN sockets, one USB 2.0 port and one MT7620N radio for 2.4 GHz.",
+        "Repeater: the router can take its Internet from 2.4 GHz Wi-Fi; every socket then serves the LAN.",
+        MT7620_NOTES[1],
+        "No 5 GHz, Band Steering or IoT profile. The radio has no 802.11k/v/r, and the switch driver has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping; the pages do not offer them.",
+        "The router has 64 MiB of RAM. Enable only the services that you need.",
     ),
     "MI-3": (
         "First build. For the factory 128 MiB NAND: firmware at 0x600000, the stock kernel at 0x200000 stays read-only, WAN on switch port 0, two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",

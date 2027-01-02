@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Adapt the rc, httpd and Classic sources of a WR1200JS tree to an MT7620 board.
 
-    prepare-user.py <sdk>
+    prepare-user.py <sdk> <product>
 
 Run it after the WR1200JS recipe and the board binding. The services stay those
 of WR1200JS. This changes what the hardware does differently:
@@ -10,12 +10,16 @@ of WR1200JS. This changes what the hardware does differently:
 - options that the MT7620 drivers do not have leave the pages and the backend;
 - a USB printer also prints through LPR, and the LAN printers are listed.
 """
+import importlib.util
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/recipient"))
+from registry import board
+
 PORT = ROOT / ".internal/firmware/overlay/padavan-4.4/candidates/mi-mini"
 PAGES = "www/n56u_ribbon_fixed"
 
@@ -82,6 +86,13 @@ UPLINK = '''<tr id="mimini_uplink_settings">
                                             </td>
                                         </tr>
                                         '''
+# A board with one radio has one band for the uplink and nothing to choose automatically.
+SECOND_BAND_OPTIONS = re.compile(r'(?m)^ *<option value="(?:5|auto5|auto2)" <% nvram_match_x\("", "mimini_uplink_band".*\n')
+SINGLE_HELP = {
+    "EN.footer": "Configure WISP on the 2.4 GHz band. Click Apply, then Commit in the top bar and reboot.",
+    "UK.dict": "Налаштуйте профіль підключення на діапазоні 2,4 ГГц у режимі WISP. Натисніть «Застосувати», потім «Записати» у верхній панелі й перезавантажте роутер.",
+    "RU.dict": "Настройте профиль подключения на диапазоне 2,4 ГГц в режиме WISP. Нажмите «Применить», затем «Записать» на верхней панели и перезагрузите роутер.",
+}
 LABELS = ("Uplink", "Uplink_Band", "Uplink_Help", "Uplink_Auto5", "Uplink_Auto2")
 TEXTS = {
     "EN.footer": ("Internet uplink", "Wi-Fi connection band", "Configure WISP on the selected Wi-Fi band; for automatic selection configure WISP on both bands. Automatic mode switches to the other band when the current one loses its connection or gateway, and returns to the preferred band once it is stable. Click Apply, then Commit in the top bar and reboot.", "Automatic, 5 GHz preferred", "Automatic, 2.4 GHz preferred"),
@@ -118,7 +129,7 @@ def between(source, start, end, after=0):
     return source[begin:source.index(end, begin)]
 
 
-def switch(user):
+def switch(user, sockets=3):
     path = user / "rc/net_lan.c"
     source = path.read_text(encoding="utf-8")
     header = "\nvoid\ninit_bridge(int is_ap_mode)\n"
@@ -126,7 +137,11 @@ def switch(user):
     body = between(source, "{\n\tint bridge_mode, bwan_isolation", "\n}\n", source.index("\nswitch_config_vlan(int first_call)\n"))
     if boot.count("switch_config_vlan(1);") != 1 or body.count("phy_wan_port_x_set(") != 1:
         raise SystemExit("Unexpected switch initialization in net_lan.c")
-    edit(path, (header, ROLE + header), (boot, BOOT_ROLE),
+    role = ROLE
+    if sockets > 3:
+        role = ROLE.replace('strcmp(mode, "1") != 0 && strcmp(mode, "2") != 0',
+                            f"(mode[0] < '1' || mode[0] > '{sockets - 1}' || mode[1])")
+    edit(path, (header, role + header), (boot, BOOT_ROLE),
          (body, "{\n\t(void)first_call;\n\tmt7620_switch_role(get_ap_mode());"),
          # The WAN VLAN keeps its number when the socket moves, so always reconnect.
          ("#if !defined (USE_GMAC2_TO_GPHY) && !defined (USE_GMAC2_TO_GSW)\n\tint pvid_wan = phy_vlan_pvid_wan_get();\n#endif\n\n", ""),
@@ -134,18 +149,28 @@ def switch(user):
           "\tfull_restart_wan();"))
 
 
-def uplink(user):
+def uplink(user, single=False):
     subprocess.run([sys.executable, "-B", str(PORT / "check-mimini-apcli-policy.py"), str(user / "rc/net_wifi.c")], check=True)
     result = user / "rc/net_wifi.c.new"
     subprocess.run([sys.executable, "-B", str(PORT / "prepare-mimini-apcli-policy.py"),
                     str(user / "rc/net_wifi.c"), str(result)], check=True)
     result.replace(user / "rc/net_wifi.c")
+    if single:
+        edit(user / "rc/net_wifi.c", ("return is_5g ? IFNAME_5G_APCLI : IFNAME_2G_APCLI;",
+                                      "return is_5g ? NULL : IFNAME_2G_APCLI;"))
     anchor = "\tstart_services_once(is_ap_mode);\n"
-    edit(user / "rc/rc.c", (anchor, anchor + BOOT_SERVICES))
+    services = BOOT_SERVICES
+    settings = UPLINK
+    if single:
+        services = BOOT_SERVICES[:BOOT_SERVICES.index("\t/* Automatic Wi-Fi uplink:")]
+        settings, count = SECOND_BAND_OPTIONS.subn("", UPLINK)
+        if count != 3:
+            raise SystemExit("Unexpected uplink band list")
+    edit(user / "rc/rc.c", (anchor, anchor + services))
     stb = '<tr>\n                                            <th><a class="help_tooltip" href="javascript:void(0);" onmouseover="openTooltip(this,7,22);"><#Layer3Forwarding_x_STB_itemname#>'
     vlan = '<tr>\n                                            <th width="50%"><#WAN_FilterVLAN#>'
     edit(user / PAGES / "Advanced_WAN_Content.asp",
-         ('<tr id="wan_src_phy">', UPLINK + '<tr id="wan_src_phy">'),
+         ('<tr id="wan_src_phy">', settings + '<tr id="wan_src_phy">'),
          ('\t\tshowhide_div("wan_src_phy", 1);\n',
           '\t\tshowhide_div("wan_src_phy", 1);\n\t\tif (mimini_wireless)\n\t\t\tshowhide_div("wan_src_phy", 0);\n'),
          ('showhide_div("wr_wan_socket_help", wr_wan_socket_supported);',
@@ -156,13 +181,22 @@ def uplink(user):
          # The page reads these fields, so the unsupported rows stay hidden.
          *((row, row.replace("<tr>", '<tr style="display:none">')) for row in (stb, vlan)))
     for name, labels in TEXTS.items():
+        if single:
+            labels = (*labels[:2], SINGLE_HELP[name])
         with (user / "www/dict" / name).open("a", encoding="utf-8", newline="\n") as dictionary:
             for key, label in zip(LABELS, labels):
                 dictionary.write(f"\nMiMini_{key}={label}")
             dictionary.write("\n")
 
 
-def drop_unsupported(user):
+def load(name):
+    spec = importlib.util.spec_from_file_location("board_preparation", ROOT / "tools" / name)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def drop_unsupported(user, single=False):
     """Remove what these drivers cannot do from the build flags, the pages and the backend."""
     edit(user / "shared/cflags.mk", ("CFLAGS += -DUSE_HW_NAT\n", ""), ("CFLAGS += -DUSE_IPV6_HW_NAT\n", ""))
     path = user / "httpd/variables.c"
@@ -183,6 +217,8 @@ def drop_unsupported(user):
     subprocess.run([sys.executable, "-B", str(PORT / "hide-unsupported-2g-roaming.py"), str(user.parents[1])], check=True)
 
 
+    if single:
+        return
     # The steering profile guard names one board; both radios are the same on every MT7620 board.
     edit(user / "rc/ralink.c", ("#elif !defined(BOARD_MIMINI) && ", "#elif !defined(CONFIG_RALINK_MT7620) && "))
 
@@ -209,11 +245,19 @@ def printing(user):
 
 
 def main():
-    user = Path(sys.argv[1]).resolve() / "trunk/user"
-    switch(user)
-    uplink(user)
-    drop_unsupported(user)
+    user, target = Path(sys.argv[1]).resolve() / "trunk/user", board(sys.argv[2])
+    single = target["radio_5g"] == "none"
+    switch(user, len(target["ports"]))
+    uplink(user, single)
+    drop_unsupported(user, single)
     printing(user)
+    if single:
+        # The same changes as on the MT7628 board with one radio.
+        mt7628 = load("mt7628/prepare-user.py")
+        mt7628.single_radio(user)
+        mt7628.no_steering(user)
+        print("PASS: MT7620 user space with one radio prepared on the WR1200JS services")
+        return
     # Both radios speak the MT7612E steering protocol.
     edit(user / "wr-band-steering/Makefile",
          ("include package.mk\n", "CPPFLAGS += -DWR_BAND_2G_PROTOCOL=WR_MT76X2\ninclude package.mk\n"))

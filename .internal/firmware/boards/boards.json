@@ -1488,6 +1488,160 @@
         "evidence": "docs/ARCHER-C20-V4-PORT.md",
         "soc": "MT7628AN"
       }
+    },
+    {
+      "id": "k2p",
+      "name": "Phicomm K2P (A1/A2)",
+      "config": ".internal/firmware/boards/profiles/k2p.config",
+      "build_enabled": true,
+      "recipe": "recipient",
+      "status": "two-profile-candidate; not-tested-on-hardware",
+      "bundle": {
+        "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
+        "artifact": "k2p-classic-two-images",
+        "release_tag_prefix": "k2p-classic-build",
+        "paths": [
+          ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
+          ".github/workflows/build-padavan-4.4-wr1200js.yml",
+          ".internal/build-engine/prepare/install-wr-toolchain.sh",
+          ".internal/firmware/boards/profiles/k2p.config",
+          ".internal/firmware/boards/profiles/wr1200js.config",
+          ".internal/firmware/dependencies/manifests/owned-*.json",
+          ".internal/firmware/dependencies/sources.lock.json",
+          "tools/prepare-miniupnpd.py",
+          "tools/prepare-inadyn.py",
+          "tools/prepare-security-sources.py",
+          ".internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json",
+          ".internal/firmware/dependencies/sources/archives/**",
+          ".internal/firmware/dependencies/sources/licenses/**",
+          ".internal/firmware/overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/setup/**",
+          "docs/K2P-PORT.md"
+        ]
+      },
+      "product": "K2P",
+      "linux": "4.4.302",
+      "title": "Phicomm K2P",
+      "macro": "BOARD_K2P",
+      "stage": "tools/prepare-k2p.py",
+      "profiles": [
+        "Standard",
+        "SQM"
+      ],
+      "firmware": {
+        "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "n"
+      },
+      "excluded": [
+        "WR_BAND_STEERING"
+      ],
+      "platform": "MT7621",
+      "hardware": {
+        "hardware_revision": "A1/A2",
+        "dts": "k2p",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 16777216,
+        "radio_2g": "MT7615D",
+        "radio_5g": "MT7615D",
+        "model": "Phicomm K2P",
+        "source": "sdk",
+        "firmware_limit": "0xed0000",
+        "nand": false,
+        "usb_ports": 0,
+        "ports": [
+          4,
+          3,
+          2,
+          1,
+          0
+        ],
+        "evidence": "docs/K2P-PORT.md",
+        "soc": "MT7621"
+      }
+    },
+    {
+      "id": "rt-n14u",
+      "name": "ASUS RT-N14U",
+      "config": ".internal/firmware/boards/profiles/rt-n14u.config",
+      "build_enabled": true,
+      "recipe": "recipient",
+      "status": "two-profile-candidate; not-tested-on-hardware",
+      "bundle": {
+        "workflow": ".github/workflows/mt7621-recipient-firmware.yml",
+        "artifact": "rt-n14u-classic-two-images",
+        "release_tag_prefix": "rt-n14u-classic-build",
+        "paths": [
+          ".github/workflows/mt7621-recipient-firmware.yml",
+          ".internal/build-engine/compile/recipient.sh",
+          ".internal/build-engine/prepare/recipient_recipe.py",
+          ".github/workflows/build-padavan-4.4-wr1200js.yml",
+          ".internal/build-engine/prepare/install-wr-toolchain.sh",
+          ".internal/firmware/boards/profiles/rt-n14u.config",
+          ".internal/firmware/boards/profiles/wr1200js.config",
+          ".internal/firmware/dependencies/manifests/owned-*.json",
+          ".internal/firmware/dependencies/sources.lock.json",
+          "tools/prepare-miniupnpd.py",
+          "tools/prepare-inadyn.py",
+          "tools/prepare-security-sources.py",
+          ".internal/firmware/dependencies/manifests/wr1200js-nested-source-archives.json",
+          ".internal/firmware/dependencies/sources/archives/**",
+          ".internal/firmware/dependencies/sources/licenses/**",
+          ".internal/firmware/overlay/padavan-4.4/**",
+          "tools/**",
+          "docs/setup/**",
+          "docs/RT-N14U-PORT.md",
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/ASUS/RT-N14U/**",
+          ".internal/firmware/reference/boards/nilabsent-padavan-ng/trunk/configs/boards/pt_ralink_16m.config"
+        ]
+      },
+      "product": "RT-N14U",
+      "linux": "4.4.302",
+      "title": "ASUS RT-N14U",
+      "macro": "BOARD_N14U",
+      "profiles": [
+        "Standard",
+        "SQM"
+      ],
+      "kernel": {
+        "CONFIG_RT2860V2_AP_MBSS_NEW_MBSSID_MODE": "n",
+        "CONFIG_RT2860V2_AP_RTMP_INTERNAL_TX_ALC": "y",
+        "CONFIG_MI_MINI_RADIO_RAM_MB": "64",
+        "CONFIG_INTERNAL_PA_INTERNAL_LNA": "y",
+        "CONFIG_INTERNAL_PA_EXTERNAL_LNA": "n"
+      },
+      "firmware": {
+        "CONFIG_FIRMWARE_INCLUDE_LPRD": "y",
+        "CONFIG_FIRMWARE_INCLUDE_WR_BAND_STEERING": "n"
+      },
+      "platform": "MT7620",
+      "hardware": {
+        "reference": "ASUS/RT-N14U",
+        "dts": "mt7620n-rt-n14u",
+        "flash_type": "spi-nor",
+        "flash_capacity_bytes": 16777216,
+        "radio_2g": "MT7620N",
+        "radio_5g": "none",
+        "model": "ASUS RT-N14U",
+        "source": "reference",
+        "firmware_limit": "0xf70000",
+        "nand": false,
+        "usb_ports": 1,
+        "ports": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "evidence": "docs/RT-N14U-PORT.md",
+        "soc": "MT7620",
+        "ram_mb": 64
+      },
+      "excluded": [
+        "WR_BAND_STEERING"
+      ]
     }
   ]
 }

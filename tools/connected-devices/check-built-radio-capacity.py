@@ -9,13 +9,14 @@ p = argparse.ArgumentParser()
 p.add_argument('source', type=Path)
 p.add_argument('--compiler', required=True, type=Path)
 p.add_argument('--output', required=True, type=Path)
-p.add_argument('--first-radio', choices=('mt76x3', 'mi-mini', 'mt7628', 'rt3883/rt2860v2'), default='mt76x3')
+p.add_argument('--first-radio', choices=('mt76x3', 'mi-mini', 'mt7628', 'mt7615', 'rt3883/rt2860v2'), default='mt76x3')
 p.add_argument('--second-radio', choices=('mt76x2', 'mt7610', 'rt3883/rt3090', 'none'), default='mt76x2')
 a = p.parse_args()
 kernel = a.source / 'trunk/linux-4.4.x'
 config = (kernel / '.config').read_text(encoding='utf-8')
 selector = re.findall(r'^CONFIG_RT_MAX_CLIENTS=(\d+)$', config, re.M)
-if selector != ['64']:
+# The MT7615 driver has a fixed table of 75 stations and no client selector.
+if selector != ([] if a.first_radio == 'mt7615' else ['64']):
     raise SystemExit('Unexpected WR kernel client selector')
 allowed = {'MT7603', 'MT76x2', 'MT7610', 'BB_SOC', 'MT7603_FPGA', 'MT7628_FPGA',
            'MT7636_FPGA', 'MAC_REPEATER_SUPPORT', 'MULTI_APCLI_SUPPORT',
@@ -42,7 +43,7 @@ for radio in (a.second_radio, a.first_radio):
     flags.append('-DCONFIG_RT_MAX_CLIENTS=64')
     if radio == 'mt76x3' and '-DMT7603' not in flags:
         raise SystemExit('MT7603 chipset flag missing from actual object command')
-    text = (directory / ('embedded/include' if radio == 'mt7628' else 'include') / 'oid.h').read_text(encoding='utf-8')
+    text = (directory / ('embedded/include' if radio in ('mt7628', 'mt7615') else 'include') / 'oid.h').read_text(encoding='utf-8')
     anchor = '#ifdef CONFIG_RT_MAX_CLIENTS' if radio in configured else '#ifdef BB_SOC'
     if text.count(anchor) != 1 or text.count('#define MAX_NUMBER_OF_ACL') != 1:
         raise SystemExit(f'{radio}: capacity anchors changed')

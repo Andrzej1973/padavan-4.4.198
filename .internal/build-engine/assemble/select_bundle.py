@@ -141,7 +141,7 @@ def catalog_migration_only(previous, head, name):
 HARDWARE_FIELDS = {
     "soc", "hardware_revision", "dts", "flash_type", "flash_capacity_bytes",
     "firmware_limit", "radio_2g", "radio_5g", "model", "source", "reference",
-    "image_format", "tplink", "nand", "usb_ports", "ports", "partitions", "evidence",
+    "image_format", "tplink", "nand", "ram_mb", "usb_ports", "ports", "partitions", "evidence",
 }
 RECIPE_FIELDS = (
     "product", "title", "linux", "macro", "profiles", "profile_configs",

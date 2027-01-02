@@ -19,20 +19,24 @@
  	if (mac_addr)
  		ether_addr_copy(dev->dev_addr, mac_addr);
  
-@@ -1443,6 +1446,47 @@
+@@ -1443,6 +1446,51 @@
  	}
  }
  
-+static int r1cm_factory_mac(u8 mac[ETH_ALEN])
++static int r1cm_factory_mac(struct device_node *np, u8 mac[ETH_ALEN])
 +{
 +	struct mtd_info *factory;
 +	size_t length = 0;
++	u32 offset;
 +	int ret;
 +
++	/* mtd-mac-address = <&factory OFFSET> */
++	if (of_property_read_u32_index(np, "mtd-mac-address", 1, &offset))
++		return -EINVAL;
 +	factory = get_mtd_device_nm("Factory");
 +	if (IS_ERR(factory))
 +		return PTR_ERR(factory) == -ENODEV ? -EPROBE_DEFER : PTR_ERR(factory);
-+	ret = mtd_read(factory, 0x28, ETH_ALEN, &length, mac);
++	ret = mtd_read(factory, offset, ETH_ALEN, &length, mac);
 +	put_mtd_device(factory);
 +
 +	if (ret && !mtd_is_bitflip(ret))
@@ -67,7 +71,7 @@
  static int fe_probe(struct platform_device *pdev)
  {
  	struct resource *res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
-@@ -1452,6 +1496,20 @@
+@@ -1452,6 +1500,20 @@
  	struct fe_priv *priv;
  	struct clk *sysclk;
  	int err, napi_weight;
@@ -78,7 +82,7 @@
 +		err = r1cm_switch_ready(&pdev->dev);
 +		if (err)
 +			return err;
-+		err = r1cm_factory_mac(factory_mac);
++		err = r1cm_factory_mac(pdev->dev.of_node, factory_mac);
 +		if (err) {
 +			if (err != -EPROBE_DEFER)
 +				dev_err(&pdev->dev, "invalid or unreadable Factory MAC: %d\n", err);
@@ -88,7 +92,7 @@
  
  	device_reset(&pdev->dev);
  
-@@ -1476,6 +1534,10 @@
+@@ -1476,6 +1538,10 @@
  		goto err_iounmap;
  	}
  

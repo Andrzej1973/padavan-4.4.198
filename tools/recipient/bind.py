@@ -32,6 +32,10 @@ BOARD_WIRING = ("CONFIG_MTD", "CONFIG_SPI", "CONFIG_RAETH", "CONFIG_GE", "CONFIG
 # channels 1-14, and MT7610E serves 5 GHz only.
 DONOR_RADIO = ("CONFIG_MT76X2_", "CONFIG_RT_SECOND_IF_MT7612E", "CONFIG_RT_SECOND_CARD",
                "CONFIG_RT_DOT11R_FT", "CONFIG_RT_DOT11K_RRM", "CONFIG_RT_80211N_DRAFT3")
+# One MT7615D serves both bands with its own driver, so nothing of the MT7603E stays either.
+DBDC_RADIO = "MT7615D"
+DONOR_DBDC = ("CONFIG_FIRST_IF_", "CONFIG_RT_FIRST_CARD", "CONFIG_RT_SECOND_IF_", "CONFIG_MT7603E_", "CONFIG_MT76X3_",
+              "CONFIG_RT_BAND_STEERING", "CONFIG_RT_MAX_CLIENTS", "CONFIG_RT_READ_MAC_FROM_MTD")
 # The SDK turns these on and off from the firmware profile.
 PROFILE_OPTIONS = {"CONFIG_NET_SCH_CAKE", "CONFIG_SHORTCUT_FE", "CONFIG_WIREGUARD"}
 # Dictionary key of the shared footer credit; the image check reads it by name.
@@ -52,7 +56,8 @@ def fail(message):
 def donor_only(key, target):
     """Donor hardware that this board does not have to share."""
     return (bool(DONOR_HARDWARE.match(key)) or (not target["usb_ports"] and bool(USB_ONLY.match(key)))
-            or (target["radio_5g"] != "MT7612E" and key.startswith(DONOR_RADIO)))
+            or (target["radio_5g"] != "MT7612E" and key.startswith(DONOR_RADIO))
+            or (target["radio_5g"] == DBDC_RADIO and key.startswith(DONOR_DBDC)))
 
 
 def git(tree, *arguments):
@@ -132,6 +137,15 @@ def stage_board(tree, target):
             "\treturn is_wan ? 0x0004 : 0x8004;\n#elif "
         )
         ralink.write_text(code.replace(anchor, replacement), encoding="utf-8")
+    if target["product"] == "NEWIFI":
+        # The SDK gives LAN the WAN address. The LAN address is at 0xe000
+        # (OpenWrt mt7621_lenovo_newifi-d1.dts), the default offset of MT7621.
+        ralink = tree / "trunk/user/rc/ralink.c"
+        code = ralink.read_text(encoding="utf-8")
+        anchor = "#elif defined (BOARD_RM2100) || defined (BOARD_NEWIFI) \n\treturn 0xe006;"
+        if code.count(anchor) != 1:
+            fail("unexpected SDK wired MAC selector")
+        ralink.write_text(code.replace(anchor, anchor.replace(" || defined (BOARD_NEWIFI) ", "")), encoding="utf-8")
     return folder
 
 
@@ -161,9 +175,14 @@ def bind_kernel(tree, target, folder):
     subprocess.run([sys.executable, str(ROOT / ".internal/firmware/overlay/padavan-4.4/scripts/set-nfs-kernel-options.py"),
                     str(ROOT / ".internal/firmware/boards/profiles/wr1200js.config"), str(path)], check=True)
     final = options(path.read_text(encoding="utf-8"))
-    for key, value in {"CONFIG_FIRST_IF_MT7603E": "y", "CONFIG_RT_SECOND_IF_" + target["radio_5g"]: "y",
-                       "CONFIG_RT_FIRST_IF_RF_OFFSET": "0x0", "CONFIG_RT_SECOND_IF_RF_OFFSET": "0x8000",
-                       "CONFIG_MT7603E_BAND_STEERING_7603": "y", "CONFIG_RT_BAND_STEERING": "y",
+    if target["radio_5g"] == DBDC_RADIO:
+        radio = {"CONFIG_FIRST_IF_MT7615E": "y", "CONFIG_SECOND_IF_NONE": "y", "CONFIG_DBDC_MODE": "y",
+                 "CONFIG_MT7615_AP": "m", "CONFIG_FIRST_IF_MT7603E": "n", "CONFIG_RT_SECOND_IF_MT7612E": "n"}
+    else:
+        radio = {"CONFIG_FIRST_IF_MT7603E": "y", "CONFIG_RT_SECOND_IF_" + target["radio_5g"]: "y",
+                 "CONFIG_RT_SECOND_IF_RF_OFFSET": "0x8000",
+                 "CONFIG_MT7603E_BAND_STEERING_7603": "y", "CONFIG_RT_BAND_STEERING": "y"}
+    for key, value in {**radio, "CONFIG_RT_FIRST_IF_RF_OFFSET": "0x0",
                        "CONFIG_MTD_NAND_MTK": "y" if target["nand"] else "n",
                        "CONFIG_SOC_MT7621": "y"}.items():
         if final.get(key, "n") != value:
@@ -270,6 +289,8 @@ def main():
     bind_ports(tree, target)
     if family:
         subprocess.run([sys.executable, "-B", str(family / "prepare-user.py"), str(tree), target["product"]], check=True)
+    subprocess.run([sys.executable, "-B", str(ROOT / "tools/recipient/check-mac.py"), str(tree),
+                    "--board", target["product"]], check=True)
     subprocess.run([sys.executable, "-B", str(ROOT / "tools/prepare-firmware-recovery-note.py"), str(tree),
                     "--board", target["product"]], check=True)
     steering.update(product=target["product"], prepared_from=DONOR)

@@ -7,6 +7,9 @@ repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 port="$repo/.internal/firmware/overlay/padavan-4.4/candidates/mi-mini"
 trunk="$sdk/trunk" romfs="$sdk/trunk/romfs" kernel="$sdk/trunk/linux-4.4.x"
 programs="apcli-status uplink printer-scan switch-plan"
+radio_5g=$(python3 "$repo/tools/recipient/registry.py" --get "$board" radio_5g)
+# The uplink program chooses between two bands.
+if [ "$radio_5g" = none ]; then programs="apcli-status printer-scan switch-plan"; fi
 
 if [ "$action" = install ]; then
   sockets=$(python3 "$repo/tools/recipient/registry.py" --get "$board" ports | tr -d '[] ')
@@ -46,14 +49,15 @@ test -x "$romfs/usr/sbin/swconfig"
 test -s "$romfs/lib/libnl-tiny.so"
 for file in usr/sbin/p910nd usr/sbin/lpd; do test -s "$romfs/$file" || fail "$file is missing"; done
 rm -rf "$output/plan" && mkdir "$output/plan"
-for mode in 0 1 2 repeater; do
+sockets=$(python3 "$repo/tools/recipient/registry.py" --get "$board" ports)
+for mode in $(seq 0 "$(tr -cd , <<< "$sockets" | wc -c)") repeater; do
   timeout 15s qemu-mipsel-static -L "$romfs" "$romfs/usr/bin/mimini-switch-plan" "$mode" > "$output/plan/$mode.txt"
 done
-python3 - "$output/plan" "$(python3 "$repo/tools/recipient/registry.py" --get "$board" ports)" <<'PY'
+python3 - "$output/plan" "$sockets" <<'PY'
 import json, sys
 from pathlib import Path
 folder, sockets = Path(sys.argv[1]), json.loads(sys.argv[2])
-for mode in range(3):
+for mode in range(len(sockets)):
     wan = (folder / f"{mode}.txt").read_text().splitlines()[1]
     if wan != f"vlan 2: {sockets[mode]} 6t":
         raise SystemExit(f"socket {mode} is not the WAN port of this board: {wan}")
@@ -65,7 +69,9 @@ for setting in mimini_repeater mimini_uplink_band; do
   grep -Fq "name=\"$setting\"" "$www/Advanced_WAN_Content.asp" || fail "the WAN page lacks $setting"
   grep -aFq "$setting" "$romfs/usr/sbin/httpd" || fail "httpd lacks $setting"
 done
-for marker in '/usr/bin/mimini-switch-stage' '/usr/bin/mimini-uplink run' mimini_uplink_active auto5 auto2; do
+markers=(/usr/bin/mimini-switch-stage)
+if [ "$radio_5g" != none ]; then markers+=('/usr/bin/mimini-uplink run' mimini_uplink_active auto5 auto2); fi
+for marker in "${markers[@]}"; do
   grep -aFq "$marker" "$romfs/sbin/rc" || fail "rc lacks $marker"
 done
 for setting in vlan_vid_cpu wan_stb_iso ether_jumbo; do
@@ -74,11 +80,30 @@ done
 ! grep -Fq 'HW IGMP/MLD snooping' "$www/Advanced_IPTV_Content.asp" || fail 'the IPTV page offers hardware IGMP snooping'
 grep -Fq 'id="mi-mini-printer-windows-help"' "$www/Advanced_Printer_others.asp" || fail 'the printer help is missing'
 for language in EN RU UK; do
-  for key in Uplink Uplink_Band Uplink_Help Uplink_Auto5 Uplink_Auto2 Printer_Title Printer_Windows Printer_Sharing; do
+  keys=(Uplink Uplink_Band Uplink_Help)
+  if [ "$radio_5g" != none ]; then keys+=(Uplink_Auto5 Uplink_Auto2); fi
+  for key in "${keys[@]}" Printer_Title Printer_Windows Printer_Sharing; do
     grep -q "^MiMini_$key=." "$www/$language.dict" || fail "$language.dict lacks MiMini_$key"
   done
 done
 python3 -B "$port/hide-unsupported-2g-roaming.py" "$sdk" --verify-image
 python3 -B "$port/add-network-printer-inventory.py" "$sdk" --verify-image
+if [ "$radio_5g" = none ]; then
+  # One radio: no PCIe, no radio module, no Band Steering and nothing that offers a second band.
+  ! grep -Eq '^CONFIG_(PCI|MT76X2_AP|MT76X3_AP|RT_BAND_STEERING)=' "$kernel/.config" || fail 'the kernel has a second radio or Band Steering'
+  test -z "$(find "$romfs/lib/modules" -path '*wireless/mediatek*' -name 'mt76*.ko' -print -quit)" || fail 'the image has a radio module'
+  for file in usr/sbin/wr-band-steering usr/bin/mimini-uplink sbin/radio5_toggle; do
+    test ! -e "$romfs/$file" || fail "$file needs a second radio"
+  done
+  if grep -rlaE 'wr_bs_enable|wr-band-status' "$www" "$romfs/usr/sbin/httpd" "$romfs/sbin/rc"; then fail 'Band Steering is still offered'; fi
+  ! grep -Eq 'mimini_uplink_band", "(5|auto5|auto2)"' "$www/Advanced_WAN_Content.asp" || fail 'the WAN page offers a 5 GHz uplink'
+  command=$(grep -E 'gcc .* -c .*web_ex\.c$' "$output/build.log" | sed 's/ -c / -E -P /; s/ -o [^ ]*//')
+  test "$(wc -l <<< "$command")" -eq 1 && test -n "$command" || fail 'the compiler command of web_ex.c is not in the build log'
+  capabilities=$(cd "$sdk/trunk/user/httpd" && PATH="$(dirname "$cross"):$PATH" bash -c "$command" | tr -s '[:space:]' ' ')
+  grep -Fq ' has_inic_mii, 1, 0, has_5g_vht,' <<< "$capabilities" || fail 'httpd reports other radios'
+  ! grep -Eq 'has_[25]g_band_steering = 1' <<< "$capabilities" || fail 'httpd reports Band Steering'
+  echo "PASS $board hardware, one radio, repeater and printing in the image"
+  exit 0
+fi
 python3 -B "$port/verify-band-steering-image.py" "$sdk" --nm "${cross}nm" --output "$output/band-steering-image.json"
 echo "PASS $board hardware, repeater and printing in the image"

@@ -122,6 +122,16 @@ int main(void) {
  table.Num=2; table.Entry[1]=table.Entry[0];
  assert(!wr_radio_decode(&table,sizeof(table),2,&output));
  assert(!memcmp(&output,&before,sizeof(output)));
+ {
+  struct wr_radio_snapshot dbdc, band;
+  size_t i;
+  memset(&dbdc,0,sizeof(dbdc));dbdc.count=6;
+  for(i=0;i<6;i++){dbdc.clients[i].mac[5]=(unsigned char)(i+1);dbdc.clients[i].ap_index=(unsigned char)(i%4);}
+  band=dbdc;wr_radio_keep_band(&band,2);
+  assert(band.count==2&&band.clients[0].mac[5]==3&&band.clients[0].ap_index==0&&band.clients[1].ap_index==1);
+  band=dbdc;wr_radio_keep_band(&band,0);
+  assert(band.count==4&&band.clients[2].mac[5]==5&&band.clients[3].ap_index==1);
+ }
  table.Num=1; table.Entry[0].AvgRssi0=1;
  assert(!wr_radio_decode(&table,sizeof(table),2,&output));
  {

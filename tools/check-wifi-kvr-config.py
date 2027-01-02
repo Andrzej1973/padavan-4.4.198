@@ -45,11 +45,11 @@ int main(int argc, char **argv) {
 """
 head = head.replace("nvram_wlan_get_int", getter)
 a.output_dir.mkdir(parents=True, exist_ok=True)
-for dbdc in (False, True):
-    binary = (a.output_dir / ("kvr-dbdc.exe" if dbdc else "kvr-single.exe")).resolve()
+for dbdc in (None, "BOARD_MT7915_DBDC", "BOARD_MT7615_DBDC"):
+    binary = (a.output_dir / (f"kvr-{dbdc or 'single'}.exe")).resolve()
     command = ["gcc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-x", "c", "-", "-o", str(binary)]
     if dbdc:
-        command.insert(1, "-DBOARD_MT7915_DBDC")
+        command.insert(1, "-D" + dbdc)
     subprocess.run(command, input=head + block + "return 0; }\n", text=True, check=True)
     for band in (0, 1):
         for kv in (0, 1):
@@ -65,4 +65,4 @@ for dbdc in (False, True):
                             "FtOtd": "0;0" if dbdc else "0", "FtRic": "1;1" if dbdc else "1"}
                 if values != expected:
                     raise SystemExit("Generated records differ: " + repr(values))
-print("PASS: actual KVR emitter, 16 band/flag/DBDC cases; duplicate and drift guards")
+print("PASS: actual KVR emitter, 24 band/flag/DBDC cases; duplicate and drift guards")
