@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 13415)
+Total output lines: 915
+
 # TP-Link TL-WR840N v4 port
 
 The first target is retail TL-WR840N v4 with 8 MiB SPI NOR and stock TP-Link
@@ -230,7 +233,12 @@ was accompanied by a checksum. The author linked the
 which currently returns HTTP 404. See [the author's report](https://4pda.to/forum/index.php?showtopic=786959&st=1100)
 and [the reported profile path and port check](https://4pda.to/forum/index.php?showtopic=786959&st=1160).
 
-Before enabling a recipe or producing an installable artifact:
+The U-Boot Builder now has an experimental `wr840n-v4` / 8 MiB source-build
+recipe using the pinned TP-Link GPL archive and the retail `WR840NV4_config`.
+This makes a candidate source build selectable in the U-Boot workflow. It does
+not enable a flashable firmware or first-install package.
+
+Before producing an installable artifact:
 
 1. Build our own WR840N v4 loader from pinned sources with the
    [U-Boot Builder](BUILD-U-BOOT.md). Use the corrected Linaro loader
@@ -249,9 +257,10 @@ Before enabling a recipe or producing an installable artifact:
    available. Record boot, Ethernet and calibration preservation before
    offering an installation procedure.
 
-Status: historical reference and pending validation. The project-built
-loader and its verified flash contract are required before this variant
-becomes selectable.
+Status: source/config are pinned for an experimental candidate; CI build and
+artifact checks are pending. The project-built loader's flash contract,
+recovery route and hardware validation are still required before any
+installation use.
 
 ## Next validation
 
@@ -379,99 +388,7 @@ log names the three protected 64 KiB regions after Config `romfile`,
 `rom` and `radio`, starting at `0x7d0000`, `0x7e0000` and
 `0x7f0000`. It also reports a six-byte MAC read at `0x7df100`.
 This corroborates the OEM runtime calibration address on the reported
-unit. The log does not establish when the bundled EEPROM file is used
-or validate a Padavan image on the target unit.
-
-The inspected GPL archive has `rt2860v2_ap`, `rt2860v2_sta` and
-`rt2860v2` trees, but no entries named `mt_wifi` or `mt_wifi_ap`.
-Two comparison leads are the
-[MT7628 p4rev-120395 mirror](https://github.com/dcboy/mt7628-p4rev-120395/tree/f1043a07e49381a633c65c718e09c61cdaf2788c)
-and the [MT7628AP port extracted from rt-n56u](https://github.com/fastcoding/mt7628ap/tree/4de14bb72d99c44770ce0a14c5834654d3f28224).
-Neither has been matched to the OEM binary or approved for integration.
-Use them only to compare driver interfaces and identify the original
-source. Keep the port gated on provenance and the board's EEPROM mapping.
-
-Both pinned trees contain `rtmp_eeprom_of_platform` and pass a
-runtime-selected flash offset to `RtmpFlashRead`. These shared symbols
-do not identify the TP-Link build. The p4rev-120395 tree also contains
-`MT7628_EEPROM_20140317.bin`, but its SHA-256
-`ebe9c4251c3693a77c010e4c18e5c7e56b13b889b1fcc3519b0d579136877be9`
-differs from the identically named OEM file. Do not substitute that
-file for the OEM reference or for unit-specific calibration.
-
-The inspected retail 170407 module defines `MT7628_e2_FirmwareImage`
-and `MT7628_FirmwareImage`. Both 64,560-byte ELF objects are identical,
-with SHA-256
-`886131e7d8f3e1d575343ca1db1885ecc8dd6e9738472d2a83614a3930bdb82d`
-and embedded build timestamp `20161213152835`. The same timestamp and
-size appear in published logs for other TP-Link MT7628 boards, including
-the [WR840N v5](https://gist.github.com/robimarko/fee92c5f5b452bc77c909630431a2dbd).
-That is a lead for this MCU firmware generation, not evidence that the v5
-driver or flash layout can substitute for the v4. No complete MCU blob from either comparison
-tree matched bytes inside that module. The p4rev-120395 E2 blob carries
-`20150211175503`; the fastcoding E2 blob carries `20151201183641`
-and is 63,888 bytes. The latter date and size agree with the older
-published UART log, but that is evidence for an older firmware generation,
-not a source-to-binary match for the inspected retail module.
-
-[TP-Link GPL Code Center](https://www.tp-link.com/in/support/gpl-code/?model=TL-WR840N)
-lists TL-WR840N at model level and identifies `GPL@tp-link.com` as
-the channel for missing source materials. The checked listing did not
-identify a separate RU 170407 package matching the inspected module.
-Identify the request by retail TL-WR840N v4 KB-6160, RU 170407, Linux
-2.6.36, the module SHA-256 above and its MCU build timestamp. Ask for
-the matching module sources, build configuration and applicable notices.
-
-The independently inspected OpenWrt recovery file from
-`wr840n_openwrt_luci.7z` has SHA-256
-`5c387fbd14725051c6022a6a48c5ccfad4e075f9043a63a1c061542b601102d1`.
-Its TP-Link v3 header starts at file offset 0x20000 and has HWID
-0x08400004, HWREV 0x1 and HWREVADD 0x4. The stock flash dumps identify
-the same HWID and HWREVADD but have HWREV 0x283. This establishes
-the observed image fields. It does not establish loader acceptance
-across revisions or the exact erase window.
-
-### Calibration interface in the pinned Builder driver
-
-The existing MT7628 Builder driver uses Factory-relative addressing.
-Its pinned EEPROM code reads 0x400 bytes at the adapter's flash offset,
-and its Linux flash helper resolves that offset within the named
-`Factory` partition. To match the WR840N v4 OEM absolute read at
-`0x7f0000`, a board mapping using that helper must resolve to offset zero
-inside a `Factory` partition starting at `0x7f0000`. Verify the effective
-adapter offset and keep the partition read-only. This address comparison
-does not establish that the pinned driver is the source of the OEM module.
-
-[EEPROM source](https://api.github.com/repos/Plumbum-13/padavan-4.4-tplink/git/blobs/f97972a779eb9967a66cb2ebd5535399c0d88d7c)
-· [Linux flash helper, pinned blob](https://api.github.com/repos/Plumbum-13/padavan-4.4-tplink/git/blobs/48db28e16ad8c877acd6f3b211fa0bc481e90e38)
-
-## Historical first-install references
-
-[4PDA post 914](https://4pda.to/forum/index.php?showtopic=786959&st=900)
-reports a historical first-install transition via stock TFTP Recovery.
-The supplied transitional WR841N(RU) v13 image has HWID 0x08410013 and
-includes U-Boot. It is evidence of the reported procedure for that
-specific image. The retail WR840N v4 port uses its own hardware ID,
-flash layout and stock recovery wrapper. The Linaro loader and TRX
-remain a separate path with their own validation requirements.
-
-The [2025 Padavan build](https://4pda.to/forum/index.php?showtopic=786959&view=findpost&p=139469530)
-is a separate format reference. The inspected ZIP contains a build config
-and one 6,160,388-byte TP-Link v3 image with HWID 0x08400004, HWREV 0x1,
-HWREVADD 0x4, a header-declared firmware window of 0x7a0000 bytes and
-SquashFS at file offset 0x0f3b00. The bootloader fields are zero.
-The kernel occupies file offsets `[0x200, 0x0f3b00)`, and the declared
-SquashFS extent is `[0x0f3b00, 0x5d1fe8)`. The SquashFS superblock
-reports exactly the declared length of `0x4de4e8` bytes. The last
-`0xdf1c` bytes after SquashFS contain 0xff padding and two
-`de ad c0 de` markers. Those bytes are part of the inspected file,
-so the full file size is `0x5e0004`. Its margin to the header limit
-is `0x1bfffc` bytes. This is a property of the 2025 sample.
-A Linux 4.4.302 image must be measured independently against the
-firmware window and any reserved Padavan Storage region.
-The image SHA-256 is
-`3da177b379e7a7702f186b929387b41ee0ed8079b005af60d7cade57b460e318`.
-Its header starts at file offset zero. Renaming it to a recovery filename
+unit. The log does not esta…1415 tokens truncated…
 would leave the header and the beginning of the kernel in the prefix
 skipped by the documented retail stock loader. For a new 4.4.302 image,
 validate the exact board and loader revision, wrapper layout, protected
