@@ -315,7 +315,8 @@
           "tools/check-shared-service-versions.py",
           "tools/verify-wifi-5g-wnm-image.py",
           "tools/prepare-linux-4.4.302.py",
-          "tools/check-kernel-modules.py"
+          "tools/check-kernel-modules.py",
+          "tools/ci/**"
         ]
       },
       "product": "WR1200JS",

@@ -26,6 +26,14 @@ def read(path):
 
 
 wr = read(".github/workflows/build-padavan-4.4-wr1200js.yml")
+# The workflow delegates its largest build stages to checked-in CI helpers.
+# Include those bodies in source-policy assertions after extracting them from YAML.
+wr_sources = "\\n".join([
+    wr,
+    read("tools/ci/prepare-wr1200js-board.sh"),
+    read("tools/ci/verify-wr1200js-firmware.sh"),
+    read("tools/ci/verify-wr1200js-image-upload.sh"),
+])
 three = read(".github/workflows/build-wr1200js-three-images.yml")
 multi = read(".github/workflows/build-multiple-boards.yml")
 router_bundle = read(".github/workflows/router-firmware-bundle.yml")
@@ -126,9 +134,15 @@ for board in catalog["boards"]:
         assert board["bundle"]["workflow"] == ".github/workflows/mt7621-recipient-firmware.yml", (
             f"{board['id']}: must take the shared recipe")
 for gate in ("verify-shared-service-versions.py", "mt7612e-wnm.sh", "verify-wifi-5g-wnm-image.py", "prepare-unified-nav.py"):
-    assert gate in wr, f"WR1200JS recipe: {gate} is missing"
-assert 0 <= wr.find("tools/ipset/prepare.py") < wr.find("tools/services-nav/prepare-unified-nav.py"), (
+    assert gate in wr_sources, f"WR1200JS recipe or extracted CI helper: {gate} is missing"
+assert 0 <= wr_sources.find("tools/ipset/prepare.py") < wr_sources.find("tools/services-nav/prepare-unified-nav.py"), (
     "IPSet must be staged before the unified navigation")
+
+cache_restore = wr.split("      - name: Restore compiler cache", 1)[1].split("      - name:", 1)[0]
+assert "wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}${{ inputs.artifact_suffix }}-" in cache_restore
+assert "wr1200js-ccache-v4-${{ inputs.build_host }}-${{ inputs.toolchain_variant }}-" not in cache_restore, (
+    "WR1200JS compiler cache must not fall back across firmware profiles"
+)
 
 profile_selector = wr.split("      - name: Select WR1200JS SQM configuration", 1)
 assert len(profile_selector) == 2, "WR1200JS profile selector step is missing"
@@ -149,7 +163,7 @@ for board in catalog["boards"]:
 recipient_packer = read("tools/package-rt-ac1200gu-three-images.py")
 assert '"SNR-ME1"' in recipient_packer and '"wifi-5g-wnm-image.json"' in recipient_packer
 assert "board 5 GHz 802.11v image gate did not pass" in recipient_packer
-assert "prepare-inadyn.py" in wr, "WR1200JS recipe: pinned Inadyn 2.13.0 preparation is missing"
+assert "prepare-inadyn.py" in wr_sources, "WR1200JS recipe or extracted CI helper: pinned Inadyn 2.13.0 preparation is missing"
 registry = json.loads(read(".internal/firmware/dependencies/sources.lock.json"))
 records = {item.get("id"): item for item in registry["sources"]}
 current = records["mipsel-linux-uclibc-ssp-toolchain"]

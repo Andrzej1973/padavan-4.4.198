@@ -3,7 +3,9 @@
 
 build-padavan-4.4-wr1200js.yml is the only recipe. Every preparation step
 between the source checkout and the compiler runs here unchanged, so a service
-update of WR1200JS reaches the recipient boards without a second copy. A step
+update of WR1200JS reaches the recipient boards without a second copy. Long
+steps may live in tools/ci shell scripts; load_steps expands those calls before
+the recipient recipe adapts the WR1200JS checks for each target board. A step
 that is new, renamed or conditional stops the build until it is classified.
 """
 import argparse
@@ -42,6 +44,24 @@ VERIFY = (
 VALUES = {"steps.source.outputs.sha": "GITHUB_SHA", "inputs.toolchain_variant": "ssp"}
 
 
+
+def workflow_run(value):
+    """Expand a checked-in CI shell helper so recipient builds can adapt/replay it."""
+    match = re.fullmatch(r"bash (tools/ci/[A-Za-z0-9._/-]+\.sh)", value)
+    if not match:
+        return value + "\n"
+
+    helper = (ROOT / match.group(1)).resolve()
+    ci_root = (ROOT / "tools/ci").resolve()
+    try:
+        helper.relative_to(ci_root)
+    except ValueError as error:
+        raise SystemExit("CI helper must stay below tools/ci") from error
+    if not helper.is_file():
+        raise SystemExit(f"WR1200JS workflow references a missing CI helper: {match.group(1)}")
+    return helper.read_text(encoding="utf-8")
+
+
 def load_steps(text):
     """Return the steps of the workflow job without a YAML dependency."""
     steps = []
@@ -70,8 +90,10 @@ def load_steps(text):
                 name, item = lines[index].strip().split(": ", 1)
                 steps[-1]["env"][name] = item.strip("'\"")
                 index += 1
+        elif key == "run":
+            steps[-1]["run"] = workflow_run(value)
         else:
-            steps[-1][key] = value.strip("'\"") if key != "run" else value + "\n"
+            steps[-1][key] = value.strip("'\"")
     return steps
 
 
