@@ -96,6 +96,7 @@ jobs:
         if: "!inputs.profile || inputs.profile == 'All'"
         with:
           name: WR1200JS-three-images
+          retention-days: 3
           path: WR1200JS-three-images.zip
           archive: false
           if-no-files-found: error
@@ -106,6 +107,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: WR1200JS-release
+          retention-days: 14
           path: release/
           if-no-files-found: error
       - name: Summarize firmware download

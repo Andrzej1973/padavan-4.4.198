@@ -164,6 +164,7 @@ jobs:
         if: ${{ always() && !inputs.evidence_only }}
         with:
           name: ${{ matrix.board }}-preparation
+          retention-days: 14
           path: |
             recipient-binding.json
             recipient-image/
@@ -266,6 +267,7 @@ jobs:
         if: ${{ !inputs.evidence_only }}
         with:
           name: ${{ matrix.board }}-${{ matrix.profile }}-${{ inputs.r4cm_breed_candidate && 'breed-untested' || 'verified-image' }}
+          retention-days: 3
           path: |
             recipient-image/*.trx
             recipient-image/*.bin
@@ -279,6 +281,7 @@ jobs:
         if: ${{ always() && !inputs.evidence_only }}
         with:
           name: ${{ matrix.board }}-${{ matrix.profile }}-evidence
+          retention-days: 14
           path: recipient-evidence/
           if-no-files-found: warn
 

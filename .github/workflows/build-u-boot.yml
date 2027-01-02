@@ -59,6 +59,7 @@ jobs:
         if: always() && steps.compiler-cache.outcome == 'success'
         with:
           name: u-boot-compiler-cache-statistics
+          retention-days: 14
           path: ${{ runner.temp }}/uboot-ccache-stats.txt
           if-no-files-found: error
       - name: Verify artifact checksums
@@ -67,5 +68,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ format('u-boot-{0}-{1}mib-candidate', inputs.target, inputs.flash_mib) }}
+          retention-days: 14
           path: uboot-output/
           if-no-files-found: error

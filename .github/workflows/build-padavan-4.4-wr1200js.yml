@@ -200,6 +200,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: build-network-diagnostics
+          retention-days: 14
           path: build-network-diagnostics.json
           if-no-files-found: warn
 
@@ -717,6 +718,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wr1200js-ssp-runtime${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: |
             padavan-4.4/doh-ssp-symbols.txt
             padavan-4.4/libc-ssp-symbols.txt
@@ -741,6 +743,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: curl-build-provenance${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: curl-build-provenance.json
           if-no-files-found: warn
 
@@ -749,6 +752,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: cake-image-checks${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: cake-image-checks.json
           if-no-files-found: warn
 
@@ -762,6 +766,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: tmp-upload-image-checks${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: tmp-upload-image-check.txt
           if-no-files-found: warn
 
@@ -776,6 +781,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wr1200js-radio-capacity${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: radio-capacity-evidence/
           if-no-files-found: ignore
 
@@ -812,6 +818,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wr1200js-iot-radio-capacity${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: iot-capacity-evidence/
           if-no-files-found: ignore
 
@@ -820,6 +827,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wr1200js-kvr-image${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: wifi-kvr-image.json
           if-no-files-found: ignore
 
@@ -828,6 +836,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wr1200js-5g-wnm-image${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: wifi-5g-wnm-image.json
           if-no-files-found: ignore
 
@@ -836,6 +845,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wr1200js-wifi-capabilities${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: wifi-capability-report.json
           if-no-files-found: ignore
 
@@ -859,6 +869,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wan-port-topology${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: wan-port-topology.json
           if-no-files-found: ignore
 
@@ -896,6 +907,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: eoip-image-checks${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: eoip-image-checks.json
           if-no-files-found: error
 
@@ -1160,6 +1172,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: vpn-profile-image${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: |
             vpn-profile-image.json
             vpn-link-mips.txt
@@ -1180,6 +1193,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: usbip-settings-image${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: usbip-settings-image.json
           if-no-files-found: ignore
 
@@ -1188,6 +1202,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: target-busybox-audit${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: |
             target-busybox-audit.json
             target-wg-export-check.txt
@@ -1198,6 +1213,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: zram-image-checks${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: zram-image-checks.txt
           if-no-files-found: warn
 
@@ -1337,6 +1353,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wan-web-image-checks${{ inputs.artifact_suffix }}
+          retention-days: 14
           if-no-files-found: ignore
           path: wan-web-image-checks.json
 
@@ -1345,6 +1362,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: rssi-image-checks${{ inputs.artifact_suffix }}
+          retention-days: 14
           if-no-files-found: ignore
           path: rssi-image-checks.json
 
@@ -1381,6 +1399,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: zerotier-image-checks${{ inputs.artifact_suffix }}
+          retention-days: 14
           if-no-files-found: ignore
           path: |
             zerotier-image-checks.json
@@ -1425,6 +1444,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: toolchain-comparison${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: toolchain-comparison.json
           if-no-files-found: error
       - name: Record WR1200JS build inputs and compiler
@@ -1517,6 +1537,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wr1200js-verification${{ inputs.artifact_suffix }}
+          retention-days: 14
           if-no-files-found: error
           path: |
             wr1200js-build-inputs.json
@@ -1594,6 +1615,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wr1200js-distribution-notices${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: distribution-notices/
           if-no-files-found: error
 
@@ -1663,6 +1685,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wr1200js-zip-check${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: firmware-zip-check.json
           if-no-files-found: error
 
@@ -1789,6 +1812,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: band-steering-full-driver-probe${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: band-steering-driver-results/
           if-no-files-found: ignore
 
@@ -1835,6 +1859,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: iot-merged-driver-probe${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: |
             iot-merged-driver-results/
             !iot-merged-driver-results/**/*.trx
@@ -1853,6 +1878,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: band-steering-full-rc-profile-probe${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: ${{ runner.temp }}/wr1200js-steering-rc-probe/results/
           if-no-files-found: ignore
 
@@ -2161,6 +2187,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: compiler-cache-statistics${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: |
             ccache-statistics.txt
             ccache-counters.tsv
@@ -2194,5 +2221,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: board-build-status-wr1200js${{ inputs.artifact_suffix }}
+          retention-days: 14
           path: board-build-status.json
           if-no-files-found: error
