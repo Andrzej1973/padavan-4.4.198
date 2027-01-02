@@ -2,8 +2,9 @@
 
 State of GitHub on 2027-01-02, compared with `main` at `2963eceb`.
 The owner approved the deletion of the first two groups. Their 151 and 42
-branches were deleted on 2027-01-02, after each tip was checked again. No other
-branch changed. The rest is a proposal and needs a direct decision of the owner.
+branches were deleted on 2027-01-02, after each tip was checked again. Four
+branches of the third group followed; the table marks them. No other branch
+changed. The rest is a proposal and needs a direct decision of the owner.
 
 ## Result
 
@@ -70,14 +71,14 @@ branch goes, put a tag on the cited commit.
 
 | Branch | Tip | Content | Proposal |
 | --- | --- | --- | --- |
-| `codex/consistent-release-zips` | `77a260ee4d5550a1ba5475e132d9875ba6306956` | Closed PR #58, three commits not merged. GitHub keeps them as `refs/pull/58/head`. | Can go after a look at #58 |
+| `codex/consistent-release-zips` | `77a260ee4d5550a1ba5475e132d9875ba6306956` | Closed PR #58, three commits not merged. GitHub keeps them as `refs/pull/58/head`. | **Deleted 2027-01-02** |
 | `codex/mi-r3gv2-linux44` | `26e95510f669d7eb1d8c2175a10a5949bcfdd693` | First stage of the Mi Router 3G v2 port. The port is in `main` through PR #55. | Probably superseded; no PR keeps it |
-| `codex/readme-r4-index` | `6e32f9ba90e148a3c2007914812bee87d6690f3f` | Closed PR #59, one README line. | Can go; the PR keeps it |
+| `codex/readme-r4-index` | `6e32f9ba90e148a3c2007914812bee87d6690f3f` | Closed PR #59, one README line. GitHub keeps it as `refs/pull/59/head`. | **Deleted 2027-01-02** |
 | `codex/wr1200js-legacy-capture` | `4f301dd9275668a612989f81178dc2025d399b8c` | Four commits with diagnostics for legacy radio modules, no PR. | Owner decides; no PR keeps it |
 | `docs/dependency-output-audit` | `4c21036732eb1fa87666567d01f0a562378ac8e3` | One commit added after PR #244 was merged. | Keep until PR #245, which contains the same commit, is closed |
 | `docs/mi-4c-r4cm-breed-r1338-evidence` | `bde10f0eac6b9a708f4830a7feea618998d3fb3e` | Closed PR #248: record of a tested Breed loader. | Keep until the evidence is merged or rejected |
 | `docs/wr1200js-56-vpn-acceptance` | `a552083c72d62580d217070762cb17db014b91e1` | Router test results for WR1200JS build 56: two evidence files are not in `main`. | Keep; merge the evidence |
-| `feat/chatgpt-build-manager-mcp` | `dd929738068d8979f0d757f61f99a44ea55cb1cf` | Closed PR #230, not merged. | Can go; the PR keeps it |
+| `feat/chatgpt-build-manager-mcp` | `dd929738068d8979f0d757f61f99a44ea55cb1cf` | Closed PR #230, not merged. GitHub keeps it as `refs/pull/230/head`. | **Deleted 2027-01-02** |
 | `feat/phicomm-k2p-port` | `8efef02322aa2f9d5fdfa6578ff1d37efdb82e3d` | Unfinished Phicomm K2P port, 30 unique commits, no PR. | Keep; open a draft PR |
 | `feat/rt-n56u-ipset-https` | `4d1103578628351fb619e523a4ac2de41341b144` | One commit that returns curl and OpenSSL to RT-N56U A1. | Owner decides; no PR keeps it |
 | `fix-busybox-command-v` | `ced598c2dd0eb70753d53bb2dd47acb373858228` | Two commits by another author. `main` has a similar fix, but not the two test scripts. | Keep; ask the author |
@@ -85,7 +86,7 @@ branch goes, put a tag on the cited commit.
 | `port/asus-rt-n14u-preparation` | `80525b9b7de8fc963112e114d48ebf38e257d4a7` | ASUS RT-N14U research, no PR. | Keep; open a draft PR |
 | `test/builder-mi-mini-without-iperf3` | `a18f5d4baf8295242588807074e051dca2d024dc` | Builder test with one changed option. | Can go if the test result is not needed |
 | `test/builder-wr1200js-without-iperf3` | `1b68056c7a55e7120ef3be66a286d759129088cb` | Builder test with one changed option. | Can go if the test result is not needed |
-| `test/mi-4c-recipient-config` | `35e017bd182c3e44373ee73b0a02b3de7a8e3c73` | No PR. All changes are already in `main` as equal patches. | Can go |
+| `test/mi-4c-recipient-config` | `35e017bd182c3e44373ee73b0a02b3de7a8e3c73` | No PR. Two automatic merges of commits that are all in `main`. | **Deleted 2027-01-02** |
 
 ## Duplicate files
 
