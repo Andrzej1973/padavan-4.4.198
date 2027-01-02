@@ -35,6 +35,10 @@ on:
       config_overrides:
         type: string
         default: ''
+      evidence_only:
+        description: Compile and verify images on the runner without uploading firmware or build artifacts
+        type: boolean
+        default: false
   push:
     # A branch push checks the preparation of every board. A line
     # "Firmware-Boards: MI-4 NEWIFI" in the head commit also builds images;
@@ -157,7 +161,7 @@ jobs:
           RECIPIENT_PREPARE_ONLY: 'true'
         run: bash .internal/build-engine/compile/recipient.sh "$BOARD" "$PROFILE" recipient-image
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ always() && !inputs.evidence_only }}
         with:
           name: ${{ matrix.board }}-preparation
           path: |
@@ -244,6 +248,7 @@ jobs:
           fi
           (cd recipient-image && sha256sum --check SHA256SUMS)
       - uses: actions/upload-artifact@v7
+        if: ${{ !inputs.evidence_only }}
         with:
           name: ${{ matrix.board }}-${{ matrix.profile }}-${{ inputs.r4cm_breed_candidate && 'breed-untested' || 'verified-image' }}
           path: |
@@ -256,7 +261,7 @@ jobs:
             recipient-image/SHA256SUMS
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ always() && !inputs.evidence_only }}
         with:
           name: ${{ matrix.board }}-${{ matrix.profile }}-evidence
           path: recipient-evidence/
@@ -265,7 +270,7 @@ jobs:
   # One board per call: a push build only leaves the verified images.
   package:
     needs: [plan, firmware]
-    if: ${{ inputs.board && !inputs.r4cm_breed_candidate && needs.firmware.result == 'success' }}
+    if: ${{ inputs.board && !inputs.r4cm_breed_candidate && !inputs.evidence_only && needs.firmware.result == 'success' }}
     runs-on: ubuntu-24.04
     env:
       BOARD: ${{ inputs.board }}
