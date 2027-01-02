@@ -157,7 +157,7 @@ for board in catalog["boards"]:
 recipient_packer = read("tools/package-rt-ac1200gu-three-images.py")
 assert '"SNR-ME1"' in recipient_packer and '"wifi-5g-wnm-image.json"' in recipient_packer
 assert "board 5 GHz 802.11v image gate did not pass" in recipient_packer
-assert "prepare-inadyn.py" in wr, "WR1200JS recipe: pinned Inadyn 2.13.0 preparation is missing"
+assert "prepare-inadyn.py" in wr_sources, "WR1200JS recipe or extracted CI helper: pinned Inadyn 2.13.0 preparation is missing"
 registry = json.loads(read(".internal/firmware/dependencies/sources.lock.json"))
 records = {item.get("id"): item for item in registry["sources"]}
 current = records["mipsel-linux-uclibc-ssp-toolchain"]
