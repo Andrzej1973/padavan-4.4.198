@@ -83,6 +83,11 @@ MODELS = {
     "MI-4C": ("Xiaomi Mi Router 4C", "MI-4C-PORT.md",
               (*CONFIG_EVIDENCE_REPORTS, "wan-web-image.json", "shared-service-versions.json", "kernel-parity.json", "recipient-binding.json"),
               "mi-4c-classic-build", None),
+    # One 2.4 GHz radio: no Band Steering and no 802.11v of a 5 GHz driver.
+    "RT-N14U": ("ASUS RT-N14U", "RT-N14U-PORT.md",
+                tuple(name for name in USB_RECIPIENT_REPORTS
+                      if name not in ("steering-status.json", "wifi-5g-wnm-image.json")),
+                "rt-n14u-classic-build", None),
     # One MT7615D for both bands: there is no Band Steering service.
     "K2P": ("Phicomm K2P (A1/A2)", "K2P-PORT.md",
             (*CONFIG_EVIDENCE_REPORTS, "wan-web-image.json", "shared-service-versions.json", "wifi-5g-wnm-image.json",
@@ -162,6 +167,13 @@ BOARD_RELEASE_NOTES = {
     "NEWIFI-MINI": (
         "First build. 16 MiB Padavan layout with firmware at 0x50000, one WAN and two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",
         *MT7620_NOTES,
+    ),
+    "RT-N14U": (
+        "First build, for testing. 16 MiB Padavan layout with firmware at 0x50000 and a limit of 0xf70000 bytes, one WAN and four LAN sockets, one USB 2.0 port and one MT7620N radio for 2.4 GHz.",
+        "Repeater: the router can take its Internet from 2.4 GHz Wi-Fi; every socket then serves the LAN.",
+        MT7620_NOTES[1],
+        "No 5 GHz, Band Steering or IoT profile. The radio has no 802.11k/v/r, and the switch driver has no IPTV port, tagged WAN, hardware NAT or hardware IGMP snooping; the pages do not offer them.",
+        "The router has 64 MiB of RAM. Enable only the services that you need.",
     ),
     "MI-3": (
         "First build. For the factory 128 MiB NAND: firmware at 0x600000, the stock kernel at 0x200000 stays read-only, WAN on switch port 0, two LAN sockets, one USB 2.0 port and the MT7620A + MT7612E radio pair.",

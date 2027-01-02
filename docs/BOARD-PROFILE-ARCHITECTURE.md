@@ -58,6 +58,7 @@ a related but not identical chip implementation.
 | Xiaomi Mi Router 4C (R4CM) | `mi-4c` | 4.4.302 | Standard, SQM | Not tested; stock Xiaomi bootloader images only, no Breed image. |
 | TP-Link Archer C20 v4 | `archer-c20-v4` | 4.4.302 | Standard, Performance | Previous image/ZIP CI verified; stock TP-Link v4 bootloader only; device not tested. |
 | Phicomm K2P (A1/A2) | `k2p` | 4.4.302 | Standard, SQM | Not tested; image only for the stock flash map with firmware at `0xA0000`. |
+| ASUS RT-N14U | `rt-n14u` | 4.4.302 | Standard, SQM | Not tested on hardware. |
 
 Every row above maps to a board record with `build_enabled: true` in the canonical registry. This is
 Builder admission, not a blanket claim that every image is release-ready or

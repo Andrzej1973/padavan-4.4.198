@@ -76,7 +76,7 @@ contains 46 source profile directories in the preserved donor inventory. Five of
 those upstream profiles are already represented by donor references in Builder;
 the other 41 remain research candidates. These are counts of upstream profile
 directories, not counts of Builder models: the canonical Builder registry now has
-18 enabled IDs, including ports sourced from SDK and other reviewed overlays.
+19 enabled IDs, including ports sourced from SDK and other reviewed overlays.
 Several donor profiles may describe hardware variants that need separate identity
 and flash-layout validation.
 

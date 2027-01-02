@@ -82,8 +82,9 @@ if [ "$soc" = MT7620 ]; then
     --board "$board" --profile "$profile" --output "$output/kernel-parity.json"
   flash=spi@b00
   if [ "$(get nand)" = True ]; then flash=nand@810; fi
-  for node in "palmbus@10000000/$flash" ethernet@10100000 gsw@10110000 wmac@10180000 pcie@10140000 \
-    usb@101c0000 usb@101c1000; do
+  nodes=("palmbus@10000000/$flash" ethernet@10100000 gsw@10110000 wmac@10180000 usb@101c0000 usb@101c1000)
+  if [ "$(get radio_5g)" != none ]; then nodes+=(pcie@10140000); fi
+  for node in "${nodes[@]}"; do
     test "$(fdtget "$dtb" "/$node" status)" = okay || { echo "The device tree leaves $node disabled" >&2; exit 1; }
   done
 elif [ "$soc" = MT7628 ]; then

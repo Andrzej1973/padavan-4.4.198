@@ -46,6 +46,7 @@ SHA-256 and module vermagic must come from each candidate build.
 | `mi-4c` | MI-4C | MT7628 | SPI NOR, 16 MiB | 0 | 15,007,744 | 4.4.302 |
 | `archer-c20-v4` | TL_C20-V4 | MT7628 | SPI NOR, 8 MiB | 0 | 7,733,248 | 4.4.302 |
 | `k2p` | K2P | MT7621 | SPI NOR, 16 MiB | 0 | 15,532,032 | 4.4.302 |
+| `rt-n14u` | RT-N14U | MT7620 | SPI NOR, 16 MiB | 1 | 16,187,392 | 4.4.302 |
 
 Check the DTB model, active storage controller and partition layout.
 Compare the effective kernel configuration and module vermagic, and
@@ -55,7 +56,7 @@ For SNR-ME1, retain the MT7610E WNM image check in every profile.
 Record the delivered image size and SHA-256 for each profile before promotion. TP-Link v3 boards deliver an update `.bin` and a separately checksummed `tp_recovery.bin`.
 
 The original staged rollout sequence is historical. The current Builder
-registry has 18 enabled board IDs and selects Linux 4.4.302 for all of them.
+registry has 19 enabled board IDs and selects Linux 4.4.302 for all of them.
 The table above records recipe inputs, not hardware acceptance. Check each
 board's [port notes](../../../../../../docs/BOARD-PROFILE-ARCHITECTURE.md) and
 [project status](../../../../../../docs/PROJECT-STATUS.md) for image and device

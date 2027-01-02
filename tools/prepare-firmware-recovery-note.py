@@ -48,6 +48,20 @@ NOTES = {
         'веб-интерфейсе Breed. ' + LINK % (BREED, 'Скачать Breed') + ' (MT7621, r1337).'),
 }
 BOARD_NOTES = {
+    'RT-N14U': {
+        'EN': (
+            NOTES['EN'][0],
+            'Use only the .trx file for RT-N14U. Recovery with the ASUS utility has not been tried with this '
+            'firmware.'),
+        'UK': (
+            NOTES['UK'][0],
+            'Використовуйте лише файл .trx для RT-N14U. Відновлення утилітою ASUS з цією прошивкою ще не '
+            'перевіряли.'),
+        'RU': (
+            NOTES['RU'][0],
+            'Используйте только файл .trx для RT-N14U. Восстановление утилитой ASUS с этой прошивкой ещё не '
+            'проверяли.'),
+    },
     'K2P': {
         'EN': (
             'If the upgrade fails, open the serial console of the stock bootloader (57600 8N1), press 2 at '

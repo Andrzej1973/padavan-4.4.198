@@ -177,7 +177,10 @@ def bind_checks(step, target):
             script = replace(script, "verify-wifi-kvr-image.py .", f"verify-wifi-kvr-image.py . --model {product}")
         if target["soc"] == "MT7620":
             # 2.4 GHz is rt2860v2 in vmlinux; tools/mt7620/image.sh checks it.
-            script = replace(script, "for radio in mt76x2 mt76x3; do", "for radio in mt76x2; do")
+            single = target["radio_5g"] == "none"
+            script = replace(script, "for radio in mt76x2 mt76x3; do", f"for radio in{'' if single else ' mt76x2'}; do")
+            if single:
+                script = drop(script, "verify-wifi-5g-wnm-image.py")
             # No USB 3.0 host and no hardware NAT either.
             script = drop(script, "verify-wifi-kvr-image.py", "'CONFIG_MT7603E_BAND_STEERING_7603=y'",
                           "'Enabled module, requested offload [WAN]<->[LAN]'",
@@ -239,7 +242,8 @@ def bind_checks(step, target):
                          "check-built-radio-capacity.py padavan-4.4 --second-radio mt7610")
     elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "MT7620":
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
-                         "check-built-radio-capacity.py padavan-4.4 --first-radio mi-mini")
+                         "check-built-radio-capacity.py padavan-4.4 --first-radio mi-mini"
+                         + (" --second-radio none" if target["radio_5g"] == "none" else ""))
     elif name == "Verify station capacities from compiled radio flags" and target["soc"] == "RT3883":
         script = replace(script, "check-built-radio-capacity.py padavan-4.4",
                          "check-built-radio-capacity.py padavan-4.4 --first-radio rt3883/rt2860v2 "
