@@ -1,22 +1,23 @@
 # Branch and history inventory (P2.7)
 
 State of GitHub on 2027-01-02, compared with `main` at `2963eceb`.
-**No branch was deleted.** This file is a proposal; deletion needs a direct
-decision of the owner.
+The owner approved the deletion of the first group. Its 151 branches were
+deleted on 2027-01-02, after each tip was checked again. No other branch
+changed. The rest is a proposal and needs a direct decision of the owner.
 
 ## Result
 
-238 branches besides `main`:
+238 branches besides `main` before the deletion:
 
 | Group | Count | Meaning |
 | --- | ---: | --- |
-| [Safe to delete](#safe-to-delete) | 151 | Every commit is in `main` |
+| [Deleted](#deleted) | 151 | Every commit is in `main` |
 | [Kept by a pull request](#kept-by-a-pull-request) | 42 | Merged by squash or rebase. The original commits stay in `refs/pull/N/head` |
 | [Decide one by one](#decide-one-by-one) | 16 | No merged pull request covers the branch tip |
 | [Keep](#keep) | 29 | Open pull request, archive, cited evidence or a name used in files |
 
 Age was not a reason for any group. The repository does not delete branches
-after a merge, which is why so many remain.
+after a merge, which is why so many had collected.
 
 ## How the groups were made
 
@@ -116,9 +117,9 @@ git push origin SHA:refs/heads/NAME
 
 For the second group, fetch `refs/pull/N/head` first if the commit is not local.
 
-## Safe to delete
+## Deleted
 
-Every commit is in `main`.
+Every commit is in `main`. The table keeps the tips for a restore.
 
 | Branch | Tip | Last commit | Pull request |
 | --- | --- | --- | --- |
