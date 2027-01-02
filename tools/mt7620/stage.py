@@ -183,6 +183,15 @@ def stage(tree, target, donor):
         if target["radio_5g"] == "none":
             with (kernel / WIRELESS / "mi-mini/Kconfig").open("a", encoding="utf-8", newline="\n") as options:
                 options.write(SHARED_RADIO_OPTIONS)
+            # The PCI helper of the vendor drivers does not compile without PCI, as on MT7628.
+            makefile = kernel / "drivers/net/wireless/wifi_utility/Makefile"
+            source = makefile.read_text(encoding="utf-8")
+            objects = "wifi_utility-objs := mt_wifi_mtd.o pci_mediatek_rbus.o"
+            if source.count(objects) != 1:
+                fail("unexpected wifi_utility objects")
+            makefile.write_text(source.replace(
+                objects, "wifi_utility-y := mt_wifi_mtd.o\nwifi_utility-$(CONFIG_PCI) += pci_mediatek_rbus.o"),
+                encoding="utf-8", newline="\n")
         if target["nand"]:
             nand(kernel, work)
     before = (tree / f"trunk/configs/boards/{donor}/kernel-4.4.x.config").read_text(encoding="utf-8")
