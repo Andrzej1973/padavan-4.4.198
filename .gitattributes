@@ -23,6 +23,9 @@ tools/iot/candidates/aux-remove-close-v39/** text eol=lf whitespace=-trailing-sp
 # Preserve vendor context whitespace in the RT3092 calibration patch.
 tools/rt3883/rt3090-factory.patch whitespace=-trailing-space,-space-before-tab
 
+# Preserve vendor context whitespace in the WR840N v4 U-Boot patch.
+.internal/firmware/bootloaders/uboot/wr840n-v4-8mib.patch whitespace=-trailing-space,-space-before-tab,-indent-with-non-tab,-blank-at-eof
+
 # Keep binary assets byte-for-byte.
 *.zip binary
 *.tar binary

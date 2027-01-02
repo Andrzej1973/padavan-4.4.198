@@ -95,6 +95,14 @@ WAN has +1, 5 GHz −1 and 2.4 GHz −2. The radio drivers get theirs through th
 generated profile, so nothing is written to Factory. Padavan 3.4 instead wrote
 addresses into the calibration area.
 
+The Ethernet driver of the first images looked for the address at `0x28` of
+Factory, as on Mi Router 4C, and did not start at all when there was none:
+no LAN and no WAN, so the router could not be reached by cable. The board
+file now names Romfile (`padavan,mac-partition`, `padavan,mac-offset`). On all
+MT7628 boards a missing address no longer stops Ethernet: it starts with a
+random one, and `rc` sets the final address. This was reproduced and checked in
+an emulator only, not on a router.
+
 ## Other bootloaders
 
 The port supports the stock bootloader only, by a decision of 2026-12-29. No
