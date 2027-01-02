@@ -4,5 +4,5 @@
   "bytes": 188900,
   "certificates": 121,
   "license": "MPL-2.0",
-  "status": "Downloaded and verified against official checksum; not integrated into firmware yet"
+  "status": "Integrated; byte-for-byte match confirmed in Stubby and HTTPS DNS Proxy ROMFS copies in bundle run 52954617642"
 }

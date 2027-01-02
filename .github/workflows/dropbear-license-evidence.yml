@@ -1,0 +1,45 @@
+name: Dropbear archive license evidence
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/dropbear-license-evidence.yml'
+      - '.internal/firmware/dependencies/**'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and inspect archived notices
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, tarfile
+          root = pathlib.Path('.internal/firmware/dependencies')
+          sources = json.loads((root / 'sources.lock.json').read_text())['sources']
+          for entry in sources:
+              if entry['id'] not in ('dropbear-build-source', 'dropbear-wr1200js-candidate'):
+                  continue
+              path = pathlib.Path(entry['repository_archive'])
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              assert digest == entry['sha256'], path
+              assert path.stat().st_size == entry['size_bytes'], path
+              print(path, digest)
+              with tarfile.open(path, 'r:bz2') as archive:
+                  names = set(archive.getnames())
+                  for name in entry['archive_license_files'] + [f"dropbear-{entry['revision']}/debian/copyright.in"]:
+                      assert name in names, name
+                      member = archive.getmember(name)
+                      assert member.isfile(), name
+                      data = archive.extractfile(member).read()
+                      print('NOTICE', name, hashlib.sha256(data).hexdigest())
+                      print(data.decode('utf-8', errors='replace'))
+                  print('Additional candidate notices:')
+                  for name in sorted(names):
+                      if any(word in pathlib.PurePosixPath(name).name.lower() for word in ('license', 'copying', 'copyright', 'notice')):
+                          print(name)
+          PY

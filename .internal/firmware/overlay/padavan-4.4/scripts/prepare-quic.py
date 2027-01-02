@@ -12,6 +12,7 @@ p = argparse.ArgumentParser()
 p.add_argument('target', type=Path)
 p.add_argument('source', type=Path)
 p.add_argument("--source-lock", type=Path)
+p.add_argument("--link-map", action="store_true", help="record the final libcurl linker map")
 a = p.parse_args()
 libs = a.target / 'trunk/libs'
 src = a.source / 'trunk/libs'
@@ -32,6 +33,17 @@ else
 SSL_VER = 1.1
 endif
 ''' + curl
+if a.link_map:
+    curl_target = "all: download_test extract_test config_test\n"
+    if curl.count(curl_target) != 1:
+        raise SystemExit("Unexpected curl build target")
+    curl = curl.replace(
+        curl_target,
+        curl_target + '\tgrep -Fq "# Builder libcurl link map" $(SRC_NAME)/lib/Makefile || '
+        'printf "%s\\n" "# Builder libcurl link map" '
+        '"libcurl_la_LDFLAGS += -Wl,-Map,libcurl-link.map" >> $(SRC_NAME)/lib/Makefile\n',
+        1,
+    )
 names = ('libngtcp2', 'libnghttp3', 'libnghttp2')
 for name in names:
     if not (src / name / 'Makefile').is_file() or (libs / name).exists():

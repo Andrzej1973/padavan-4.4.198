@@ -101,7 +101,8 @@
     "origin": "https://www.remlab.net/files/ndisc6-1.0.8.tar.bz2",
     "repository_archive": ".internal/firmware/dependencies/sources/archives/ndisc6-1.0.8.tar.bz2",
     "archive_license_files": [
-      "ndisc6-1.0.8/COPYING"
+      "ndisc6-1.0.8/COPYING",
+      "ndisc6-1.0.8/src/ndisc.c"
     ],
     "license_inventory_status": "archive-license-files-retained; component-review-pending"
   },

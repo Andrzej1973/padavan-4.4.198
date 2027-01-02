@@ -106,7 +106,7 @@ jobs:
           case "$BUILD_HOST" in ubuntu-22.04|ubuntu-24.04) ;; *) exit 1;; esac
           cat /etc/os-release
           case "$VARIANT:$SUFFIX" in
-            ssp:|ssp:-standard|ssp:-sqm|ssp:-iot|ssp:-ssp-a|ssp:-ssp-b) ;;
+            ssp:|ssp:-standard|ssp:-sqm|ssp:-iot|ssp:-ssp-a|ssp:-ssp-b|ssp:-license-audit) ;;
             *) echo 'Firmware builds require the pinned SSP toolchain' >&2; exit 1;;
           esac
       - name: Select firmware build number
@@ -374,6 +374,7 @@ jobs:
       - name: Apply WR1200JS board port
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          CURL_LINK_MAP: ${{ inputs.evidence_only }}
         run: |
           source tools/ci-negative-checks.sh
           python3 tools/prepare-mt76x2-file-read.py padavan-4.4
@@ -437,7 +438,11 @@ jobs:
           python3 .internal/firmware/overlay/padavan-4.4/scripts/add-amneziawg.py padavan-4.4 amnezia-source
           python3 .internal/firmware/overlay/padavan-4.4/scripts/prepare-openssl35.py padavan-4.4 amnezia-source \
             --archive .internal/firmware/dependencies/sources/archives/openssl-3.5.10.tar.gz
-          python3 .internal/firmware/overlay/padavan-4.4/scripts/prepare-quic.py padavan-4.4 amnezia-source --source-lock .internal/firmware/dependencies/sources.lock.json
+          curl_evidence=()
+          if [[ "$CURL_LINK_MAP" == true ]]; then
+            curl_evidence+=(--link-map)
+          fi
+          python3 .internal/firmware/overlay/padavan-4.4/scripts/prepare-quic.py padavan-4.4 amnezia-source --source-lock .internal/firmware/dependencies/sources.lock.json "${curl_evidence[@]}"
           python3 .internal/firmware/overlay/padavan-4.4/scripts/add-lua-selector.py padavan-4.4
           python3 .internal/firmware/overlay/padavan-4.4/scripts/add-fs-tools-selector.py padavan-4.4
           python3 .internal/firmware/overlay/padavan-4.4/scripts/add-tproxy-selector.py padavan-4.4
@@ -848,6 +853,18 @@ jobs:
           python3 .internal/firmware/overlay/padavan-4.4/ports/ssh/prepare-dropbear.py \
             padavan-4.4 .internal/firmware/dependencies/sources/archives/dropbear-2026.95.tar.bz2 \
             --config .internal/firmware/boards/profiles/wr1200js.config
+      - name: Enable Dropbear target link-map evidence
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("padavan-4.4/trunk/user/dropbear/dropbear-2026.95/Makefile.in")
+          source = p.read_text()
+          target = "dropbearmulti$(EXEEXT)"
+          if sum(line.startswith(target + ":") for line in source.splitlines()) != 1:
+              raise SystemExit("Expected one upstream dropbearmulti target")
+          p.write_text(source + '\n# CI-only link provenance\n'
+                       + f'{target}: LDFLAGS += -Wl,-Map,dropbearmulti.map,--cref\n')
+          PY
       - name: Stage compact tcpdump 4.99.7
         run: |
           python3 .internal/firmware/overlay/padavan-4.4/ports/tcpdump/prepare.py \
@@ -961,6 +978,9 @@ jobs:
           source tools/ci-negative-checks.sh
           trap 'printf "Firmware build verification failed: %s\n" "$BASH_COMMAND" >&2' ERR
           cd padavan-4.4
+          if [[ "${{ inputs.evidence_only }}" == true && -f trunk/user/zapret2/build-nfqws2.sh ]]; then
+            touch trunk/user/zapret2/.audit-headers
+          fi
           test ! -e trunk/user/rc/wr-iot-profile.c
           test ! -d trunk/user/rc/wr-iot
           python3 ../tools/prepare-autostart-log.py trunk/user/scripts/autostart.sh
@@ -1564,6 +1584,14 @@ jobs:
           name: curl-build-provenance${{ inputs.artifact_suffix }}
           path: curl-build-provenance.json
           if-no-files-found: warn
+
+      - name: Preserve final libcurl link map
+        if: ${{ inputs.evidence_only }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: curl-final-link-map${{ inputs.artifact_suffix }}
+          path: padavan-4.4/trunk/libs/libcurl/curl-*/lib/libcurl-link.map
+          if-no-files-found: error
 
       - name: Preserve CAKE inclusion and default-OFF checks
         if: always()
@@ -2188,6 +2216,34 @@ jobs:
             padavan-4.4/trunk ssh-image-checks.json \
             --source-page padavan-4.4/trunk/user/www/n56u_ribbon_fixed/Advanced_Services_Content.asp
 
+      - name: Collect Dropbear target link evidence
+        run: |
+          set -euo pipefail
+          src=padavan-4.4/trunk/user/dropbear/dropbear-2026.95
+          romfs=padavan-4.4/trunk/romfs/usr/bin/dropbearmulti
+          out=dropbear-link-evidence
+          mkdir -p "$out"
+          test -s "$src/dropbearmulti.map"
+          cp "$src/dropbearmulti.map" "$out/"
+          readelf -h -d -s "$src/dropbearmulti" > "$out/build-readelf.txt"
+          readelf -h -d -s "$romfs" > "$out/romfs-readelf.txt"
+          grep -q 'Machine:.*MIPS' "$out/romfs-readelf.txt"
+          sha256sum "$src/dropbearmulti" "$romfs" > "$out/sha256.txt"
+          grep -E 'libtomcrypt\.a|libtommath\.a|sshpty\.o|loginrec\.o|atomicio\.o|keyimport\.o|curve25519\.o' "$out/dropbearmulti.map" > "$out/component-map-lines.txt" || true
+          if cmp -s "$src/dropbearmulti" "$romfs"; then
+            echo 'Build and ROMFS are byte-identical' > "$out/comparison.txt"
+          else
+            echo 'Build and ROMFS differ; investigate ROMFS strip or other transformations' > "$out/comparison.txt"
+          fi
+      - name: Upload Dropbear target link evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dropbear-link-evidence${{ inputs.artifact_suffix }}
+          path: dropbear-link-evidence/
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: Upload SSH image diagnostics
         if: always()
         uses: actions/upload-artifact@v7
@@ -2454,6 +2510,7 @@ jobs:
             firmware-config-validation.json
             firmware-config-checks.json
             firmware-profile-checks.json
+            padavan-4.4/trunk/user/zapret2/nfqws2-headers.log
             target-busybox-audit.json
             cake-image-checks.json
             firmware-effective.config
